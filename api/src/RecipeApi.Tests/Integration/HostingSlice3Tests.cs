@@ -1162,6 +1162,7 @@ public sealed class HostingSlice3Tests : IDisposable
             lasagna.Rating = RecipeRating.Love;
             lasagna.Notes = "Household secret note";
             lasagna.RawMetadata = "{\"recipeInstructions\":[\"Bake at 375F\"]}";
+            DatabaseSeeds.AdvanceContentRevision(lasagna);
             await db.SaveChangesAsync();
         }
 

@@ -155,7 +155,7 @@ public class RecipeLibraryExportTests
             NormalizedKey = "garlic",
             GrocerySection = "Produce",
             Confidence = 0.95,
-            Source = "ai",
+            Source = "llm",
             CreatedAt = DateTimeOffset.UtcNow
         });
 
@@ -174,7 +174,7 @@ public class RecipeLibraryExportTests
                 EmbeddingModel = GeminiEmbeddingProvider.ResolveModelId(),
                 EmbeddingFingerprint = fp,
                 SourceFingerprint = fp,
-                EmbeddingJson = "[0.1,0.2,0.3]",
+                EmbeddingJson = DatabaseSeeds.EmbeddingJson(0.1f, 0.2f, 0.3f),
                 SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion,
                 LastIndexedAt = DateTimeOffset.UtcNow
             });

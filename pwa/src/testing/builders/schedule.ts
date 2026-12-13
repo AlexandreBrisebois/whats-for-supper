@@ -78,6 +78,7 @@ export const scheduleBuilders = {
     candidateCount: null,
     smartDefaults: null,
     pendingDiscoveryMemberIds: [],
+    consensusThreshold: 2,
     ...overrides,
   }),
 };

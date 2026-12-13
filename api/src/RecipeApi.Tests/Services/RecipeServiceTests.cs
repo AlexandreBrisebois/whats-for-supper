@@ -9,7 +9,7 @@ using Xunit;
 namespace RecipeApi.Tests.Services;
 
 /// <summary>
-/// Integration tests for RecipeService via the RecipeController HTTP layer.
+/// Integration tests for the recipe services via the RecipeController HTTP layer.
 /// Focuses on areas with known fragility: ingredients JSON format resilience.
 /// </summary>
 public class RecipeServiceTests : IAsyncLifetime, IDisposable
@@ -201,8 +201,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         using var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new
         {
             name = "Weeknight Chicken Soup",
-            description = "A calmer bowl for busy evenings.",
-            ingredients = new[] { "Chicken thighs", "Carrots", "Broth" }
+            description = "A calmer bowl for busy evenings."
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -215,7 +214,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
             Assert.NotNull(recipe);
             Assert.Equal("Weeknight Chicken Soup", recipe.Name);
             Assert.Equal("A calmer bowl for busy evenings.", recipe.Description);
-            Assert.Equal(["Chicken thighs", "Carrots", "Broth"], RecipeApi.Services.RecipeService.DeserializeIngredients(recipe.Ingredients));
+            Assert.Equal(["old ingredient"], RecipeApi.Services.Recipes.RecipeMapper.DeserializeIngredients(recipe.Ingredients));
 
             var workflow = Assert.Single(db.WorkflowInstances.Where(instance => instance.WorkflowId == "index-recipe-search"));
             using var parameters = JsonDocument.Parse(workflow.Parameters!);
@@ -279,7 +278,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         {
             name = "Updated",
             description = "Updated description",
-            ingredients = new[] { "one", "two" },
             notes = "Keep this one"
         });
 

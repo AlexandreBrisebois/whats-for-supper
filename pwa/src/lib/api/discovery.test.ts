@@ -52,7 +52,6 @@ describe('getDiscoveryStack', () => {
         voteCount: 2,
         cuisineType: 'Italian',
         mealTypes: ['Supper'],
-        hasFamilyInterest: true,
       },
     ]);
     expect('category' in stack[0]!).toBe(false);

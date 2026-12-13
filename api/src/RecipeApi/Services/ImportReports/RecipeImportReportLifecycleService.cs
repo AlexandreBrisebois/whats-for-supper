@@ -13,27 +13,16 @@ public sealed class RecipeImportReportLifecycleService(IClock clock, RecipeDbCon
     public async Task MarkAttemptStartedAsync(Guid recipeId, Guid workflowInstanceId)
     {
         var now = clock.UtcNow;
-        if (db.Database.IsRelational())
-        {
-            // Keep the predicate and state transition atomic; the RC1 provider cannot
-            // translate primitive-array membership inside ExecuteUpdate.
-            await db.Database.ExecuteSqlAsync($"""
-                UPDATE recipe_import_reports
-                SET status = 'reimporting', last_workflow_instance_id = {workflowInstanceId},
-                    last_attempt_at = {now}, reimported_at = NULL, last_error = NULL,
-                    updated_at = {now}
-                WHERE recipe_id = {recipeId}
-                  AND reasons && ARRAY['ingredients', 'steps']::text[]
-                """);
-            return;
-        }
-
-        var report = await db.RecipeImportReports.SingleOrDefaultAsync(r => r.RecipeId == recipeId);
-        if (report is null
-            || (!report.Reasons.Contains("ingredients") && !report.Reasons.Contains("steps"))) return;
-
-        RecordAttemptStarted(report, workflowInstanceId, now);
-        await db.SaveChangesAsync();
+        // Keep the predicate and state transition atomic; the RC1 provider cannot
+        // translate primitive-array membership inside ExecuteUpdate.
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE recipe_import_reports
+            SET status = 'reimporting', last_workflow_instance_id = {workflowInstanceId},
+                last_attempt_at = {now}, reimported_at = NULL, last_error = NULL,
+                updated_at = {now}
+            WHERE recipe_id = {recipeId}
+              AND reasons && ARRAY['ingredients', 'steps']::text[]
+            """);
     }
 
     internal static void AssociateLaunch(RecipeImportReport report, WorkflowInstance instance, DateTimeOffset now)
@@ -69,29 +58,13 @@ public sealed class RecipeImportReportLifecycleService(IClock clock, RecipeDbCon
     public async Task MarkSucceededAsync(Guid recipeId, Guid workflowInstanceId)
     {
         var now = clock.UtcNow;
-        if (db.Database.IsRelational())
-        {
-            await db.Database.ExecuteSqlAsync($"""
-                UPDATE recipe_import_reports
-                SET status = CASE WHEN 'duplicate' = ANY(reasons)
-                                  THEN 'reported' ELSE 'ready_to_review' END,
-                    reimported_at = {now}, last_error = NULL, updated_at = {now}
-                WHERE recipe_id = {recipeId} AND last_workflow_instance_id = {workflowInstanceId}
-                """);
-            return;
-        }
-
-        var report = await db.RecipeImportReports.SingleOrDefaultAsync(r =>
-            r.RecipeId == recipeId && r.LastWorkflowInstanceId == workflowInstanceId);
-        if (report is null) return;
-
-        report.Status = report.Reasons.Contains("duplicate")
-            ? RecipeImportReportStatus.Reported
-            : RecipeImportReportStatus.ReadyToReview;
-        report.ReimportedAt = now;
-        report.LastError = null;
-        report.UpdatedAt = now;
-        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE recipe_import_reports
+            SET status = CASE WHEN 'duplicate' = ANY(reasons)
+                              THEN 'reported' ELSE 'ready_to_review' END,
+                reimported_at = {now}, last_error = NULL, updated_at = {now}
+            WHERE recipe_id = {recipeId} AND last_workflow_instance_id = {workflowInstanceId}
+            """);
     }
 
     public async Task MarkFailedAsync(
@@ -104,29 +77,15 @@ public sealed class RecipeImportReportLifecycleService(IClock clock, RecipeDbCon
         var now = clock.UtcNow;
         var failureSummary = RecipeImportReportMapper.BuildFailureSummary(failedStep, errorSummary);
         if (await FlagContentForReviewAsync(recipeId, workflowInstanceId, failedStep, failureSummary, contentReviewReasons)) return;
-        if (db.Database.IsRelational())
-        {
-            await db.RecipeImportReports
-                .Where(report =>
-                    report.RecipeId == recipeId
-                    && report.LastWorkflowInstanceId == workflowInstanceId)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(report => report.Status, RecipeImportReportStatus.ReimportFailed)
-                    .SetProperty(report => report.LastError, failureSummary)
-                    .SetProperty(report => report.ReimportedAt, (DateTimeOffset?)null)
-                    .SetProperty(report => report.UpdatedAt, now));
-            return;
-        }
-
-        var report = await db.RecipeImportReports.SingleOrDefaultAsync(r =>
-            r.RecipeId == recipeId && r.LastWorkflowInstanceId == workflowInstanceId);
-        if (report is null) return;
-
-        report.Status = RecipeImportReportStatus.ReimportFailed;
-        report.LastError = failureSummary;
-        report.ReimportedAt = null;
-        report.UpdatedAt = now;
-        await db.SaveChangesAsync();
+        await db.RecipeImportReports
+            .Where(report =>
+                report.RecipeId == recipeId
+                && report.LastWorkflowInstanceId == workflowInstanceId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(report => report.Status, RecipeImportReportStatus.ReimportFailed)
+                .SetProperty(report => report.LastError, failureSummary)
+                .SetProperty(report => report.ReimportedAt, (DateTimeOffset?)null)
+                .SetProperty(report => report.UpdatedAt, now));
     }
 
     private async Task<bool> FlagContentForReviewAsync(Guid recipeId, Guid workflowInstanceId,

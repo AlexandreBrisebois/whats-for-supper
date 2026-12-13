@@ -13,16 +13,6 @@ internal static class GroceryAffectedWeekFinder
     internal static async Task<List<DateOnly>> FindWeeksForIngredientAsync(
         RecipeDbContext db, string normalizedKey, CancellationToken ct)
     {
-        // EF InMemory provider does not support JsonContains. Use string contains fallback in tests.
-        if ((db.Database.ProviderName?.Contains("InMemory", StringComparison.OrdinalIgnoreCase)).GetValueOrDefault())
-        {
-            return await db.WeeklyPlans
-                .Where(p => p.GroceryItems != null && p.GroceryItems.Contains(normalizedKey))
-                .Select(p => p.WeekStartDate)
-                .Distinct()
-                .ToListAsync(ct);
-        }
-
         var containsPayload = JsonSerializer.Serialize(new[] { new { normalizedKey } });
         return await db.WeeklyPlans
             .Where(p => p.GroceryItems != null && EF.Functions.JsonContains(p.GroceryItems, containsPayload))

@@ -23,11 +23,7 @@ public sealed class FamilyCreationPostgresTests
             await using (var connection = new NpgsqlConnection(settings.ConnectionString))
             {
                 await connection.OpenAsync();
-                var root = new DirectoryInfo(AppContext.BaseDirectory);
-                while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database")))
-                    root = root.Parent;
-                var sql = await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql"));
-                await PostgresScript.ExecuteAsync(connection, sql);
+                await PostgresScript.ApplySchemaAsync(connection);
             }
             await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
             {
@@ -72,15 +68,6 @@ public sealed class FamilyCreationPostgresTests
         finally
         {
             await PostgresScript.DropDatabaseAsync(admin, database);
-        }
-    }
-
-    private sealed class PostgresFactAttribute : FactAttribute
-    {
-        public PostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to run disposable PostgreSQL family creation.";
         }
     }
 }

@@ -7,6 +7,9 @@ import {
   mockSupperServings,
   setupCommonRoutes,
 } from './mock-api';
+import { asCurrentRecipe } from './current-recipe';
+import { applyStructuredEditorPatch } from './mock-api/recipes/structured-editor';
+import type { RecipeDto } from '../src/lib/api/generated/models';
 
 const FILTER_MAIN_IDS = {
   BEEF: 'beef',
@@ -67,14 +70,14 @@ const MOCK_DETAIL_RECIPE = builders.recipe({
   ingredients: ['Pasta', 'Tomato', 'Cheese'],
 });
 
-async function setupRecipesBase(page: Page) {
+async function setupRecipesBase(page: Page, structuredEditor?: RecipeDto) {
   const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
   await page
     .context()
     .addCookies([
       { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
     ]);
-  return setupCommonRoutes(page);
+  return setupCommonRoutes(page, undefined, { structuredEditor });
 }
 
 async function setupDefaultSearchAndListRoutes(page: Page) {
@@ -124,7 +127,7 @@ test.describe('Recipes Search Page', () => {
     const id = MOCK_IDS.RECIPE_LASAGNA;
     const initial = 4;
     const next = 3;
-    await setupRecipesBase(page);
+    await setupRecipesBase(page, asCurrentRecipe({ id, servings: initial }));
     await page.addInitScript(() => localStorage.setItem('locale', 'en'));
     await page.goto(`/recipes?open=${id}&reviewAmounts=true`);
     const edit = async () => {
@@ -243,7 +246,7 @@ test.describe('Recipes Search Page', () => {
     await setupDefaultSearchAndListRoutes(page);
 
     let lastPatchBody: Record<string, unknown> | null = null;
-    const recipe = structuredClone(MOCK_DETAIL_RECIPE);
+    const recipe: any = asCurrentRecipe(MOCK_DETAIL_RECIPE);
 
     // Detail GET/PATCH and proposed projection must read the same recipe.
     // Keep the real normal-target/dated-edit path after Search -> card activation.
@@ -270,7 +273,9 @@ test.describe('Recipes Search Page', () => {
 
       if (method === 'PATCH') {
         lastPatchBody = route.request().postDataJSON() as Record<string, unknown>;
-        Object.assign(recipe, lastPatchBody);
+        const saved = applyStructuredEditorPatch(recipe, lastPatchBody);
+        if (saved.status !== 200) return route.fulfill(saved);
+        Object.assign(recipe, saved.body.recipe);
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -306,7 +311,11 @@ test.describe('Recipes Search Page', () => {
       .toMatchObject({
         name: 'Rainy Night Lasagna',
         description: 'Layered comfort food with extra sauce.',
-        ingredients: ['Pasta', 'San Marzano tomato', 'Cheese'],
+        ingredientLines: [
+          { description: 'Pasta' },
+          { description: 'San Marzano tomato' },
+          { description: 'Cheese' },
+        ],
       });
     await expect(page.getByTestId('recipe-detail-name')).toContainText('Rainy Night Lasagna');
     await expect(page.getByText('San Marzano tomato')).toBeVisible();

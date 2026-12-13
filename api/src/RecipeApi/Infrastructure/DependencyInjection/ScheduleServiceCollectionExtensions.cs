@@ -1,4 +1,5 @@
 using RecipeApi.Services;
+using RecipeApi.Services.Hosting;
 using RecipeApi.Services.Processors;
 using RecipeApi.Workflow;
 
@@ -25,10 +26,14 @@ public static class ScheduleServiceCollectionExtensions
         services.AddScoped<ScheduleGapFillService>();
         services.AddScoped<ScheduleWeekRefreshService>();
         services.AddScoped<ScheduleLifecycleService>();
-        services.AddScoped<ScheduleService>();
         services.AddScoped<GroceryMutationService>();
         services.AddSingleton<HostingWriteCoordinator>();
-        services.AddScoped<HostingService>();
+        services.AddScoped<HostingCommitNotifier>();
+        services.AddScoped<HostingSharedContext>();
+        services.AddScoped<HostingOccasionService>();
+        services.AddScoped<HostingParticipantService>();
+        services.AddScoped<HostingVotingService>();
+        services.AddScoped<HostingGuestAccessService>();
         services.AddSingleton<GroceryCheckCoordinator>();
         services.AddScoped<GroceryWeekSupplyCollector>();
         services.AddScoped<GroceryWeekPlanReconciler>();

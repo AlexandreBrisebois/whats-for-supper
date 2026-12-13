@@ -9,6 +9,9 @@
 import { test, expect } from './fixtures';
 import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes, currentMonday, toDateStr } from './mock-api';
+import { asCurrentRecipe } from './current-recipe';
+import { applyStructuredEditorPatch } from './mock-api/recipes/structured-editor';
+import { cookingProjection } from './mock-api/cooking-step-projection';
 import { cookingStepRecipe } from './cooking-step-fixture';
 import { REALISTIC_RECIPES } from '../src/testing/realistic-recipes';
 import path from 'node:path';
@@ -69,6 +72,8 @@ async function originalProjection(page: import('@playwright/test').Page, recipe:
         version: JSON.stringify([recipe.id, recipe.ingredients]),
         editable: true,
         status: 'original',
+        contentRevision: recipe.contentRevision ?? null,
+        instructionProjection: cookingProjection(recipe, null),
         lines: (recipe.ingredients ?? []).map((text: string) => ({
           originalText: text,
           name: text,
@@ -133,7 +138,7 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
   });
 
   async function openOriginalCooking(page: import('@playwright/test').Page) {
-    const recipe = {
+    const recipe: any = asCurrentRecipe({
       ...REALISTIC_RECIPES[MOCK_IDS.RECIPE_SPAGHETTI],
       sourceType: 'photos',
       sourceUrl: null,
@@ -144,14 +149,18 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
         name: `Step ${index + 1}`,
         text: 'Stir gently and keep an eye on the pan. '.repeat(12),
       })),
-    };
+    });
     await originalProjection(page, recipe);
     await page.route('**/api/recipes/*', async (route) => {
       if (route.request().method() === 'GET') return route.fulfill({ json: { recipe } });
       if (route.request().method() === 'PATCH') {
-        const updates = route.request().postDataJSON();
-        Object.assign(recipe, updates);
-        return route.fulfill({ json: { data: {} } });
+        const saved = applyStructuredEditorPatch(recipe, route.request().postDataJSON());
+        if (saved.status !== 200) return route.fulfill(saved);
+        Object.assign(recipe, saved.body.recipe);
+        recipe.recipeInstructions = recipe.instructionSections[0].steps.map(
+          (step: { text: string }) => ({ '@type': 'HowToStep', text: step.text })
+        );
+        return route.fulfill({ json: { recipe } });
       }
       return route.fallback();
     });
@@ -243,11 +252,13 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     await page.getByRole('textbox').fill('Saved retry instruction');
     await page.getByTestId('cooks-mode-save-edit').click();
     await expect(page.getByTestId('cooks-mode-step-text')).toContainText('Saved retry instruction');
-    expect(Object.keys(savedBody!)).toEqual(['recipeInstructions']);
-    expect((savedBody!.recipeInstructions as Array<{ text: string }>)[0]?.text).toBe(
-      'Saved retry instruction'
-    );
-    expect(savedBody!.recipeInstructions).toHaveLength(6);
+    expect(Object.keys(savedBody!).sort()).toEqual([
+      'expectedContentRevision',
+      'instructionSections',
+    ]);
+    const [section] = savedBody!.instructionSections as Array<{ steps: Array<{ text: string }> }>;
+    expect(section?.steps[0]?.text).toBe('Saved retry instruction');
+    expect(section?.steps).toHaveLength(6);
   });
 
   test('Original photo contains focus and returns the exact cooking draft and reading offset', async ({

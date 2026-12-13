@@ -66,6 +66,7 @@ import {
   makeScheduleDays,
   resetWeekStoreTestState,
 } from './weekStore.test-helpers';
+import { mealPlan } from '@/lib/planner/supperPlan';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -356,6 +357,11 @@ describe('weekStore — fixed-date swap preview and commit', () => {
         image: `/img/recipe-${index}`,
       } as any,
       _uiId: `ui-id-${index}`,
+      plan: mealPlan({
+        id: `recipe-${index}`,
+        name: `Recipe ${index}`,
+        image: `/img/recipe-${index}`,
+      }),
       ...overrides,
     };
   };
@@ -447,6 +453,7 @@ describe('weekStore — fixed-date swap preview and commit', () => {
 
     const repeated = sevenDays();
     repeated[2]!.recipe = repeated[0]!.recipe;
+    repeated[2]!.plan = repeated[0]!.plan;
     useWeekStore.setState({ schedule: repeated });
     useWeekStore.getState().reorderLocally(2, 5, repeated);
     useWeekStore.getState().commitMove(2, 5, repeated);
@@ -567,7 +574,6 @@ describe('weekStore — explicit SupperPlan state and optimistic overlays', () =
     useWeekStore.getState().applySlotUpdate({
       date: '2025-01-06',
       plan: { kind: 'meal', dishes: [{ role: 'main', recipe: updatedRecipe }] } as any,
-      recipe: updatedRecipe,
       status: 0,
       occurrenceId: 'occ-sse',
       revision: 5,
@@ -589,7 +595,6 @@ describe('weekStore — explicit SupperPlan state and optimistic overlays', () =
         kind: 'notCooking',
         notCooking: { kind: 'eating_out', customLabel: 'Taco spot' },
       } as any,
-      recipe: null,
       status: 3,
       revision: 6,
     });

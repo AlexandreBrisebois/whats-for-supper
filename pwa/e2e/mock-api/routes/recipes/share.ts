@@ -10,7 +10,6 @@ import type { MockCommonContext } from '../../context';
 export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
 
-  // GET /api/recipes/{id}/share
   await page.route('**/api/recipes/*/share', async (route) => {
     if (route.request().method() === 'GET') {
       const id =
@@ -19,8 +18,6 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
           .url()
           .match(/\/recipes\/([0-9a-f-]+)\/share/)?.[1] ?? MOCK_IDS.RECIPE_LASAGNA;
       const recipe = builders.recipe({ id, ...ctx.recipeUpdates.get(id) });
-      // Share only text from the same current DTO returned by detail. Explicitly
-      // project section/step fields so private IDs and provenance cannot escape.
       const instructions: { name: string | null; itemListElement: { text: string }[] }[] = [];
       let loose: { text: string }[] = [];
       const flush = () => {
@@ -93,7 +90,6 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  // POST /api/recipes/import-bundle
   await page.route('**/api/recipes/import-bundle', async (route) => {
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON() as RecipeShareBundleDto;

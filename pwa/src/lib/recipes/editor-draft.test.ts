@@ -30,7 +30,6 @@ const recipe = {
   ingredientLines: [],
 } as unknown as Recipe;
 const base = editorBaseline(recipe, ['Supper']);
-expect(base.structured).toBe(true);
 const draft = (): EditorDraft => ({
   version: 1,
   recipeId: recipe.id,
@@ -324,23 +323,6 @@ describe('per-tab original editor recovery', () => {
     expect(restoreDeletedEditorRows(existing.fields, existing).ingredientDrafts[0]).toEqual(
       original
     );
-  });
-  it('keeps legacy edited strings as a conflict across upgrade instead of matching canonical IDs', () => {
-    const legacy = editorBaseline(
-      { ...recipe, contentSchemaVersion: null, ingredients: ['200 g pasta'] },
-      ['Supper']
-    );
-    const value: EditorDraft = {
-      version: 1,
-      recipeId: recipe.id,
-      baseline: legacy,
-      fields: { ...legacy.fields, ingredients: ['250 g pasta'] },
-    };
-    expect(reconcileEditorDraft(value, base, { ingredients: 'draft' }).conflicts).toEqual([
-      'ingredients',
-    ]);
-    expect(reconcileEditorDraft(value, base, { ingredients: 'current' }).conflicts).toEqual([]);
-    expect(value.fields.ingredients).toEqual(['250 g pasta']);
   });
 });
 

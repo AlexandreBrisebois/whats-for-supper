@@ -32,7 +32,7 @@ internal static class TestRecipeSearchService
         var retrieval = new RecipeSearchRetrievalService(
             db,
             embeddingProvider,
-            lexicalRepository,
+            lexicalRepository ?? new RecipeLexicalSearchRepository(db, clock),
             semanticRepository,
             rolloutOptions,
             demoMode);

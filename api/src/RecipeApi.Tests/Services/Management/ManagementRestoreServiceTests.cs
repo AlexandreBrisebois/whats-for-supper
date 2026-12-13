@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
-using CalendarEventBackupEntry = global::RecipeApi.Services.Management.CalendarEventBackupEntry;
 using HostingGuestTokenBackupDto = global::RecipeApi.Services.Management.HostingGuestTokenBackupDto;
 using HostingOccasionBackupDto = global::RecipeApi.Services.Management.HostingOccasionBackupDto;
 using ManagementRestoreService = global::RecipeApi.Services.Management.ManagementRestoreService;
@@ -44,7 +43,7 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         Func<CancellationToken, Task>? readSupperServings = null,
         Func<CancellationToken, Task>? restoreSupperServings = null,
         Func<string, bool, CancellationToken, Task>? restoreInterest = null,
-        Func<string, CancellationToken, Task<List<CalendarEventBackupEntry>>>? readCalendarEvents = null)
+        Func<string, CancellationToken, Task<List<CalendarEvent>>>? readCalendarEvents = null)
     {
         return _restoreService.RestoreAsync(
             readSupperServings ?? (_ => Task.CompletedTask),
@@ -54,10 +53,10 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
             CancellationToken.None);
     }
 
-    private static async Task<List<CalendarEventBackupEntry>> ReadDefaultCalendarEventsAsync(string path, CancellationToken ct)
+    private static async Task<List<CalendarEvent>> ReadDefaultCalendarEventsAsync(string path, CancellationToken ct)
     {
         var json = await File.ReadAllTextAsync(path, ct);
-        return JsonSerializer.Deserialize<List<CalendarEventBackupEntry>>(json, JsonDefaults.CamelCase) ?? [];
+        return JsonSerializer.Deserialize<List<CalendarEvent>>(json, JsonDefaults.CamelCase) ?? [];
     }
 
     [Fact]
@@ -83,7 +82,7 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
             Path.Combine(_dataRoot, "calendar-events.json"),
             JsonSerializer.Serialize(new[]
             {
-                new CalendarEventBackupEntry(calendarEvent, null)
+                calendarEvent
             }, JsonDefaults.CamelCase));
 
         await File.WriteAllTextAsync(
@@ -130,7 +129,7 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
             Path.Combine(_dataRoot, "calendar-events.json"),
             JsonSerializer.Serialize(new[]
             {
-                new CalendarEventBackupEntry(preparedEvent, null)
+                preparedEvent
             }, JsonDefaults.CamelCase));
 
         // Empty supper-dishes array -> prepared event has no dishes
@@ -150,6 +149,8 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         var missingEntryId = Guid.NewGuid();
         var participantId = Guid.NewGuid();
 
+        // A token can only outlive its occasion's schedule entry, so the occasion row already exists.
+        _db.HostingOccasions.Add(new HostingOccasion { Id = occasionId, SupperDate = new DateOnly(2026, 12, 10) });
         _db.HostingGuestTokens.Add(new HostingGuestToken
         {
             TokenSha256 = "stale-hash",

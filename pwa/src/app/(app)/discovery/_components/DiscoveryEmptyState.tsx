@@ -47,6 +47,7 @@ export function DiscoveryEmptyState({
       <div className="flex flex-col w-full min-w-0 gap-3">
         <button
           type="button"
+          data-testid="discovery-empty-primary"
           onClick={() => router.push(matchCount > 0 ? '/planner' : '/capture')}
           className="min-h-12 w-full min-w-0 break-words rounded-full bg-hearth-fill px-4 sm:px-6 py-3.5 font-semibold text-cream-100 shadow-sm active:scale-95 transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
         >

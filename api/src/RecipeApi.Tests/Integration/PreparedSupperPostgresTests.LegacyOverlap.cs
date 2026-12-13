@@ -18,16 +18,16 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class PreparedSupperPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PreparedSupper_LegacyCompletionOverlap_CannotOverwriteNewerActualHistory() => LegacyOverlap(2);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PreparedSupper_LegacySkippedOverlap_CannotOverwritePreparedStatus() => LegacyOverlap(3);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PreparedSupper_LegacyLockedOverlap_CannotOverwritePreparedStatus() => LegacyOverlap(1);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_LegacyPrimaryCommitPrecedesPublicationAndStandaloneEarlyReturnsStayDurable()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -68,10 +68,10 @@ public partial class PreparedSupperPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PreparedSupper_LegacyCapturedBeforeLock_UnscheduledKeepsLaterExplicitPreparation() => CapturedBeforeLock(false);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task PreparedSupper_LegacyCapturedBeforeLock_MatchingTodayKeepsLaterExplicitPreparation() => CapturedBeforeLock(true);
 
     private async Task CapturedBeforeLock(bool matchingToday)
@@ -124,7 +124,7 @@ public partial class PreparedSupperPostgresTests
         }
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_LegacyHistoryCompatibility_OnlyExplicitPreparationCanRaiseCapturedInstant()
     {
         foreach(var keep in new[]{false,true}) await new TomorrowPushPostgresTests(output).WithDatabase(async settings=>{

@@ -208,7 +208,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
         await _db.SaveChangesAsync();
 
         // Act
-        await _service.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2)); // 2 = Cooked
+        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2)); // 2 = Cooked
 
         // Assert
         var updatedRecipe = _db.Recipes.Find(recipeId);
@@ -231,7 +231,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
             _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(supperId), Date = date, Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
 
-        await CreateService(clock).ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2, lunchId));
+        await CreateService(clock).Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2, lunchId));
 
         Assert.Equal(clock.UtcNow, _db.Recipes.Single(r => r.Id == lunchId).LastCookedDate);
         Assert.Null(_db.Recipes.Single(r => r.Id == supperId).LastCookedDate);
@@ -252,7 +252,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipeId), Date = date, Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
 
-        await CreateService(clock).ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2, recipeId));
+        await CreateService(clock).Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2, recipeId));
 
         Assert.Equal(CalendarEventStatus.Cooked, _db.CalendarEvents.Single(e => e.Date == date).Status);
         Assert.Equal(clock.UtcNow, _db.Recipes.Single(r => r.Id == recipeId).LastCookedDate);
@@ -340,8 +340,8 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
             new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipeId), Date = yesterday.AddDays(-1), Status = CalendarEventStatus.Skipped });
         await _db.SaveChangesAsync();
 
-        await _service.FinalizeOverdueMealsAsync();
-        await _service.FinalizeOverdueMealsAsync();
+        await _service.Lifecycle.FinalizeOverdueMealsAsync();
+        await _service.Lifecycle.FinalizeOverdueMealsAsync();
 
         Assert.Equal(CalendarEventStatus.Cooked, _db.CalendarEvents.Single(e => e.Date == yesterday).Status);
         Assert.Equal(CalendarEventStatus.Locked, _db.CalendarEvents.Single(e => e.Date == today).Status);
@@ -378,7 +378,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
             Assert.Equal(expected, persisted.LastCookedDate);
             publications++;
         });
-        await service.FinalizeOverdueMealsAsync();
+        await service.Lifecycle.FinalizeOverdueMealsAsync();
 
         Assert.Equal(1, publications);
         Assert.Equal(expected, _db.Recipes.Single(r => r.Id == recipeId).LastCookedDate);
@@ -397,7 +397,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
         });
         await _db.SaveChangesAsync();
 
-        await CreateService(clock).ValidateDayAsync(scheduledDate.ToString("yyyy-MM-dd"), new ValidationDto(2));
+        await CreateService(clock).Lifecycle.ValidateDayAsync(scheduledDate.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
         Assert.Equal(clock.UtcNow, _db.Recipes.Single(r => r.Id == recipeId).LastCookedDate);
     }

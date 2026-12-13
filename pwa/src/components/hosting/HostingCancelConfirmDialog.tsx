@@ -13,7 +13,7 @@ import {
 } from '@/lib/api/hosting';
 import { civilDate } from '@/lib/deployment-calendar';
 import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
-import { planDishes, resolveDayPlan, type SupperDish } from '@/lib/planner/supperPlan';
+import { planDishes, type SupperDish, emptyPlan } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
 
@@ -75,7 +75,7 @@ export function HostingCancelConfirmDialog({
     const state = useWeekStore.getState();
     const candidates = [...(state.schedule ?? []), ...(state.pinnedCurrentWeek?.days ?? [])];
     const matchingDay = candidates.find((day) => civilDate(day.date) === targetDate);
-    return matchingDay ? planDishes(matchingDay.plan ?? resolveDayPlan(matchingDay)) : undefined;
+    return matchingDay ? planDishes(matchingDay.plan ?? emptyPlan()) : undefined;
   })();
   const totalDishes = effectiveDishes?.length ?? (chosenDish ? 1 : 0);
   const extraDishes = Math.max(0, totalDishes - 1);

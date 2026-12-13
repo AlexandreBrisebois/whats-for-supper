@@ -91,7 +91,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
             MealTypes = ["Supper"],
             IsVegetarian = false
         };
-        _db.DiscoveryRecipes.Add(discoveryRecipe);
+        _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
         // Act: Call API with cuisine parameter
@@ -123,7 +123,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
             MealTypes = ["Supper"],
             IsVegetarian = false
         };
-        _db.DiscoveryRecipes.Add(discoveryRecipe);
+        _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
         // Act: Call API without cuisine parameter
@@ -156,7 +156,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
             MealTypes = ["Supper"],
             IsVegetarian = false
         };
-        _db.DiscoveryRecipes.Add(discoveryRecipe);
+        _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
         // Act: Call API with both mealType and cuisine parameters
@@ -187,7 +187,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
             MealTypes = ["Supper"],
             IsVegetarian = false
         };
-        _db.DiscoveryRecipes.Add(discoveryRecipe);
+        _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
         // Act: Call API with non-existent cuisine
@@ -226,7 +226,7 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
     {
         var lunchId = Guid.NewGuid();
         var supperId = Guid.NewGuid();
-        _db.DiscoveryRecipes.AddRange(
+        _db.AddDiscoverable(
             new DiscoveryRecipe { Id = lunchId, Name = "Lunch Salad", MealTypes = ["Lunch"], SupperSuitable = false },
             new DiscoveryRecipe { Id = supperId, Name = "Supper Roast", MealTypes = ["Supper"], SupperSuitable = true });
         await _db.SaveChangesAsync();

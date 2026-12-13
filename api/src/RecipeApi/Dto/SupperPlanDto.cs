@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Text.Json.Serialization;
 using RecipeApi.Models;
 using RecipeApi.Services;
@@ -122,7 +123,7 @@ public static class SupperPlan
         recipe.Name,
         $"/api/recipes/{recipe.Id}/hero",
         voteCount,
-        RecipeService.DeserializeIngredients(recipe.Ingredients),
+        RecipeMapper.DeserializeIngredients(recipe.Ingredients),
         recipe.Description,
         recipe.TotalTime);
 

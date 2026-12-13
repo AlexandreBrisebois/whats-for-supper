@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { builders } from '../../../src/testing/builders';
 import { MOCK_IDS } from '../../../src/testing/mock-ids';
 import { cookingProjection, structuredIngredientLines } from '../cooking-step-projection';
-import { dayRecipe } from '../plan-helpers';
+import { dayRecipe } from '../schedule/plans';
 import { addDays, type ServingsStore } from './overrides';
 
 export function createProjectionHandlers(store: ServingsStore) {
@@ -55,7 +55,6 @@ export function createProjectionHandlers(store: ServingsStore) {
     });
   };
 
-  // Generic sources share recipe GET/PATCH state. Text without coherent supply is never parsed into amounts.
   const recipeSource = (id: string) => store.options.readRecipe?.(id) ?? builders.recipe({ id });
 
   const basisFor = (id: string) =>

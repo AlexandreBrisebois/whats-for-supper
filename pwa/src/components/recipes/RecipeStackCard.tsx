@@ -19,7 +19,7 @@ import type { RecipeImportIssueStatus } from '@/lib/api/recipes';
 
 // ---------------------------------------------------------------------------
 // RecipeStackCard
-// Purpose-built browse card — NO voting logic, NO hasFamilyInterest prop.
+// Purpose-built browse card — NO voting logic.
 // Requirements: 10.1–10.9, 3.1–3.5
 // ---------------------------------------------------------------------------
 

@@ -8,11 +8,10 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOutputHelper output) : IAsyncLifetime, IDisposable
+public sealed class GroceryExtraPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = $"wfs_grocery_extra_{Guid.NewGuid():N}";
     private NpgsqlConnection admin = null!;
@@ -30,9 +29,7 @@ public sealed partial class GroceryExtraPostgresTests(Xunit.Abstractions.ITestOu
             connection = settings.ConnectionString;
             await using var sql = new NpgsqlConnection(connection);
             await sql.OpenAsync();
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-            await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+            await PostgresScript.ApplySchemaAsync(sql);
         }
         catch
         {

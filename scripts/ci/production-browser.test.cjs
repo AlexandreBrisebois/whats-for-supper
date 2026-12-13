@@ -9,6 +9,13 @@ const root = path.resolve(__dirname, '../..');
 const realNpm = spawnSync('which', ['npm'], { encoding: 'utf8' }).stdout.trim();
 const realTask = spawnSync('which', ['task'], { encoding: 'utf8' }).stdout.trim();
 
+const releaseChannel = '{ "channel": "stable" }\n';
+const welcomeRuns = calls => calls.map(c => c.args.find(a => a.startsWith('--config=e2e/welcome-'))).filter(Boolean);
+const bothWelcomeConfigs = [
+  '--config=e2e/welcome-demo.playwright.config.ts',
+  '--config=e2e/welcome-beta.playwright.config.ts',
+];
+
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wfs-production-browser-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -20,6 +27,8 @@ function fixture(t) {
   }
   fs.copyFileSync(path.join(root, 'pwa/package.json'), path.join(dir, 'pwa/package.json'));
   fs.writeFileSync(path.join(dir, '.nvmrc'), process.versions.node);
+  fs.mkdirSync(path.join(dir, 'pwa/src/lib/server'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'pwa/src/lib/server/release-channel.json'), releaseChannel);
   const { suites } = require('./e2e-suites.cjs');
   for (const name of Object.values(suites).flat()) fs.writeFileSync(path.join(dir, 'pwa/e2e', `${name}.spec.ts`), '');
   const log = path.join(dir, 'calls.jsonl');
@@ -144,8 +153,10 @@ for (const alias of ['task', 'npm']) {
     assert.equal(result.status, 0, result.stderr);
     const calls = f.calls();
     assert.ok(calls.some(c => c.args.includes('build')), 'fresh build required');
-    const browser = calls.filter(c => c.args.includes('test:e2e'));
+    const browser = calls.filter(c => c.args.includes('test:e2e') && !welcomeRuns([c]).length);
     assert.ok(browser.length > 0, 'browser command must execute');
+    assert.deepEqual(welcomeRuns(calls), bothWelcomeConfigs, 'the gate runs every browser test');
+    assert.equal(fs.readFileSync(path.join(f.dir, 'pwa/src/lib/server/release-channel.json'), 'utf8'), releaseChannel);
     for (const call of calls) {
       assert.equal(call.CI, 'true', JSON.stringify(call));
       assert.equal(call.BASE_URL, undefined, 'external runtime must not be reused');
@@ -169,4 +180,26 @@ test('WFS_PWA_PORT runs an owned isolated Next.js server and clears external BAS
   const e2eCall = calls.find(c => c.args.includes('test:e2e'));
   assert.ok(startCall && startCall.args.includes('3240'), 'owned production server must bind WFS_PWA_PORT');
   assert.equal(e2eCall.BASE_URL, 'http://127.0.0.1:3240');
+});
+
+test('qualify runs the Welcome servers for complete runs only', (t) => {
+  for (const [args, expected] of [
+    [['--', '--workers=4', '--retries', '0'], bothWelcomeConfigs],
+    [['--suites', 'household'], bothWelcomeConfigs],
+    [['--suites', 'planning'], []],
+    [['--', '--grep', 'planner'], []],
+    [['--', 'e2e/planner.spec.ts'], []],
+  ]) {
+    const f = fixture(t);
+    const result = owner(f, 'qualify', args);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(welcomeRuns(f.calls()), expected, args.join(' '));
+  }
+});
+
+test('hosted suite runs leave the Welcome servers to their own workflow steps', (t) => {
+  const f = fixture(t);
+  assert.equal(owner(f, 'build').status, 0);
+  assert.equal(owner(f, 'run', ['--suites', 'household']).status, 0);
+  assert.deepEqual(welcomeRuns(f.calls()), []);
 });

@@ -165,8 +165,6 @@
     "currentSaved": "Version enregistrée",
     "keepMyDraft": "Garder mon brouillon",
     "useCurrentSaved": "Utiliser la version enregistrée",
-    "legacyDraftReference": "Le format des ingrédients a changé. Votre ancien texte est conservé ci-dessous; utilisez les ingrédients actuels et réappliquez vos corrections dans l’éditeur.",
-    "originalRecoveredDraft": "Brouillon récupéré initial",
     "editFailed": "Impossible d'enregistrer les changements. Réessayez.",
     "gotoUpdateFailed": "Impossible de mettre à jour le GOTO",
     "servingsLabel": "Portions",

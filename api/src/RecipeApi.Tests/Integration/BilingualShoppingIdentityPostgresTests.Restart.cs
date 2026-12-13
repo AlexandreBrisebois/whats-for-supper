@@ -18,7 +18,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class BilingualShoppingIdentityPostgresTests
 {
-    [RecipeImportReportPostgresTests.PostgresTheory]
+    [PostgresTheory]
     [InlineData("missing")]
     [InlineData("raw-sha")]
     [InlineData("revision")]
@@ -68,7 +68,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
             Assert.Equal(saved.FoodMappingEvidence, after.FoodMappingEvidence);
         });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task IndependentApplicationRestartLoadsExactSavedFilesAndRevisionsWithProvidersUnavailable() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {

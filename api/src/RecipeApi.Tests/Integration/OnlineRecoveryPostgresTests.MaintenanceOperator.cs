@@ -5,7 +5,6 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 

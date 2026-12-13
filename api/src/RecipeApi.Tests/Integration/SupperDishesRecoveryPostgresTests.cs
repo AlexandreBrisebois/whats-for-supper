@@ -10,7 +10,6 @@ using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Workflow;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -32,9 +31,7 @@ public sealed class SupperDishesRecoveryPostgresTests : IAsyncLifetime, IDisposa
         _connection = settings.ConnectionString;
         await using var sql = new NpgsqlConnection(_connection);
         await sql.OpenAsync();
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-        await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+        await PostgresScript.ApplySchemaAsync(sql);
         _app = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
         {
             ["Tests:PostgresConnectionString"] = _connection,

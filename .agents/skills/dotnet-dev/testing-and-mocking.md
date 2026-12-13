@@ -16,17 +16,16 @@ outer ports for [TestWebApplicationFactory.cs](../../../api/src/RecipeApi.Tests/
 | Boundary        | Current fixture behavior and implication                                                                                                                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Authentication  | `CreateAsync` disables auth; use `CreateWithAuthAsync` + `CreateAuthenticatedClient()` (`X-Hearth-Secret`) for auth assertions (`AuthEnforcementTests.cs`).                                                                                |
-| Persistence     | Defaults to EF InMemory (ignoring transaction warnings) unless `Tests:PostgresConnectionString` is supplied. InMemory cannot prove PostgreSQL constraints, transactions, raw SQL, pgvector, or LINQ translation; use `task test:database`. |
+| Persistence     | Real PostgreSQL: `PostgresTestDatabase` clones one database per test from a template built from `schema.sql`. This does not exercise `compatibility.sql` upgrades; use `task test:database` for the gated suites. |
 | Recipe storage  | Defaults to `InMemoryRecipeStore` unless `Tests:LocalRecipeStore=true`.                                                                                                                                                                    |
 | Orchestration   | Defaults to `TestWorkflowOrchestratorFactory` mock (persists workflow/task state needed by subsequent reads) unless `Tests:RealWorkflowOrchestrator=true`.                                                                                 |
 | AI / Embeddings | Defaults to `StubChatClient` (or custom `IChatClient`) and a 1536-dim mocked `IEmbeddingProvider`. Stubs cannot qualify prompt quality or vector recall.                                                                                   |
 | Civil time      | Pass an explicit `IClock` into `CreateAsync(clock)` / `CreateWithAuthAsync(clock: ...)` for deterministic `DeploymentCalendar` tests.                                                                                                      |
 
-Raw `task test:api -- --filter <expr>` skips environment-gated PostgreSQL suites when
-`WFS_TEST_POSTGRES_CONNECTION` is unset; inspect actual executed/skipped results and use
-`task test:database` via the
-[shared database runner guidance](../../core/execution-harness.md#effects-blockers-and-supporting-commands)
-for relational checks. `SchemaIntegrityTests.cs` gives static/model evidence, not
+`task test:api` starts a temporary PostgreSQL (Docker required) unless
+`WFS_TEST_POSTGRES_CONNECTION` is set. Without that variable the environment-gated
+PostgreSQL suites skip; inspect executed/skipped results and run `task test:database` via the
+[shared database runner guidance](../../core/execution-harness.md#effects-blockers-and-supporting-commands). `SchemaIntegrityTests.cs` gives static/model evidence, not
 migration execution (SQL/migration checks belong to [database](../database/SKILL.md)).
 
 ## Slice-scoped tests & deliberate doubles
@@ -40,7 +39,6 @@ migration execution (SQL/migration checks belong to [database](../database/SKILL
   wrapper interfaces or `= null` constructor parameters solely to mock an internal
   class. Generated client and HTTP mock parity belong to [OpenAPI](../openapi-expert/SKILL.md).
 
-Microsoft's [EF testing guidance](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy)
-discourages EF InMemory as a database substitute; retain existing InMemory tests for
-their narrower API-contract assertions and add PostgreSQL tests where relational behavior
-matters.
+Seed what the schema requires (referenced members and recipes, a new content revision when
+canonical recipe data changes, search documents for search assertions); `DatabaseSeeds`
+holds the shared helpers. Do not add an in-memory or provider-conditional path.

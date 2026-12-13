@@ -159,11 +159,22 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         .Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 
     /// <summary>Returns an unauthenticated HttpClient connected to the test server.</summary>
-    public HttpClient CreateClient() =>
-        _configurationOverrides.GetValueOrDefault("Tests:HttpUrl") is not null
-        ? new HttpClient { BaseAddress = new Uri(HttpAddress) }
-        : _app?.GetTestClient()
-        ?? throw new InvalidOperationException("Factory not started — call CreateAsync() first.");
+    public HttpClient CreateClient()
+    {
+        var client = _configurationOverrides.GetValueOrDefault("Tests:HttpUrl") is not null
+            ? new HttpClient { BaseAddress = new Uri(HttpAddress) }
+            : _app?.GetTestClient()
+                ?? throw new InvalidOperationException("Factory not started — call CreateAsync() first.");
+
+        // Demo mutations must state the generation they observed; a fresh database is still on the first one.
+        if (_configurationOverrides.GetValueOrDefault("DEMO_MODE") == "true"
+            && !_configurationOverrides.ContainsKey("Tests:PostgresConnectionString"))
+        {
+            client.DefaultRequestHeaders.Add(DemoGenerationProtocol.Header, Guid.Empty.ToString());
+        }
+
+        return client;
+    }
 
     /// <summary>
     /// Returns an HttpClient pre-credentialed with <see cref="TestSecret"/> via
@@ -188,6 +199,8 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         {
             await _app.DisposeAsync();
         }
+
+        PostgresTestDatabase.Release(_dbName);
 
         if (Directory.Exists(_dataRoot))
         {

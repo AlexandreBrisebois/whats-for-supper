@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -23,7 +24,7 @@ public class WorkflowWorkerReaperTests
         // Arrange
         var services = new ServiceCollection();
         var dbName = $"ZombieReaperTest_{Guid.NewGuid():N}";
-        services.AddDbContext<RecipeDbContext>(opts => opts.UseInMemoryDatabase(dbName));
+        services.AddDbContext<RecipeDbContext>(opts => opts.UseTestDatabase(dbName));
         services.AddLogging();
 
         using var serviceProvider = services.BuildServiceProvider();
@@ -36,7 +37,7 @@ public class WorkflowWorkerReaperTests
             new Mock<ILogger<WorkflowZombieReaper>>().Object);
 
         var now = _clock.UtcNow;
-        var staleTime = now.AddMinutes(-15).AddTicks(cutoffTicks);
+        var staleTime = now.AddMinutes(-15).AddTicks(cutoffTicks * TimeSpan.TicksPerMicrosecond);
 
         var instance = new WorkflowInstance
         {

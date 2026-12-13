@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Tests.Services;
 using Xunit.Abstractions;
@@ -6,32 +7,32 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class WorkflowWorkerExecutionPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task ConcurrentPickup_OnlyOneProcessorOwnsThePendingTask() =>
         new TomorrowPushPostgresTests(output).WithDatabase(settings =>
             WorkflowWorkerAuthorityTests.CheckConcurrentExecutionAsync(b => b.UseNpgsql(settings.ConnectionString)));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task LiveProcessor_OldTimestampIsNotAnAbandonedAttempt() =>
         new TomorrowPushPostgresTests(output).WithDatabase(settings =>
             WorkflowWorkerAuthorityTests.CheckLiveReaperAsync(b => b.UseNpgsql(settings.ConnectionString)));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task ResetDuringExecution_DrainsOldAttemptBeforeCreatingPendingWork() =>
         new TomorrowPushPostgresTests(output).WithDatabase(settings =>
             WorkflowWorkerAuthorityTests.CheckExecutingResetAsync(b => b.UseNpgsql(settings.ConnectionString)));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task IndependentDatabaseSession_FencesPickupUntilOwnershipEnds() =>
         new TomorrowPushPostgresTests(output).WithDatabase(settings =>
             WorkflowWorkerAuthorityTests.CheckExternalLeaseAsync(settings.ConnectionString, abandoned: false));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task AbandonedProcessor_ReclaimsOnlyAfterDatabaseSessionEnds() =>
         new TomorrowPushPostgresTests(output).WithDatabase(settings =>
             WorkflowWorkerAuthorityTests.CheckExternalLeaseAsync(settings.ConnectionString, abandoned: true));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecoveryProcessorReset_DoesNotWaitUnderAWriteLease()
     {
         foreach (var processor in new[] { "CaptureDemoState", "RestoreDemoState" })

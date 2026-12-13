@@ -244,7 +244,7 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
 
         // Advance to Sunday morning and run FinalizeOverdueMealsAsync
         _clock.UtcNow = SundayMorningUtc;
-        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleLifecycleService>();
         await schedule.FinalizeOverdueMealsAsync();
 
         _db.ChangeTracker.Clear();

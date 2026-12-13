@@ -18,7 +18,7 @@ import {
   mealIncludesRecipe,
   type AddOrReplacePrimary,
 } from '@/components/recipes/addOrReplace';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, resolveDayPlan, emptyPlan } from '@/lib/planner/supperPlan';
 import { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { t, tWithVars } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
@@ -99,7 +99,7 @@ export function usePlannerReplacementActions({
   });
 
   const handleChooseDaySelect = async (slot: PlannerSlot, retainedRecipe: AssignmentRecipe) => {
-    const slotPlan = slot.plan ?? resolveDayPlan(slot);
+    const slotPlan = slot.plan ?? emptyPlan();
     if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
       if (!slot.isPast) {
         try {

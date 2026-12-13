@@ -25,6 +25,17 @@ public class SchemaParityTests
         ("maintenance_commands", "child_launch_intent_id"),
     ];
 
+    [Theory]
+    [InlineData("schema")]
+    [InlineData("compatibility")]
+    public void BundledSqlMatchesItsDomainFragments(string name)
+    {
+        var directory = Path.GetDirectoryName(FindSchemaSqlPath())!;
+        var fragments = Directory.GetFiles(Path.Combine(directory, $"{name}.d"), "*.sql").Order(StringComparer.Ordinal);
+
+        Assert.Equal(string.Join('\n', fragments.Select(File.ReadAllText)), File.ReadAllText(Path.Combine(directory, $"{name}.sql")));
+    }
+
     [Fact]
     public void MappedTablesAndColumnsMatchSchemaSql()
     {

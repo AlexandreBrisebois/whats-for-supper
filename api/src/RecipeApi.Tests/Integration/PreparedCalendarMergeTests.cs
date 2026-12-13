@@ -19,7 +19,7 @@ public class PreparedCalendarMergeTests
     [InlineData("plan")]
     [InlineData("version")]
     [InlineData("status")]
-    [InlineData("recipe")]
+    [InlineData("dishes")]
     [InlineData("time")]
     public async Task PreparedCalendarMerge_MalformedPreparationRejectsCalendarBatch(string malformed)
     {
@@ -32,7 +32,7 @@ public class PreparedCalendarMergeTests
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipe = new Recipe { Name = "Keep", Servings = 2 }; db.Recipes.Add(recipe);
         var retained = new CalendarEvent { Id = Guid.NewGuid(), Date = new(2026,10,15), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }; db.CalendarEvents.Add(retained); await db.SaveChangesAsync();
-        var valid = SerializedLegacyEntry(recipe.Id); var invalid = SerializedLegacyEntry(recipe.Id);
+        var valid = SerializedEntry(recipe.Id); var invalid = SerializedEntry(recipe.Id);
         invalid["id"] = Guid.NewGuid(); invalid["date"] = "2026-10-17";
         switch (malformed) {
             case "partial": invalid.Remove("preparationServingVersion"); break;
@@ -40,22 +40,22 @@ public class PreparedCalendarMergeTests
             case "plan": invalid["preparationPlanToken"] = "bad"; break;
             case "version": invalid["preparationServingVersion"] = "bad"; break;
             case "status": invalid["status"] = "planned"; break;
-            case "recipe": invalid["recipeId"] = null; break;
+            case "dishes": break;
             case "time": invalid["preparedAtUtc"] = "0001-01-01T00:00:00Z"; break;
         }
         var rows = new JsonArray(valid, invalid);
-        await File.WriteAllTextAsync(Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root,"calendar-events.json"), rows.ToJsonString());
+        var root = scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+        var dishes = rows.Where(row => malformed != "dishes" || row != invalid)
+            .Select(row => new { occurrenceId = row!["id"]!.GetValue<Guid>(), recipeId = recipe.Id, role = "main", position = 0 });
+        await File.WriteAllTextAsync(Path.Combine(root, "supper-dishes.json"), JsonSerializer.Serialize(dishes));
+        await File.WriteAllTextAsync(Path.Combine(root, "calendar-events.json"), rows.ToJsonString());
         var result = await scope.ServiceProvider.GetRequiredService<ManagementService>().RestoreAsync();
         Assert.Equal(1, result.Errors); Assert.Equal(0, result.CalendarEventsRestored);
         db.ChangeTracker.Clear(); Assert.Equal(retained.Id, (await db.CalendarEvents.SingleAsync()).Id);
     }
 
-    internal static JsonObject SerializedLegacyEntry(Guid recipe)
-    {
-        var node = JsonSerializer.SerializeToNode(Entry(recipe), JsonDefaults.CamelCase)!.AsObject();
-        node["recipeId"] = recipe;
-        return node;
-    }
+    internal static JsonObject SerializedEntry(Guid recipe) =>
+        JsonSerializer.SerializeToNode(Entry(recipe), JsonDefaults.CamelCase)!.AsObject();
 
     internal static CalendarEvent Entry(Guid recipe) => new() {
         Id = Guid.NewGuid(), Date = new(2026,10,16), Dishes = SupperDishTestHelpers.SingleDish(recipe), Status = CalendarEventStatus.Cooked,

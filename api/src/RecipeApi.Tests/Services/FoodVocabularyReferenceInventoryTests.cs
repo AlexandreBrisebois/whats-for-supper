@@ -1,15 +1,14 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;
@@ -35,7 +34,7 @@ public sealed class FoodVocabularyReferenceInventoryTests
         using var payload = JsonDocument.Parse(original.Payload);
         Assert.Equal(1, payload.RootElement.GetProperty("version").GetInt32());
         Assert.False(payload.RootElement.GetProperty("recipe").TryGetProperty("foodMappingEvidence", out _));
-        var options = new DbContextOptionsBuilder<RecipeDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var options = new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options;
         await using var db = new RecipeDbContext(options);
         db.RecipePhysicalDeletions.Add(original);
         await db.SaveChangesAsync();
@@ -61,21 +60,20 @@ public sealed class FoodVocabularyReferenceInventoryTests
         using var payload = JsonDocument.Parse(original.Payload);
         Assert.Equal(1, payload.RootElement.GetProperty("version").GetInt32());
         Assert.Equal(JsonValueKind.String, payload.RootElement.GetProperty("recipe").GetProperty("foodMappingEvidence").ValueKind);
-        await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
         db.RecipePhysicalDeletions.Add(original);
         await db.SaveChangesAsync();
         var vocabulary = TestPublicationStore.Vocabulary(db, new InMemoryStorageProvider(), new SystemClock());
         var references = FoodVocabularyInventoryQualification.RequiredReferences(await Observe(vocabulary));
         Assert.Contains(references, x => x.OwnerKind == "physical-retirement");
         await Assert.ThrowsAsync<InvalidDataException>(() => vocabulary.CaptureActiveAsync());
-        Assert.Equal(original.Payload, (await db.RecipePhysicalDeletions.AsNoTracking().SingleAsync()).Payload);
+        DatabaseSeeds.AssertSameJson(original.Payload, (await db.RecipePhysicalDeletions.AsNoTracking().SingleAsync()).Payload);
     }
 
     [Fact]
     public async Task PhysicalV2_ExplicitNullEvidenceRemainsUnreferenced()
     {
-        await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
+        await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
         var clock = new SystemClock();
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Unmapped current retirement" };
         db.Recipes.Add(recipe);
@@ -115,8 +113,7 @@ public sealed class FoodVocabularyReferenceInventoryTests
         Action<DbContextOptionsBuilder<RecipeDbContext>>? configure = null, bool? missingObservation = null, int? expectedPhysicalVersion = null)
     {
         var builder = new DbContextOptionsBuilder<RecipeDbContext>();
-        if (configure is null) builder.UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning));
+        if (configure is null) builder.UseTestDatabase(Guid.NewGuid().ToString());
         else configure(builder);
         await using var db = new RecipeDbContext(builder.Options);
         var storage = new InMemoryStorageProvider();

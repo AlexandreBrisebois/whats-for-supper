@@ -10,7 +10,6 @@ using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 using Xunit.Abstractions;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -70,7 +69,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
             // 3. Grocery item check mutation
             using (var scope = factory.Services.CreateScope())
             {
-                var scheduleSvc = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+                var scheduleSvc = scope.ServiceProvider.GetRequiredService<ScheduleReadService>();
                 var week = await scheduleSvc.GetScheduleAsync(0, new DateOnly(2026, 10, 5));
                 var firstItem = Assert.Single(week.GroceryItems!.Take(1));
                 await scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0, new GroceryItemMutationDto(
@@ -207,9 +206,7 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
             await using (var sql = new NpgsqlConnection(settings.ConnectionString))
             {
                 await sql.OpenAsync();
-                var root = new DirectoryInfo(AppContext.BaseDirectory);
-                while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", "schema.sql"))) root = root.Parent;
-                await PostgresScript.ExecuteAsync(sql, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "database", "schema.sql")));
+                await PostgresScript.ApplySchemaAsync(sql);
             }
 
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(

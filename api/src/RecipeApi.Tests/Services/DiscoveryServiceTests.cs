@@ -53,7 +53,7 @@ public class DiscoveryServiceTests
         var id = Guid.NewGuid();
         var member = Guid.NewGuid();
         var monday = new DateOnly(2026, 10, 12);
-        ctx.DiscoveryRecipes.Add(new DiscoveryRecipe { Id = id, MealTypes = ["Supper"] });
+        ctx.AddDiscoverable(new DiscoveryRecipe { Id = id, MealTypes = ["Supper"] });
         var eventId = Guid.NewGuid();
         ctx.CalendarEvents.Add(new CalendarEvent
         {
@@ -87,7 +87,7 @@ public class DiscoveryServiceTests
             Status = WeeklyPlanStatus.VotingOpen,
             VotingRoundId = Guid.NewGuid()
         });
-        ctx.DiscoveryRecipes.Add(new DiscoveryRecipe { Id = id, MealTypes = ["Supper"] });
+        ctx.AddDiscoverable(new DiscoveryRecipe { Id = id, MealTypes = ["Supper"] });
         var eventId = Guid.NewGuid();
         ctx.CalendarEvents.Add(new CalendarEvent
         {
@@ -120,11 +120,12 @@ public class DiscoveryServiceTests
         var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian" };
         var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian" };
         
-        ctx.DiscoveryRecipes.AddRange(
+        ctx.AddDiscoverable(
             new DiscoveryRecipe { Id = recipe1.Id, CuisineType = "Italian" },
             new DiscoveryRecipe { Id = recipe2.Id, CuisineType = "Italian" }
         );
 
+        ctx.AddMembers(memberId);
         ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipe1.Id, FamilyMemberId = memberId, Vote = VoteType.Like });
         await ctx.SaveChangesAsync();
 
@@ -147,7 +148,7 @@ public class DiscoveryServiceTests
         var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true };
         var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = false };
         
-        ctx.DiscoveryRecipes.Add(new DiscoveryRecipe { Id = recipe1.Id });
+        ctx.AddDiscoverable(new DiscoveryRecipe { Id = recipe1.Id });
         // recipe2 is not discoverable, so it wouldn't be in the view anyway
         
         await ctx.SaveChangesAsync();
@@ -159,62 +160,6 @@ public class DiscoveryServiceTests
         Assert.Single(results);
         Assert.Equal(recipe1.Id, results[0].Id);
     }
-
-    [Fact]
-    public async Task IsMatchAsync_Returns_True_When_50Percent_Or_More_Like()
-    {
-        // Arrange
-        await using var ctx = TestDbContextFactory.Create();
-        var service = MakeService(ctx);
-        var recipeId = Guid.NewGuid();
-
-        var member1 = new FamilyMember { Id = Guid.NewGuid(), Name = "Member 1" };
-        var member2 = new FamilyMember { Id = Guid.NewGuid(), Name = "Member 2" };
-        ctx.FamilyMembers.AddRange(member1, member2);
-        ctx.Recipes.Add(new Recipe { Id = recipeId, IsDiscoverable = true });
-
-        ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipeId, FamilyMemberId = member1.Id, Vote = VoteType.Like });
-        
-        // Seed the view-backed DbSet since In-Memory DB doesn't support views
-        ctx.RecipeMatches.Add(new RecipeMatch { RecipeId = recipeId, LikeCount = 1 });
-        
-        await ctx.SaveChangesAsync();
-
-        // Act
-        var isMatch = await service.IsMatchAsync(recipeId);
-
-        // Assert
-        Assert.True(isMatch); // 1 out of 2 is 50%
-    }
-
-    [Fact]
-    public async Task IsMatchAsync_Returns_False_When_Less_Than_50Percent_Like()
-    {
-        // Arrange
-        await using var ctx = TestDbContextFactory.Create();
-        var service = MakeService(ctx);
-        var recipeId = Guid.NewGuid();
-
-        var member1 = new FamilyMember { Id = Guid.NewGuid(), Name = "Member 1" };
-        var member2 = new FamilyMember { Id = Guid.NewGuid(), Name = "Member 2" };
-        var member3 = new FamilyMember { Id = Guid.NewGuid(), Name = "Member 3" };
-        ctx.FamilyMembers.AddRange(member1, member2, member3);
-        ctx.Recipes.Add(new Recipe { Id = recipeId, IsDiscoverable = true });
-
-        ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipeId, FamilyMemberId = member1.Id, Vote = VoteType.Like });
-        
-        // Ensure RecipeMatches is empty for this recipe (which is the default, but being explicit here if needed)
-        // In-Memory DB won't have it unless we add it.
-
-        await ctx.SaveChangesAsync();
-
-        // Act
-        var isMatch = await service.IsMatchAsync(recipeId);
-
-        // Assert
-        Assert.False(isMatch); // 1 out of 3 is 33%
-    }
-
 
     [Fact]
     public void DiscoveryController_DoesNotExposeCategoriesEndpoint()
@@ -244,7 +189,7 @@ public class DiscoveryServiceTests
 
         ctx.Recipes.AddRange(recipe1, recipe2, recipe3, recipe4);
 
-        ctx.DiscoveryRecipes.AddRange(
+        ctx.AddDiscoverable(
             new DiscoveryRecipe { Id = recipe1.Id, LastCookedDate = recipe1.LastCookedDate, VoteCount = 0 },
             new DiscoveryRecipe { Id = recipe2.Id, LastCookedDate = recipe2.LastCookedDate, VoteCount = 0 },
             new DiscoveryRecipe { Id = recipe3.Id, LastCookedDate = recipe3.LastCookedDate, VoteCount = 1 },
@@ -252,7 +197,9 @@ public class DiscoveryServiceTests
         );
 
         // Add votes: recipe3 has 1 vote, others have 0
-        ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipe3.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like });
+        var voterId = Guid.NewGuid();
+        ctx.AddMembers(voterId);
+        ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipe3.Id, FamilyMemberId = voterId, Vote = VoteType.Like });
 
         await ctx.SaveChangesAsync();
 
@@ -278,7 +225,7 @@ public class DiscoveryServiceTests
         var italian = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Italian", MealTypes = ["Supper"] };
         var greek = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, CuisineType = "Greek", MealTypes = ["Supper"] };
         ctx.Recipes.AddRange(italian, greek);
-        ctx.DiscoveryRecipes.AddRange(
+        ctx.AddDiscoverable(
             new DiscoveryRecipe { Id = italian.Id, CuisineType = italian.CuisineType, MealTypes = ["Supper"] },
             new DiscoveryRecipe { Id = greek.Id, CuisineType = greek.CuisineType, MealTypes = ["Supper"] });
         await ctx.SaveChangesAsync();
@@ -317,7 +264,7 @@ public class DiscoveryServiceTests
             MealTypes = ["Lunch"],
             SupperSuitable = true,
         };
-        ctx.DiscoveryRecipes.AddRange(nonSupperLunch, mealTypesSupper, explicitSuitableLunch);
+        ctx.AddDiscoverable(nonSupperLunch, mealTypesSupper, explicitSuitableLunch);
         await ctx.SaveChangesAsync();
 
         var results = await service.GetRecipesForDiscoveryAsync(memberId, "Supper");
@@ -349,7 +296,7 @@ public class DiscoveryServiceTests
             MealTypes = ["Supper"],
             SupperSuitable = true,
         };
-        ctx.DiscoveryRecipes.AddRange(lunchByMealType, supperOnly);
+        ctx.AddDiscoverable(lunchByMealType, supperOnly);
         await ctx.SaveChangesAsync();
 
         var results = await service.GetRecipesForDiscoveryAsync(memberId, "Lunch");

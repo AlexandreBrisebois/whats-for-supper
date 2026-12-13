@@ -44,6 +44,25 @@ internal static class PostgresScript
         await command.ExecuteNonQueryAsync();
     }
 
+    internal static string ReadDatabaseSql(string fileName)
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "database", fileName))
+            && !File.Exists(Path.Combine(root.FullName, "api", "database", fileName)))
+        {
+            root = root.Parent;
+        }
+
+        if (root is null)
+            throw new FileNotFoundException($"Could not find database/{fileName} above the test binaries.");
+
+        var direct = Path.Combine(root.FullName, "database", fileName);
+        return File.ReadAllText(File.Exists(direct) ? direct : Path.Combine(root.FullName, "api", "database", fileName));
+    }
+
+    internal static Task ApplySchemaAsync(NpgsqlConnection connection) =>
+        ExecuteAsync(connection, ReadDatabaseSql("schema.sql"));
+
     [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
         Justification = "Database name is validated to [A-Za-z0-9_]+ before DDL execution in isolated test fixtures.")]
     internal static async Task CreateDatabaseAsync(NpgsqlConnection admin, string database)

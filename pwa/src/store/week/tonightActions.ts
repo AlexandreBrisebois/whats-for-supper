@@ -8,7 +8,6 @@ import {
   mealPlan,
   normalizeDishPreparation,
   notCookingPlan,
-  planToLegacyNonCooking,
 } from '@/lib/planner/supperPlan';
 import { normalizeSupperPreparation } from '@/lib/api/supper-servings';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models';
@@ -63,9 +62,7 @@ export function createTonightActions(
             {
               date: actionDate,
               plan: optimisticPlan,
-              recipe: optimistic,
               status: 0,
-              nonCooking: null,
               occurrenceId: null,
               preparation: null,
             },
@@ -76,9 +73,7 @@ export function createTonightActions(
                 schedule: updateSlotInDays(state.schedule, {
                   date: actionDate,
                   plan: optimisticPlan,
-                  recipe: optimistic,
                   status: 0,
-                  nonCooking: null,
                   occurrenceId: null,
                   preparation: null,
                 }),
@@ -130,7 +125,6 @@ export function createTonightActions(
                 {
                   date: actionDate,
                   plan: hydratedPlan,
-                  recipe: hydrated,
                   status: currentToday.status,
                   occurrenceId: currentToday.occurrenceId,
                   preparation: currentToday.preparation,
@@ -142,7 +136,6 @@ export function createTonightActions(
                     schedule: updateSlotInDays(state.schedule, {
                       date: actionDate,
                       plan: hydratedPlan,
-                      recipe: hydrated,
                       status: currentToday.status,
                       occurrenceId: currentToday.occurrenceId,
                       preparation: currentToday.preparation,
@@ -201,9 +194,7 @@ export function createTonightActions(
               {
                 date: calendar.today,
                 plan: latestToday.plan,
-                recipe: latestRecipe,
                 status: 2,
-                nonCooking: null,
                 occurrenceId: latestToday.occurrenceId,
                 preparation: latestToday.preparation,
               },
@@ -214,9 +205,7 @@ export function createTonightActions(
                   schedule: updateSlotInDays(state.schedule, {
                     date: calendar.today,
                     plan: latestToday.plan,
-                    recipe: latestRecipe,
                     status: 2,
-                    nonCooking: null,
                     occurrenceId: latestToday.occurrenceId,
                     preparation: latestToday.preparation,
                   }),
@@ -295,16 +284,13 @@ export function createTonightActions(
         let nextPinned = latest.pinnedCurrentWeek;
         if (todayMatches && weekMonday && today) {
           const nextPlan = applyDishPreparation(today.plan);
-          const nextHeadline = headlineDish(nextPlan)?.recipe ?? null;
           nextPinned = upsertTodaySlotInPinned(
             latest.pinnedCurrentWeek,
             weekMonday,
             {
               date: supperDate,
               plan: nextPlan,
-              recipe: nextHeadline,
               status: supperPrep ? 2 : today.status,
-              nonCooking: null,
               occurrenceId: today.occurrenceId,
               preparation: supperPrep ?? today.preparation,
             },
@@ -363,7 +349,6 @@ export function createTonightActions(
         currentToday.plan.kind === 'notCooking' || currentToday.plan.kind === 'mystery'
           ? currentToday.plan
           : notCookingPlan({ kind: 'order_in', customLabel: null });
-      const nextPlan = planToLegacyNonCooking(nextSupperPlan);
       if (get().calendar?.today === calendar.today) {
         set((state) => ({
           pinnedCurrentWeek: upsertTodaySlotInPinned(
@@ -372,9 +357,7 @@ export function createTonightActions(
             {
               date: calendar.today,
               plan: nextSupperPlan,
-              recipe: null,
               status: 3,
-              nonCooking: nextPlan,
               occurrenceId: null,
               preparation: null,
             },
@@ -385,9 +368,7 @@ export function createTonightActions(
                 schedule: updateSlotInDays(state.schedule, {
                   date: calendar.today,
                   plan: nextSupperPlan,
-                  recipe: null,
                   status: 3,
-                  nonCooking: nextPlan,
                   occurrenceId: null,
                   preparation: null,
                 }),

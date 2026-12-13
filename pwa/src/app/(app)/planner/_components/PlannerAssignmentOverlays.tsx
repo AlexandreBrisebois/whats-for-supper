@@ -22,7 +22,7 @@ import {
 } from '@/lib/planner/plannerOverlay';
 import { rememberPlanningResult } from '@/lib/planner/planningResult';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
-import { headlineDish, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, emptyPlan } from '@/lib/planner/supperPlan';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { t } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
@@ -122,18 +122,17 @@ export function PlannerAssignmentOverlays({
         date={pendingCookedDefer?.date}
         recipeName={
           pendingCookedDefer
-            ? (headlineDish(pendingCookedDefer.plan ?? resolveDayPlan(pendingCookedDefer))?.recipe
-                ?.name ?? null)
+            ? (headlineDish(pendingCookedDefer.plan ?? emptyPlan())?.recipe?.name ?? null)
             : null
         }
         dishCount={(() => {
           if (!pendingCookedDefer) return undefined;
-          const deferPlan = pendingCookedDefer.plan ?? resolveDayPlan(pendingCookedDefer);
+          const deferPlan = pendingCookedDefer.plan ?? emptyPlan();
           return deferPlan.kind === 'meal' ? deferPlan.dishes.length : undefined;
         })()}
         partlyPrepared={(() => {
           if (!pendingCookedDefer || pendingCookedDefer.status === 2) return false;
-          const deferPlan = pendingCookedDefer.plan ?? resolveDayPlan(pendingCookedDefer);
+          const deferPlan = pendingCookedDefer.plan ?? emptyPlan();
           return (
             deferPlan.kind === 'meal' && deferPlan.dishes.some((dish) => dish.preparation != null)
           );

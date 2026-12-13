@@ -107,3 +107,11 @@ __pycache__/
 !pwa/src/test/otlp-proto/opentelemetry/proto/logs/**
 !pwa/src/test/otlp-proto/opentelemetry/proto/collector/logs/
 !pwa/src/test/otlp-proto/opentelemetry/proto/collector/logs/**
+
+# Machine-local tool output
+/Library/
+/api/Library/
+/pwa/Library/
+*.log
+*.DotSettings.user
+/api/src/RecipeApi/Data/*.db

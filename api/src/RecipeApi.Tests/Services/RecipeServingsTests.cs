@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -36,7 +37,7 @@ public class RecipeServingsTests
         using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", content);
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         db.ChangeTracker.Clear(); var saved = await db.Recipes.FindAsync(recipe.Id);
-        Assert.Equal(expected, saved!.Servings); Assert.Equal(recipe.RawMetadata, saved.RawMetadata); Assert.Equal(recipe.Ingredients, saved.Ingredients);
+        Assert.Equal(expected, saved!.Servings); DatabaseSeeds.AssertSameJson(recipe.RawMetadata, saved.RawMetadata); DatabaseSeeds.AssertSameJson(recipe.Ingredients, saved.Ingredients);
         using var detailDoc = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{recipe.Id}"));
         var detail = detailDoc.RootElement.GetProperty("recipe");
         Assert.Equal(expected, detail.GetProperty("servings").ValueKind == JsonValueKind.Null ? (int?)null : detail.GetProperty("servings").GetInt32());
@@ -107,7 +108,7 @@ public class RecipeServingsTests
         var task = await ProducerTask(db, id);
         for (var attempt = 0; attempt < 2; attempt++) {
             await Sync(db, repository, task);
-            var wire = JsonSerializer.SerializeToElement(RecipeService.MapToDto((await db.Recipes.FindAsync(id))!));
+            var wire = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto((await db.Recipes.FindAsync(id))!));
             Assert.True(wire.TryGetProperty("servings", out var count), "DTO must expose servings including unknown null.");
             Assert.Equal(expected, count.ValueKind == JsonValueKind.Null ? (int?)null : count.GetInt32());
         }
@@ -137,10 +138,10 @@ public class RecipeServingsTests
         await Sync(db, repository, task);
         db.ChangeTracker.Clear();
         var recipe = await db.Recipes.SingleAsync(r => r.Id == id);
-        var dto = JsonSerializer.SerializeToElement(RecipeService.MapToDto(recipe));
+        var dto = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto(recipe));
         Assert.True(dto.TryGetProperty("servings", out var servings), "Recipe DTO must expose the stored ingredient serving basis.");
         Assert.Equal(4, servings.GetInt32());
-        Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeService.DeserializeIngredients(recipe.Ingredients));
+        Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeMapper.DeserializeIngredients(recipe.Ingredients));
         using var rawDoc = JsonDocument.Parse(recipe.RawMetadata!);
         Assert.Equal("4 portions", rawDoc.RootElement.GetProperty("recipeYield").GetString());
         using var info = JsonDocument.Parse((await storage.LoadAsync("recipes", $"{id}/recipe.info"))!);

@@ -1,4 +1,3 @@
-using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;

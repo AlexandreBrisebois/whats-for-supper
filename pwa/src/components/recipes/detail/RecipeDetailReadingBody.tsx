@@ -98,7 +98,7 @@ export function RecipeDetailReadingBody({
       <div className="mb-5 grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <RecipePortionsAndIngredientsSection
           recipe={recipe}
-          isEditing={isEditing}
+          isEditing={isEditing && recipe.contentSchemaVersion === 2}
           portionsHeadingRef={portionsHeadingRef}
           displayedServings={displayedServings}
           previewTarget={portions.previewTarget}
@@ -115,12 +115,16 @@ export function RecipeDetailReadingBody({
           sourceDayLabel={sourceDayLabel}
           hasBeginPlanning={hasBeginPlanning}
           onSelectPreviewTarget={portions.selectPreviewTarget}
-          onSetOriginalYield={() => {
-            portions.clearPreviewSelection();
-            editor.resetDrafts(recipe);
-            setIsEditing(true);
-            requestAnimationFrame(() => servingsInputRef.current?.focus());
-          }}
+          onSetOriginalYield={
+            recipe.contentSchemaVersion === 2
+              ? () => {
+                  portions.clearPreviewSelection();
+                  editor.resetDrafts(recipe);
+                  setIsEditing(true);
+                  requestAnimationFrame(() => servingsInputRef.current?.focus());
+                }
+              : undefined
+          }
           onRetryPreview={portions.retryPreview}
           onRetryProjection={portions.retryProjection}
           editorIngredientsProps={{
@@ -130,20 +134,16 @@ export function RecipeDetailReadingBody({
             onDraftServingsChange: editor.setDraftServings,
             parsedDraftServings: editor.parsedDraftServings,
             servingsInvalid: editor.servingsInvalid,
-            structuredEditing: editor.structuredEditing,
             ingredientDrafts: editor.ingredientDrafts,
             setIngredientDrafts: editor.setIngredientDrafts,
             preparedDraftsInvalid: editor.preparedDrafts.invalid,
-            draftIngredients: editor.draftIngredients,
-            setDraftIngredients: editor.setDraftIngredients,
           }}
         />
 
         <RecipeInstructionsSection
           recipe={recipe}
-          isEditing={isEditing}
+          isEditing={isEditing && recipe.contentSchemaVersion === 2}
           isSavingRecipe={editor.isSavingRecipe}
-          structuredEditing={editor.structuredEditing}
           draftInstructions={editor.draftInstructions}
           setDraftInstructions={editor.setDraftInstructions}
           previewTarget={portions.previewTarget}

@@ -94,6 +94,7 @@ public class SseEventContractTests
             CoveredSlots = 1,
             CandidateCount = 5,
             SmartDefaults = defaultsDto,
+            ConsensusThreshold = 1,
             PendingDiscoveryMemberIds = [],
         };
         var groceryRow = new GroceryLineItemDto("Milk", "milk", "Dairy & Eggs", 1.0, "L", [recipeId])

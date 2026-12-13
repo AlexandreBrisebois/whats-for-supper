@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using RecipeApi.Services;
 using RecipeApi.Services.Processors;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;

@@ -10,7 +10,6 @@ import {
 import type {
   GroceryExtraDto,
   GroceryLineItemDto,
-  NonCookingPlanDto,
   ScheduleRecipeDto,
   SupperPlanDto,
   SupperPreparation,
@@ -86,9 +85,7 @@ export function updateSlotInDays(
   update: {
     date: string;
     plan?: SupperPlan | SupperPlanDto | null;
-    recipe?: any;
     status: number;
-    nonCooking?: NonCookingPlanDto | null;
     occurrenceId?: string | null;
     preparation?: SupperPreparation | null;
   }
@@ -117,9 +114,7 @@ export function upsertTodaySlotInPinned(
   update: {
     date: string;
     plan?: SupperPlan | SupperPlanDto | null;
-    recipe?: any;
     status: number;
-    nonCooking?: NonCookingPlanDto | null;
     occurrenceId?: string | null;
     preparation?: SupperPreparation | null;
   },

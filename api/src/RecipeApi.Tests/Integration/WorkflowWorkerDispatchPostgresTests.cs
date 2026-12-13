@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +19,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class WorkflowWorkerDispatchPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task Dispatch_AdmitsDuePendingTasksWithoutPublicationCapture_AndExcludesFutureAndPaused()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>

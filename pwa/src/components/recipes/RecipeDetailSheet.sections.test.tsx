@@ -251,43 +251,6 @@ describe('canonical original ingredient editing — sections and save recovery',
     expect(mockUpdateRecipe).toHaveBeenCalledTimes(1);
   });
 
-  it('retains a legacy full-editor draft through a canonical format upgrade without replaying its strings', async () => {
-    mockGetRecipe.mockResolvedValue(recipe);
-    mockUpdateRecipe.mockRejectedValue(new Error('Upgrade required'));
-    const first = render(<RecipeDetailSheet {...props} />);
-    await screen.findByTestId('recipe-detail-name');
-    fireEvent.click(screen.getByTestId('action-gear-menu'));
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByTestId('recipe-edit-name-input'), {
-      target: { value: 'Legacy name' },
-    });
-    fireEvent.change(screen.getByTestId('recipe-edit-ingredient-0'), {
-      target: { value: '250 g legacy pasta' },
-    });
-    fireEvent.click(screen.getByTestId('recipe-save-edits'));
-    await screen.findByText('Could not save changes. Try again.');
-    first.unmount();
-    mockGetRecipe.mockResolvedValue(canonical);
-    render(<RecipeDetailSheet {...props} />);
-    expect(await screen.findByTestId('recipe-edit-name-input')).toHaveValue('Legacy name');
-    // Incompatible ingredients default to the current saved format automatically.
-    const useCurrent = await screen.findByRole('button', {
-      name: 'Use currently saved: Ingredients',
-    });
-    expect(useCurrent).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      within(screen.getByTestId('recipe-reconcile-conflicts')).getByText('250 g legacy pasta')
-    ).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: 'Keep my draft: Ingredients' })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Apply reviewed draft' })).not.toBeInTheDocument();
-    expect(await screen.findByTestId('recipe-edit-amount-0')).toHaveValue('200');
-    expect(screen.getByTestId('recipe-edit-name-input')).toHaveValue('Legacy name');
-    expect(screen.getByText('Original recovered draft')).toBeInTheDocument();
-    expect(mockUpdateRecipe).toHaveBeenCalledTimes(1);
-  });
-
   it('edits step section headers and step content, adds/removes sections and steps, and submits trimmed sections', async () => {
     const sectioned = {
       ...canonical,

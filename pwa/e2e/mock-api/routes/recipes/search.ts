@@ -1,10 +1,9 @@
 import type { MockCommonContext } from '../../context';
-import { FILTER_MAIN_IDS, mockSearchMode } from '../../plan-helpers';
+import { FILTER_MAIN_IDS, mockSearchMode } from '../../schedule/plans';
 
 export async function registerRecipeSearchRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
 
-  // POST /api/recipes/search
   await page.route('**/api/recipes/search', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const request = route.request().postDataJSON();
@@ -104,7 +103,6 @@ export async function registerRecipeSearchRoutes(ctx: MockCommonContext): Promis
     });
   });
 
-  // GET /api/recipes/search/filters — materialized metadata fallback
   await page.route('**/api/recipes/search/filters', async (route) => {
     await ctx.fulfill(route, {
       status: 200,

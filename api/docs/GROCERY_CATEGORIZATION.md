@@ -212,8 +212,8 @@ Before making any LLM call, the processor queries `ingredient_categories` for al
 ## Related Code
 
 - `CategorizeIngredientsProcessor` — `api/src/RecipeApi/Services/Processors/CategorizeIngredientsProcessor.cs`
-- `GroceryRecomputeService` — `api/src/RecipeApi/Services/GroceryRecomputeService.cs`
-- `AisleMapper` — `api/src/RecipeApi/Services/AisleMapper.cs`
+- `GroceryRecomputeService` — `api/src/RecipeApi/Services/Grocery/GroceryRecomputeService.cs`
+- `AisleMapper` — `api/src/RecipeApi/Services/Grocery/AisleMapper.cs`
 - `IngredientNormalizer` — `api/src/RecipeApi/Utils/IngredientNormalizer.cs`
 - `IngredientCategory` model — `api/src/RecipeApi/Models/IngredientCategory.cs`
 - `WeeklyPlan` model — `api/src/RecipeApi/Models/WeeklyPlan.cs`

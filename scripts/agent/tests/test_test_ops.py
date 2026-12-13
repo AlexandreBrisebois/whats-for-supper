@@ -26,8 +26,7 @@ def load_module():
 
 class ImpactPlanningTests(IsolatedGitTestCase):
     def mocked_inventory(self, module):
-        return tuple(sorted(str(p) for p in module.E2E_DIR.glob('*.spec.ts')
-                            if not p.name.endswith('-live.spec.ts')))
+        return tuple(sorted(str(p) for p in module.E2E_DIR.glob('*.spec.ts')))
     def test_shared_detail_and_cooking_select_cross_capability_scenarios(self):
         module = load_module()
         for source, expected in [
@@ -230,7 +229,6 @@ class ImpactPlanningTests(IsolatedGitTestCase):
         for spec_path in plan.tests:
             path = Path(spec_path)
             self.assertTrue(path.is_file(), f"Missing smoke spec: {spec_path}")
-            self.assertFalse(path.name.endswith("-live.spec.ts"))
         self.assertTrue(any("--smoke" in reason for reason in plan.reasons))
 
     def test_smoke_plan_fails_if_configured_spec_is_missing(self):
@@ -312,8 +310,8 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             "api/src/RecipeApi/Controllers/RecipeSearchController.cs",
             "api/src/RecipeApi/Controllers/ManagementController.cs",
             "api/src/RecipeApi/Controllers/BootstrapController.cs",
-            "api/src/RecipeApi/Services/BootstrapService.cs",
-            "api/src/RecipeApi/Services/FeatureFlagService.cs",
+            "api/src/RecipeApi/Services/Management/BootstrapService.cs",
+            "api/src/RecipeApi/Services/Management/FeatureFlagService.cs",
         ]:
             with self.subTest(path=path):
                 plan = module.build_impact_plan([path])

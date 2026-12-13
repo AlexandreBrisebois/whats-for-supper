@@ -13,11 +13,17 @@ tasks:
       - '{{.COMPOSE_CMD}} run --rm migration'
       - echo "✓ Migrations applied via psqldef"
 
+  db:bundle:
+    desc: "Rebuild schema.sql and compatibility.sql from their fragments (pass -- --check to verify)"
+    cmds:
+      - '"{{.PYTHON}}" -B scripts/agent/sql_bundle.py {{.CLI_ARGS}}'
+
   db:schema:pull:
     desc: "Update api/database/schema.sql from live database"
     cmds:
       - 'docker exec whats-for-supper-postgres pg_dump -U {{.POSTGRES_USER}} -s {{.POSTGRES_DB}} > api/database/schema.sql'
       - echo "✓ Schema pulled to api/database/schema.sql"
+      - echo "Move the changes into api/database/schema.d/ before running task db:bundle."
 
   db:schema:push:
     desc: "Apply api/database/schema.sql to live database (Dry run: set DRY_RUN=true)"

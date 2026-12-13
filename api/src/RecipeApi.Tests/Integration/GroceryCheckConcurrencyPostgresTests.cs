@@ -41,7 +41,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests(ITestOutputHelp
         Assert.Equal("{\"other-week\": true}", (await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Monday.AddDays(7))).GroceryState);
         return JsonSerializer.Deserialize<Dictionary<string, bool>>((await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Monday)).GroceryState)!;
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task DistinctItemPatchRequestsRetainBothChecksInFreshScope()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>

@@ -99,6 +99,7 @@ describe('CooksMode instruction edit', () => {
   it('uses one dated projection for ingredients and step wording while editing original text', async () => {
     getRecipeMock.mockResolvedValue({
       id: 'bound-pasta',
+      contentSchemaVersion: 2,
       ingredients: ['250 g pasta'],
       recipeInstructions: ['Add 200 g pasta.'],
     });
@@ -603,6 +604,7 @@ describe('CooksMode instruction edit', () => {
     setCookingView('all-steps');
     getRecipeMock.mockImplementation(async (id: string) => ({
       id,
+      contentSchemaVersion: 2,
       ingredients: [],
       recipeInstructions: [`Step for ${id}`],
     }));
@@ -622,9 +624,10 @@ describe('CooksMode instruction edit', () => {
     expect(screen.getByTestId('single-page-edit-step-1')).toBeEnabled();
   });
 
-  it('treats unchanged legacy step edit as a no-op without calling updateRecipe', async () => {
+  it('treats an unchanged step edit as a no-op without calling updateRecipe', async () => {
     getRecipeMock.mockResolvedValue({
       id: 'noop-legacy',
+      contentSchemaVersion: 2,
       ingredients: [],
       recipeInstructions: ['Boil water.'],
     });

@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Tests.Services;
@@ -7,19 +8,19 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class RecipeReportRepairIntentPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task FeedbackCommit_FreezesOriginalDefinitionBeforeLaterDefinitionChanges() => RunAsync(x => RecipeReportRepairIntentTests.CheckFrozenDefinitionAsync(x));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task CrashAfterFeedbackCommit_RetryUsesOriginalCommandAndBaseline() => RunAsync(x => RecipeReportRepairIntentTests.CheckCrashRetryAsync(x));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task FailedOriginalCapture_UnchangedRetryCannotAcquireFreshAuthority() => RunAsync(x => RecipeReportRepairIntentTests.CheckFailedCaptureAsync(x));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task WorkerPickup_ReconcilesCommittedFeedbackWithoutAnotherSubmission() => RunAsync(x => RecipeReportRepairIntentTests.CheckWorkerReconciliationAsync(x));
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task HistoricalFeedbackWithoutCapture_UnchangedSaveNeverBuildsTodaysCommand() => RunAsync(x => RecipeReportRepairIntentTests.CheckHistoricalFeedbackAsync(x));
 
     private Task RunAsync(Func<Action<DbContextOptionsBuilder<RecipeDbContext>>, Task> check) =>

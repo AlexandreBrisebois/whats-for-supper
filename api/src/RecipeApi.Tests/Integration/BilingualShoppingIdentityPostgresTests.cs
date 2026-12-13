@@ -36,7 +36,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests(ITestOutputHe
         });
     }
 
-    [RecipeImportReportPostgresTests.PostgresTheory]
+    [PostgresTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]

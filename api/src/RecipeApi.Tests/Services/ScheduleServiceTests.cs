@@ -41,7 +41,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         if (required == 7) _db.RecipeVotes.Remove(_db.RecipeVotes.Local.Single(v => v.RecipeId == selected.Id));
         await _db.SaveChangesAsync();
 
-        var defaults = await _service.GetSmartDefaultsAsync(1);
+        var defaults = await _service.Read.GetSmartDefaultsAsync(1);
 
         Assert.Equal(candidates, defaults.ConsensusRecipesCount);
         Assert.Equal(Math.Min(required, candidates), defaults.PreSelectedRecipes.Count);
@@ -75,7 +75,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
             Dishes = [new SupperDish { OccurrenceId = selectedEventId, RecipeId = selected.Id, Role = "main", Position = 0 }] });
         await _db.SaveChangesAsync();
 
-        var defaults = await _service.GetSmartDefaultsAsync(1);
+        var defaults = await _service.Read.GetSmartDefaultsAsync(1);
 
         Assert.Equal(monday, defaults.WeekStartDate);
         Assert.Equal(1, defaults.ConsensusRecipesCount);
@@ -101,7 +101,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         }
         await _db.SaveChangesAsync();
 
-        var defaults = await _service.GetSmartDefaultsAsync(1);
+        var defaults = await _service.Read.GetSmartDefaultsAsync(1);
 
         Assert.Equal(monday, defaults.WeekStartDate);
         Assert.Equal(3, defaults.ConsensusRecipesCount);
@@ -128,8 +128,8 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
             await _db.SaveChangesAsync();
         }
 
-        var first = await _service.GetSmartDefaultsAsync(1);
-        var second = await _service.GetSmartDefaultsAsync(1);
+        var first = await _service.Read.GetSmartDefaultsAsync(1);
+        var second = await _service.Read.GetSmartDefaultsAsync(1);
 
         var expected = recipes.Select(r => r.Id).OrderBy(id => id).Take(3).ToArray();
         Assert.Equal(5, first.ConsensusRecipesCount);
@@ -152,7 +152,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
             new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = others[0].Id, Vote = VoteType.Like });
         await _db.SaveChangesAsync();
 
-        var defaults = await _service.GetSmartDefaultsAsync(1);
+        var defaults = await _service.Read.GetSmartDefaultsAsync(1);
 
         Assert.Equal(4, defaults.FamilySize);
         Assert.Equal(3, defaults.ConsensusThreshold);
@@ -182,7 +182,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
             new CalendarEvent { Date = monday.AddDays(5), Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
         await _db.SaveChangesAsync();
         await _voting.OpenVotingAsync(0);
-        var first = (await _service.GetScheduleAsync(0)).VotingRoundId;
+        var first = (await _service.Read.GetScheduleAsync(0)).VotingRoundId;
         await _voting.LockScheduleAsync(0, votingRoundId: first);
         // Model an already recorded meal before a genuinely new round closes.
         _db.CalendarEvents.Single(x => x.Dishes.Any(d => d.RecipeId == cooked.Id)).Status = CalendarEventStatus.Cooked;
@@ -191,12 +191,12 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         await _db.SaveChangesAsync();
         await _assignment.RemoveRecipeAsync(monday.AddDays(6));
         await _voting.OpenVotingAsync(0);
-        var second = (await _service.GetScheduleAsync(0)).VotingRoundId;
+        var second = (await _service.Read.GetScheduleAsync(0)).VotingRoundId;
         _db.RecipeVotes.Add(new RecipeVote { RecipeId = cooked.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like });
         await _db.SaveChangesAsync();
         await _voting.LockScheduleAsync(0, votingRoundId: first);
         Assert.Single(_db.RecipeVotes);
-        Assert.Equal(second, (await _service.GetScheduleAsync(0)).VotingRoundId);
+        Assert.Equal(second, (await _service.Read.GetScheduleAsync(0)).VotingRoundId);
         await _voting.LockScheduleAsync(0, votingRoundId: second);
 
         Assert.Equal(CalendarEventStatus.Cooked, _db.CalendarEvents.Single(x => x.Dishes.Any(d => d.RecipeId == cooked.Id)).Status);
@@ -221,11 +221,11 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         _db.CalendarEvents.Add(skipped);
         await _db.SaveChangesAsync();
         await _voting.OpenVotingAsync(0);
-        await _voting.LockScheduleAsync(0, votingRoundId: (await _service.GetScheduleAsync(0)).VotingRoundId);
+        await _voting.LockScheduleAsync(0, votingRoundId: (await _service.Read.GetScheduleAsync(0)).VotingRoundId);
         skipped.Status = CalendarEventStatus.Skipped;
         await _db.SaveChangesAsync();
         await _voting.OpenVotingAsync(0);
-        await _voting.LockScheduleAsync(0, votingRoundId: (await _service.GetScheduleAsync(0)).VotingRoundId);
+        await _voting.LockScheduleAsync(0, votingRoundId: (await _service.Read.GetScheduleAsync(0)).VotingRoundId);
         Assert.Equal(CalendarEventStatus.Skipped, skipped.Status);
         Assert.Equal(recipe.Id, skipped.HeadlineRecipeId());
     }
@@ -275,12 +275,12 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
             _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like });
         await _db.SaveChangesAsync();
         await _voting.OpenVotingAsync(0);
-        var first = (await _service.GetScheduleAsync(0)).VotingRoundId;
+        var first = (await _service.Read.GetScheduleAsync(0)).VotingRoundId;
         await _voting.LockScheduleAsync(0, votingRoundId: first);
         var original = _db.WeeklyHouseholdInterests.Single(x => x.RecipeId == b.Id);
         var originalClose = original.CloseId;
         await _voting.OpenVotingAsync(0);
-        var second = (await _service.GetScheduleAsync(0)).VotingRoundId;
+        var second = (await _service.Read.GetScheduleAsync(0)).VotingRoundId;
         Assert.NotEqual(first, second);
         _db.RecipeVotes.AddRange(
             new RecipeVote { RecipeId = a.Id, FamilyMemberId = _factory.DefaultFamilyMemberId, Vote = VoteType.Like },
@@ -295,7 +295,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         Assert.Equal(originalClose, original.CloseId);
         Assert.DoesNotContain(_db.WeeklyHouseholdInterests, x => x.RecipeId == c.Id);
         await _voting.OpenVotingAsync(0);
-        await _voting.LockScheduleAsync(0, votingRoundId: (await _service.GetScheduleAsync(0)).VotingRoundId);
+        await _voting.LockScheduleAsync(0, votingRoundId: (await _service.Read.GetScheduleAsync(0)).VotingRoundId);
         Assert.Equal(2, _db.WeeklyHouseholdInterests.Count());
     }
 
@@ -303,9 +303,9 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
     public async Task WeeklyInterest_ConflictingOpenPreservesTheActiveWeekAndVotes()
     {
         await _voting.OpenVotingAsync(0);
-        var first = (await _service.GetScheduleAsync(0)).VotingRoundId;
+        var first = (await _service.Read.GetScheduleAsync(0)).VotingRoundId;
         await _voting.OpenVotingAsync(0);
-        Assert.Equal(first, (await _service.GetScheduleAsync(0)).VotingRoundId);
+        Assert.Equal(first, (await _service.Read.GetScheduleAsync(0)).VotingRoundId);
         await Assert.ThrowsAsync<VotingConflictException>(() => _voting.OpenVotingAsync(1));
         Assert.Single(_db.WeeklyPlans);
     }

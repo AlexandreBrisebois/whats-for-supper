@@ -100,7 +100,7 @@ class EnvironmentConsistencyTests(unittest.TestCase):
 
         # Verify C# embedding configuration sources (GeminiEmbeddingProvider + any GeminiOptions record/class).
         csharp_files = [
-            ROOT / "api/src/RecipeApi/Services/GeminiEmbeddingProvider.cs",
+            ROOT / "api/src/RecipeApi/Services/Ai/GeminiEmbeddingProvider.cs",
             *sorted((ROOT / "api/src/RecipeApi").rglob("*Gemini*Options*.cs")),
         ]
         combined_csharp = "\n".join(p.read_text(encoding="utf-8") for p in csharp_files if p.is_file())

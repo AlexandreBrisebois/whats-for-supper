@@ -193,6 +193,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(recipeId, raw, null, null, Guid.NewGuid(), "source");
         var webJson = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
 
+        _db.AddMembers(missingMemberId);
         _db.Recipes.Add(new Recipe
         {
             Id = recipeId,
@@ -242,7 +243,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RestoreAsync_RejectsRetiredWrapperEnvelopesAsLoadErrors_WhileLoadingValidSchemaOrgAndUnversionedLegacyRecipes()
+    public async Task RestoreAsync_RejectsRetiredWrapperEnvelopesAsLoadErrors_WhileLoadingValidSchemaOrgRecipes()
     {
         var store = _scope.ServiceProvider.GetRequiredService<IRecipeStore>();
         var webJson = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
@@ -293,13 +294,13 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         await store.WriteInfoAsync(new RecipeInfo { Id = legacyArrayId, Name = "Legacy Array", IsReady = true });
         await store.WriteRecipeJsonAsync(legacyArrayId, """{"ingredients":["2 cups flour","1 tsp salt"]}""");
 
-        // 6. Unversioned legacy serialized ingredients JSON-array string (no wrapper keys)
+        // 6. Retired serialized ingredients JSON-array string (no wrapper keys)
         var legacyStringId = Guid.Parse("00000006-0000-0000-0000-000000000006");
         await store.WriteInfoAsync(new RecipeInfo { Id = legacyStringId, Name = "Legacy Serialized", IsReady = true });
         await store.WriteRecipeJsonAsync(legacyStringId, """{"ingredients":"[\"1 cup sugar\"]"}""");
 
         var restoreResult = await _management.RestoreAsync();
-        Assert.Equal(3, restoreResult.Errors);
+        Assert.Equal(4, restoreResult.Errors);
 
         _db.ChangeTracker.Clear();
         Assert.Null(await _db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(r => r.Id == v1Id));
@@ -314,8 +315,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         var legacyArray = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == legacyArrayId);
         Assert.Contains("2 cups flour", legacyArray.Ingredients);
 
-        var legacyString = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == legacyStringId);
-        Assert.Contains("1 cup sugar", legacyString.Ingredients);
+        Assert.Null(await _db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(r => r.Id == legacyStringId));
     }
 
     [Fact]
@@ -450,7 +450,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RestoreAsync_WithRotationVersionZeroLegacyCategoryDinner_PopulatesSupper()
+    public async Task RestoreAsync_WithRotationVersionZeroRetiredCategory_KeepsPersistedMealTypes()
     {
         var store = _scope.ServiceProvider.GetRequiredService<IRecipeStore>();
         var recipeId = Guid.NewGuid();
@@ -489,6 +489,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         Assert.Equal(0, restoreResult.Errors);
 
         var restored = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
-        Assert.Equal<string>(["Supper"], restored.MealTypes!);
+        Assert.Equal<string>(["Lunch"], restored.MealTypes!);
     }
 }

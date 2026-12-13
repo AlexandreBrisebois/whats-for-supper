@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
@@ -18,7 +19,8 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
     private TestWebApplicationFactory _app = null!;
     private IServiceScope _scope = null!;
     private RecipeDbContext _db = null!;
-    private ScheduleService _schedule = null!;
+    private ScheduleReadService _scheduleRead = null!;
+    private ScheduleLifecycleService _scheduleLifecycle = null!;
     private ScheduleAssignmentService _assignment = null!;
     private ScheduleVotingService _voting = null!;
     private VotingSession _session = null!;
@@ -30,7 +32,8 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         _app = await TestWebApplicationFactory.CreateAsync(new Integration.DeploymentCalendarIntegrationTests.CalendarClock());
         _scope = _app.Services.CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        _schedule = _scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        _scheduleRead = _scope.ServiceProvider.GetRequiredService<ScheduleReadService>();
+        _scheduleLifecycle = _scope.ServiceProvider.GetRequiredService<ScheduleLifecycleService>();
         _assignment = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         _voting = _scope.ServiceProvider.GetRequiredService<ScheduleVotingService>();
         _session = _app.Services.GetRequiredService<VotingSession>();
@@ -89,6 +92,36 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         Assert.Empty(_db.VotingRoundStates);
         Assert.Empty(_db.WeeklyPlans);
         Assert.Single(_db.RecipeVotes);
+    }
+
+    private async Task AddMembersUpToAsync(int familySize)
+    {
+        for (var i = await _db.FamilyMembers.CountAsync(); i < familySize; i++)
+            _db.FamilyMembers.Add(new FamilyMember { Id = Guid.NewGuid(), Name = $"Relative {i}" });
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UnownedSessionReportsTheRequiredLikeCount()
+    {
+        await AddMembersUpToAsync(4);
+        var result = await _session.ReadAsync();
+        Assert.Equal("unowned", result.Phase);
+        Assert.Equal(3, result.ConsensusThreshold);
+    }
+
+    [Fact]
+    public async Task OwnedSessionFollowsFamilySizeChanges()
+    {
+        await AddMembersUpToAsync(4);
+        await SeedAsync();
+        await _voting.OpenVotingAsync(1);
+        var four = await _session.ReadAsync();
+        Assert.Equal(3, four.ConsensusThreshold);
+        await AddMembersUpToAsync(5);
+        Assert.Equal(3, (await _session.ReadAsync()).ConsensusThreshold);
+        await AddMembersUpToAsync(6);
+        Assert.Equal(4, (await _session.ReadAsync()).ConsensusThreshold);
     }
 
     [Fact]
@@ -276,7 +309,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         try
         {
             await _scope.ServiceProvider.GetRequiredService<IScheduleEventPublisher>()
-                .PublishWeekUpdatedAsync(await _schedule.GetScheduleAsync(0));
+                .PublishWeekUpdatedAsync(await _scheduleRead.GetScheduleAsync(0));
             Assert.DoesNotContain("voting_session_updated", Encoding.UTF8.GetString(body.ToArray()));
         }
         finally { manager.RemoveConnection(connection); }
@@ -304,7 +337,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             switch (mutation)
             {
                 case "remove": await _assignment.RemoveRecipeAsync(_monday); break;
-                case "other": await _schedule.ValidateDayAsync(_monday.AddDays(6).ToString("yyyy-MM-dd"),
+                case "other": await _scheduleLifecycle.ValidateDayAsync(_monday.AddDays(6).ToString("yyyy-MM-dd"),
                     new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out", null))); break;
                 case "close": await _voting.LockScheduleAsync(1, votingRoundId: before.RoundId); break;
                 case "delete-member": await _scope.ServiceProvider.GetRequiredService<FamilyService>().DeleteFamilyMember(_app.DefaultFamilyMemberId); break;
@@ -360,7 +393,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
 
         _db.FamilyMembers.Add(maya);
         _db.Recipes.AddRange(supperRecipe, lunchOnlyRecipe, alreadyPlannedRecipe);
-        _db.DiscoveryRecipes.AddRange(
+        _db.AddDiscoverable(
             new DiscoveryRecipe { Id = supperRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true },
             new DiscoveryRecipe { Id = lunchOnlyRecipe.Id, MealTypes = ["Lunch"], SupperSuitable = false },
             new DiscoveryRecipe { Id = alreadyPlannedRecipe.Id, MealTypes = ["Supper"], SupperSuitable = true });
@@ -440,7 +473,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             IsReady = true,
         };
         _db.Recipes.AddRange(breakfastRecipe, explicitNonSupperRecipe);
-        _db.DiscoveryRecipes.AddRange(
+        _db.AddDiscoverable(
             new DiscoveryRecipe
             {
                 Id = breakfastRecipe.Id,
@@ -478,7 +511,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         };
         _db.FamilyMembers.Add(otherMember);
         _db.Recipes.Add(unvotedRecipe);
-        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        _db.AddDiscoverable(new DiscoveryRecipe
         {
             Id = unvotedRecipe.Id,
             MealTypes = ["Dessert"],
@@ -531,7 +564,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             IsReady = true,
         };
         _db.Recipes.Add(lunchOnlyRecipe);
-        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        _db.AddDiscoverable(new DiscoveryRecipe
         {
             Id = lunchOnlyRecipe.Id,
             MealTypes = ["Lunch"],
@@ -559,7 +592,7 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             IsReady = true,
         };
         _db.Recipes.Add(unvotedSupper);
-        _db.DiscoveryRecipes.Add(new DiscoveryRecipe
+        _db.AddDiscoverable(new DiscoveryRecipe
         {
             Id = unvotedSupper.Id,
             MealTypes = ["Supper"],

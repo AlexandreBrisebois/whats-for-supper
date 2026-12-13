@@ -3,7 +3,6 @@ using Npgsql;
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Infrastructure;
 using RecipeApi.Dto;
 using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
@@ -225,23 +224,5 @@ public class RecipeImportReportPostgresTests : IAsyncLifetime, IDisposable
         while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database")))
             root = root.Parent;
         return File.ReadAllText(Path.Combine(root?.FullName ?? throw new DirectoryNotFoundException("Repository root not found."), "api", "database", filename));
-    }
-
-    public sealed class PostgresFactAttribute : FactAttribute
-    {
-        public PostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable)))
-                Skip = $"Set {ConnectionVariable} to run isolated PostgreSQL report verification.";
-        }
-    }
-
-    public sealed class PostgresTheoryAttribute : TheoryAttribute
-    {
-        public PostgresTheoryAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable)))
-                Skip = $"Set {ConnectionVariable} to run isolated PostgreSQL report verification.";
-        }
     }
 }

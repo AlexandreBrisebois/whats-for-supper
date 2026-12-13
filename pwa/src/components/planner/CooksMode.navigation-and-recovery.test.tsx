@@ -99,6 +99,14 @@ function setCookingView(cookingViewMode: 'step-by-step' | 'all-steps' | null) {
 
 const originalUpdateMemberPreferences = useFamilyStore.getState().updateMemberPreferences;
 
+const savedSteps = (...texts: string[]) => [
+  { id: 'section', name: null, steps: texts.map((text, index) => ({ id: `step-${index}`, text })) },
+];
+const canonicalSteps = (...texts: string[]) => ({
+  instructionSections: savedSteps(...texts),
+  recipeInstructions: [{ name: null, itemListElement: texts.map((text) => ({ text })) }],
+});
+
 describe('CooksMode', () => {
   beforeEach(() => {
     layoutMocks.stacked = true;
@@ -261,7 +269,7 @@ describe('CooksMode', () => {
         ],
       },
     ];
-    getRecipeMock.mockResolvedValue({ id, recipeInstructions });
+    getRecipeMock.mockResolvedValue({ id, contentSchemaVersion: 2, recipeInstructions });
     setCookingView('all-steps');
     render(<CooksMode recipe={{ id, name: 'Crêpes', image: '' }} onClose={vi.fn()} />);
     fireEvent.click(await screen.findByTestId('cooks-mode-step-next'));
@@ -300,7 +308,9 @@ describe('CooksMode', () => {
       id: 'recipe-1',
       name: 'Pasta Night',
       ingredients: ['Pasta'],
-      recipeInstructions: ['Boil water', 'Cook pasta'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
+      ...canonicalSteps('Boil water', 'Cook pasta'),
     });
     updateRecipeMock.mockResolvedValue(undefined);
     setCookingView('all-steps');
@@ -321,7 +331,8 @@ describe('CooksMode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(updateRecipeMock).toHaveBeenCalledWith('recipe-1', {
-        recipeInstructions: ['Boil water', 'Cook gently'],
+        expectedContentRevision: 'r1',
+        instructionSections: savedSteps('Boil water', 'Cook gently'),
       })
     );
   });
@@ -331,6 +342,7 @@ describe('CooksMode', () => {
     // Use a consistent structured representation, including a redundant source title.
     getRecipeMock.mockResolvedValue({
       id,
+      contentSchemaVersion: 2,
       recipeInstructions: [
         { name: 'Step 1', text: 'Boil water' },
         { name: 'Simmer gently', text: 'Cook pasta' },
@@ -518,6 +530,7 @@ describe('CooksMode', () => {
       name: 'Pasta Night',
       canReimport: true,
       ingredients: ['Pasta'],
+      contentSchemaVersion: 2,
       recipeInstructions: [{ name: 'Boil Water', text: 'Boil the water.' }],
       importIssue: {
         reasons: ['ingredients'],
@@ -674,6 +687,7 @@ describe('CooksMode', () => {
       getRecipeMock.mockResolvedValue({
         id: 'recipe-1',
         name: 'Pasta',
+        contentSchemaVersion: 2,
         recipeInstructions: ['First instruction', 'Second instruction'],
       });
       render(
@@ -704,7 +718,16 @@ describe('CooksMode', () => {
     getRecipeMock.mockResolvedValue({
       id: 'recipe-1',
       name: 'Pasta Night',
-      recipeInstructions: ['Original Step 1', 'Original Step 2'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
+      ...canonicalSteps('Original Step 1', 'Original Step 2'),
+    });
+
+    updateRecipeMock.mockResolvedValue({
+      id: 'recipe-1',
+      contentSchemaVersion: 2,
+      contentRevision: 'r2',
+      ...canonicalSteps('Updated Step 1', 'Original Step 2'),
     });
 
     render(
@@ -730,7 +753,8 @@ describe('CooksMode', () => {
 
     await waitFor(() =>
       expect(updateRecipeMock).toHaveBeenCalledWith('recipe-1', {
-        recipeInstructions: ['Updated Step 1', 'Original Step 2'],
+        expectedContentRevision: 'r1',
+        instructionSections: savedSteps('Updated Step 1', 'Original Step 2'),
       })
     );
     expect(await screen.findByText('Updated Step 1')).toBeInTheDocument();
@@ -740,6 +764,7 @@ describe('CooksMode', () => {
     getRecipeMock.mockResolvedValue({
       id: 'recipe-1',
       name: 'Pasta Night',
+      contentSchemaVersion: 2,
       recipeInstructions: ['Original Step 1'],
     });
 
@@ -1013,6 +1038,7 @@ describe('Cook’s Mode pull-forward & Era 3 recovery surfaces', () => {
       id,
       name: 'Pasta',
       ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
       recipeInstructions: ['Boil water.'],
     });
     getIngredientProjectionMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({

@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -9,7 +10,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class GroceryCheckConcurrencyPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task HeldPublicationOrdersConflictingRepeatedReplacementAndClearRequests()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>

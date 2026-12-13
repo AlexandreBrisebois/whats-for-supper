@@ -15,7 +15,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class SupperServingsPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_SwapUsesDestinationCountsAndRetainsDateRows()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -37,7 +37,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_TomorrowFailureRetainsDurableWorkAndDestinationSnapshot()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -63,7 +63,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_AssignmentEnqueueFailureRollsBackOccurrenceAndSnapshot()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -74,7 +74,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(HttpStatusCode.InternalServerError,response.StatusCode);db.ChangeTracker.Clear();Assert.Empty(await db.CalendarEvents.ToListAsync());Assert.Empty(await db.SupperServings.ToListAsync());Assert.Empty(await db.WorkflowTasks.ToListAsync());
         });
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_ReplacementSnapshotsDefaultAndUnchecksKnownIncrease()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -93,7 +93,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_DeferUsesDestinationOverrideAndMaterialisesSnapshot()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -110,7 +110,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_RemovalRetainsDateIntentAndCheckedDecrease()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -126,7 +126,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_DelayedInlineFailureCannotFailNewJobForSameEffectiveInputs()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -154,8 +154,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_Movement_SecondaryFailureCannotEraseCommittedTomorrowReceipt()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -187,5 +186,4 @@ public partial class SupperServingsPostgresTests
             return result;
         }
     }
-
 }

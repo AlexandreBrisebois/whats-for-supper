@@ -6,7 +6,7 @@ import { nonCookingLabel } from './nonCooking';
 import type { OriginalDisposition, ReplacementAction } from './replacementSession';
 import { deferToFollowingWeek, moveTomorrow } from './slotMoves';
 import type { PlannerSlot } from './slotQueries';
-import { headlineDish, resolveDayPlan } from './supperPlan';
+import { headlineDish, emptyPlan } from './supperPlan';
 
 export async function resolveOccupiedSlot(
   slot: Pick<
@@ -34,7 +34,7 @@ export async function disposeReplacementOriginal(
   slot: PlannerSlot,
   action: ReplacementAction
 ): Promise<OriginalDisposition> {
-  const plan = slot.plan ?? resolveDayPlan(slot);
+  const plan = slot.plan ?? emptyPlan();
   const recipe = headlineDish(plan)?.recipe ?? slot.recipe;
   const base = {
     action,

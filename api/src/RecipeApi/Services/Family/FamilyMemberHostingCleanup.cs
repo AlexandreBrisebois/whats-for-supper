@@ -11,13 +11,8 @@ internal static class FamilyMemberHostingCleanup
 {
     public static async Task<List<HostingOccasion>> LoadActiveOccasionsForUpdateAsync(RecipeDbContext db)
     {
-        return db.Database.IsRelational()
-            ? await db.HostingOccasions
+        return await db.HostingOccasions
                 .FromSql($"SELECT * FROM hosting_occasions WHERE status <> 'cancelled' ORDER BY id FOR UPDATE")
-                .ToListAsync()
-            : await db.HostingOccasions
-                .Where(h => h.Status != "cancelled")
-                .OrderBy(h => h.Id)
                 .ToListAsync();
     }
 

@@ -1,6 +1,7 @@
 import type { HostingParticipantVotesDto } from '../../../../src/lib/api/generated/models/index';
-import type { MockCommonContext, MockHostingVote } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { MockCommonContext } from '../../context';
+import type { MockHostingVote } from '../../hosting/types';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   respondError,
   respondOccasionCancelled,
@@ -15,7 +16,6 @@ export async function registerVoteRoutes(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 5g. GET /api/hosting/{id}/votes?participantId= and POST /api/hosting/{id}/votes
   await page.route('**/api/hosting/*/votes*', async (route) => {
     const segments = hosting.hostingRelSegments(route.request().url());
     if (segments.length !== 5 || segments[4] !== 'votes') return route.fallback();

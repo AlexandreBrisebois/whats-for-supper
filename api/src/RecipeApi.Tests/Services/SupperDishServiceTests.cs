@@ -217,7 +217,7 @@ public sealed class SupperDishServiceTests : ScheduleServiceTestBase
             Id = Guid.NewGuid(),
             ScheduleEntryId = openEntry.Id,
             SupperDate = FutureDate,
-            Status = "voting",
+            Status = "open",
             Version = 1,
             Document = "{}",
         };

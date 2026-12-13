@@ -294,7 +294,7 @@ public class SchemaIntegrityTests
         foreach (var key in keys)
         {
             var payload = System.Text.Json.JsonSerializer.Serialize(new[] { new { key } });
-            var normalized = RecoveryDemoBaselineCoordinator.NormalizeDemoRows("family_settings", payload, currentFormat: true);
+            var normalized = RecoveryDemoBaselineCoordinator.NormalizeDemoRows("family_settings", payload);
             Assert.Contains(key, normalized, StringComparison.Ordinal);
         }
     }

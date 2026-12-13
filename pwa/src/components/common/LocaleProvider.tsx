@@ -1,11 +1,12 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { Locale, DEFAULT_LOCALE } from '@/lib/i18n';
-import { getLocale, setLocale as persistLocale } from '@/locales';
+import { getLocale, setLocale as persistLocale, shareLocaleWithServer } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
+import { useIsBrowser } from '@/hooks/useIsBrowser';
 
 interface LocaleContextValue {
   locale: Locale;
@@ -17,7 +18,14 @@ const LocaleContext = createContext<LocaleContextValue>({
   setCurrentLocale: () => {},
 });
 
-export function LocaleProvider({ children }: { children: React.ReactNode }) {
+export function LocaleProvider({
+  children,
+  serverLocale = DEFAULT_LOCALE,
+}: {
+  children: React.ReactNode;
+  serverLocale?: Locale;
+}) {
+  const isBrowser = useIsBrowser();
   const pathname = usePathname();
   const isHosting = pathname === '/hosting' || Boolean(pathname?.startsWith('/hosting/'));
   const { familyMembers, selectedFamilyMemberId } = useFamilyStore();
@@ -34,7 +42,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     [isHosting]
   );
 
-  // Derive locale: use selected member's preference if available, fallback to local state
+  useEffect(() => {
+    if (!isHosting) shareLocaleWithServer(getLocale());
+  }, [isHosting]);
+
   const member = isHosting ? undefined : familyMembers.find((m) => m.id === selectedFamilyMemberId);
   const backendLocale =
     member?.preferredLanguage === 'en' || member?.preferredLanguage === 'fr'
@@ -44,7 +55,9 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const locale = isHosting ? DEFAULT_LOCALE : (backendLocale ?? localLocale);
 
   return (
-    <LocaleContext.Provider value={{ locale, setCurrentLocale }}>{children}</LocaleContext.Provider>
+    <LocaleContext.Provider value={{ locale, setCurrentLocale }}>
+      {isHosting || isBrowser || serverLocale === DEFAULT_LOCALE ? children : null}
+    </LocaleContext.Provider>
   );
 }
 

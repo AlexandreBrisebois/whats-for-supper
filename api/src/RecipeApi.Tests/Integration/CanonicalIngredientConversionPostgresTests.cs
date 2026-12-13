@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ namespace RecipeApi.Tests.Integration;
 /// <summary>Staged-client safety before recovery-qualified canonical write activation.</summary>
 public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task LegacyGet_DoesNotAllocateIdentitiesOrChangeStoredFacts()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -43,7 +44,7 @@ public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task CanonicalPayloadBeforeActivation_IsAtomicUpgradeConflict()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -78,7 +79,7 @@ public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output
             factory.WorkflowOrchestratorMock.VerifyNoOtherCalls();
         });
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task ConvertedRecipe_DefaultCompositionEditsGuardedFactsAndRetainsStaleClientFences()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
@@ -92,7 +93,7 @@ public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output
                 var services = scope.ServiceProvider;
                 var db = services.GetRequiredService<RecipeDbContext>();
                 await TomorrowPushPostgresTests.ResetToLegacyAsync(db, id, _ => { });
-                await services.GetRequiredService<RecipeStartupMigrator>().MigrateAsync();
+                await services.GetRequiredService<RecipeFormatMigrator>().MigrateAsync();
                 var recipe = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
                 converted = StructuredRecipeContentStore.Read(recipe)!;
             }

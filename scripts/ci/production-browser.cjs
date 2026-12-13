@@ -29,7 +29,7 @@ function resolvePwaPort() {
 
 function environment(suite, ownedBaseUrl) {
   const env = { ...process.env, ...settings };
-  for (const key of ['BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES', 'CALENDAR_API_URL', 'TONIGHT_API_URL', 'TOMORROW_API_URL', 'NODE_ENV', 'NEXT_PUBLIC_ENVIRONMENT']) delete env[key];
+  for (const key of ['BASE_URL', 'WFS_E2E_SUITE', 'WFS_PUSH_E2E_SUITES', 'NODE_ENV', 'NEXT_PUBLIC_ENVIRONMENT']) delete env[key];
   if (suite) env.WFS_E2E_SUITE = suite;
   if (ownedBaseUrl) env.BASE_URL = ownedBaseUrl;
   return env;
@@ -102,6 +102,19 @@ function child(args, suite, ownedBaseUrl) {
   const result = spawnSync('npm', args, { cwd: pwa, env: environment(suite, ownedBaseUrl), stdio: 'inherit' });
   if (result.error) throw result.error;
   return result.status ?? 1;
+}
+
+function welcome() {
+  const demo = child(['run', 'test:e2e', '--', '--config=e2e/welcome-demo.playwright.config.ts', '--output=test-results/welcome-demo']);
+  if (demo) return demo;
+  const beta = spawnSync('bash', [path.join(__dirname, 'welcome-beta.sh')], { cwd: pwa, env: environment(), stdio: 'inherit' });
+  if (beta.error) throw beta.error;
+  return beta.status ?? 1;
+}
+
+function isFiltered(args) {
+  const tuning = /^--(workers|retries)(=|$)/;
+  return args.some((arg, index) => !tuning.test(arg) && !/^--(workers|retries)$/.test(args[index - 1] ?? ''));
 }
 
 async function requireFreePort(port = 3000) {
@@ -260,7 +273,9 @@ async function main(args) {
       if (sourceDigest() !== initialSource) throw new Error('Source changed during production browser verification');
       if (status) { exit = status; return exit; }
     }
-    return 0;
+    const complete = !isFiltered(args) && selected.some(suite => suite === 'all' || suite === 'household');
+    if (operation === 'qualify' && complete) exit = welcome();
+    return exit;
   } catch (error) {
     exit = 1;
     record.error = error.message;

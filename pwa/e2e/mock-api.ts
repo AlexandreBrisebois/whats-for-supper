@@ -3,11 +3,12 @@ import type { CalendarContext } from '../src/lib/deployment-calendar';
 import { builders, currentMonday, toDateStr } from '../src/testing/builders';
 import { MOCK_IDS } from '../src/testing/mock-ids';
 import { runAsDefaultRoutes } from './fixtures';
-import { createMockCommonContext, type SetupCommonRecoveryOptions } from './mock-api/context';
+import { createMockCommonContext } from './mock-api/context';
+import { type SetupCommonRecoveryOptions } from './mock-api/options';
 import { mockFeatureFlags } from './mock-api/feature-flags';
-import { createHostingHelpers } from './mock-api/hosting-helpers';
-import { mockNonCookingSchedule } from './mock-api/non-cooking';
-import { planHeadlineRecipe, planNonCooking } from './mock-api/plan-helpers';
+import { createHostingHelpers } from './mock-api/hosting/helpers';
+import { mockNonCookingSchedule } from './mock-api/schedule/non-cooking';
+import { planHeadlineRecipe, planNonCooking } from './mock-api/schedule/plans';
 import { registerDemoGuardsAndBootstrapRoutes } from './mock-api/routes/bootstrap';
 import { registerDiscoveryRoutes } from './mock-api/routes/discovery';
 import { registerFamilyRoutes } from './mock-api/routes/family';
@@ -48,9 +49,6 @@ export {
   toDateStr,
 };
 
-/**
- * Setup common API routes with sane defaults.
- */
 export async function setupCommonRoutes(
   page: Page,
   calendarContext?: CalendarContext,
@@ -78,7 +76,6 @@ export async function setupCommonRoutes(
       ...ctx.servingMock,
       readFamilyCount: ctx.readFamilyCount,
       groceryRows: ctx.groceryRows,
-      seedHostingOccasion: hosting.seedHostingOccasion,
     };
   });
 }

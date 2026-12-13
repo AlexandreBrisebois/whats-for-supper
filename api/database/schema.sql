@@ -128,10 +128,10 @@ CREATE TABLE IF NOT EXISTS recipe_search_documents (
     search_metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
     embedding_json text,
     embedding vector(1536) GENERATED ALWAYS AS (
-        CASE 
-            WHEN embedding_json IS NOT NULL AND embedding_json != 'null' 
-            THEN (embedding_json)::vector 
-            ELSE NULL 
+        CASE
+            WHEN embedding_json IS NOT NULL AND embedding_json != 'null'
+            THEN (embedding_json)::vector
+            ELSE NULL
         END
     ) STORED,
     embedding_model text NOT NULL,
@@ -146,8 +146,8 @@ CREATE TABLE IF NOT EXISTS recipe_search_documents (
     CONSTRAINT "CK_recipe_search_documents_embedding_status" CHECK (embedding_status IN ('pending', 'indexing', 'ready', 'failed'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_recipe_search_documents_embedding 
-    ON recipe_search_documents 
+CREATE INDEX IF NOT EXISTS idx_recipe_search_documents_embedding
+    ON recipe_search_documents
     USING hnsw (embedding vector_cosine_ops);
 
 CREATE INDEX IF NOT EXISTS idx_recipe_search_documents_document_trgm
@@ -452,10 +452,10 @@ CREATE INDEX IF NOT EXISTS idx_recipes_cuisine_type ON recipes (cuisine_type) WH
 CREATE INDEX IF NOT EXISTS idx_maintenance_commands_status_scheduled ON maintenance_commands (status, scheduled_for, created_at);
 CREATE INDEX IF NOT EXISTS idx_maintenance_commands_terminal_completed ON maintenance_commands (completed_at, id) WHERE status IN ('completed', 'skipped');
 
-CREATE OR REPLACE VIEW vw_recipe_matches AS 
-SELECT recipe_id, count(recipe_id) AS vote_count 
-FROM recipe_votes 
-WHERE vote = 1 
+CREATE OR REPLACE VIEW vw_recipe_matches AS
+SELECT recipe_id, count(recipe_id) AS vote_count
+FROM recipe_votes
+WHERE vote = 1
 GROUP BY recipe_id;
 
 CREATE OR REPLACE VIEW vw_discovery_recipes AS

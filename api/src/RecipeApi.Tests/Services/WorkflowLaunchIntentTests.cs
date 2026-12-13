@@ -1,10 +1,8 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -21,9 +19,15 @@ public sealed class WorkflowLaunchIntentTests
     public async Task ManualService_LostReplyCannotCertifyWorkWithoutItsOriginalAcceptanceReceipt()
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
-        await using var db = new ReceiptLossContext(options);
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options;
+        await using var db = new LaunchObservingContext(options);
+        db.AfterLaunchSave = async () =>
+        {
+            await using var corrupt = new RecipeDbContext(options);
+            (await corrupt.WorkflowLaunchIntents.SingleAsync()).AcceptedAt = null;
+            await corrupt.SaveChangesAsync();
+            throw new IOException("Synthetic lost reply with inconsistent persisted receipt");
+        };
         var storage = new InMemoryStorageProvider();
         var recipe = new Recipe { Id = Guid.NewGuid(), SourceUrl = "https://example.invalid/original" };
         db.Recipes.Add(recipe);
@@ -39,37 +43,15 @@ public sealed class WorkflowLaunchIntentTests
         Assert.Single(await read.WorkflowInstances.ToListAsync());
         Assert.Null((await read.WorkflowLaunchIntents.SingleAsync()).AcceptedAt);
     }
-
-    private sealed class ReceiptLossContext : RecipeDbContext
-    {
-        private readonly DbContextOptions<RecipeDbContext> _options;
-
-        public ReceiptLossContext(DbContextOptions<RecipeDbContext> options) : base(options) => _options = options;
-
-        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            var launching = ChangeTracker.Entries<WorkflowInstance>().Any(x => x.State == EntityState.Added);
-            var result = await base.SaveChangesAsync(cancellationToken);
-            if (launching)
-            {
-                await using var corrupt = new RecipeDbContext(_options);
-                (await corrupt.WorkflowLaunchIntents.SingleAsync(cancellationToken)).AcceptedAt = null;
-                await corrupt.SaveChangesAsync(cancellationToken);
-                throw new IOException("Synthetic lost reply with inconsistent persisted receipt");
-            }
-            return result;
-        }
-    }
-
     [Fact]
     public Task Worker_ReconcilesGenericOriginalBeforeDispatch() => CheckWorkerRecoveryAsync(
-        builder => builder.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        builder => builder.UseTestDatabase(Guid.NewGuid().ToString()));
 
     internal static async Task CheckWorkerRecoveryAsync(Action<DbContextOptionsBuilder> configure)
     {
         var builder = new DbContextOptionsBuilder<RecipeDbContext>();
         configure(builder);
-        var options = builder.ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
+        var options = builder.Options;
         var clock = new SystemClock();
         var storage = new InMemoryStorageProvider();
         await storage.SaveAsync("workflows", "generic.yaml", """
@@ -131,8 +113,7 @@ public sealed class WorkflowLaunchIntentTests
     public async Task Restart_ReconcilesPreparedOriginal_WithoutReadingTodaysDefinitionOrSource(bool recoveredHousehold)
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options;
+            .UseTestDatabase(Guid.NewGuid().ToString()).Options;
         var storage = new InMemoryStorageProvider();
         var clock = new SystemClock();
         var recipe = new Recipe { Id = Guid.NewGuid(), SourceUrl = "https://example.invalid/original" };
@@ -223,7 +204,7 @@ public sealed class WorkflowLaunchIntentTests
 
         Assert.Empty(await db.WorkflowInstances.ToListAsync());
         Assert.Null(entry.Property("Prepared").CurrentValue);
-        Assert.Equal(request, entry.Property("Request").CurrentValue);
+        DatabaseSeeds.AssertSameJson(request, entry.Property("Request").CurrentValue as string);
     }
 
     [Fact]

@@ -155,7 +155,9 @@ export function CooksMode({
     navigation.currentViewSaveState === 'saving';
 
   const currentStepData = projectionState.steps[navigation.activeRecipeStepIndex];
-  const focusedEdit = navigation.hasInstructions &&
+  const canEditSteps = projectionState.recipeDetails?.contentSchemaVersion === 2;
+  const focusedEdit = canEditSteps &&
+    navigation.hasInstructions &&
     !isEditing &&
     !navigation.isPrepStep &&
     !navigation.singlePageEnabled && (
@@ -293,7 +295,7 @@ export function CooksMode({
                   editingValue={editor.editingValue}
                   editPending={editor.editPending}
                   editError={editor.editError}
-                  onStartEdit={editor.startEdit}
+                  onStartEdit={canEditSteps ? editor.startEdit : undefined}
                   onChangeEditingValue={editor.setEditingValue}
                   onSaveEdit={() => void editor.handleSaveEdit()}
                   onCancelEdit={editor.handleCancelEdit}

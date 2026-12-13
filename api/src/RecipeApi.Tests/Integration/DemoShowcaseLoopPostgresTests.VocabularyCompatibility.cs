@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +12,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class DemoShowcaseLoopPostgresTests
 {
-    [RecipeImportReportPostgresTests.PostgresTheory]
+    [PostgresTheory]
     [InlineData("override")]
     [InlineData("membership")]
     [InlineData("canonical-v2")]
@@ -61,7 +62,7 @@ public partial class DemoShowcaseLoopPostgresTests
         Assert.Equal(owner == "membership", await db.FamilySettings.AnyAsync(x => x.Key == "food_vocabulary_publication"));
     }
 
-    [RecipeImportReportPostgresTests.PostgresFact]
+    [PostgresFact]
     public async Task CurrentDemo4_RechecksActualOverrideOwnerAfterWritersDrain()
     {
         using var scope = app.Services.CreateScope();
@@ -92,7 +93,7 @@ public partial class DemoShowcaseLoopPostgresTests
         Assert.False(File.Exists(Path.Combine(services.GetRequiredService<RecipesRootResolver>().BaseRoot, ".recovery-journal.json")));
     }
 
-    [RecipeImportReportPostgresTests.PostgresFact]
+    [PostgresFact]
     public async Task CurrentDemo4_InvalidCurrentEvidenceCannotPublishBaseline()
     {
         using var scope = app.Services.CreateScope();

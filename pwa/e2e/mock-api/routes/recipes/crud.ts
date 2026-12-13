@@ -1,11 +1,12 @@
 import { type RecipeDto } from '../../../../src/lib/api/generated/models/index';
 import { builders } from '../../../../src/testing/builders';
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
-import type { MockCommonContext, MockHostingOccasion } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
-import { FIXED_E2E_TIMESTAMP } from '../../plan-helpers';
-import { structuredRecipePatchIsValid } from '../../structured-content-input';
-import { applyStructuredEditorPatch } from '../../structured-editor';
+import type { MockCommonContext } from '../../context';
+import type { MockHostingOccasion } from '../../hosting/types';
+import type { HostingHelpers } from '../../hosting/helpers';
+import { FIXED_E2E_TIMESTAMP } from '../../schedule/plans';
+import { structuredRecipePatchIsValid } from '../../recipes/structured-content-input';
+import { applyStructuredEditorPatch } from '../../recipes/structured-editor';
 
 export async function registerRecipeCrudRoutes(
   ctx: MockCommonContext,
@@ -14,7 +15,6 @@ export async function registerRecipeCrudRoutes(
   const { page } = ctx;
   const purgedIds = new Set<string>();
 
-  // GET /api/recipes (List) & POST /api/recipes (Create) — registered BEFORE **/api/recipes/* to take priority
   await page.route(
     (url) => url.pathname.endsWith('/api/recipes'),
     async (route) => {
@@ -118,7 +118,6 @@ export async function registerRecipeCrudRoutes(
     }
   );
 
-  // GET /api/recipes/library-summary
   await page.route(
     (url) => url.pathname.endsWith('/api/recipes/library-summary'),
     async (route) => {
@@ -136,7 +135,6 @@ export async function registerRecipeCrudRoutes(
     }
   );
 
-  // Method-sensitive read-only dated projection. Default household remains unconfigured.
   await page.route('**/api/recipes/*/ingredient-projection*', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     return ctx.servingMock.ingredientProjection(route);
@@ -147,7 +145,6 @@ export async function registerRecipeCrudRoutes(
     return ctx.servingMock.ingredientPreview(route);
   });
 
-  // GET /api/recipes/{id}, PATCH /api/recipes/{id}, DELETE /api/recipes/{id}
   await page.route('**/api/recipes/*', async (route) => {
     if (!/^\/api\/recipes\/[0-9a-f-]{36}$/.test(new URL(route.request().url()).pathname))
       return route.fallback();
@@ -328,7 +325,6 @@ export async function registerRecipeCrudRoutes(
     } else await route.fallback();
   });
 
-  // GET /api/recipes/trash — registered AFTER the wildcard so LIFO gives it priority
   await page.route('**/api/recipes/trash', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     await ctx.fulfill(route, {
@@ -338,7 +334,6 @@ export async function registerRecipeCrudRoutes(
     });
   });
 
-  // POST /api/recipes/*/restore — registered AFTER the wildcard so LIFO gives it priority
   await page.route('**/api/recipes/*/restore', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const id =
@@ -355,7 +350,6 @@ export async function registerRecipeCrudRoutes(
     });
   });
 
-  // DELETE /api/recipes/*/purge
   await page.route('**/api/recipes/*/purge', async (route) => {
     if (route.request().method() !== 'DELETE') return route.fallback();
     const id =

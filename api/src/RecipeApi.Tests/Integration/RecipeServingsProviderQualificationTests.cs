@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.ClientModel;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -8,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenAI;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Agents;
@@ -76,7 +76,7 @@ public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
                 Assert.Equal(example.Count, saved.Servings);
                 Assert.Equal(200, (int)response.StatusCode);
                 Assert.Equal(example.Count, JsonDocument.Parse(detail).RootElement.GetProperty("recipe").GetProperty("servings").GetInt32());
-                var ingredients = string.Join("\n", RecipeService.DeserializeIngredients(saved.Ingredients));
+                var ingredients = string.Join("\n", RecipeMapper.DeserializeIngredients(saved.Ingredients));
                 foreach (var amount in example.Quantities) Assert.Matches($@"\b{amount}\b", ingredients);
                 var info = JsonDocument.Parse((await storage.LoadAsync("recipes", $"{id}/recipe.info"))!).RootElement;
                 Assert.False(info.TryGetProperty("servings", out _)); Assert.False(info.TryGetProperty("recipeYield", out _));
@@ -96,7 +96,7 @@ public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
         }
     }
 
-    public sealed class ProviderFactAttribute : DeploymentCalendarPostgresTests.CalendarPostgresFactAttribute
+    public sealed class ProviderFactAttribute : PostgresFactAttribute
     {
         public ProviderFactAttribute()
         {

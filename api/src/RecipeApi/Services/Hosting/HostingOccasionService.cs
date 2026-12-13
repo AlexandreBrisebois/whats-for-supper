@@ -148,7 +148,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 {
                     if (dto.Displaced is null)
                         throw new HostingConflictException("DATE_OCCUPIED", "That date already has a planned supper or non-cooking plan.");
-                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleService.PlanToken(displacedEntry) != token)
+                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleHelpers.PlanToken(displacedEntry) != token)
                         throw new HostingConflictException("DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
                 }
 
@@ -282,7 +282,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
 
                 await ctx.ProjectionInvalidation.EnlistWeeksAsync(mondaysArray, ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, createdOccasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, createdOccasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, createdOccasion.Id, inputHash, built, now, ct);
 
                 return new HostingCommitPlan<HostingOverviewDto>(built, BumpRevision: true);
@@ -292,9 +292,9 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
         if (!replay && createdOccasion is not null)
         {
             foreach (var affectedMonday in affectedMondays)
-                await ctx.RefreshGroceriesBestEffortAsync(affectedMonday);
+                await ctx.Notifier.RefreshGroceriesBestEffortAsync(affectedMonday);
 
-            await ctx.PublishHostingAndWeeksAsync(
+            await ctx.Notifier.PublishHostingAndWeeksAsync(
                 createdOccasion.Id,
                 createdOccasion.SupperDate,
                 revision,
@@ -392,7 +392,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 occasion.Document = HostingProjection.SerializeDocument(doc);
                 await ctx.SyncHeadcountServingsAndEnlistAsync(txDb, doc, liveMembers, occasion.SupperDate, now, ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, occasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, inputHash, built, now, ct);
 
                 updatedOccasion = occasion;
@@ -403,8 +403,8 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
         if (!replay && updatedOccasion is not null)
         {
             if (string.Equals(updatedOccasion.Status, "chosen", StringComparison.Ordinal))
-                await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+                await ctx.Notifier.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -460,7 +460,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 occasion.Document = HostingProjection.SerializeDocument(doc);
                 await txDb.SaveChangesAsync(ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, occasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, titleHash, built, now, ct);
 
                 titleOccasion = occasion;
@@ -470,7 +470,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
 
         if (!titleReplay && titleOccasion is not null)
         {
-            await ctx.PublishHostingAndWeekAsync(titleOccasion.Id, titleOccasion.SupperDate, titleRevision, titleOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            await ctx.Notifier.PublishHostingAndWeekAsync(titleOccasion.Id, titleOccasion.SupperDate, titleRevision, titleOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return titleOverview;
@@ -482,7 +482,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
             .SingleOrDefaultAsync(h => h.Id == id, ct)
             ?? throw new HostingNotFoundException("OCCASION_NOT_FOUND", "Hosting occasion not found.");
 
-        return await ctx.BuildOverviewAsync(ctx.Db, occasion, activeFamilyMemberId, ct);
+        return await HostingOverviewBuilder.BuildAsync(ctx.Db, occasion, activeFamilyMemberId, ct);
     }
 
     public async Task<MoveHostingDateResultDto> MoveDateAsync(
@@ -578,7 +578,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 {
                     if (dto.Displaced is null)
                         throw new HostingConflictException("TARGET_DATE_OCCUPIED", "That date already has a planned supper or non-cooking plan.");
-                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleService.PlanToken(displacedEntry) != token)
+                    if (dto.Displaced.ExpectedPlanToken is { } token && ScheduleHelpers.PlanToken(displacedEntry) != token)
                         throw new HostingConflictException("TARGET_DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
                 }
 
@@ -677,7 +677,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 await SupperServingsService.MaterializeInheritedAsync(txDb, ctx.Clock, ctx.Calendar, usual, ct, mondaysArray, preserveOverrides: true);
                 await ctx.ProjectionInvalidation.EnlistWeeksAsync(mondaysArray, ct);
 
-                var builtOverview = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                var builtOverview = await HostingOverviewBuilder.BuildAsync(txDb, occasion, activeFamilyMemberId, ct);
                 var resultDto = new MoveHostingDateResultDto(builtOverview, displacedDestinationDate);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, inputHash, resultDto, now, ct);
 
@@ -689,9 +689,9 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
         if (!replay && updatedOccasion is not null)
         {
             foreach (var monday in affectedMondays)
-                await ctx.RefreshGroceriesBestEffortAsync(monday);
+                await ctx.Notifier.RefreshGroceriesBestEffortAsync(monday);
 
-            await ctx.PublishHostingAndWeeksAsync(
+            await ctx.Notifier.PublishHostingAndWeeksAsync(
                 updatedOccasion.Id,
                 updatedOccasion.SupperDate,
                 revision,
@@ -818,7 +818,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 await SupperServingsService.MaterializeInheritedAsync(txDb, ctx.Clock, ctx.Calendar, usual, ct, [monday], preserveOverrides: true);
                 await ctx.ProjectionInvalidation.EnlistWeeksAsync([monday], ct);
 
-                var built = await ctx.BuildOverviewAsync(txDb, occasion, activeFamilyMemberId, ct);
+                var built = await HostingOverviewBuilder.BuildAsync(txDb, occasion, activeFamilyMemberId, ct);
                 await HostingSharedContext.RecordOutcomeAsync(txDb, dto.MutationId, occasion.Id, inputHash, built, now, ct);
 
                 updatedOccasion = occasion;
@@ -828,8 +828,8 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
 
         if (!replay && updatedOccasion is not null)
         {
-            await ctx.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
-            await ctx.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
+            await ctx.Notifier.RefreshGroceriesBestEffortAsync(DeploymentCalendar.Monday(updatedOccasion.SupperDate));
+            await ctx.Notifier.PublishHostingAndWeekAsync(updatedOccasion.Id, updatedOccasion.SupperDate, revision, updatedOccasion.Version, includeWeekUpdated: true, excludeConnectionId);
         }
 
         return overview;
@@ -846,7 +846,7 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
             throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition must be 'reset' or 'preserve'.");
         if (displacedReq.CookedDisposition is not null && displacedReq.Action != "next_week")
             throw new HostingValidationException("INVALID_COOKED_DISPOSITION", "cookedDisposition is only supported for next_week.");
-        if (displacedReq.ExpectedPlanToken is not null && !ScheduleService.IsRemovalToken(displacedReq.ExpectedPlanToken))
+        if (displacedReq.ExpectedPlanToken is not null && !ScheduleHelpers.IsRemovalToken(displacedReq.ExpectedPlanToken))
             throw new HostingValidationException("INVALID_PLAN_TOKEN", "expectedPlanToken must be a valid captured plan token.");
     }
 }

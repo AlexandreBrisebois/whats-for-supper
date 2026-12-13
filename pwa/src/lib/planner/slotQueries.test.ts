@@ -92,7 +92,7 @@ describe('slotQueries', () => {
   describe('dated recommendation safety', () => {
     it.each([
       { status: 0, removalToken: 'saved' },
-      { status: 0, nonCooking: { kind: 'TakeOut' } },
+      { status: 0, plan: { kind: 'notCooking', notCooking: { kind: 'order_in' } } },
       { status: 2 },
       { status: 4 },
     ])('skips persisted or protected supper %j', async (occupied) => {

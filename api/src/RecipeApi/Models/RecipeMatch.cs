@@ -3,6 +3,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
+/// <summary>
+/// Like count per recipe. A row is a family match only when its count satisfies <c>FamilyMatchRule</c>.
+/// </summary>
 [Table("vw_recipe_matches")]
 public class RecipeMatch
 {

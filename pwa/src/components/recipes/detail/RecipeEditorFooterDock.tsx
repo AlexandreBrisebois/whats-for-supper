@@ -5,7 +5,7 @@ import { ingredientPackageDraft } from '@/lib/recipes/ingredient-draft';
 import { instructionSections } from '@/lib/recipes/instruction-draft';
 import { t } from '@/locales';
 import type { EditorField, EditorFields } from '@/lib/recipes/editor-draft';
-import type { EditorSessionState, ReconcileContext } from './useRecipeInlineEditor';
+import type { ReconcileContext } from './useRecipeInlineEditor';
 
 function editorFieldLabel(field: EditorField) {
   return {
@@ -20,9 +20,9 @@ function editorFieldLabel(field: EditorField) {
   }[field];
 }
 
-function editorFieldText(fields: EditorFields, field: EditorField, structured: boolean) {
+function editorFieldText(fields: EditorFields, field: EditorField) {
   if (field === 'instructions')
-    return instructionSections(fields.instructions ?? [], structured)
+    return instructionSections(fields.instructions ?? [])
       .flatMap((section) => [
         ...(section.name.trim() ? [section.name.trim()] : []),
         ...section.steps.map((row) => row.text),
@@ -30,31 +30,29 @@ function editorFieldText(fields: EditorFields, field: EditorField, structured: b
       .join('\n');
   if (field !== 'ingredients')
     return Array.isArray(fields[field]) ? fields[field].join(', ') : fields[field];
-  return structured
-    ? fields.ingredientDrafts
-        .map((row) => {
-          const pack = ingredientPackageDraft(row);
-          const basis =
-            pack.basis === 'net'
-              ? t('recipes.packageBasisNet', 'Net amount')
-              : pack.basis === 'drained'
-                ? t('recipes.packageBasisDrained', 'Drained amount')
-                : t('recipes.packageBasisUnspecified', 'Not specified');
-          return [
-            row.amount,
-            row.unit,
-            row.description,
-            row.shoppingName,
-            row.fixed ? t('recipes.fixedIngredient', 'Keep amount fixed when portions change') : '',
-            pack.enabled
-              ? `${t('recipes.packageDetails', 'Package details')}: ${pack.capacityAmount} ${pack.capacityUnit} / ${pack.countUnit} · ${basis}`
-              : t('recipes.noPackageDetails', 'No package details'),
-          ]
-            .filter(Boolean)
-            .join(' · ');
-        })
-        .join('\n')
-    : fields.ingredients.join('\n');
+  return fields.ingredientDrafts
+    .map((row) => {
+      const pack = ingredientPackageDraft(row);
+      const basis =
+        pack.basis === 'net'
+          ? t('recipes.packageBasisNet', 'Net amount')
+          : pack.basis === 'drained'
+            ? t('recipes.packageBasisDrained', 'Drained amount')
+            : t('recipes.packageBasisUnspecified', 'Not specified');
+      return [
+        row.amount,
+        row.unit,
+        row.description,
+        row.shoppingName,
+        row.fixed ? t('recipes.fixedIngredient', 'Keep amount fixed when portions change') : '',
+        pack.enabled
+          ? `${t('recipes.packageDetails', 'Package details')}: ${pack.capacityAmount} ${pack.capacityUnit} / ${pack.countUnit} · ${basis}`
+          : t('recipes.noPackageDetails', 'No package details'),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    })
+    .join('\n');
 }
 
 export interface RecipeEditorFooterDockProps {
@@ -65,7 +63,6 @@ export interface RecipeEditorFooterDockProps {
   reconcileContext: ReconcileContext | null;
   conflictFields: EditorField[];
   reconcileChoices: Partial<Record<EditorField, 'draft' | 'current'>>;
-  editorSession: EditorSessionState | null;
   isSavingRecipe: boolean;
   saveDisabled: boolean;
   onRetryReconcileRead: () => void;
@@ -82,7 +79,6 @@ export function RecipeEditorFooterDock({
   reconcileContext,
   conflictFields,
   reconcileChoices,
-  editorSession,
   isSavingRecipe,
   saveDisabled,
   onRetryReconcileRead,
@@ -151,9 +147,6 @@ export function RecipeEditorFooterDock({
             )}
           </p>
           {conflictFields.map((field) => {
-            const draftAllowed =
-              !(field === 'ingredients' || field === 'instructions') ||
-              reconcileContext.draftStructured === reconcileContext.saved.structured;
             const pill = (choice: 'draft' | 'current', label: string) => {
               const selected = reconcileChoices[field] === choice;
               return (
@@ -182,68 +175,22 @@ export function RecipeEditorFooterDock({
                 <legend className="px-1 font-semibold">{editorFieldLabel(field)}</legend>
                 <p className="font-semibold text-ink-body">{t('recipes.myDraft', 'My draft')}</p>
                 <p className="whitespace-pre-wrap break-words text-ink-muted">
-                  {editorFieldText(
-                    reconcileContext.draftFields,
-                    field,
-                    reconcileContext.draftStructured
-                  )}
+                  {editorFieldText(reconcileContext.draftFields, field)}
                 </p>
                 <p className="font-semibold text-ink-body">
                   {t('recipes.currentSaved', 'Currently saved')}
                 </p>
                 <p className="whitespace-pre-wrap break-words text-ink-muted">
-                  {editorFieldText(
-                    reconcileContext.saved.fields,
-                    field,
-                    reconcileContext.saved.structured
-                  )}
+                  {editorFieldText(reconcileContext.saved.fields, field)}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {draftAllowed && pill('draft', t('recipes.keepMyDraft', 'Keep my draft'))}
+                  {pill('draft', t('recipes.keepMyDraft', 'Keep my draft'))}
                   {pill('current', t('recipes.useCurrentSaved', 'Use currently saved'))}
                 </div>
               </fieldset>
             );
           })}
-          {editorSession &&
-            reconcileContext.draftStructured !== reconcileContext.saved.structured && (
-              <p>
-                {t(
-                  'recipes.legacyDraftReference',
-                  'The ingredient format changed. Your old ingredient text is retained below for reference; use the current ingredients and reapply corrections in the editor.'
-                )}
-              </p>
-            )}
         </div>
-      )}
-      {editorSession?.original && (
-        <details className="w-full text-sm text-ink-body">
-          <summary className="min-h-12 cursor-pointer py-3 font-semibold">
-            {t('recipes.originalRecoveredDraft', 'Original recovered draft')}
-          </summary>
-          {(
-            [
-              'name',
-              'description',
-              'servings',
-              'totalTime',
-              'cuisineType',
-              'mealTypes',
-              'ingredients',
-            ] as EditorField[]
-          ).map((field) => (
-            <div key={field}>
-              <p className="font-bold">{editorFieldLabel(field)}</p>
-              <p className="whitespace-pre-wrap break-words">
-                {editorFieldText(
-                  editorSession.original!.fields,
-                  field,
-                  editorSession.original!.baseline.structured
-                )}
-              </p>
-            </div>
-          ))}
-        </details>
       )}
       <Button
         type="button"

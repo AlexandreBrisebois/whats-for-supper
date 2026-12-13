@@ -12,7 +12,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class BilingualShoppingIdentityPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task Reversal_DisablesOnlyFutureMatchingAndRetainsCapturedSavedMappingsAndProtectedTables() =>
         WithHousehold(async factory =>
         {

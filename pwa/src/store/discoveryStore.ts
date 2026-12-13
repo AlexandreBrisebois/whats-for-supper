@@ -47,13 +47,9 @@ interface DiscoveryState {
   setStack: (recipes: DiscoveryRecipe[]) => void;
 
   /**
-   * Updates `hasFamilyInterest` on the matching recipe and re-ranks it
-   * toward the front of the stack when interest flips to true.
-   *
-   * Re-rank rule:
-   * - Only applies to positions 1–3 (position 0 is the top card and is LOCKED).
-   * - Move up by at most 2 positions, never to position 0.
-   * - Cards at position 4+ are updated in-place but NOT re-ranked.
+   * Updates the like count on the matching recipe and re-ranks the cards behind
+   * the front one by that count.
+   * The front card never moves.
    */
   applyVoteUpdate: (update: { recipeId: string; voteCount: number }) => void;
 
@@ -208,7 +204,7 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
     if (idx === -1) return; // recipe not in stack — no-op
 
     const updated = stack.map((recipe) =>
-      recipe.id === recipeId ? { ...recipe, voteCount, hasFamilyInterest: voteCount > 0 } : recipe
+      recipe.id === recipeId ? { ...recipe, voteCount } : recipe
     );
     const [front, ...tail] = updated;
     if (!front) return;

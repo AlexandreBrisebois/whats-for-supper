@@ -1,6 +1,6 @@
 import type { MockCommonContext } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
-import { sortMockDishesByCourse } from '../../plan-helpers';
+import type { HostingHelpers } from '../../hosting/helpers';
+import { sortMockDishesByCourse } from '../../schedule/plans';
 import {
   respondError,
   respondOccasionCancelled,
@@ -16,7 +16,6 @@ export async function registerMenuSelectionRoutes(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 5h. POST /api/hosting/{id}/choose
   await page.route('**/api/hosting/*/choose', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());
@@ -107,7 +106,6 @@ export async function registerMenuSelectionRoutes(
     await hosting.emitHostingUpdated(occasion, true);
   });
 
-  // 5i. PUT /api/hosting/{id}/dish
   await page.route('**/api/hosting/*/dish', async (route) => {
     if (route.request().method() !== 'PUT') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());

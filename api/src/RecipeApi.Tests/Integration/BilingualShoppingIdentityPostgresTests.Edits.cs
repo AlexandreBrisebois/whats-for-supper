@@ -12,7 +12,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed partial class BilingualShoppingIdentityPostgresTests
 {
-    [RecipeImportReportPostgresTests.PostgresTheory]
+    [PostgresTheory]
     [InlineData("en", "oignon émincé", true)]
     [InlineData("fr", "onion, diced", true)]
     [InlineData("en", "canned tomatoes", false)]
@@ -90,7 +90,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
         ingredientLines = input.IngredientLines
     };
 
-    [RecipeImportReportPostgresTests.PostgresTheory]
+    [PostgresTheory]
     [InlineData(false)]
     [InlineData(true)]
     public Task OrdinarySave_QuantityRevisionsProtectPrivateNamesClearsAndRejectStaleForeignAssociations(bool clear) =>

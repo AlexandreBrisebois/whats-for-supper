@@ -16,7 +16,7 @@ public sealed class RecipeLifecycleService(
     RecipeDbContext db,
     ImageService images,
     IWorkflowOrchestrator orchestrator,
-    ILogger logger,
+    ILogger<RecipeLifecycleService> logger,
     RecipesRootResolver recipesRoot,
     DeploymentCalendar? calendar = null)
 {

@@ -1,4 +1,4 @@
-import { Minus, Plus, X } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ingredientDraft, type IngredientDraft } from '@/lib/recipes/ingredient-draft';
 import { t } from '@/locales';
@@ -11,12 +11,9 @@ export interface RecipeEditorIngredientsSectionProps {
   onDraftServingsChange: (value: string) => void;
   parsedDraftServings: number | null;
   servingsInvalid: boolean;
-  structuredEditing: boolean;
   ingredientDrafts: IngredientDraft[];
   setIngredientDrafts: React.Dispatch<React.SetStateAction<IngredientDraft[]>>;
   preparedDraftsInvalid: boolean;
-  draftIngredients: string[];
-  setDraftIngredients: React.Dispatch<React.SetStateAction<string[]>>;
 }
 
 export function RecipeEditorIngredientsSection({
@@ -26,12 +23,9 @@ export function RecipeEditorIngredientsSection({
   onDraftServingsChange,
   parsedDraftServings,
   servingsInvalid,
-  structuredEditing,
   ingredientDrafts,
   setIngredientDrafts,
   preparedDraftsInvalid,
-  draftIngredients,
-  setDraftIngredients,
 }: RecipeEditorIngredientsSectionProps) {
   return (
     <>
@@ -107,53 +101,23 @@ export function RecipeEditorIngredientsSection({
       </div>
 
       <div className="space-y-2">
-        {structuredEditing
-          ? ingredientDrafts.map((row, index) => (
-              <StructuredIngredientDraftCard
-                key={row.key}
-                row={row}
-                index={index}
-                isSavingRecipe={isSavingRecipe}
-                onChange={(patch) =>
-                  setIngredientDrafts((rows) =>
-                    rows.map((item) => (item.key === row.key ? { ...item, ...patch } : item))
-                  )
-                }
-                onRemove={() =>
-                  setIngredientDrafts((rows) => rows.filter((item) => item.key !== row.key))
-                }
-              />
-            ))
-          : draftIngredients.map((ingredient, index) => (
-              <div key={index} className="flex items-center gap-2">
-                <input
-                  data-testid={`recipe-edit-ingredient-${index}`}
-                  disabled={isSavingRecipe}
-                  aria-label={`Ingredient ${index + 1}`}
-                  title={`Ingredient ${index + 1}`}
-                  value={ingredient}
-                  onChange={(event) =>
-                    setDraftIngredients((current) =>
-                      current.map((item, idx) => (idx === index ? event.target.value : item))
-                    )
-                  }
-                  className="min-h-12 min-w-0 flex-1 rounded-2xl border border-chrome-line bg-white/90 px-4 py-2 text-sm text-ink-body shadow-sm outline-none transition focus:border-hearth-line"
-                />
-                <button
-                  type="button"
-                  data-testid={`recipe-remove-ingredient-${index}`}
-                  disabled={isSavingRecipe}
-                  aria-label={t('recipes.removeIngredient', 'Remove ingredient')}
-                  onClick={() =>
-                    setDraftIngredients((current) => current.filter((_, idx) => idx !== index))
-                  }
-                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-charcoal/5 text-icon-affordance hover:text-ink-body transition hover:bg-charcoal/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
-        {structuredEditing && preparedDraftsInvalid && (
+        {ingredientDrafts.map((row, index) => (
+          <StructuredIngredientDraftCard
+            key={row.key}
+            row={row}
+            index={index}
+            isSavingRecipe={isSavingRecipe}
+            onChange={(patch) =>
+              setIngredientDrafts((rows) =>
+                rows.map((item) => (item.key === row.key ? { ...item, ...patch } : item))
+              )
+            }
+            onRemove={() =>
+              setIngredientDrafts((rows) => rows.filter((item) => item.key !== row.key))
+            }
+          />
+        ))}
+        {preparedDraftsInvalid && (
           <p
             role="alert"
             className="rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm font-medium text-hearth-ink"
@@ -170,11 +134,7 @@ export function RecipeEditorIngredientsSection({
           size="md"
           data-testid="recipe-add-ingredient"
           disabled={isSavingRecipe}
-          onClick={() =>
-            structuredEditing
-              ? setIngredientDrafts((rows) => [...rows, ingredientDraft()])
-              : setDraftIngredients((current) => [...current, ''])
-          }
+          onClick={() => setIngredientDrafts((rows) => [...rows, ingredientDraft()])}
           className="gap-2 rounded-full border-chrome-line px-4 text-sm font-black text-ink-body shadow-sm hover:bg-cream"
         >
           <Plus size={16} />

@@ -85,36 +85,6 @@ import { builders } from '@/testing/builders';
 import { JsonSerializationWriter } from '@microsoft/kiota-serialization-json';
 import { serializeUpdateRecipeDto } from './generated/models';
 
-describe('updateRecipe instruction serialization', () => {
-  it.each([
-    { instructions: ['Plain instruction', 'Second instruction'] },
-    {
-      instructions: [
-        {
-          '@type': 'HowToSection',
-          name: 'Sauce',
-          itemListElement: [
-            { '@type': 'HowToStep', text: 'Stir gently', position: 1, enabled: true, image: null },
-          ],
-        },
-      ],
-    },
-    { instructions: [] },
-  ])(
-    'preserves instruction JSON through the generated serializer: $instructions',
-    async ({ instructions }) => {
-      recipesApiMocks.byIdPatch.mockClear();
-      await updateRecipe('recipe-1', { recipeInstructions: instructions });
-      const patchArg = recipesApiMocks.byIdPatch.mock.calls[0]?.[0];
-      if (!patchArg) throw new Error('Expected byIdPatch call');
-      const writer = new JsonSerializationWriter();
-      writer.writeObjectValue(undefined, patchArg, serializeUpdateRecipeDto);
-      const wire = JSON.parse(new TextDecoder().decode(writer.getSerializedContent()));
-      expect(wire).toEqual({ recipeInstructions: instructions });
-    }
-  );
-});
-
 describe('servings update serialization', () => {
   it.each([3, 2, 2147483647, undefined])('serializes an optional count %s', async (servings) => {
     recipesApiMocks.byIdPatch.mockClear();

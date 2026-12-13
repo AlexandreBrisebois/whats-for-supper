@@ -10,7 +10,7 @@ namespace RecipeApi.Tests.Integration;
 // Isolated disposable databases only; the supplied connection is used to create/drop them.
 public class FamilyContrastPostgresTests
 {
-    [FamilyContrastPostgresTheory]
+    [PostgresTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task InstallAndCompatibility_PersistContrastModeAndEnforceCheckConstraint(bool upgrade)
@@ -136,14 +136,5 @@ public class FamilyContrastPostgresTests
             directory = directory.Parent;
         }
         throw new FileNotFoundException(name);
-    }
-
-    public sealed class FamilyContrastPostgresTheoryAttribute : TheoryAttribute
-    {
-        public FamilyContrastPostgresTheoryAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to an isolated PostgreSQL test admin connection.";
-        }
     }
 }

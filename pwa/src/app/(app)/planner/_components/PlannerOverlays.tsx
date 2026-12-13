@@ -7,7 +7,7 @@ import { PlanningPivotSheet } from '@/components/planner/PlanningPivotSheet';
 import { QuickFindModal } from '@/components/planner/QuickFindModal';
 import type { usePlannerOverlay } from '@/lib/planner/plannerOverlay';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
-import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, toNonCookingPlanDto, emptyPlan } from '@/lib/planner/supperPlan';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
 import { buildPivotHostingOptions } from './buildPivotHostingOptions';
@@ -122,7 +122,7 @@ export function PlannerOverlays({
   const openDetailRecipeId = overlay.kind === 'detail' ? overlay.recipeId : null;
   const detailSource = overlay.kind === 'detail' ? overlay.source : null;
   const pivotDay = pivot !== null ? schedule[pivot.dayIndex] : undefined;
-  const pivotPlan = pivotDay ? (pivotDay.plan ?? resolveDayPlan(pivotDay)) : null;
+  const pivotPlan = pivotDay ? (pivotDay.plan ?? emptyPlan()) : null;
   const pivotRecipe = pivotPlan?.kind === 'meal' ? (headlineDish(pivotPlan)?.recipe ?? null) : null;
   const pivotIsNonCooking = pivotPlan?.kind === 'notCooking' || pivotPlan?.kind === 'mystery';
   const pivotIsHosting = pivotPlan?.kind === 'hosting';
@@ -200,12 +200,12 @@ export function PlannerOverlays({
                 const pivotDayIndex = pivot.dayIndex;
                 const day = schedule[pivotDayIndex];
                 if (!day?.date) return;
-                const dayPlan = day.plan ?? resolveDayPlan(day);
+                const dayPlan = day.plan ?? emptyPlan();
                 openNonCooking({
                   date: day.date,
                   weekOffset: currentWeekOffset,
                   referenceWeekStartDate: useWeekStore.getState().calendar?.referenceWeekStartDate,
-                  plan: planToLegacyNonCooking(dayPlan),
+                  plan: toNonCookingPlanDto(dayPlan),
                   existing: dayPlan.kind === 'notCooking' || dayPlan.kind === 'mystery',
                   fromPivotDayIndex: pivotDayIndex,
                 });

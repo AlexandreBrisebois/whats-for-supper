@@ -2,8 +2,9 @@ import type {
   MoveHostingDateResultDto,
   SupperPlanDto,
 } from '../../../../src/lib/api/generated/models/index';
-import type { MockCommonContext, MockScheduleEntry } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { MockCommonContext } from '../../context';
+import type { MockScheduleEntry } from '../../schedule/state';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   computeAffectedWeekOffsets,
   parseDisplacedInput,
@@ -22,7 +23,6 @@ export async function registerMoveDateRoute(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 5k. POST /api/hosting/{id}/date
   await page.route('**/api/hosting/*/date*', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const url = new URL(route.request().url());
@@ -190,7 +190,6 @@ export async function registerMoveDateRoute(
     const { displacedDestinationDate, changedDates, pendingTomorrow, pendingNextWeek } =
       displacedPlan.plan;
 
-    // Apply all mutations atomically now that validation & conflict checks passed.
     const oldEntry = ctx.scheduleEntries.get(oldDate);
     ctx.scheduleEntries.delete(oldDate);
     ctx.scheduleEntries.delete(newDate);
@@ -207,8 +206,6 @@ export async function registerMoveDateRoute(
 
     occasion.supperDate = newDate;
     occasion.version++;
-    // Note: NEVER overwrite participant.issuedForDate here. Participants whose links were
-    // issued/opened before the move keep their original issuedForDate and see dateChanged: true.
 
     const hostWasCooked = oldEntry?.status === 2;
     const hostHadPreparedDishes = occasion.dishes.some((dish) => dish.preparation != null);

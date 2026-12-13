@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using RecipeApi.Data;
-using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
@@ -27,7 +26,7 @@ public class RecipeImportLifecycleTests
         var result = await service.TriggerImport(recipe.Id);
 
         Assert.Equal((await db.WorkflowInstances.SingleAsync()).Id, result);
-        var report = await db.RecipeImportReports.SingleAsync();
+        var report = await db.RecipeImportReports.AsNoTracking().SingleAsync();
         Assert.Equal(RecipeImportReportStatus.Reimporting, report.Status);
         Assert.Equal(result, report.LastWorkflowInstanceId);
         Assert.NotNull(report.LastAttemptAt);
@@ -84,7 +83,7 @@ public class RecipeImportLifecycleTests
         await service.MarkAttemptStartedAsync(recipe.Id, newerAttempt);
         await service.MarkSucceededAsync(recipe.Id, olderAttempt);
 
-        var afterStaleSuccess = await db.RecipeImportReports.SingleAsync();
+        var afterStaleSuccess = await db.RecipeImportReports.AsNoTracking().SingleAsync();
         Assert.Equal(RecipeImportReportStatus.Reimporting, afterStaleSuccess.Status);
         Assert.Equal(newerAttempt, afterStaleSuccess.LastWorkflowInstanceId);
 
@@ -94,7 +93,7 @@ public class RecipeImportLifecycleTests
             "extract_recipe",
             $"private failure\n{new string('x', 2500)}");
 
-        var failed = await db.RecipeImportReports.SingleAsync();
+        var failed = await db.RecipeImportReports.AsNoTracking().SingleAsync();
         Assert.Equal(RecipeImportReportStatus.ReimportFailed, failed.Status);
         Assert.NotNull(failed.LastError);
         Assert.True(failed.LastError.Length <= 2000);
@@ -105,7 +104,7 @@ public class RecipeImportLifecycleTests
         await service.MarkAttemptStartedAsync(recipe.Id, finalAttempt);
         await service.MarkSucceededAsync(recipe.Id, finalAttempt);
 
-        var succeeded = await db.RecipeImportReports.SingleAsync();
+        var succeeded = await db.RecipeImportReports.AsNoTracking().SingleAsync();
         Assert.Equal(RecipeImportReportStatus.ReadyToReview, succeeded.Status);
         Assert.NotNull(succeeded.ReimportedAt);
         Assert.Null(succeeded.LastError);
@@ -117,9 +116,9 @@ public class RecipeImportLifecycleTests
         await using var db = TestDbContextFactory.Create();
         var recipe = SeedRecipe(db, imageCount: 1);
         var originalWorkflow = Guid.NewGuid();
-        var originalAttempt = DateTimeOffset.UtcNow.AddDays(-2);
-        var originalSuccess = DateTimeOffset.UtcNow.AddDays(-1);
-        var originalUpdated = DateTimeOffset.UtcNow.AddHours(-2);
+        var originalAttempt = DatabaseSeeds.Now().AddDays(-2);
+        var originalSuccess = DatabaseSeeds.Now().AddDays(-1);
+        var originalUpdated = DatabaseSeeds.Now().AddHours(-2);
         SeedReport(db, recipe.Id, ["duplicate"]);
         var report = db.RecipeImportReports.Local.Single();
         report.Status = RecipeImportReportStatus.Reported;
@@ -132,7 +131,7 @@ public class RecipeImportLifecycleTests
 
         await new RecipeImportReportService(new RecipeApi.Services.SystemClock(), db).MarkAttemptStartedAsync(recipe.Id, Guid.NewGuid());
 
-        report = await db.RecipeImportReports.SingleAsync();
+        report = await db.RecipeImportReports.AsNoTracking().SingleAsync();
         Assert.Equal(RecipeImportReportStatus.Reported, report.Status);
         Assert.Equal(originalWorkflow, report.LastWorkflowInstanceId);
         Assert.Equal(originalAttempt, report.LastAttemptAt);
@@ -160,7 +159,7 @@ public class RecipeImportLifecycleTests
         await service.MarkAttemptStartedAsync(recipe.Id, attempt);
         await service.MarkSucceededAsync(recipe.Id, attempt);
 
-        var report = await db.RecipeImportReports.SingleAsync();
+        var report = await db.RecipeImportReports.AsNoTracking().SingleAsync();
         Assert.Equal(expectedStatus, report.Status);
         Assert.Equal(includesDuplicate ? 2 : 1, report.Reasons.Length);
         Assert.NotNull(report.ReimportedAt);
@@ -181,10 +180,10 @@ public class RecipeImportLifecycleTests
         await service.MarkAttemptStartedAsync(recipe.Id, staleAttempt);
         await service.MarkAttemptStartedAsync(recipe.Id, currentAttempt);
         await service.MarkFailedAsync(recipe.Id, staleAttempt, "stale", "ignored");
-        Assert.Equal(RecipeImportReportStatus.Reimporting, (await db.RecipeImportReports.SingleAsync()).Status);
+        Assert.Equal(RecipeImportReportStatus.Reimporting, (await db.RecipeImportReports.AsNoTracking().SingleAsync()).Status);
 
         await service.MarkFailedAsync(recipe.Id, currentAttempt, "extract", "failed");
-        var failed = await db.RecipeImportReports.SingleAsync();
+        var failed = await db.RecipeImportReports.AsNoTracking().SingleAsync();
         Assert.Equal(RecipeImportReportStatus.ReimportFailed, failed.Status);
         Assert.Equal(["steps", "duplicate"], failed.Reasons);
     }

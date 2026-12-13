@@ -25,7 +25,7 @@ internal sealed class ManagementRestoreService(
         Func<CancellationToken, Task> readSupperServingsAsync,
         Func<CancellationToken, Task> restoreSupperServingsAsync,
         Func<string, bool, CancellationToken, Task> restoreInterestAsync,
-        Func<string, CancellationToken, Task<List<CalendarEventBackupEntry>>> readCalendarEventsAsync,
+        Func<string, CancellationToken, Task<List<CalendarEvent>>> readCalendarEventsAsync,
         CancellationToken ct = default)
     {
         demoMode.EnsureManagementAvailable();
@@ -142,7 +142,7 @@ internal sealed class ManagementRestoreService(
 
     private async Task RestoreCalendarEventsAsync(
         SeedResult result,
-        Func<string, CancellationToken, Task<List<CalendarEventBackupEntry>>> readCalendarEventsAsync,
+        Func<string, CancellationToken, Task<List<CalendarEvent>>> readCalendarEventsAsync,
         CancellationToken ct)
     {
         var eventsPath = Path.Combine(DataRoot, "calendar-events.json");
@@ -151,44 +151,14 @@ internal sealed class ManagementRestoreService(
             var (events, dishesByOccurrence) = await LoadCalendarEventsAndDishesAsync(
                 eventsPath, result, readCalendarEventsAsync, ct);
 
-            foreach (var entry in events)
+            foreach (var @event in events)
             {
                 if (ct.IsCancellationRequested) break;
-                var @event = entry.Event;
 
                 if (dishesByOccurrence.TryGetValue(@event.Id, out var rawDishes) && rawDishes.Count > 0)
                 {
                     if (await RestoreCalendarEventWithDishesAsync(@event, rawDishes, ct))
                         result.CalendarEventsRestored++;
-                    continue;
-                }
-
-                if (entry.LegacyRecipeId is { } legacyRecipeId && legacyRecipeId != Guid.Empty)
-                {
-                    // Legacy pre-dish backup fallback: restore recipe-bearing event as a single main dish.
-                    var recipeExists = await db.Recipes.AnyAsync(r => r.Id == legacyRecipeId, ct);
-                    if (!recipeExists)
-                    {
-                        logger.LogWarning("Skipping calendar event {EventId} because recipe {RecipeId} is missing.", @event.Id, legacyRecipeId);
-                        continue;
-                    }
-
-                    await UpsertCalendarEventAsync(@event, ct);
-                    await ReplaceOccurrenceDishesAsync(
-                        @event.Id,
-                        [
-                            new SupperDish
-                            {
-                                OccurrenceId = @event.Id,
-                                RecipeId = legacyRecipeId,
-                                Role = "main",
-                                Position = 0,
-                                PreparedOn = @event.PreparedOn,
-                                PreparedAtUtc = @event.PreparedAtUtc
-                            }
-                        ],
-                        ct);
-                    result.CalendarEventsRestored++;
                     continue;
                 }
 
@@ -203,13 +173,13 @@ internal sealed class ManagementRestoreService(
         logger.LogInformation("Restored {Count} calendar events.", result.CalendarEventsRestored);
     }
 
-    private async Task<(List<CalendarEventBackupEntry> Events, Dictionary<Guid, List<SupperDishBackupDto>> DishesByOccurrence)> LoadCalendarEventsAndDishesAsync(
+    private async Task<(List<CalendarEvent> Events, Dictionary<Guid, List<SupperDishBackupDto>> DishesByOccurrence)> LoadCalendarEventsAndDishesAsync(
         string eventsPath,
         SeedResult result,
-        Func<string, CancellationToken, Task<List<CalendarEventBackupEntry>>> readCalendarEventsAsync,
+        Func<string, CancellationToken, Task<List<CalendarEvent>>> readCalendarEventsAsync,
         CancellationToken ct)
     {
-        List<CalendarEventBackupEntry> events;
+        List<CalendarEvent> events;
         try { events = await readCalendarEventsAsync(eventsPath, ct); }
         catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
         {
@@ -220,7 +190,7 @@ internal sealed class ManagementRestoreService(
 
         Dictionary<Guid, List<SupperDishBackupDto>> dishesByOccurrence = [];
         var dishesPath = Path.Combine(DataRoot, "supper-dishes.json");
-        if (events.Count > 0 && File.Exists(dishesPath))
+        if (events.Count > 0)
         {
             try
             {
@@ -228,15 +198,8 @@ internal sealed class ManagementRestoreService(
                 dishesByOccurrence = dishDtos
                     .GroupBy(d => d.OccurrenceId)
                     .ToDictionary(g => g.Key, g => g.ToList());
-                foreach (var entry in events)
-                {
-                    if (entry.Event.PreparedOn is not null
-                        && !dishesByOccurrence.ContainsKey(entry.Event.Id)
-                        && (entry.LegacyRecipeId is null || entry.LegacyRecipeId == Guid.Empty))
-                    {
-                        throw new InvalidDataException("Prepared calendar event has no dishes in supper-dishes.json.");
-                    }
-                }
+                if (events.Any(e => e.PreparedOn is not null && !dishesByOccurrence.ContainsKey(e.Id)))
+                    throw new InvalidDataException("Prepared calendar event has no dishes in supper-dishes.json.");
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
             {

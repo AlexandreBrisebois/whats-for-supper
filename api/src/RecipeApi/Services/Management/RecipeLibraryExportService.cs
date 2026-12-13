@@ -80,8 +80,7 @@ internal sealed partial class RecipeLibraryExportService(
 
             await using (var snapshotTransaction = await VotingBoundary.BeginAsync(db, ct))
             {
-                if (db.Database.IsRelational())
-                    await db.Database.ExecuteSqlRawAsync("LOCK TABLE recipes IN SHARE MODE", ct);
+                await db.Database.ExecuteSqlRawAsync("LOCK TABLE recipes IN SHARE MODE", ct);
 
                 readyRecipes = await db.Recipes
                     .AsNoTracking()

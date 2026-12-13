@@ -20,7 +20,6 @@ interface DiscoveryCardProps {
   totalTime: string;
   cuisineType?: string | null;
   mealTypes?: string[] | null;
-  hasFamilyInterest?: boolean;
 }
 
 export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
@@ -33,7 +32,6 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
   isFront,
   stackIndex,
   totalTime,
-  hasFamilyInterest: _hasFamilyInterest,
 }) => {
   const { x, controls, startDrag, dragProps, motionStyle } = useHorizontalCardMotion(isFront);
 

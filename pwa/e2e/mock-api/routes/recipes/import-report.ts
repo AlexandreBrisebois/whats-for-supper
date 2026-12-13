@@ -7,12 +7,11 @@ import {
 import { builders } from '../../../../src/testing/builders';
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
 import type { MockCommonContext } from '../../context';
-import { FIXED_E2E_TIMESTAMP } from '../../plan-helpers';
+import { FIXED_E2E_TIMESTAMP } from '../../schedule/plans';
 
 export async function registerRecipeImportReportRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
 
-  // GET /api/recipes/import-status
   await page.route('**/api/recipes/import-status', async (route) => {
     await ctx.fulfill(route, {
       status: 200,
@@ -21,7 +20,6 @@ export async function registerRecipeImportReportRoutes(ctx: MockCommonContext): 
     });
   });
 
-  // POST /api/recipes/imports/bulk
   await page.route('**/api/recipes/imports/bulk', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     await ctx.fulfill(route, {
@@ -31,7 +29,6 @@ export async function registerRecipeImportReportRoutes(ctx: MockCommonContext): 
     });
   });
 
-  // POST/DELETE /api/recipes/{id}/import-report
   await page.route('**/api/recipes/*/import-report', async (route) => {
     const request = route.request();
     const method = request.method();
@@ -91,7 +88,6 @@ export async function registerRecipeImportReportRoutes(ctx: MockCommonContext): 
     });
   });
 
-  // GET /api/recipe-imports/{importId} — deterministic pending then completed polling.
   await page.route('**/api/recipe-imports/*', async (route) => {
     if (route.request().method() !== 'GET' || ctx.activeImportId === null) {
       await route.fallback();

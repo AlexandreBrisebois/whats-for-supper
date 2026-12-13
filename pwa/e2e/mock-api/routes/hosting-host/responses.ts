@@ -1,6 +1,7 @@
 import type { Route } from '@playwright/test';
-import type { MockCommonContext, MockHostingOccasion } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { MockCommonContext } from '../../context';
+import type { MockHostingOccasion } from '../../hosting/types';
+import type { HostingHelpers } from '../../hosting/helpers';
 
 export function respondError(
   ctx: MockCommonContext,

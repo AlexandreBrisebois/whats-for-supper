@@ -125,10 +125,9 @@ public class WorkflowController(
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
                 new { errorCode = "RECOVERY_BUSY", message = "Recovery task is executing; retry after recovery coordination." });
         }
-        await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+        await using var transaction = await db.Database.BeginTransactionAsync();
         await WorkflowLifecycle.LockIdentityAsync(db, observed.InstanceId, ct);
-        if (db.Database.IsNpgsql())
-            await db.Database.ExecuteSqlAsync($"SELECT task_id FROM workflow_tasks WHERE task_id = {taskId} FOR UPDATE");
+        await db.Database.ExecuteSqlAsync($"SELECT task_id FROM workflow_tasks WHERE task_id = {taskId} FOR UPDATE");
         var task = await db.WorkflowTasks.FirstOrDefaultAsync(t => t.TaskId == taskId);
         if (task == null)
         {

@@ -14,7 +14,6 @@ using System.Text.Json;
 using RecipeApi.Dto;
 using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Services.Processors;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -71,7 +70,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
     }
 
     private RecipeDbContext Context() => new(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
-    private ScheduleService Schedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
+    private RecipeApi.Tests.Infrastructure.TestScheduleServices Schedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
         RecipeApi.Tests.Infrastructure.TestScheduleService.Create(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), new SupperProjectionInvalidation(context, clock, calendar), new ScheduleReadService(context, clock, calendar, null, null, null));
     private ScheduleVotingService VotingSchedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
         new(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), clock, calendar, new ScheduleReadService(context, clock, calendar, null, null, null));
@@ -175,7 +174,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
             CapturedAt = clock.UtcNow, CloseId = Guid.NewGuid()
         }));
         await db.SaveChangesAsync();
-        var results = await Schedule(db).FillTheGapAsync();
+        var results = await Schedule(db).GapFill.FillTheGapAsync();
         Assert.Equal(candidates.Take(5).Select(r => r.Id), results.Select(r => r.Id));
         Assert.All(results.Take(2), r => Assert.Equal(1, r.VoteCount));
         Assert.All(results.Skip(2), r => Assert.Null(r.VoteCount));
@@ -202,7 +201,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
                 db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(rows[i].Id), Date = cutoff.AddDays(i - 1), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
             var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(db, Mock.Of<IScheduleEventPublisher>(), null!, calendarClock, localCalendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, calendarClock, localCalendar), new SupperProjectionInvalidation(db, calendarClock, localCalendar), new ScheduleReadService(db, calendarClock, localCalendar, null, null, null));
-            await schedule.FinalizeOverdueMealsAsync();
+            await schedule.Lifecycle.FinalizeOverdueMealsAsync();
             for (var i = 0; i < rows.Length; i++)
             {
                 await db.Entry(rows[i]).ReloadAsync();
@@ -437,7 +436,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
     public async Task CloseAndVoteRace_NoPositiveVoteIsLost_AndReplayPreservesEarlyVotes()
     {
         await VotingSchedule(db).OpenVotingAsync(0);
-        var round = (await Schedule(db).GetScheduleAsync(0)).VotingRoundId;
+        var round = (await Schedule(db).Read.GetScheduleAsync(0)).VotingRoundId;
         await using var closeContext = Context();
         await using var voteContext = Context();
         await Task.WhenAll(VotingSchedule(closeContext).LockScheduleAsync(0, votingRoundId: round),
@@ -474,7 +473,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
     {
         await VotingSchedule(db).OpenVotingAsync(0);
         await Voting(db).SubmitVoteAsync(recipe, member, VoteType.Like);
-        var round = (await Schedule(db).GetScheduleAsync(0)).VotingRoundId;
+        var round = (await Schedule(db).Read.GetScheduleAsync(0)).VotingRoundId;
         var publisher = new Mock<IScheduleEventPublisher>();
         publisher.Setup(x => x.PublishWeekUpdatedAsync(It.IsAny<RecipeApi.Dto.ScheduleDays>(), It.IsAny<string?>()))
             .ThrowsAsync(new IOException("injected SSE failure"));

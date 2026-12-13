@@ -170,7 +170,7 @@ internal static class ScheduleHelpers
 
     internal static async Task SaveChangesAndRecalculateLastCookedDatesAsync(RecipeDbContext dbContext, IEnumerable<Guid> recipeIds, CancellationToken ct)
     {
-        await using var transaction = dbContext.Database.IsRelational() && dbContext.Database.CurrentTransaction is null
+        await using var transaction = dbContext.Database.CurrentTransaction is null
             ? await dbContext.Database.BeginTransactionAsync(ct) : null;
         await dbContext.SaveChangesAsync(ct);
 

@@ -56,7 +56,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
         (await client.GetFromJsonAsync<JsonElement>($"/api/recipes/{recipeId}"))
             .GetProperty("recipe").GetProperty("contentRevision").GetString()!;
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_SaveAcknowledgesBeforeRefresh_ThenRestartedWorkPersists600gAndUnchecksOnlyPasta()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -128,7 +128,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_PublicationFailureDoesNotFailCommittedSave()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -154,7 +154,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_EmptyReadIsReadOnly_AndReservedSettingCannotBypassTypedSave()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -172,7 +172,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_OldWorkerFailureCannotOverwriteNewerPendingRefresh()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -234,7 +234,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
         }
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_OmittedDefaultPreservesUsual_ExplicitNullSelectsFamily()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

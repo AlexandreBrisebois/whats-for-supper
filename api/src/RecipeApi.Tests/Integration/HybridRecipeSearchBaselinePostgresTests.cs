@@ -148,13 +148,4 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
         string Path,
         long PathLatencyMilliseconds,
         long TotalLatencyMilliseconds);
-
-    private sealed class PostgresFactAttribute : FactAttribute
-    {
-        public PostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable)))
-                Skip = $"Set {ConnectionVariable} to run isolated PostgreSQL baseline verification.";
-        }
-    }
 }

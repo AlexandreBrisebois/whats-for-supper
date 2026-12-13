@@ -20,7 +20,7 @@ public sealed class RecipeProtectedReimportPostgresTests(ITestOutputHelper outpu
 {
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task GuidedIngredientRepair_PreservesHumanEditedIngredientsAndWritesSchemaOrgRecipe() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {

@@ -12,7 +12,7 @@ export interface CooksModeAllStepsViewProps {
   editingValue: string;
   editPending: boolean;
   editError: boolean;
-  onStartEdit: (index: number) => void;
+  onStartEdit?: (index: number) => void;
   onChangeEditingValue: (value: string) => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
@@ -45,22 +45,25 @@ export function CooksModeAllStepsView({
             step.title.trim() !== instruction.trim();
           const showSection =
             step.sectionTitle && step.sectionTitle !== steps[index - 1]?.sectionTitle;
-          const editButton = !rowEditing ? (
-            <button
-              type="button"
-              disabled={isEditing}
-              data-testid={`single-page-edit-step-${step.index}`}
-              aria-label={`Edit step ${step.index}`}
-              onClick={() => {
-                onStartEdit(index);
-              }}
-              className={`h-12 w-12 shrink-0 items-center justify-center rounded-xl text-ink-muted hover:bg-charcoal/5 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40 ${
-                showTitle ? 'col-start-2 row-start-1 flex' : 'float-right -mt-1.5 ml-3 inline-flex'
-              }`}
-            >
-              <Pencil size={18} aria-hidden="true" />
-            </button>
-          ) : null;
+          const editButton =
+            onStartEdit && !rowEditing ? (
+              <button
+                type="button"
+                disabled={isEditing}
+                data-testid={`single-page-edit-step-${step.index}`}
+                aria-label={`Edit step ${step.index}`}
+                onClick={() => {
+                  onStartEdit(index);
+                }}
+                className={`h-12 w-12 shrink-0 items-center justify-center rounded-xl text-ink-muted hover:bg-charcoal/5 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40 ${
+                  showTitle
+                    ? 'col-start-2 row-start-1 flex'
+                    : 'float-right -mt-1.5 ml-3 inline-flex'
+                }`}
+              >
+                <Pencil size={18} aria-hidden="true" />
+              </button>
+            ) : null;
           return (
             <li
               key={step.index}

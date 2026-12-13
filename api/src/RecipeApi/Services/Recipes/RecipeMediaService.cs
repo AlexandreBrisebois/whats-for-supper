@@ -13,7 +13,7 @@ public sealed class RecipeMediaService(
     IRecipeStore recipeStore,
     IWorkflowOrchestrator orchestrator,
     IRecipeImageOptimizer imageOptimizer,
-    ILogger logger)
+    ILogger<RecipeMediaService> logger)
 {
     /// <summary>
     /// Adds a single original image to an existing recipe.

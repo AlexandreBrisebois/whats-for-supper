@@ -16,13 +16,11 @@ export interface EditorFields {
   totalTime?: string;
   cuisineType: string;
   mealTypes: UpdateRecipeDto_mealTypes[];
-  ingredients: string[];
   ingredientDrafts: IngredientDraft[];
   instructions?: unknown[];
 }
 export interface EditorBaseline {
   revision: string | null;
-  structured: boolean;
   fields: EditorFields;
 }
 export interface EditorDraft {
@@ -30,8 +28,6 @@ export interface EditorDraft {
   recipeId: string;
   baseline: EditorBaseline;
   fields: EditorFields;
-  // Keep the original through reconciliation, until Cancel or acknowledged Save.
-  original?: { baseline: EditorBaseline; fields: EditorFields };
 }
 export type EditorField =
   | 'name'
@@ -77,7 +73,6 @@ function comparisonDraft(row: IngredientDraft): IngredientDraft {
 }
 export const editorBaselineMatches = (a: EditorBaseline, b: EditorBaseline) =>
   a.revision === b.revision &&
-  a.structured === b.structured &&
   same(
     { ...a.fields, ingredientDrafts: a.fields.ingredientDrafts.map(comparisonDraft) },
     { ...b.fields, ingredientDrafts: b.fields.ingredientDrafts.map(comparisonDraft) }
@@ -90,7 +85,6 @@ export function editorBaseline(
   const totalMinutes = parseRecipeTimeMinutes(recipe.totalTime);
   return {
     revision: recipe.contentRevision ?? null,
-    structured: recipe.contentSchemaVersion === 2,
     fields: {
       name: recipe.name,
       description: recipe.description ?? '',
@@ -98,26 +92,19 @@ export function editorBaseline(
       totalTime: totalMinutes == null ? '' : String(totalMinutes),
       cuisineType: recipe.cuisineType ?? '',
       mealTypes,
-      ingredients: recipe.ingredients ?? [],
       instructions: originalInstructions(recipe),
       ingredientDrafts: (recipe.ingredientLines ?? []).map(ingredientDraft),
     },
   };
 }
 
-function value(fields: EditorFields, field: EditorField, structured: boolean) {
+function value(fields: EditorFields, field: EditorField) {
   if (field === 'totalTime') return fields.totalTime ?? '';
-  return field === 'ingredients'
-    ? structured
-      ? fields.ingredientDrafts.map(comparisonDraft)
-      : fields.ingredients
-    : fields[field];
+  return field === 'ingredients' ? fields.ingredientDrafts.map(comparisonDraft) : fields[field];
 }
 function set(target: EditorFields, source: EditorFields, field: EditorField) {
-  if (field === 'ingredients') {
-    target.ingredients = source.ingredients;
-    target.ingredientDrafts = source.ingredientDrafts;
-  } else Object.assign(target, { [field]: source[field] });
+  if (field === 'ingredients') target.ingredientDrafts = source.ingredientDrafts;
+  else Object.assign(target, { [field]: source[field] });
 }
 export function reconcileEditorDraft(
   draft: EditorDraft,
@@ -127,19 +114,14 @@ export function reconcileEditorDraft(
   const fields = structuredClone(current.fields);
   const conflicts: EditorField[] = [];
   for (const field of editorFields) {
-    const before = value(draft.baseline.fields, field, draft.baseline.structured);
-    const mine = value(draft.fields, field, draft.baseline.structured);
-    const theirs = value(current.fields, field, current.structured);
+    const before = value(draft.baseline.fields, field);
+    const mine = value(draft.fields, field);
+    const theirs = value(current.fields, field);
     if (same(mine, before)) continue;
-    const compatible =
-      !['ingredients', 'instructions'].includes(field) ||
-      draft.baseline.structured === current.structured;
-    if (compatible && (same(theirs, before) || same(mine, theirs)))
-      set(fields, draft.fields, field);
+    if (same(theirs, before) || same(mine, theirs)) set(fields, draft.fields, field);
     else if (choices[field] === 'current') continue;
-    else if (choices[field] === 'draft' && compatible) {
-      set(fields, draft.fields, field);
-    } else conflicts.push(field);
+    else if (choices[field] === 'draft') set(fields, draft.fields, field);
+    else conflicts.push(field);
   }
   return { fields, conflicts };
 }
@@ -155,7 +137,7 @@ export function restoreDeletedEditorRows(
   // never a claim that an absent saved identity continued.
   return {
     ...fields,
-    ...(current.structured && fields.instructions
+    ...(fields.instructions
       ? {
           instructions: restoreDeletedInstructionIds(
             fields.instructions,
@@ -228,7 +210,6 @@ function validFields(value: unknown): value is EditorFields {
     ) &&
     (value.totalTime === undefined || typeof value.totalTime === 'string') &&
     strings(value.mealTypes) &&
-    strings(value.ingredients) &&
     (value.instructions === undefined || Array.isArray(value.instructions)) &&
     Array.isArray(value.ingredientDrafts) &&
     value.ingredientDrafts.every(
@@ -258,7 +239,6 @@ function validBaseline(value: unknown): value is EditorBaseline {
   return (
     object(value) &&
     (value.revision === null || typeof value.revision === 'string') &&
-    typeof value.structured === 'boolean' &&
     validFields(value.fields)
   );
 }
@@ -275,11 +255,7 @@ export function readEditorDraft(id: string): {
       value.version !== 1 ||
       value.recipeId !== id ||
       !validBaseline(value.baseline) ||
-      !validFields(value.fields) ||
-      (value.original !== undefined &&
-        (!object(value.original) ||
-          !validBaseline(value.original.baseline) ||
-          !validFields(value.original.fields)))
+      !validFields(value.fields)
     )
       return { status: 'incompatible' };
     return { status: 'ready', draft: value as unknown as EditorDraft };

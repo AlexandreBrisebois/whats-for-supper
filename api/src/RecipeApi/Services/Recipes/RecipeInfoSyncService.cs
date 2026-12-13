@@ -35,7 +35,6 @@ public sealed class RecipeInfoSyncService
                 return;
             }
 
-            info.LegacyCategory = null;
             info.CuisineType = recipe.CuisineType;
             info.MealTypes = recipe.MealTypes;
             info.IsVegetarian = recipe.IsVegetarian;

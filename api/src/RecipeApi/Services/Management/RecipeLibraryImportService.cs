@@ -252,7 +252,7 @@ internal sealed class RecipeLibraryImportService(
             CreatedAt = info is not null && info.CreatedAt != default ? info.CreatedAt : now,
             UpdatedAt = now,
             CuisineType = info?.CuisineType,
-            MealTypes = info is not null ? MealTypeMapping.ResolveWithLegacyCategoryFallback(info.MealTypes, info.LegacyCategory) : null,
+            MealTypes = info is not null ? info.MealTypes : null,
             IsDiscoverable = info?.IsDiscoverable ?? true,
             RotationHumanOff = info is not null && info.RotationVersion == 1 && info.RotationHumanOff,
             RotationSource = info is not null && info.RotationVersion == 1 ? info.RotationSource : "Unknown",

@@ -12,14 +12,13 @@ import { useDiscoveryStore } from './discoveryStore';
 import { useFamilyStore } from './familyStore';
 import type { DiscoveryRecipe } from '@/lib/api/discovery';
 
-const makeRecipe = (id: string, hasFamilyInterest = false): DiscoveryRecipe => ({
+const makeRecipe = (id: string): DiscoveryRecipe => ({
   id,
   name: `Recipe ${id}`,
   description: '',
   imageUrl: '',
   totalTime: '',
-  voteCount: hasFamilyInterest ? 1 : 0,
-  hasFamilyInterest,
+  voteCount: 0,
 });
 
 const makeSession = (phase: 'unowned' | 'collecting' | 'converged', revision = 1) =>
@@ -138,18 +137,18 @@ describe('discoveryStore — setStack', () => {
 });
 
 describe('discoveryStore — applyVoteUpdate', () => {
-  it('sets hasFamilyInterest true on the matching recipe', () => {
+  it('sets the like count on the matching recipe', () => {
     useDiscoveryStore.getState().setStack([makeRecipe('r1'), makeRecipe('r2')]);
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r2', voteCount: 1 });
     const r2 = useDiscoveryStore.getState().discoveryStack.find((r) => r.id === 'r2');
-    expect(r2?.hasFamilyInterest).toBe(true);
+    expect(r2?.voteCount).toBe(1);
   });
 
   it('is a no-op when the recipe is not in the stack', () => {
     useDiscoveryStore.getState().setStack([makeRecipe('r1')]);
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'not-here', voteCount: 1 });
     expect(useDiscoveryStore.getState().discoveryStack).toHaveLength(1);
-    expect(useDiscoveryStore.getState().discoveryStack[0]?.hasFamilyInterest).toBe(false);
+    expect(useDiscoveryStore.getState().discoveryStack[0]?.voteCount).toBe(0);
   });
 
   it('moves a position-2 card up to position-1 (not position-0)', () => {
@@ -184,7 +183,7 @@ describe('discoveryStore — applyVoteUpdate', () => {
     const stack = useDiscoveryStore.getState().discoveryStack;
     // r0 stays at position 0
     expect(stack[0]?.id).toBe('r0');
-    expect(stack[0]?.hasFamilyInterest).toBe(true);
+    expect(stack[0]?.voteCount).toBe(1);
   });
 
   it('re-ranks a position-4+ card across the full tail while keeping the front locked', () => {
@@ -198,7 +197,7 @@ describe('discoveryStore — applyVoteUpdate', () => {
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r4', voteCount: 1 });
     const stack = useDiscoveryStore.getState().discoveryStack;
     expect(stack[1]?.id).toBe('r4');
-    expect(stack[1]?.hasFamilyInterest).toBe(true);
+    expect(stack[1]?.voteCount).toBe(1);
     expect(stack[0]?.id).toBe('r0');
   });
 });

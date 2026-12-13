@@ -34,7 +34,7 @@ internal static class RecoverySourceProtectionInspector
         RecipeDbContext db, RecipesRootResolver recipes, RecoveryBoundary boundary, FoodVocabularyStore vocabulary,
         IRecoveryCheckpoint? checkpoint, Guid snapshotId, CancellationToken ct)
     {
-        if (!db.Database.IsNpgsql() || db.Database.CurrentTransaction is not null)
+        if (db.Database.CurrentTransaction is not null)
             throw new InvalidOperationException("Source coverage requires its own PostgreSQL observation boundary.");
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Snapshot, ct);
         var source = await RecoverySnapshotReader.ReadCurrentSnapshotAsync(Path.Combine(service.BackupRoot, snapshotId.ToString("N")), snapshotId, false, ct);

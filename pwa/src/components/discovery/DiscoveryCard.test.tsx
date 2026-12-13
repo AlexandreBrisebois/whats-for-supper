@@ -80,24 +80,6 @@ describe('DiscoveryCard — neutral visual parity', () => {
     expect(screen.queryByText(/READY IN/)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: BASE_PROPS.name })).toBeInTheDocument();
   });
-
-  it('does not require vote-specific highlight ring when hasFamilyInterest is true', () => {
-    render(<DiscoveryCard {...BASE_PROPS} hasFamilyInterest={true} />);
-    expect(screen.getByTestId('discovery-card')).toBeInTheDocument();
-    expect(screen.queryByTestId('discovery-card-interest-ring')).not.toBeInTheDocument();
-  });
-
-  it('renders the same card anchor when hasFamilyInterest is false', () => {
-    render(<DiscoveryCard {...BASE_PROPS} hasFamilyInterest={false} />);
-    expect(screen.getByTestId('discovery-card')).toBeInTheDocument();
-    expect(screen.queryByTestId('discovery-card-interest-ring')).not.toBeInTheDocument();
-  });
-
-  it('renders without vote-specific highlight ring when hasFamilyInterest is omitted', () => {
-    render(<DiscoveryCard {...BASE_PROPS} />);
-    expect(screen.getByTestId('discovery-card')).toBeInTheDocument();
-    expect(screen.queryByTestId('discovery-card-interest-ring')).not.toBeInTheDocument();
-  });
 });
 
 // Raw-duration consumers retain the same units as Home.

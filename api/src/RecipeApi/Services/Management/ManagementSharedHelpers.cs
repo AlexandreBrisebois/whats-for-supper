@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -60,7 +61,7 @@ internal static class ManagementSharedHelpers
                     if (recipe.Servings is > 0) node["recipeYield"] = $"{recipe.Servings} portions";
                     if (node["recipeIngredient"] is null && !string.IsNullOrWhiteSpace(recipe.Ingredients))
                     {
-                        var list = RecipeService.DeserializeIngredients(recipe.Ingredients);
+                        var list = RecipeMapper.DeserializeIngredients(recipe.Ingredients);
                         if (list.Count > 0) node["recipeIngredient"] = JsonSerializer.SerializeToNode(list);
                     }
                     return node.ToJsonString(new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
@@ -77,7 +78,7 @@ internal static class ManagementSharedHelpers
             Description = recipe.Description,
             RecipeYield = recipe.Servings is > 0 ? $"{recipe.Servings} portions" : null,
             TotalTime = recipe.TotalTime,
-            RecipeIngredient = RecipeService.DeserializeIngredients(recipe.Ingredients)
+            RecipeIngredient = RecipeMapper.DeserializeIngredients(recipe.Ingredients)
         };
         return JsonSerializer.Serialize(fallback, new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
     }
@@ -93,20 +94,6 @@ internal static class ManagementSharedHelpers
         foreach (var field in retiredFields)
             recipe.Remove(field);
         return recipe.ToJsonString(CycleIgnoreOptions);
-    }
-
-    internal static bool IsJsonArray(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return false;
-        try
-        {
-            using var document = JsonDocument.Parse(value);
-            return document.RootElement.ValueKind == JsonValueKind.Array;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -119,79 +118,36 @@ public class SupperDishesBackupIntegrationTests : IAsyncLifetime
         }
     }
 
-    [Fact]
-    public async Task Restore_LegacyPreDishBackup_RestoresRecipeBearingEventAsSingleMainDish()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Restore_PreDishCalendarBackup_IsRejected_AndLeavesCalendarUntouched(bool hasDishesFile)
     {
         var pasta = new Recipe { Name = "Baked Ziti", IsReady = true, ImageCount = 1, MealTypes = ["Supper"] };
-        var sideRecipe = new Recipe { Name = "Garlic Bread", IsReady = true, ImageCount = 1, MealTypes = ["Sides"] };
-        _db.Recipes.AddRange(pasta, sideRecipe);
+        _db.Recipes.Add(pasta);
         await _db.SaveChangesAsync();
 
-        var cookedEvent = PreparedCalendarMergeTests.Entry(pasta.Id);
-        var cookedLegacyNode = JsonSerializer.SerializeToNode(cookedEvent, JsonDefaults.CamelCase)!.AsObject();
-        cookedLegacyNode["recipeId"] = pasta.Id;
-        var plannedEventId = Guid.NewGuid();
-        var nonCookingEventId = Guid.NewGuid();
-        var missingRecipeEventId = Guid.NewGuid();
-
-        var legacyRows = new JsonArray(
-            cookedLegacyNode,
-            new JsonObject
-            {
-                ["id"] = plannedEventId,
-                ["recipeId"] = sideRecipe.Id,
-                ["date"] = "2026-10-17",
-                ["status"] = "planned",
-                ["mealSlot"] = 0
-            },
-            new JsonObject
-            {
-                ["id"] = nonCookingEventId,
-                ["recipeId"] = null,
-                ["date"] = "2026-10-18",
-                ["status"] = "skipped",
-                ["mealSlot"] = 0,
-                ["nonCookingKind"] = "order_in",
-                ["nonCookingLabel"] = "Pizza"
-            },
-            new JsonObject
-            {
-                ["id"] = missingRecipeEventId,
-                ["recipeId"] = Guid.NewGuid(),
-                ["date"] = "2026-10-19",
-                ["status"] = "planned",
-                ["mealSlot"] = 0
-            });
+        var rows = new JsonArray(new JsonObject
+        {
+            ["id"] = Guid.NewGuid(),
+            ["recipeId"] = pasta.Id,
+            ["date"] = "2026-10-17",
+            ["status"] = "planned",
+            ["mealSlot"] = 0
+        });
 
         var dataRoot = _scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
         var dishesPath = Path.Combine(dataRoot, "supper-dishes.json");
-        if (File.Exists(dishesPath)) File.Delete(dishesPath);
-        await File.WriteAllTextAsync(Path.Combine(dataRoot, "calendar-events.json"), legacyRows.ToJsonString());
+        if (hasDishesFile) await File.WriteAllTextAsync(dishesPath, "[]");
+        else if (File.Exists(dishesPath)) File.Delete(dishesPath);
+        await File.WriteAllTextAsync(Path.Combine(dataRoot, "calendar-events.json"), rows.ToJsonString());
 
         var result = await _management.RestoreAsync();
-        Assert.Equal(0, result.Errors);
 
+        Assert.Equal(1, result.Errors);
+        Assert.Equal(0, result.CalendarEventsRestored);
         _db.ChangeTracker.Clear();
-        var events = await _db.CalendarEvents.OrderBy(e => e.Date).ToListAsync();
-        Assert.Equal(3, events.Count);
-        Assert.DoesNotContain(events, e => e.Id == missingRecipeEventId);
-
-        var restoredCookedDish = await _db.SupperDishes.SingleAsync(d => d.OccurrenceId == cookedEvent.Id);
-        Assert.Equal(pasta.Id, restoredCookedDish.RecipeId);
-        Assert.Equal("main", restoredCookedDish.Role);
-        Assert.Equal((short)0, restoredCookedDish.Position);
-        Assert.Equal(cookedEvent.PreparedOn, restoredCookedDish.PreparedOn);
-        Assert.Equal(cookedEvent.PreparedAtUtc, restoredCookedDish.PreparedAtUtc);
-
-        var restoredPlannedDish = await _db.SupperDishes.SingleAsync(d => d.OccurrenceId == plannedEventId);
-        Assert.Equal(sideRecipe.Id, restoredPlannedDish.RecipeId);
-        Assert.Equal("main", restoredPlannedDish.Role);
-        Assert.Equal((short)0, restoredPlannedDish.Position);
-        Assert.Null(restoredPlannedDish.PreparedOn);
-        Assert.Null(restoredPlannedDish.PreparedAtUtc);
-
-        Assert.Empty(await _db.SupperDishes.Where(d => d.OccurrenceId == nonCookingEventId).ToListAsync());
-        Assert.Empty(events.Single(e => e.Id == nonCookingEventId).Dishes);
+        Assert.Empty(await _db.CalendarEvents.ToListAsync());
     }
 
     [Fact]

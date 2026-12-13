@@ -315,9 +315,9 @@ public class ManagementServiceTests : IAsyncLifetime
         var recipeId = Guid.NewGuid();
         var duplicateRecipeId = Guid.NewGuid();
         var memberId = _factory.DefaultFamilyMemberId;
-        var createdAt = DateTimeOffset.UtcNow.AddDays(-2);
-        var updatedAt = DateTimeOffset.UtcNow.AddDays(-1);
-        var reimportedAt = DateTimeOffset.UtcNow.AddHours(-2);
+        var createdAt = DatabaseSeeds.Now().AddDays(-2);
+        var updatedAt = DatabaseSeeds.Now().AddDays(-1);
+        var reimportedAt = DatabaseSeeds.Now().AddHours(-2);
 
         _db.Recipes.Add(new Recipe
         {
@@ -461,13 +461,13 @@ public class ManagementServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RestoreDemoStateAsync_UnsupportedStorage_Does_Not_Clear_Active_Data()
+    public async Task RestoreDemoStateAsync_WithoutBaseline_Does_Not_Clear_Active_Data()
     {
         var member = new FamilyMember { Name = "Keep Me" };
         _db.FamilyMembers.Add(member);
         await _db.SaveChangesAsync();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.RestoreDemoStateAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidDataException>(() => _service.RestoreDemoStateAsync(CancellationToken.None));
 
         Assert.Contains(_db.FamilyMembers, m => m.Id == member.Id);
     }
@@ -943,7 +943,7 @@ public class ManagementServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RestoreAsync_LegacyCategoryDinnerWithEmptyMealTypes_PopulatesSupperInMealTypes()
+    public async Task RestoreAsync_IgnoresRetiredCategoryField()
     {
         var infoRecipeId = Guid.NewGuid();
         var jsonRecipeId = Guid.NewGuid();
@@ -980,8 +980,8 @@ public class ManagementServiceTests : IAsyncLifetime
         var fromJson = await _db.Recipes.FindAsync(jsonRecipeId);
         Assert.NotNull(fromInfo);
         Assert.NotNull(fromJson);
-        Assert.Equal<string>(["Supper"], fromInfo!.MealTypes!);
-        Assert.Equal<string>(["Supper"], fromJson!.MealTypes!);
+        Assert.DoesNotContain("Supper", fromInfo!.MealTypes ?? []);
+        Assert.DoesNotContain("Supper", fromJson!.MealTypes ?? []);
     }
 
     [Fact]
@@ -1097,13 +1097,13 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.NotNull(restoredRecipe.MealTypes);
         Assert.Equal(["Supper", "Weeknight"], restoredRecipe.MealTypes!);
         Assert.True(restoredRecipe.IsVegetarian);
-        Assert.Equal("[\"lentils\",\"tomato\"]", restoredRecipe.Ingredients);
+        DatabaseSeeds.AssertSameJson("[\"lentils\",\"tomato\"]", restoredRecipe.Ingredients);
         Assert.Equal("https://example.test/lentils", restoredRecipe.SourceUrl);
         Assert.NotNull(restoredPlan);
         Assert.Equal(weekStart, restoredPlan!.WeekStartDate);
         Assert.Equal(WeeklyPlanStatus.Locked, restoredPlan.Status);
-        Assert.Equal("{\"Lentils\":\"Pantry\"}", restoredPlan.GroceryState);
-        Assert.Equal("[{\"name\":\"Lentils\"}]", restoredPlan.GroceryItems);
+        DatabaseSeeds.AssertSameJson("{\"Lentils\":\"Pantry\"}", restoredPlan.GroceryState);
+        DatabaseSeeds.AssertSameJson("[{\"name\":\"Lentils\"}]", restoredPlan.GroceryItems);
     }
 
     [Fact]

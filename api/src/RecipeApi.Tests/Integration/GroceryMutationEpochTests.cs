@@ -191,9 +191,9 @@ public sealed class GroceryMutationEpochTests
 
 public sealed class GroceryMutationEpochPostgresTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task DirectItemMutation_CannotWriteThroughMaintenanceHold() => Check(false);
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task DirectBulkMutation_CannotWriteThroughMaintenanceHold() => Check(true);
     private Task Check(bool bulk) => new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
     {

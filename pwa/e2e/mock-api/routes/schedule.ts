@@ -1,5 +1,5 @@
 import type { MockCommonContext } from '../context';
-import type { HostingHelpers } from '../hosting-helpers';
+import type { HostingHelpers } from '../hosting/helpers';
 import { registerScheduleAssignRoutes } from './schedule/assign';
 import { registerScheduleDishRoutes } from './schedule/dishes';
 import { registerScheduleMoveRoutes } from './schedule/moves';

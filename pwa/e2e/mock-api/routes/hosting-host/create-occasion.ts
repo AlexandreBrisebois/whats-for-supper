@@ -1,6 +1,7 @@
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
-import type { MockCommonContext, MockHostingOccasion, MockHostingParticipant } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { MockCommonContext } from '../../context';
+import type { MockHostingOccasion, MockHostingParticipant } from '../../hosting/types';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   computeAffectedWeekOffsets,
   parseDisplacedInput,
@@ -14,7 +15,6 @@ export async function registerCreateOccasionRoute(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 3. POST /api/hosting
   await page.route('**/api/hosting*', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const url = new URL(route.request().url());

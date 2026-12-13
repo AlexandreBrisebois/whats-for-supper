@@ -1,3 +1,4 @@
+using RecipeApi.Services.Recipes;
 using System.Net;
 using RecipeApi.Models;
 using RecipeApi.Services;
@@ -16,7 +17,7 @@ namespace RecipeApi.Tests.Integration;
 
 public class RecipeServingsPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_ManualEditingAndRecoveryKeepAuthoritativeCount()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -59,7 +60,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                     Assert.Equal(0, (await management.RestoreAsync()).Errors);
                     foreach (var row in recipes) {
                         await RecipeServingsTests.Sync(db, new RecipeRepository(scope.ServiceProvider.GetRequiredService<IStorageProvider>()), new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = row.Id }) });
-                        var saved = await db.Recipes.SingleAsync(r => r.Id == row.Id); Assert.Equal(row.Id == recipes[0].Id ? 3 : 2, saved.Servings); Assert.Equal(RecipeService.DeserializeIngredients(row.Ingredients), RecipeService.DeserializeIngredients(saved.Ingredients));
+                        var saved = await db.Recipes.SingleAsync(r => r.Id == row.Id); Assert.Equal(row.Id == recipes[0].Id ? 3 : 2, saved.Servings); Assert.Equal(RecipeMapper.DeserializeIngredients(row.Ingredients), RecipeMapper.DeserializeIngredients(saved.Ingredients));
                         var info = JsonSerializer.Serialize(await scope.ServiceProvider.GetRequiredService<IRecipeStore>().ReadInfoAsync(row.Id), JsonDefaults.CamelCase); Assert.DoesNotContain("servings", info); Assert.DoesNotContain("recipeYield", info);
                     }
                     using var restoreResponse = await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null);
@@ -70,7 +71,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_FreshSnapshotRestoresAfterAdditiveUpgradeWithUnchangedPreflight()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -97,7 +98,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_SharedDiscoveryDtoReadsThePersistedCount()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -117,7 +118,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_FreshPopulatedAndRepeatedSchemaConstraint()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -154,7 +155,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task RecipeServings_ProviderBoundaryThroughPostgresToHttpDetail()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -178,5 +179,4 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
         var start = schema.IndexOf("CREATE OR REPLACE VIEW vw_discovery_recipes AS", StringComparison.Ordinal);
         return schema[start..(schema.IndexOf(';', start) + 1)];
     }
-
 }

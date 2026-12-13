@@ -205,8 +205,7 @@ def identity():
 def can_scope_harness(paths, checks):
     classes = classes_for(paths)
     return ('harness' in classes and classes <= {'harness', 'documentation'}
-            and bool(checks) and set(checks) <= {'documentation', 'design:check', 'test:agent', 'spec:check'}
-            and os.environ.get('WFS_TEST_SQLDEF') != '1')
+            and bool(checks) and set(checks) <= {'documentation', 'design:check', 'test:agent', 'spec:check'})
 
 
 def harness_identity(checks):

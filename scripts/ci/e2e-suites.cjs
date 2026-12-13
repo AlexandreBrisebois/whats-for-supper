@@ -20,21 +20,16 @@ const suites = {
     'recipe-ingredient-preview',
   ],
   household: [
-    'aisle-order-settings', 'auth-flow', 'welcome-demo', 'capture-activity-recovery', 'capture-flow', 'demo-mode',
+    'aisle-order-settings', 'auth-flow', 'welcome-access', 'welcome-beta', 'welcome-demo', 'capture-activity-recovery', 'capture-flow', 'demo-mode',
     'demo-reset',
-    'install-identity', 'onboarding',
-    'pdf-capture', 'profile', 'recipe-import-reporting',
+    'hydration', 'install-identity', 'onboarding',
+    'pdf-capture', 'profile', 'recipe-import-reporting', 'saved-language',
     'settings', 'settings-portions-and-reindex',
   ],
 };
 
-// Live-service qualification is explicitly excluded from mocked PR suites.
-// Its dedicated environment/configuration remains unchanged.
-const live = inventory().filter(name => name.endsWith('-live.spec.ts'))
-  .map(name => name.slice(0, -'.spec.ts'.length));
-
 function validateInventory(files) {
-  const assigned = [...Object.values(suites).flat(), ...live].map(n => `${n}.spec.ts`);
+  const assigned = Object.values(suites).flat().map(n => `${n}.spec.ts`);
   const duplicates = assigned.filter((name, i) => assigned.indexOf(name) !== i);
   const missing = files.filter(name => !assigned.includes(name));
   const stale = assigned.filter(name => !files.includes(name));
@@ -55,7 +50,7 @@ function inventory() {
     .filter(name => name.endsWith('.spec.ts'));
 }
 
-module.exports = { suites, live, selectSuite, validateInventory, inventory };
+module.exports = { suites, selectSuite, validateInventory, inventory };
 if (require.main === module) {
   validateInventory(inventory());
   console.log('E2E inventory is complete and disjoint:', Object.keys(suites).join(', '));

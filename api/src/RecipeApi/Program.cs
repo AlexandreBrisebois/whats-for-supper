@@ -190,13 +190,12 @@ try
     app.UseMiddleware<RecoveryBoundaryMiddleware>();
     app.MapControllers();
 
-    // Seed baseline vocabulary, migrate legacy recipes, and reconcile derivation changes before HTTP traffic and hosted workers begin.
+    // Seed baseline vocabulary and reconcile derivation changes before HTTP traffic and hosted workers begin.
     await using (var scope = app.Services.CreateAsyncScope())
     {
         var services = scope.ServiceProvider;
         await services.GetRequiredService<RecoverySnapshotService>().ResumeIfInterruptedAsync(CancellationToken.None);
         await services.GetRequiredService<FoodVocabularySeeder>().EnsureSeededAsync(CancellationToken.None);
-        await services.GetRequiredService<RecipeStartupMigrator>().MigrateAsync(CancellationToken.None);
         await services.GetRequiredService<SupperProjectionInvalidation>().ReconcileActivationAsync(
             services.GetRequiredService<RecoveryBoundary>(), services.GetRequiredService<RecoverySnapshotService>(), CancellationToken.None);
     }

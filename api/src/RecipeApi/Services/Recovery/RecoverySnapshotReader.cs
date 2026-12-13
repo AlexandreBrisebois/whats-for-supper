@@ -14,19 +14,8 @@ internal sealed record CurrentSnapshotSource(string Root, RecoveryManifest Manif
 
 internal static class RecoverySnapshotReader
 {
-    internal static string[] LegacyTables => RecoverySnapshotService.Tables.Except(RecoverySnapshotService.HostingTables, StringComparer.Ordinal).ToArray();
-    internal static string[] LegacyDemoTables => RecoveryDemoBaselineCoordinator.DemoTables.Except(RecoverySnapshotService.HostingTables, StringComparer.Ordinal).ToArray();
+    internal static int CurrentVersion(bool demo) => demo ? 4 : 3;
     internal static string[] CurrentTables(bool demo) => (demo ? RecoveryDemoBaselineCoordinator.DemoTables : RecoverySnapshotService.Tables).Concat(["household_food_overrides"]).ToArray();
-    internal static string[] LegacyCurrentTables(bool demo) => CurrentTables(demo).Except(RecoverySnapshotService.HostingTables, StringComparer.Ordinal).ToArray();
-    internal static bool IsCurrentFormat(int version, bool demo) => demo ? version == 4 : version == 3;
-    internal static string[] FormatTables(int version, bool demo, string[]? manifestTables = null) => (version, demo) switch
-    {
-        (1, false) => manifestTables is not null && manifestTables.SequenceEqual(RecoverySnapshotService.Tables) ? RecoverySnapshotService.Tables : LegacyTables,
-        (2, true) => manifestTables is not null && manifestTables.SequenceEqual(RecoveryDemoBaselineCoordinator.DemoTables) ? RecoveryDemoBaselineCoordinator.DemoTables : LegacyDemoTables,
-        (3, false) => manifestTables is not null && manifestTables.SequenceEqual(LegacyCurrentTables(false)) ? LegacyCurrentTables(false) : CurrentTables(false),
-        (4, true) => manifestTables is not null && manifestTables.SequenceEqual(LegacyCurrentTables(true)) ? LegacyCurrentTables(true) : CurrentTables(true),
-        _ => throw new InvalidDataException("Unsupported snapshot format.")
-    };
 
     internal static InspectedRecoverySnapshotIdentity ProjectSnapshotIdentity(CurrentSnapshotSource source)
         => new(source.Manifest.Id, FoodVocabularyDefinitions.Sha256(source.ManifestBytes), source.Index.Generation,
@@ -62,8 +51,10 @@ internal static class RecoverySnapshotReader
         if (!File.Exists(manifestPath)) throw new InvalidDataException("Snapshot manifest is missing.");
         var manifestBytes = await File.ReadAllBytesAsync(manifestPath, ct);
         var manifest = FoodVocabularyDefinitions.ReadStrict<RecoveryManifest>(SnapshotText(manifestBytes));
-        var expectedTables = FormatTables(manifest.Version, demo, manifest.Tables);
-        FoodVocabularyDefinitions.Require(IsCurrentFormat(manifest.Version, demo) && manifest.Id == snapshotId && snapshotId != Guid.Empty
+        if (manifest.Version != CurrentVersion(demo))
+            throw new InvalidDataException("Unsupported snapshot format; capture a new snapshot with this version.");
+        var expectedTables = CurrentTables(demo);
+        FoodVocabularyDefinitions.Require(manifest.Id == snapshotId && snapshotId != Guid.Empty
             && manifest.CapturedAt != default && manifest.Schema is { Length: 64 } && manifest.Files is not null
             && manifest.Tables is not null && manifest.Tables.SequenceEqual(expectedTables));
         var entries = new Dictionary<string, RecoveryFile>(StringComparer.Ordinal);
@@ -120,10 +111,7 @@ internal static class RecoverySnapshotReader
         {
             allowed.Add("dispositions.json");
             var dispositions = FoodVocabularyDefinitions.ReadStrict<Dictionary<string, string>>(SnapshotText(ReadArtifact("dispositions.json")));
-            var expectedDispositions = expectedTables.Contains("hosting_occasions", StringComparer.Ordinal)
-                ? RecoveryDemoBaselineCoordinator.CurrentDemoDispositions
-                : RecoveryDemoBaselineCoordinator.CurrentDemoDispositions.Where(kv => !RecoverySnapshotService.HostingTables.Contains(kv.Key, StringComparer.Ordinal)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
-            FoodVocabularyDefinitions.Require(dispositions.OrderBy(x => x.Key).SequenceEqual(expectedDispositions.OrderBy(x => x.Key)));
+            FoodVocabularyDefinitions.Require(dispositions.OrderBy(x => x.Key).SequenceEqual(RecoveryDemoBaselineCoordinator.DemoDispositions.OrderBy(x => x.Key)));
         }
         foreach (var name in entries.Keys)
         {
@@ -156,7 +144,7 @@ internal static class RecoverySnapshotReader
         var actual = RecoverySnapshotService.SafeFiles(source.Root).Select(x => Path.GetRelativePath(source.Root, x).Replace('\\', '/'))
             .Where(x => x != "manifest.json").ToHashSet(StringComparer.Ordinal);
         if (!actual.SetEquals(source.Manifest.Files.Select(x => x.Path))
-            || source.Manifest.Version == 4 && !Directory.Exists(Path.Combine(source.Root, "recipes")))
+            || source.Manifest.Version == CurrentVersion(true) && !Directory.Exists(Path.Combine(source.Root, "recipes")))
             throw new InvalidDataException("Snapshot source inventory changed during restore staging.");
         foreach (var file in source.Manifest.Files)
         {

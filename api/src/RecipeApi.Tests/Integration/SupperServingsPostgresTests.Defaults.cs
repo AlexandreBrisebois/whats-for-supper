@@ -19,7 +19,7 @@ public partial class SupperServingsPostgresTests
             ? new { referenceWeekStartDate = "2026-10-12", weekOffset = 0, expectedVersion = baseline.GetProperty("version").GetString(), defaultServings = usual, days } as object
             : new { referenceWeekStartDate = "2026-10-12", weekOffset = 0, expectedVersion = baseline.GetProperty("version").GetString(), days });
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_DefaultBatchPreservesExceptionsHistory_AndRefreshesOnlyAffectedMaterialisedWeeks()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -54,7 +54,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_InvalidBatchConflictAndReadOnlyRejectWithoutAnyMutation()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -73,7 +73,7 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_ReadCannotMixTwoCommittedBatches()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -93,7 +93,7 @@ public partial class SupperServingsPostgresTests
             var after = await Read(client); Assert.Equal(5, after.GetProperty("defaultServings").GetInt32()); Assert.Equal(8, after.GetProperty("days")[2].GetProperty("servings").GetInt32());
         });
     }
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task SupperServings_DateResetPersistsNull_CancelRetainsFive_EqualNumberInheritsLaterUsualAndGroceries()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

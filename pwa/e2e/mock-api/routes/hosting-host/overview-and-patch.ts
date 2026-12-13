@@ -1,6 +1,6 @@
 import type { HostingSetupDefaultsDto } from '../../../../src/lib/api/generated/models/index';
 import type { MockCommonContext } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   respondError,
   respondInvalidMutationId,
@@ -15,7 +15,6 @@ export async function registerOverviewAndPatchRoutes(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 1. GET /api/hosting/{id} and PATCH /api/hosting/{id}
   await page.route('**/api/hosting/*', async (route) => {
     const segments = hosting.hostingRelSegments(route.request().url());
     if (
@@ -185,7 +184,6 @@ export async function registerOverviewAndPatchRoutes(
     await hosting.emitHostingUpdated(occasion, scheduleChanged);
   });
 
-  // 2. GET /api/hosting/setup-defaults (registered after **/api/hosting/* for LIFO priority)
   await page.route('**/api/hosting/setup-defaults', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     if (!(await hosting.hasHouseholdAuth(route))) return hosting.rejectUnauthorized(route);

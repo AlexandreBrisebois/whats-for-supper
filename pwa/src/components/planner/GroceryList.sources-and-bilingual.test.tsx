@@ -148,6 +148,7 @@ vi.mock('@/locales', () => {
   return {
     getLocale: () => mockLocale.value,
     setLocale: vi.fn(),
+    shareLocaleWithServer: vi.fn(),
     t: (key: string, fallback: string) => resolveLocaleKey(key) ?? fallback,
     tWithVars: (key: string, fallback: string, vars: Record<string, string | number>) =>
       Object.entries(vars).reduce(

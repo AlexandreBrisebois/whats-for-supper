@@ -150,13 +150,15 @@ public sealed class MaintenanceCommandPruningTests : IAsyncLifetime
         command.LastError = "Original failure before recovery invalidation";
         command.Attempts = 3;
         command.RequestedBy = Guid.NewGuid();
+        db.AddMembers(command.RequestedBy.Value);
         command.ScheduledFor = Now.AddDays(-40);
         command.StartedAt = Now.AddDays(-35);
         var workflowId = Guid.NewGuid();
         db.WorkflowLifecycleRecords.Add(new WorkflowLifecycleRecord { Id = workflowId, OperationId = command.Id,
             Disposition = "cleared", Payload = "{}", PayloadHash = "original-retirement-hash", CreatedAt = Now.AddDays(-40) });
         db.MaintenanceCommands.Add(command); await db.SaveChangesAsync();
-        var original = JsonSerializer.SerializeToElement(command, JsonDefaults.CamelCase);
+        var stored = await db.MaintenanceCommands.AsNoTracking().SingleAsync(c => c.Id == command.Id);
+        var original = JsonSerializer.SerializeToElement(stored, JsonDefaults.CamelCase);
 
         Assert.Equal(1, (await service.PruneMaintenanceCommandsAsync()).PrunedCommands);
 

@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { RecipeDto } from '../../../src/lib/api/generated/models/index';
 import { structuredIngredientLines } from '../cooking-step-projection';
-import { declaredPackageGroceryRows } from '../declared-package-grocery';
-import { dayAllRecipes, dayRecipe, syncSchedulePlans } from '../plan-helpers';
+import { declaredPackageGroceryRows } from '../grocery/declared-package';
+import { dayAllRecipes, dayRecipe, syncSchedulePlans } from '../schedule/plans';
 import { addDays, dateString, type ServingsStore } from './overrides';
 import type { ProjectionHandlers } from './projection';
 
@@ -77,7 +77,6 @@ export function createRefreshHandlers(
             sum + (projection.knownLines(dayServings(day))[0]?.quantity ?? 0),
           0
         );
-        // The fixture's known unit is canonical; absent units share the unitless bucket.
         const unrelated = (schedule.groceryItems ?? []).flatMap((item: any) => {
           if (!item.recipeIds?.includes(known.id)) return [item];
           const recipeIds = item.recipeIds.filter((id: string) => id !== known.id);
@@ -198,7 +197,6 @@ export function createRefreshHandlers(
     });
   };
 
-  // Calendar handlers own movement policy. This owner only applies dated projection consequences.
   const calendarChanged = (
     dates: string[],
     reference: string,

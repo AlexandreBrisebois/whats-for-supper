@@ -8,7 +8,7 @@ import type { SupperServings } from '@/lib/api/generated/models';
 import type { UILocalScheduleDay } from '@/store/weekStore';
 import { NonCookingIcon } from '../NonCookingIcon';
 import { formatSupperPlanDate, nonCookingLabel } from '@/lib/planner/nonCooking';
-import { headlineDish, planToLegacyNonCooking, resolveDayPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, toNonCookingPlanDto, emptyPlan } from '@/lib/planner/supperPlan';
 import { getImageUrl } from '@/lib/imageUtils';
 import { civilDate } from '@/lib/deployment-calendar';
 import { Button } from '@/components/ui/button';
@@ -283,7 +283,7 @@ export function SupperServingsRows({
       {state?.days?.map((day) => {
         const key = toDateString(day.date);
         const meal = schedule.find((item) => item.date === key);
-        const mealPlan = meal ? (meal.plan ?? resolveDayPlan(meal)) : null;
+        const mealPlan = meal ? (meal.plan ?? emptyPlan()) : null;
         const isMealNonCooking = mealPlan?.kind === 'notCooking' || mealPlan?.kind === 'mystery';
         const isHosting = mealPlan?.kind === 'hosting';
         const mealRecipe =
@@ -383,7 +383,7 @@ export function SupperServingsRows({
                     }
                   >
                     {isMealNonCooking ? (
-                      <NonCookingIcon kind={planToLegacyNonCooking(mealPlan)?.kind} />
+                      <NonCookingIcon kind={toNonCookingPlanDto(mealPlan)?.kind} />
                     ) : mealRecipe?.image ? (
                       <Image
                         alt=""

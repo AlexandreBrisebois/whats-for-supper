@@ -16,6 +16,13 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
+    private Guid AddVoter()
+    {
+        var id = Guid.NewGuid();
+        _db.AddMembers(id);
+        return id;
+    }
+
     [Fact]
     public async Task MaterializeAsync_UsesOnlyEligibleStoredCuisines_AndSeparatesRecipeFacts()
     {
@@ -25,9 +32,9 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         await AddRecipeAsync("Deleted", deleted: true);
         await AddRecipeAsync(null);
         _db.RecipeVotes.AddRange(
-            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like },
-            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like },
-            new RecipeVote { RecipeId = japanese.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Dislike });
+            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like },
+            new RecipeVote { RecipeId = italian.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like },
+            new RecipeVote { RecipeId = japanese.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Dislike });
         _db.CalendarEvents.AddRange(
             Cooked(italian.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-90)),
             Cooked(italian.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-2)),
@@ -54,8 +61,8 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         var recent = await AddRecipeAsync("Recent");
         var old = await AddRecipeAsync("Old");
         _db.RecipeVotes.AddRange(
-            new RecipeVote { RecipeId = recent.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like },
-            new RecipeVote { RecipeId = old.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like });
+            new RecipeVote { RecipeId = recent.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like },
+            new RecipeVote { RecipeId = old.Id, FamilyMemberId = AddVoter(), Vote = VoteType.Like });
         _db.CalendarEvents.AddRange(
             Cooked(recent.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-1)),
             Cooked(old.Id, DateOnly.FromDateTime(_clock.UtcNow.Date).AddDays(-60)));
@@ -105,7 +112,7 @@ public class RecipeSearchFilterMaterializerTests : IDisposable
         var grocery = RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(_db, new AisleMapper(), new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(_db));
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var schedule = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(_db, new Mock<IScheduleEventPublisher>().Object, grocery, _clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, _clock, calendar), new SupperProjectionInvalidation(_db, _clock, calendar), new ScheduleReadService(_db, _clock, calendar, null, null, null));
-        var backfill = new RecipeSearchFilterBackfillService(schedule, new RecipeSearchFilterMaterializer(_db, _clock));
+        var backfill = new RecipeSearchFilterBackfillService(schedule.Lifecycle, new RecipeSearchFilterMaterializer(_db, _clock));
 
         await backfill.InitializeAsync(CancellationToken.None);
         await backfill.InitializeAsync(CancellationToken.None);

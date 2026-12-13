@@ -15,6 +15,7 @@ public class HistoricalInterestTests
     {
         await using var db = TestDbContextFactory.Create();
         var id = Guid.NewGuid();
+        db.Recipes.Add(new Recipe { Id = id, Name = "Interest" });
         db.WeeklyHouseholdInterests.AddRange(Enumerable.Range(0, 6).Select(i => new WeeklyHouseholdInterest
         {
             RecipeId = id, WeekStartDate = new DateOnly(2026, 9, 7).AddDays(i * 7), PositiveCount = i + 1,

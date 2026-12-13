@@ -89,7 +89,7 @@ CONTROLLER_SPEC_PREFIXES: dict[str, tuple[str, ...]] = {
     "ingredients": ("grocery", "settings"),
     "family": ("settings", "onboarding", "auth-flow"),
     "management": ("demo-mode", "demo-reset"),
-    "bootstrap": ("onboarding", "auth-flow", "welcome-demo"),
+    "bootstrap": ("onboarding", "auth-flow", "welcome-access"),
     "featureflags": ("demo-mode", "settings"),
     "recovery": ("grocery", "recipe-recovery"),
     "stream": ("grocery", "planner", "home-recipe"),
@@ -100,12 +100,8 @@ CS_DECL_RE = re.compile(r"\b(?:class|interface|record|struct|enum)\s+(\w+)")
 DI_REGISTRATION_LINE_RE = re.compile(r"\bServices\.Add(?:Scoped|Singleton|Transient|HostedService|Options|HttpClient)\b")
 
 
-def matching_specs(prefix: str, *, exclude_live: bool = False) -> set[str]:
-    return {
-        str(test_file)
-        for test_file in E2E_DIR.glob(f"{prefix}*.spec.ts")
-        if not (exclude_live and test_file.name.endswith("-live.spec.ts"))
-    }
+def matching_specs(prefix: str) -> set[str]:
+    return {str(test_file) for test_file in E2E_DIR.glob(f"{prefix}*.spec.ts")}
 
 
 def controller_mapped_specs(controller_stem: str) -> set[str]:
@@ -113,9 +109,9 @@ def controller_mapped_specs(controller_stem: str) -> set[str]:
     if prefixes:
         out: set[str] = set()
         for pref in prefixes:
-            out.update(matching_specs(pref, exclude_live=True))
+            out.update(matching_specs(pref))
         return out
-    return matching_specs(controller_stem, exclude_live=True)
+    return matching_specs(controller_stem)
 
 
 def _is_traceable_backend_file(rel_file: str) -> bool:

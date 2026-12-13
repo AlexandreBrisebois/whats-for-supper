@@ -11,7 +11,6 @@ export interface DiscoveryRecipe {
   queueOrder?: number;
   cuisineType?: string | null;
   mealTypes?: string[] | null;
-  hasFamilyInterest?: boolean;
 }
 
 function mapToDiscoveryRecipe(dto: RecipeDto): DiscoveryRecipe {
@@ -24,7 +23,6 @@ function mapToDiscoveryRecipe(dto: RecipeDto): DiscoveryRecipe {
     voteCount: dto.voteCount ?? 0,
     cuisineType: dto.cuisineType ?? null,
     mealTypes: dto.mealTypes ?? null,
-    hasFamilyInterest: (dto.voteCount ?? 0) > 0,
   };
 }
 

@@ -37,15 +37,12 @@ public partial class GroceryRecomputeServiceTests
     }
 
     [Fact]
-    public async Task OrdinaryRecoveryRows_RejectMalformedLiveOverrideThroughSameValidatedSnapshotOwner()
+    public async Task OrdinaryRecoveryRows_AreProtectedFromMalformedSequencesByTheDatabase()
     {
         var at = DateTimeOffset.Parse("2026-11-13T16:00:00Z");
         _db.HouseholdFoodOverrides.Add(new HouseholdFoodOverride { Id = Guid.NewGuid(), Revision = "opaque",
             FallbackKey = "onion", ProtectedFields = ["shoppingName"], PresentationSequence = "01", CreatedAt = at, UpdatedAt = at });
-        await _db.SaveChangesAsync();
-        var store = _scope.ServiceProvider.GetRequiredService<HouseholdFoodOverrideStore>();
-        await Assert.ThrowsAsync<InvalidDataException>(() => store.ReadRecoveryRowsAsync());
-        Assert.Equal("01", (await _db.HouseholdFoodOverrides.AsNoTracking().SingleAsync()).PresentationSequence);
-        Assert.Empty(await _db.FamilySettings.AsNoTracking().ToArrayAsync());
+        var rejected = await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
+        Assert.Contains("household_food_overrides_sequence_check", rejected.InnerException!.Message);
     }
 }

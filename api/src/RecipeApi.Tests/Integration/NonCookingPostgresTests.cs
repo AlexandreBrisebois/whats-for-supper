@@ -18,7 +18,7 @@ namespace RecipeApi.Tests.Integration;
 // Isolated disposable databases only; the supplied connection is used to create/drop them.
 public class NonCookingPostgresTests
 {
-    [NonCookingPostgresTheory]
+    [PostgresTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task InstallAndCompatibility_PersistLabelsLockSwapAndRejectInvalidRows(bool upgrade)
@@ -71,7 +71,7 @@ public class NonCookingPostgresTests
             var service = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(db, publisher, RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(db, new AisleMapper(), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, new DeploymentCalendar(emptyConfig)), new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(emptyConfig)), readService);
             var movement = new ScheduleMovementService(db, NullLogger<ScheduleMovementService>.Instance, publisher, RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(db, new AisleMapper(), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(db), publisher), clock, new DeploymentCalendar(emptyConfig), new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(emptyConfig)), readService);
             var voting = new ScheduleVotingService(db, publisher, clock, new DeploymentCalendar(emptyConfig), readService);
-            await service.ValidateDayAsync("2026-10-13", new ValidationDto(3, NonCooking: new NonCookingPlanDto("custom", "Supper at Grandma’s")));
+            await service.Lifecycle.ValidateDayAsync("2026-10-13", new ValidationDto(3, NonCooking: new NonCookingPlanDto("custom", "Supper at Grandma’s")));
             await voting.OpenVotingAsync(0);
             await voting.LockScheduleAsync(0);
             db.ChangeTracker.Clear();
@@ -86,9 +86,9 @@ public class NonCookingPostgresTests
             db.ChangeTracker.Clear();
             Assert.Equal("Supper at Grandma’s", (await db.CalendarEvents.SingleAsync(e => e.Date == monday)).NonCookingLabel);
             Assert.Null((await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(1))).NonCookingKind);
-            var schedule = await service.GetScheduleAsync(0);
+            var schedule = await service.Read.GetScheduleAsync(0);
             Assert.Equal("order_in", Assert.IsType<NotCookingPlan>(schedule.Days[2].Plan).NotCooking.Kind);
-            await service.ValidateDayAsync("2026-10-18", new ValidationDto(3, NonCooking: new NonCookingPlanDto("mystery")));
+            await service.Lifecycle.ValidateDayAsync("2026-10-18", new ValidationDto(3, NonCooking: new NonCookingPlanDto("mystery")));
             db.ChangeTracker.Clear();
             var mystery = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == monday.AddDays(6));
             Assert.Equal("mystery", mystery.NonCookingKind);
@@ -100,7 +100,7 @@ public class NonCookingPostgresTests
 
             foreach (var kind in new[] { "order_in", "eating_out" })
             {
-                await service.ValidateDayAsync("2026-10-17", new ValidationDto(3, NonCooking: new NonCookingPlanDto(kind, "  Luigi’s  ")));
+                await service.Lifecycle.ValidateDayAsync("2026-10-17", new ValidationDto(3, NonCooking: new NonCookingPlanDto(kind, "  Luigi’s  ")));
                 db.ChangeTracker.Clear();
                 var noted = await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(5));
                 Assert.Equal(kind, noted.NonCookingKind);
@@ -112,8 +112,8 @@ public class NonCookingPostgresTests
                 await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
                 await using (var oidAfterCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
                     Assert.Equal(oidBefore, await oidAfterCmd.ExecuteScalarAsync());
-                Assert.Equal("Luigi’s", Assert.IsType<NotCookingPlan>((await service.GetScheduleAsync(0)).Days[5].Plan).NotCooking.CustomLabel);
-                await service.ValidateDayAsync("2026-10-17", new ValidationDto(3, NonCooking: new NonCookingPlanDto(kind, "   ")));
+                Assert.Equal("Luigi’s", Assert.IsType<NotCookingPlan>((await service.Read.GetScheduleAsync(0)).Days[5].Plan).NotCooking.CustomLabel);
+                await service.Lifecycle.ValidateDayAsync("2026-10-17", new ValidationDto(3, NonCooking: new NonCookingPlanDto(kind, "   ")));
                 db.ChangeTracker.Clear();
                 Assert.Null((await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(5))).NonCookingLabel);
                 await using var invalidLengthCmd = new NpgsqlCommand("UPDATE calendar_events SET non_cooking_label = repeat('x', 81) WHERE date = '2026-10-17'", connection);
@@ -129,7 +129,7 @@ public class NonCookingPostgresTests
                 var concurrentService = RecipeApi.Tests.Infrastructure.TestScheduleService.Create(concurrentDb, publisher, RecipeApi.Tests.Infrastructure.TestGroceryRecomputeService.Create(concurrentDb, new AisleMapper(), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestGroceryCoordinator.For(concurrentDb), publisher), clock, new DeploymentCalendar(emptyConfig), RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(concurrentDb, clock, new DeploymentCalendar(emptyConfig)), new SupperProjectionInvalidation(concurrentDb, clock, new DeploymentCalendar(emptyConfig)), new ScheduleReadService(concurrentDb, clock, new DeploymentCalendar(emptyConfig), null, null, null));
                 try
                 {
-                    await concurrentService.ValidateDayAsync("2026-10-16", new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out")));
+                    await concurrentService.Lifecycle.ValidateDayAsync("2026-10-16", new ValidationDto(3, NonCooking: new NonCookingPlanDto("eating_out")));
                     return true;
                 }
                 catch (NonCookingPlanConflictException) { return false; }
@@ -175,17 +175,9 @@ public class NonCookingPostgresTests
         }
     }
 
-    public sealed class NonCookingPostgresFactAttribute : FactAttribute
+    public sealed class PostgresTheoryAttribute : TheoryAttribute
     {
-        public NonCookingPostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to an isolated PostgreSQL test admin connection.";
-        }
-    }
-    public sealed class NonCookingPostgresTheoryAttribute : TheoryAttribute
-    {
-        public NonCookingPostgresTheoryAttribute()
+        public PostgresTheoryAttribute()
         {
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
                 Skip = "Set WFS_TEST_POSTGRES_CONNECTION to an isolated PostgreSQL test admin connection.";

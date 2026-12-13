@@ -15,10 +15,4 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
-  <!-- Centralise the EF Core version to avoid transitive version conflicts
-       with the Npgsql provider. Both projects inherit this override. -->
-  <ItemGroup>
-    <PackageReference Update="Microsoft.EntityFrameworkCore.Relational" Version="11.0.0-rc.3.26522.148" />
-    <PackageReference Update="Microsoft.EntityFrameworkCore.Relational.Design" Version="11.0.0-rc.3.26522.148" />
-  </ItemGroup>
 </Project>

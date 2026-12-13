@@ -253,7 +253,6 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var schedule = scope.ServiceProvider.GetRequiredService<ScheduleService>();
 
         db.FamilyMembers.Add(member);
         db.Recipes.AddRange(lasagna, caesar, curry);
@@ -301,7 +300,8 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var discovery = scope.ServiceProvider.GetRequiredService<DiscoveryService>();
-        var schedule = scope.ServiceProvider.GetRequiredService<ScheduleService>();
+        var scheduleRead = scope.ServiceProvider.GetRequiredService<ScheduleReadService>();
+        var gapFill = scope.ServiceProvider.GetRequiredService<ScheduleGapFillService>();
 
         var members = await db.FamilyMembers.ToListAsync();
         if (members.Count == 0)
@@ -319,13 +319,10 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             CalendarEventStatus.Planned,
             (lasagna, "main", 0),
             (caesar, "side", 1)));
-        db.DiscoveryRecipes.AddRange(
+        db.AddDiscoverable(
             new DiscoveryRecipe { Id = lasagna.Id, Name = lasagna.Name, MealTypes = lasagna.MealTypes, SupperSuitable = true, Ingredients = "[]" },
             new DiscoveryRecipe { Id = caesar.Id, Name = caesar.Name, MealTypes = caesar.MealTypes, SupperSuitable = true, Ingredients = "[]" },
             new DiscoveryRecipe { Id = curry.Id, Name = curry.Name, MealTypes = curry.MealTypes, SupperSuitable = true, Ingredients = "[]" });
-        db.RecipeMatches.AddRange(
-            new RecipeMatch { RecipeId = caesar.Id, LikeCount = 3 },
-            new RecipeMatch { RecipeId = curry.Id, LikeCount = 2 });
         foreach (var m in members)
         {
             db.RecipeVotes.AddRange(
@@ -335,12 +332,12 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
         await db.SaveChangesAsync();
 
         // 1. SmartDefaultsReader excludes Caesar Salad (planned as side), includes Curry
-        var smartDefaults = await schedule.GetSmartDefaultsAsync(0, Monday);
+        var smartDefaults = await scheduleRead.GetSmartDefaultsAsync(0, Monday);
         Assert.DoesNotContain(smartDefaults.PreSelectedRecipes, r => r.RecipeId == caesar.Id);
         Assert.Contains(smartDefaults.PreSelectedRecipes, r => r.RecipeId == curry.Id);
 
         // 2. FillTheGapAsync excludes Caesar Salad (planned as side), includes Curry
-        var fillTheGap = await schedule.FillTheGapAsync(0, Monday);
+        var fillTheGap = await gapFill.FillTheGapAsync(0, Monday);
         Assert.DoesNotContain(fillTheGap, r => r.Id == caesar.Id);
         Assert.Contains(fillTheGap, r => r.Id == curry.Id);
 

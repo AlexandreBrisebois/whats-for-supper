@@ -1,13 +1,7 @@
 import type { PlannerSlot, AssignmentRecipe } from './slotAssignment';
 import type { ScheduleDayDto } from '@/lib/api/generated/models/index';
 import { nonCookingLabel } from './nonCooking';
-import {
-  emptyPlan,
-  headlineDish,
-  normalizeSupperPlan,
-  resolveDayPlan,
-  type SupperPlan,
-} from './supperPlan';
+import { headlineDish, resolveDayPlan } from './supperPlan';
 import { t, tWithVars } from '@/locales';
 
 export type ReplacementAction = 'tomorrow' | 'next_week' | 'drop';
@@ -52,22 +46,10 @@ type Dependencies = {
   feedback: (feedback: ReplacementFeedback) => void;
   observed?: (day: ScheduleDayDto) => void;
 };
-function readPlan(day: Parameters<typeof resolveDayPlan>[0]): SupperPlan {
-  if (day.plan !== undefined && day.plan !== null) {
-    return normalizeSupperPlan(day.plan);
-  }
-  try {
-    return resolveDayPlan(day);
-  } catch {
-    // Legacy tests that mock `@/lib/api/planner` without `normalizeScheduleRecipe` only construct empty days without `plan`.
-    return emptyPlan();
-  }
-}
-
-const empty = (day: ScheduleDayDto) => readPlan(day).kind === 'empty' && day.status === 0;
+const empty = (day: ScheduleDayDto) => resolveDayPlan(day).kind === 'empty' && day.status === 0;
 
 function slotDisplayName(slot: PlannerSlot): string {
-  const plan = readPlan(slot);
+  const plan = resolveDayPlan(slot);
   const dish = headlineDish(plan);
   if (dish?.recipe.name) {
     if (plan.kind === 'meal' && plan.dishes.length > 1) {
@@ -101,7 +83,7 @@ export async function continueReplacementSession(session: ReplacementSession, de
       if (!deps.active()) return false;
       deps.observed?.(day);
       session.saveUnknown = false;
-      const dayPlan = readPlan(day);
+      const dayPlan = resolveDayPlan(day);
       const dayDish = headlineDish(dayPlan);
       if (dayPlan.kind === 'meal' && dayDish?.recipe.id === session.recipe.id && day.status === 0) {
         session.saved = true;

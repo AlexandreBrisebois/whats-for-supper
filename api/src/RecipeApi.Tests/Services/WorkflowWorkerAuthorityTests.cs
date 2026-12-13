@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
@@ -205,7 +206,7 @@ public sealed partial class WorkflowWorkerAuthorityTests
     private static Action<DbContextOptionsBuilder> Memory()
     {
         var name = Guid.NewGuid().ToString();
-        return b => b.UseInMemoryDatabase(name);
+        return b => b.UseTestDatabase(name);
     }
 
     private static string Snapshot(WorkflowTask task) => JsonSerializer.Serialize(new

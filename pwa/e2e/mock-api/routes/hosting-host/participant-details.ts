@@ -1,6 +1,6 @@
 import type { HostingParticipantLinkDto } from '../../../../src/lib/api/generated/models/index';
 import type { MockCommonContext } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   respondError,
   respondInvalidMutationId,
@@ -15,7 +15,6 @@ export async function registerParticipantDetailRoutes(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 5. POST /api/hosting/{id}/participants/{pid}/link
   await page.route('**/api/hosting/*/participants/*/link', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());
@@ -89,7 +88,6 @@ export async function registerParticipantDetailRoutes(
     });
   });
 
-  // 5f. PUT /api/hosting/{id}/participants/{pid}/dietary-restrictions
   await page.route('**/api/hosting/*/participants/*/dietary-restrictions', async (route) => {
     if (route.request().method() !== 'PUT') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());

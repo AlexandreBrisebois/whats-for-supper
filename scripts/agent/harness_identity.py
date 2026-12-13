@@ -27,7 +27,7 @@ def package_root(executable, expected_name):
 def runtime_inputs(checks):
     files = [Path(sys.executable), Path(sys.prefix) / 'pyvenv.cfg']
     tools = {}
-    for name in ('python3', 'node', 'npm', 'task', 'git', 'sh', 'cat'):
+    for name in ('python3', 'node', 'npm', 'task', 'git', 'sh', 'cat', 'docker'):
         tool = shutil.which(name)
         if not tool:
             raise ValueError(f'Missing harness tool: {name}')

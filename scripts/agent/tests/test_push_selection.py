@@ -108,7 +108,7 @@ class PushSelectionTests(IsolatedGitTestCase):
         self.assertEqual(set(dirty.tests), {str(module.E2E_DIR / name) for name in expected['files']})
 
     def test_all_unpushed_commits_are_selected_even_when_last_commit_is_docs(self):
-        self.change('api/src/RecipeApi/Services/RecipeService.cs')
+        self.change('api/src/RecipeApi/Services/Recipes/RecipeService.cs')
         self.commit('api')
         self.change('README.md', 'Docs after code\n')
         self.commit('docs')

@@ -53,7 +53,6 @@ export function createScheduleActions(
   | 'removeDish'
   | 'reorderLocally'
   | 'commitMove'
-  | 'moveRecipe'
   | 'openVoting'
   | 'closeVoting'
   | 'lockWeek'
@@ -84,7 +83,6 @@ export function createScheduleActions(
               ...d,
               status: 0,
               plan: optimisticPlan,
-              nonCooking: null,
               recipe: optimisticRecipe,
             }
           : d
@@ -102,9 +100,7 @@ export function createScheduleActions(
             {
               date: String(targetDate),
               plan: optimisticPlan,
-              recipe: optimisticRecipe,
               status: 0,
-              nonCooking: null,
             },
             state.acceptedRevision
           ),
@@ -164,7 +160,6 @@ export function createScheduleActions(
               ...d,
               status: 0,
               plan: emptyPlan(),
-              nonCooking: null,
               recipe: undefined,
               _isPending: false,
               _userCleared: true,
@@ -199,9 +194,7 @@ export function createScheduleActions(
                 days: updateSlotInDays(prevPinned.days, {
                   date,
                   plan: emptyPlan(),
-                  recipe: null,
                   status: 0,
-                  nonCooking: null,
                 }),
               },
             }
@@ -374,8 +367,8 @@ export function createScheduleActions(
       const toSlot = prev[to];
       if (!fromSlot || !toSlot) return;
 
-      const fromPlan = fromSlot.plan ?? resolveDayPlan(fromSlot);
-      const toPlan = toSlot.plan ?? resolveDayPlan(toSlot);
+      const fromPlan = fromSlot.plan ?? emptyPlan();
+      const toPlan = toSlot.plan ?? emptyPlan();
       if (fromPlan.kind === 'hosting' || toPlan.kind === 'hosting') return;
 
       const reconciled = [...prev];
@@ -399,8 +392,8 @@ export function createScheduleActions(
 
       const fromDay = preDragSnapshot[from];
       const toDay = preDragSnapshot[to];
-      const fromPlan = fromDay ? (fromDay.plan ?? resolveDayPlan(fromDay)) : null;
-      const toPlan = toDay ? (toDay.plan ?? resolveDayPlan(toDay)) : null;
+      const fromPlan = fromDay ? (fromDay.plan ?? emptyPlan()) : null;
+      const toPlan = toDay ? (toDay.plan ?? emptyPlan()) : null;
       if (fromPlan?.kind === 'hosting' || toPlan?.kind === 'hosting') return;
 
       const recipeToMove = fromDay
@@ -429,26 +422,6 @@ export function createScheduleActions(
           coord.finishMovement(mutationId);
         }
       );
-    },
-
-    // ── moveRecipe ────────────────────────────────────────────────────────────
-    moveRecipe(from, to) {
-      const prev = get().schedule;
-      if (from === to || from < 0 || to < 0) return;
-
-      const fromDay = prev[from];
-      const recipeToMove = fromDay ? headlineDish(resolveDayPlan(fromDay))?.recipe : undefined;
-      if (!recipeToMove?.id) return;
-
-      get().reorderLocally(from, to, prev);
-
-      moveRecipeApi(
-        get().weekOffset,
-        recipeToMove.id,
-        to,
-        from,
-        get().calendar?.referenceWeekStartDate
-      ).catch(() => set({ schedule: prev }));
     },
 
     // ── openVoting ────────────────────────────────────────────────────────────

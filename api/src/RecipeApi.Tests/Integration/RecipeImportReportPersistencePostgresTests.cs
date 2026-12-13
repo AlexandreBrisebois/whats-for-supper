@@ -8,7 +8,6 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresFact = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresFactAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
@@ -196,8 +195,6 @@ public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime, IDispo
         return File.ReadAllText(Path.Combine(root?.FullName ?? throw new DirectoryNotFoundException("Repository root missing."),
             "api", "database", "schema.sql"));
     }
-
-
 
     private sealed class SaveFaults : SaveChangesInterceptor
     {

@@ -55,7 +55,7 @@ Mechanical rules (zero new controller `RecipeDbContext`, zero new `= null` servi
   contract parity ([OpenApiDocumentParityTests.cs](../../../api/src/RecipeApi.Tests/Contracts/OpenApiDocumentParityTests.cs),
   [SchemaParityTests.cs](../../../api/src/RecipeApi.Tests/Contracts/SchemaParityTests.cs),
   [SseEventContractTests.cs](../../../api/src/RecipeApi.Tests/Contracts/SseEventContractTests.cs)),
-  and InMemory `TestWebApplicationFactory` suites. Environment-gated PostgreSQL tests skip
+  and `TestWebApplicationFactory` suites against real PostgreSQL (Docker required). Environment-gated PostgreSQL tests skip
   when `WFS_TEST_POSTGRES_CONNECTION` is unset—inspect executed/skipped counts rather
   than assuming relational coverage.
 - **PostgreSQL parity:** Run `task test:database` whenever acceptance depends on

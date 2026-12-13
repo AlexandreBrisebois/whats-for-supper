@@ -21,7 +21,7 @@ public sealed class WorkflowZombieReaper(
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var boundary = scope.ServiceProvider.GetService<RecoveryBoundary>();
-            await using var lease = boundary?.CoordinatesWrites == true
+            await using var lease = boundary is not null
                 ? await boundary.EnterAsync(RecoveryAccess.Write, ct) : null;
 
             var staleThreshold = clock.UtcNow.AddMinutes(-StaleTimeoutMinutes);

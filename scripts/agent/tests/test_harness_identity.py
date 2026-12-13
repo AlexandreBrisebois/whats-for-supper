@@ -24,7 +24,7 @@ def installed_runtime():
             path.write_text(content)
             return path
         tools = {name: write(f'bin/{name}')
-                 for name in ('python3', 'node', 'task', 'git', 'sh', 'cat')}
+                 for name in ('python3', 'node', 'task', 'git', 'sh', 'cat', 'docker')}
         for command, package in [('npm', 'npm'), ('openspec', '@fission-ai/openspec')]:
             write(f'packages/{command}/package.json', '{"name":"' + package + '"}')
             entry = write(f'packages/{command}/bin/cli.js')
@@ -130,10 +130,8 @@ class HarnessIdentityTests(unittest.TestCase):
             (['docs/help.md'], ['documentation'], False),
             (['Taskfile.yml'], ['test:agent', 'new-check'], False),
         ]:
-            with self.subTest(paths=paths, checks=checks), mock.patch.dict('os.environ', {'WFS_TEST_SQLDEF': '0'}):
+            with self.subTest(paths=paths, checks=checks):
                 self.assertEqual(finish.can_scope_harness(paths, checks), expected)
-        with mock.patch.dict('os.environ', {'WFS_TEST_SQLDEF': '1'}):
-            self.assertFalse(finish.can_scope_harness(['Taskfile.yml'], ['test:agent']))
 
     def test_harness_identity_covers_repository_and_runtime_but_not_app_installs(self):
         import harness_identity

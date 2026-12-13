@@ -192,8 +192,9 @@ public class RecipeImportReportIntegrationTests : IAsyncLifetime
         Assert.Equal(RecipeImportReportStatus.Reimporting, report.Status);
         Assert.Equal(importId, report.LastWorkflowInstanceId);
         var workflow = await db.WorkflowInstances.SingleAsync(w => w.Id == importId);
-        Assert.Contains("\"repairReasons\":\"ingredients,steps\"", workflow.Parameters);
-        Assert.Contains("\"repairNote\":\"Check the final steps.\"", workflow.Parameters);
+        var parameters = JsonSerializer.Deserialize<Dictionary<string, string>>(workflow.Parameters!)!;
+        Assert.Equal("ingredients,steps", parameters["repairReasons"]);
+        Assert.Equal("Check the final steps.", parameters["repairNote"]);
     }
 
     [Fact]

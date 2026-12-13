@@ -165,8 +165,6 @@
     "currentSaved": "Currently saved",
     "keepMyDraft": "Keep my draft",
     "useCurrentSaved": "Use currently saved",
-    "legacyDraftReference": "The ingredient format changed. Your old ingredient text is retained below for reference; use the current ingredients and reapply corrections in the editor.",
-    "originalRecoveredDraft": "Original recovered draft",
     "editFailed": "Could not save changes. Try again.",
     "gotoUpdateFailed": "Could not update GOTO",
     "servingsLabel": "Servings",

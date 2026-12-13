@@ -93,6 +93,8 @@ describe('RecipeDetailSheet', () => {
       notes: null,
       isDiscoverable: false,
       ingredients: ['Pasta', 'Sauce'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
       sourceType: 'url',
       canReimport: true,
       imageCount: 1,
@@ -102,11 +104,23 @@ describe('RecipeDetailSheet', () => {
       cuisineType: 'Italian',
       mealTypes: ['Supper', 'Lunch'],
     });
+    // Saving returns the authoritative recipe, as the API does.
+    mockUpdateRecipe.mockImplementation(async (_id, updates) => {
+      const current = await mockGetRecipe();
+      const { totalTime, ...rest } = updates;
+      return {
+        ...current,
+        ...rest,
+        ...(totalTime === undefined ? {} : { totalTime: totalTime ?? '' }),
+      };
+    });
     mockGetRecipeShareBundle.mockResolvedValue({
       version: '1.0',
       recipe: {
         name: 'Shareable Pasta',
         ingredients: ['Pasta', 'Sauce'],
+        contentSchemaVersion: 2,
+        contentRevision: 'r1',
         instructions: ['Boil pasta'],
         isSynthesized: false,
       },
@@ -168,7 +182,6 @@ describe('RecipeDetailSheet', () => {
     [null, '', undefined],
   ])('saves the serving draft %s → %s', async (initial, draft, expected) => {
     mockGetRecipe.mockResolvedValue({ ...(await mockGetRecipe()), servings: initial });
-    mockUpdateRecipe.mockResolvedValue(undefined);
     render(<RecipeDetailSheet {...editProps} />);
     const input = await enterServingsEdit();
     expect(input).toHaveValue(initial == null ? '' : String(initial));
@@ -200,6 +213,37 @@ describe('RecipeDetailSheet', () => {
       expect(screen.getByTestId('recipe-servings')).toHaveTextContent('4 servings');
     }
   );
+  it('edits only details for a recipe that has no current content yet', async () => {
+    const current = await mockGetRecipe();
+    mockGetRecipe.mockResolvedValue({
+      ...current,
+      contentSchemaVersion: undefined,
+      contentRevision: undefined,
+      servings: 4,
+    });
+    render(<RecipeDetailSheet {...editProps} />);
+
+    fireEvent.click(await screen.findByTestId('action-gear-menu'));
+    fireEvent.click(await screen.findByTestId('action-edit-recipe'));
+    const name = await screen.findByDisplayValue('Shareable Pasta');
+    expect(screen.queryByTestId('recipe-edit-servings-input')).toBeNull();
+    fireEvent.change(name, {
+      target: { value: 'Renamed Pasta' },
+    });
+    fireEvent.click(screen.getByTestId('recipe-save-edits'));
+
+    await waitFor(() => expect(mockUpdateRecipe).toHaveBeenCalledTimes(1));
+    const [, updates] = mockUpdateRecipe.mock.calls[0]!;
+    expect(updates).toMatchObject({ name: 'Renamed Pasta' });
+    for (const field of [
+      'ingredientLines',
+      'instructionSections',
+      'expectedContentRevision',
+      'servings',
+    ])
+      expect(updates).not.toHaveProperty(field);
+  });
+
   it('discards on Cancel and retains the draft after failure for retry', async () => {
     mockGetRecipe.mockResolvedValue({ ...(await mockGetRecipe()), servings: 4 });
     render(<RecipeDetailSheet {...editProps} />);
@@ -222,7 +266,6 @@ describe('RecipeDetailSheet', () => {
       .getByText('Could not save changes. Try again.')
       .closest('[role="alert"]');
     expect(failure).toHaveClass('bg-terracotta-50', 'border-hearth-line');
-    mockUpdateRecipe.mockResolvedValueOnce(undefined);
     fireEvent.click(screen.getByTestId('recipe-save-edits'));
     await waitFor(() => expect(screen.queryByTestId('recipe-edit-servings-input')).toBeNull());
     expect(screen.getByTestId('recipe-servings')).toHaveTextContent('3 servings');
@@ -230,7 +273,6 @@ describe('RecipeDetailSheet', () => {
 
   it('edits, clears, and validates total cooking time in minutes', async () => {
     mockGetRecipe.mockResolvedValue({ ...(await mockGetRecipe()), totalTime: 'PT30M' });
-    mockUpdateRecipe.mockResolvedValue(undefined);
     render(<RecipeDetailSheet {...editProps} />);
 
     fireEvent.click(await screen.findByTestId('action-gear-menu'));

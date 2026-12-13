@@ -1,3 +1,4 @@
+using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace RecipeApi.Tests.Integration;
 
 public partial class PreparedSupperPostgresTests
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_History_PostgresActualUtcMaxLegacyFallbackAndRollover()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
@@ -36,7 +37,7 @@ public partial class PreparedSupperPostgresTests
         db.ChangeTracker.Clear(); Assert.Equal(Tuesday,(await db.Recipes.FindAsync(recipe))!.LastCookedDate);
         Assert.Equal(HttpStatusCode.OK,(await client.PostAsync("/api/schedule/lock?referenceWeekStartDate=2026-10-12",null)).StatusCode);
         clock.UtcNow = DateTimeOffset.Parse("2026-10-17T16:30:00Z");
-        await scope.ServiceProvider.GetRequiredService<ScheduleService>().FinalizeOverdueMealsAsync(); db.ChangeTracker.Clear();
+        await scope.ServiceProvider.GetRequiredService<ScheduleLifecycleService>().FinalizeOverdueMealsAsync(); db.ChangeTracker.Clear();
         var friday = await db.CalendarEvents.AsNoTracking().SingleAsync(x=>x.Date==Friday);
         Assert.Equal(Tuesday,friday.PreparedAtUtc); Assert.Equal(6,friday.PreparedServings); Assert.Equal(CalendarEventStatus.Cooked,friday.Status);
         var legacy = await db.CalendarEvents.AsNoTracking().SingleAsync(x=>x.Date==Friday.AddDays(-2));
@@ -51,7 +52,7 @@ public partial class PreparedSupperPostgresTests
         db.ChangeTracker.Clear(); Assert.Null((await db.Recipes.FindAsync(recipe))!.LastCookedDate);
     }
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public async Task PreparedSupper_MovesWholeOccurrenceRetainFrozenContextAndTomorrowStillRejectsCooked()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {

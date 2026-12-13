@@ -430,6 +430,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
             recipe.ImageCount = 1;
         }
         db.Recipes.AddRange(recipes);
+        db.IndexForSearch(recipes);
         await db.SaveChangesAsync();
     }
 

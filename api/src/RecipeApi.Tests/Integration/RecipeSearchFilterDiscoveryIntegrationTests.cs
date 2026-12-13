@@ -50,7 +50,9 @@ public sealed class RecipeSearchFilterDiscoveryIntegrationTests
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Italian recipe", CuisineType = "Italian", IsReady = true };
             db.Recipes.Add(recipe);
-            db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = Guid.NewGuid(), Vote = VoteType.Like });
+            var voter = Guid.NewGuid();
+            db.AddMembers(voter);
+            db.RecipeVotes.Add(new RecipeVote { RecipeId = recipe.Id, FamilyMemberId = voter, Vote = VoteType.Like });
             db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Date = new DateOnly(2026, 9, 18), Status = CalendarEventStatus.Cooked });
             await db.SaveChangesAsync();
         }

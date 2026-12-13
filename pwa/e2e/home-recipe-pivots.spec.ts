@@ -224,6 +224,8 @@ test.describe('Home Command Center — Pivots & Recovery', () => {
     const today = toDateStr(monday);
     let orderInDone = false;
     let validateBody: unknown = null;
+    // The API always sends the day's plan alongside its status.
+    const ORDERED_IN = { kind: 'notCooking', notCooking: { kind: 'order_in', customLabel: null } };
 
     await page.route(
       (url) => url.pathname.includes('/api/schedule'),
@@ -243,7 +245,12 @@ test.describe('Home Command Center — Pivots & Recovery', () => {
               const d = new Date(monday);
               d.setUTCDate(monday.getUTCDate() + i);
               const dateStr = toDateStr(d);
-              return { date: dateStr, status: dateStr === today ? 3 : 0, recipe: null };
+              return {
+                date: dateStr,
+                status: dateStr === today ? 3 : 0,
+                recipe: null,
+                plan: dateStr === today ? ORDERED_IN : { kind: 'empty' },
+              };
             });
             await route.fulfill({
               status: 200,
@@ -288,6 +295,7 @@ test.describe('Home Command Center — Pivots & Recovery', () => {
           date: dateStr,
           recipe: null,
           status: dateStr === today ? 3 : 0,
+          plan: dateStr === today ? ORDERED_IN : { kind: 'empty' },
         };
       });
       const body = `event: connected\ndata: ${JSON.stringify({ type: 'connected', schedule: { ...builders.scheduleDays(), weekOffset: 0, locked: false, status: 0, days } })}\n\n`;

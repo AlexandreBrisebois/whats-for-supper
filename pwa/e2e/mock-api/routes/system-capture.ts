@@ -1,11 +1,10 @@
 import { MOCK_IDS } from '../../../src/testing/mock-ids';
 import type { MockCommonContext } from '../context';
-import { FIXED_E2E_TIMESTAMP } from '../plan-helpers';
+import { FIXED_E2E_TIMESTAMP } from '../schedule/plans';
 import { buildSseBody, buildSseFrame } from '../sse';
 
 export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
-  // GET /api/health
   await page.route('**/api/health', async (route) => {
     await ctx.fulfill(route, {
       status: 200,
@@ -21,19 +20,10 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     });
   });
 
-  // GET /api/stream — SSE endpoint
-  //
-  // BS-10 NOTE: route.fulfill() closes the HTTP response immediately after the body is sent.
-  // This causes native EventSource to reconnect and reapply the snapshot. Default
-  // fixtures retain that behavior. Non-reconnect scenarios may opt into one snapshot
-  // followed by 204, which tells native EventSource to stop reconnecting. Explicit
-  // mutation events still dispatch to the same client object through ctx.emitSchedule.
   let connectedSent = false;
-  if (typeof page.on === 'function') {
-    page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) connectedSent = false;
-    });
-  }
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) connectedSent = false;
+  });
   await page.route(/\/(?:backend\/)?api\/stream/, async (route) => {
     if (ctx.recoveryOptions.sseMode === 'connected-once' && connectedSent)
       return ctx.fulfill(route, { status: 204 });
@@ -59,7 +49,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     });
   });
 
-  // Food corrections share the serialized writer and retain every affected week.
   await page.route('**/api/foods/*/category', async (route) => {
     if (route.request().method() !== 'PATCH') return route.fallback();
     await ctx.processGroceryWrite(async () => {
@@ -80,7 +69,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     });
   });
 
-  // PATCH /api/ingredients/{normalizedKey}/category
   await page.route('**/api/ingredients/*/category', async (route) => {
     if (route.request().method() === 'PATCH') {
       await ctx.fulfill(route, { status: 204 });
@@ -88,9 +76,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
       await route.fallback();
     }
   });
-
-  // GET /api/goto and PUT /api/goto
-  // Per-test in-memory store for GOTO items
 
   await page.route('**/api/goto', async (route) => {
     if (route.request().method() === 'GET') {
@@ -112,7 +97,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     }
   });
 
-  // GET /api/goto/active
   await page.route('**/api/goto/active', async (route) => {
     const readyItem = ctx.gotoItems.find((i) => i.status === 'ready');
     if (readyItem) {
@@ -130,11 +114,7 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     }
   });
 
-  // GET /api/settings/{key} and POST /api/settings/{key}
-  // Per-test in-memory store (reset each time setupCommonRoutes is called in beforeEach)
-  const settingsStore: Record<string, unknown> = {
-    // family_goto is now handled via /api/goto
-  };
+  const settingsStore: Record<string, unknown> = {};
   await page.route('**/api/settings/*', async (route) => {
     const key = new URL(route.request().url()).pathname.split('/').pop()!;
     if (route.request().method() === 'GET') {
@@ -172,7 +152,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     } else await route.fallback();
   });
 
-  // GET /api/captures/activity
   await page.route('**/api/captures/activity', async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback();
@@ -185,7 +164,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     });
   });
 
-  // GET /api/captures/failures (Task 18)
   await page.route('**/api/captures/failures', async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback();
@@ -198,7 +176,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     });
   });
 
-  // GET /api/captures/failures/*/details
   await page.route('**/api/captures/failures/*/details', async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback();
@@ -226,7 +203,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     });
   });
 
-  // POST /api/captures/failures/*/retry (Task 18)
   await page.route('**/api/captures/failures/*/retry', async (route) => {
     await ctx.fulfill(route, {
       status: 202,
@@ -235,7 +211,6 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     });
   });
 
-  // DELETE /api/captures/failures/{id} (Task 18)
   await page.route('**/api/captures/failures/*', async (route) => {
     if (route.request().method() !== 'DELETE') {
       await route.fallback();

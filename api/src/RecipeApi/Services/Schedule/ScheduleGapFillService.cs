@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
@@ -23,7 +24,9 @@ public class ScheduleGapFillService(
             .Select(d => d.RecipeId)
             .ToHashSetAsync();
 
+        var requiredLikes = FamilyMatchRule.RequiredLikes(await dbContext.FamilyMembers.CountAsync());
         var results = await dbContext.RecipeMatches
+            .Where(m => m.LikeCount >= requiredLikes)
             .Join(dbContext.Recipes, m => m.RecipeId, r => r.Id, (m, r) => new { Match = m, Recipe = r })
             .Where(x => !assignedIds.Contains(x.Recipe.Id) && x.Recipe.IsReady && !x.Recipe.CookedSuppressed)
             .OrderBy(x => x.Recipe.LastCookedDate == null ? 0 : 1)
@@ -39,7 +42,7 @@ public class ScheduleGapFillService(
                 x.Recipe.Name,
                 $"/api/recipes/{x.Recipe.Id}/hero",
                 x.Match.LikeCount,
-                RecipeService.DeserializeIngredients(x.Recipe.Ingredients),
+                RecipeMapper.DeserializeIngredients(x.Recipe.Ingredients),
                 x.Recipe.Description,
                 x.Recipe.TotalTime))
             .ToList();
@@ -53,7 +56,7 @@ public class ScheduleGapFillService(
                 .OrderBy(r => r.LastCookedDate == null ? 0 : 1).ThenBy(r => r.LastCookedDate).ThenBy(r => r.Id)
                 .Take(5 - dtos.Count).ToListAsync();
             dtos.AddRange(historical.Select(r => new ScheduleRecipeDto(r.Id, r.Name, $"/api/recipes/{r.Id}/hero", null,
-                RecipeService.DeserializeIngredients(r.Ingredients), r.Description, r.TotalTime)));
+                RecipeMapper.DeserializeIngredients(r.Ingredients), r.Description, r.TotalTime)));
         }
 
         if (dtos.Count < 5)
@@ -77,7 +80,7 @@ public class ScheduleGapFillService(
                     dr.Name,
                     $"/api/recipes/{dr.Id}/hero",
                     null,
-                    RecipeService.DeserializeIngredients(dr.Ingredients),
+                    RecipeMapper.DeserializeIngredients(dr.Ingredients),
                     dr.Description,
                     dr.TotalTime)));
         }

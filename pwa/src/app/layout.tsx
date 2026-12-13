@@ -10,6 +10,7 @@ import { Outfit, Inter } from 'next/font/google';
 import './globals.css';
 import { ContrastProvider } from '@/components/common/ContrastProvider';
 import { LocaleProvider } from '@/components/common/LocaleProvider';
+import { LOCALE_KEY, parseLocale } from '@/locales';
 import { CONTRAST_BOOT_SCRIPT } from '@/lib/contrast';
 import { InstallIdentityProvider } from '@/components/identity/IdentityHint';
 import { IdentityValidator } from '@/components/identity/IdentityValidator';
@@ -61,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const identity = resolveAppIdentity();
   const cookieStore = await cookies();
   const initialMemberId = cookieStore.get('x-family-member-id')?.value || null;
+  const serverLocale = parseLocale(cookieStore.get(LOCALE_KEY)?.value);
   return (
     <html lang="en" className={`${outfit.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
@@ -137,13 +139,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Suspense fallback={null}>
           <PdfShareLifecycle />
         </Suspense>
-        <ContrastProvider>
-          <LocaleProvider>
+        <LocaleProvider serverLocale={serverLocale}>
+          <ContrastProvider>
             <InstallIdentityProvider identity={{ demo: identity.demo, channel: identity.channel }}>
               <IdentityValidator initialMemberId={initialMemberId}>{children}</IdentityValidator>
             </InstallIdentityProvider>
-          </LocaleProvider>
-        </ContrastProvider>
+          </ContrastProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

@@ -41,6 +41,7 @@ const days = (start = 4): UILocalScheduleDay[] =>
     _uiId: String(i),
     status: 0,
     recipe: { id: `recipe-${i}`, name: `Meal ${i}`, image: '' },
+    plan: mealPlan({ id: `recipe-${i}`, name: `Meal ${i}`, image: '' }),
   }));
 const dayDate = (index: number) => {
   const date = days()[index]?.date;
@@ -134,11 +135,12 @@ describe('settled movement reconciliation', () => {
         const day4 = current[4];
         if (!day4) throw new Error('Expected day 4');
         day4.recipe = { id: 'remote', name: 'Remote supper', image: '' };
+        day4.plan = mealPlan(day4.recipe);
         week.getState().applySnapshot(response(current));
       } else
         week.getState().applySlotUpdate({
           date: dayDate(4),
-          recipe: { id: 'remote', name: 'Remote supper' },
+          plan: mealPlan({ id: 'remote', name: 'Remote supper' }),
           status: 0,
         });
       read.resolve(response(stale));
@@ -231,6 +233,7 @@ describe('settled movement reconciliation', () => {
 
 import { useUiStore } from './uiStore';
 import { t } from '@/locales';
+import { mealPlan } from '@/lib/planner/supperPlan';
 
 beforeEach(() => {
   useUiStore.setState({ toasts: [] });
@@ -265,6 +268,7 @@ describe('rejected movement recovery', () => {
       const auth3 = authoritative[3];
       if (!auth2 || !auth3) throw new Error('Expected days 2 and 3');
       [auth2.recipe, auth3.recipe] = [auth3.recipe, auth2.recipe];
+      [auth2.plan, auth3.plan] = [auth3.plan, auth2.plan];
       read.resolve(response(authoritative));
       await flush();
       expect(week.getState().schedule.map((d) => d.recipe?.id)).toEqual(
@@ -287,7 +291,7 @@ describe('rejected movement recovery', () => {
       } else
         week.getState().applySlotUpdate({
           date: dayDate(4),
-          recipe: { id: 'newer', name: 'New supper' },
+          plan: mealPlan({ id: 'newer', name: 'New supper' }),
           status: 0,
         });
       const newer = week.getState().schedule;
@@ -347,7 +351,7 @@ describe('rejected movement recovery', () => {
       const committed = move(0, 1);
       week.getState().applySlotUpdate({
         date: dayDate(4),
-        recipe: { id: 'newer', name: 'New supper' },
+        plan: mealPlan({ id: 'newer', name: 'New supper' }),
         status: 0,
       });
       const newer = week.getState().schedule;

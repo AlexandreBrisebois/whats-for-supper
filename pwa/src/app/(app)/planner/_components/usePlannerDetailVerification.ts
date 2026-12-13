@@ -7,7 +7,7 @@ import { readCalendar } from '@/lib/deployment-calendar';
 import type { DetailSource, PlannerOverlay } from '@/lib/planner/plannerOverlay';
 import type { AssignmentRecipe } from '@/lib/planner/slotAssignment';
 import { isMealFullyPrepared } from '@/components/recipes/addOrReplace';
-import { headlineDish, resolveDayPlan, type SupperPlan } from '@/lib/planner/supperPlan';
+import { headlineDish, resolveDayPlan, type SupperPlan, emptyPlan } from '@/lib/planner/supperPlan';
 
 function findPlannedRecipe(plan: SupperPlan | null | undefined, recipeId: string | null) {
   if (!plan) return null;
@@ -64,9 +64,7 @@ export function usePlannerDetailVerification({
   const [detailReview, setDetailReview] = useState<DetailReviewState | null>(null);
   const [detailReadAttempt, setDetailReadAttempt] = useState(0);
   const currentDetailDay = detailSource ? schedule[detailSource.dayIndex] : undefined;
-  const currentDetailPlan = currentDetailDay
-    ? (currentDetailDay.plan ?? resolveDayPlan(currentDetailDay))
-    : null;
+  const currentDetailPlan = currentDetailDay ? (currentDetailDay.plan ?? emptyPlan()) : null;
   const currentDetailRecipe = findPlannedRecipe(currentDetailPlan, openDetailRecipeId);
   const detailDayVersion = JSON.stringify([
     currentDetailDay?.date,
@@ -215,7 +213,7 @@ export function usePlannerDetailVerification({
   };
 
   const detailDay = detailSource ? schedule[detailSource.dayIndex] : undefined;
-  const detailPlan = detailDay ? (detailDay.plan ?? resolveDayPlan(detailDay)) : null;
+  const detailPlan = detailDay ? (detailDay.plan ?? emptyPlan()) : null;
   const detailRecipe = findPlannedRecipe(detailPlan, openDetailRecipeId);
   const detailRecipeForChooser: AssignmentRecipe | null = openDetailRecipeId
     ? {

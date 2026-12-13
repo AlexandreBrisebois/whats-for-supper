@@ -117,7 +117,7 @@ public class SyncRecipeProcessor(
 
     private async Task<object> VerifyCurrentReplayAsync(Guid recipeId, CancellationToken ct)
     {
-        await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (transaction is not null)
             await db.Database.ExecuteSqlAsync($"SELECT id FROM recipes WHERE id = {recipeId} FOR SHARE", ct);
         var recipe = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct)

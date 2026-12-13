@@ -28,7 +28,8 @@ export interface RecipePortionsAndIngredientsSectionProps {
   sourceDayLabel?: string;
   hasBeginPlanning: boolean;
   onSelectPreviewTarget: (target: PreviewPortions) => void;
-  onSetOriginalYield: () => void;
+  /** Absent while the recipe has no current content to hold a serving basis. */
+  onSetOriginalYield?: () => void;
   onRetryPreview: () => void;
   onRetryProjection: () => void;
   editorIngredientsProps: RecipeEditorIngredientsSectionProps;
@@ -127,7 +128,7 @@ export function RecipePortionsAndIngredientsSection({
                 );
               })}
             </div>
-          ) : (
+          ) : !onSetOriginalYield ? null : (
             <button
               type="button"
               disabled={Boolean(ingredientContext && !projection)}

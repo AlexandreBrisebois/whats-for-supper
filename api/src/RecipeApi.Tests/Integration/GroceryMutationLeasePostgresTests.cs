@@ -13,13 +13,12 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
-using PostgresTheory = RecipeApi.Tests.Integration.RecipeImportReportPostgresTests.PostgresTheoryAttribute;
 
 namespace RecipeApi.Tests.Integration;
 
 public sealed class GroceryMutationLeasePostgresTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task HttpGroceryWrite_DrainsBeforeAQueuedSnapshotWithoutTakingAnotherWriteLease() =>
         new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {

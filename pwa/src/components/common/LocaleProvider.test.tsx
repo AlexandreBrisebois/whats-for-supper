@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { LocaleProvider, useLocale } from './LocaleProvider';
 import { useFamilyStore } from '@/store/familyStore';
 
@@ -26,6 +27,7 @@ function LocaleProbe() {
 describe('LocaleProvider', () => {
   beforeEach(() => {
     localStorage.clear();
+    document.cookie = 'locale=; path=/; max-age=0';
     mocks.pathname = '/home';
     useFamilyStore.setState({
       familyMembers: [
@@ -69,5 +71,70 @@ describe('LocaleProvider', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Set FR' }));
     expect(localStorage.getItem('locale')).toBe('en');
+  });
+
+  const serverHtml = (serverLocale: 'en' | 'fr') =>
+    renderToString(
+      <LocaleProvider serverLocale={serverLocale}>
+        <p>page content</p>
+      </LocaleProvider>
+    );
+
+  it('leaves a French page for the browser to draw, and renders English on the server', () => {
+    expect(serverHtml('fr')).not.toContain('page content');
+    expect(serverHtml('en')).toContain('page content');
+  });
+
+  it('keeps hosting pages server rendered whatever the saved language', () => {
+    mocks.pathname = '/hosting/t_guest_token';
+
+    expect(serverHtml('fr')).toContain('page content');
+  });
+
+  it('draws the French page once in the browser', () => {
+    render(
+      <LocaleProvider serverLocale="fr">
+        <p>page content</p>
+      </LocaleProvider>
+    );
+
+    expect(screen.getByText('page content')).toBeInTheDocument();
+  });
+
+  it('tells the server about a choice this browser already saved', () => {
+    localStorage.setItem('locale', 'fr');
+
+    render(
+      <LocaleProvider>
+        <LocaleProbe />
+      </LocaleProvider>
+    );
+
+    expect(document.cookie).toContain('locale=fr');
+  });
+
+  it('tells the server when the language is changed', () => {
+    render(
+      <LocaleProvider>
+        <LocaleProbe />
+      </LocaleProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Set FR' }));
+
+    expect(document.cookie).toContain('locale=fr');
+  });
+
+  it('never writes the household language cookie from a hosting page', () => {
+    mocks.pathname = '/hosting/t_guest_token';
+    localStorage.setItem('locale', 'fr');
+
+    render(
+      <LocaleProvider>
+        <LocaleProbe />
+      </LocaleProvider>
+    );
+
+    expect(document.cookie).not.toContain('locale=');
   });
 });

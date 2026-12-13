@@ -207,7 +207,7 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
     public async Task RecipeReady_AlreadyComplete_IsNoOp()
     {
         var recipeId = Guid.NewGuid();
-        var originalUpdatedAt = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var originalUpdatedAt = DatabaseSeeds.Now().AddMinutes(-5);
         _db.Recipes.Add(new Recipe
         {
             Id = recipeId,

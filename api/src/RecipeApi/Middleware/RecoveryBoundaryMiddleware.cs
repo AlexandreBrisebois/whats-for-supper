@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
@@ -15,7 +14,7 @@ public sealed class RecoveryBoundaryMiddleware(RequestDelegate next)
             && path != "/api/recipes/search";
         var guestHostingRead = HttpMethods.IsGet(context.Request.Method) && path.StartsWithSegments("/api/hosting/guest");
         var writeLease = mutation || guestHostingRead;
-        if ((!boundary.Enabled && !db.Database.IsNpgsql()) || !path.StartsWithSegments("/api")
+        if (!path.StartsWithSegments("/api")
             || path.StartsWithSegments("/api/management/recovery") || path == "/api/management/status" || path == "/api/stream" || path == "/api/health")
         { await next(context); return; }
         IAsyncDisposable lease;
@@ -42,7 +41,7 @@ public sealed class RecoveryBoundaryMiddleware(RequestDelegate next)
                 var media = !mutation && path.StartsWithSegments("/api/recipes")
                     && (path.Value!.EndsWith("/hero", StringComparison.Ordinal) || path.Value.Contains("/original/", StringComparison.Ordinal))
                     && context.Request.Query.ContainsKey(DemoGenerationProtocol.MediaQuery);
-                if (db.Database.IsNpgsql() && (mutation && !forbidden || media))
+                if ((mutation && !forbidden || media))
                 {
                     var supplied = media ? context.Request.Query[DemoGenerationProtocol.MediaQuery] : context.Request.Headers[DemoGenerationProtocol.Header];
                     if (!Guid.TryParse(supplied, out var observed) || observed != generation)

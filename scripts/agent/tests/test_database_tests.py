@@ -53,7 +53,6 @@ class DatabaseTests(unittest.TestCase):
         self.test_env = dict(env)
         self.assertTrue(env['WFS_TEST_POSTGRES_CONNECTION'])
         self.assertIn('PostgresTests', args[args.index('--filter') + 1])
-        self.assertIn('!~LiveBrowser_', args[args.index('--filter') + 1])
         if self.test_timeout:
             raise self.runner.Unavailable('Database tests interrupted/timed out; no retry.')
         if args[0] == 'docker':
@@ -199,7 +198,6 @@ class DatabaseTests(unittest.TestCase):
         self.assertFalse((source / 'api/src/bin').exists())
         self.assertFalse((source / 'api/src/obj').exists())
         self.assertIn('FullyQualifiedName~OnlineRecovery', text)
-        self.assertIn('!~LiveBrowser_', text)
         self.assertIn('WFS_TEST_POSTGRES_CONNECTION', sdk)
         self.assertNotIn('Password=', json.dumps(record))
         self.assertNotIn('Password=', json.dumps(self.calls))

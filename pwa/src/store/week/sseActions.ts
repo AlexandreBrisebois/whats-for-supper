@@ -213,16 +213,7 @@ export function createSseActions(
     },
 
     // ── applySlotUpdate ───────────────────────────────────────────────────────
-    applySlotUpdate({
-      date,
-      plan,
-      recipe,
-      status,
-      nonCooking,
-      occurrenceId,
-      preparation,
-      revision,
-    }) {
+    applySlotUpdate({ date, plan, status, occurrenceId, preparation, revision }) {
       if (isStaleRevision(revision, get().acceptedRevision)) return;
 
       const state = get();
@@ -231,7 +222,7 @@ export function createSseActions(
       const today = state.calendar?.today;
       const isToday = Boolean(today && date === today);
 
-      const resolvedPlan = resolveDayPlan({ plan, recipe, status, nonCooking });
+      const resolvedPlan = resolveDayPlan({ plan });
 
       const inDisplayedWeek = state.schedule.some((d) => String(d.date) === date);
       const inPinnedWeek = Boolean(
@@ -243,7 +234,7 @@ export function createSseActions(
         nextPinned = upsertTodaySlotInPinned(
           state.pinnedCurrentWeek,
           state.calendar?.currentWeekStartDate ?? state.weekStartDate,
-          { date, plan: resolvedPlan, recipe, status, nonCooking, occurrenceId, preparation },
+          { date, plan: resolvedPlan, status, occurrenceId, preparation },
           nextRev
         );
       }
@@ -263,9 +254,7 @@ export function createSseActions(
               schedule: updateSlotInDays(state.schedule, {
                 date,
                 plan: resolvedPlan,
-                recipe,
                 status,
-                nonCooking,
                 occurrenceId,
                 preparation,
               }),

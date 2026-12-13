@@ -2,6 +2,7 @@ import { qualifyPreparedCorrection } from './prepared-correction';
 import { cookingStepRecipe } from './cooking-step-fixture';
 import { test, expect } from './fixtures';
 import { setupCommonRoutes, builders, MOCK_IDS } from './mock-api';
+import { asCurrentRecipe } from './current-recipe';
 
 test.use({ dateOnlyClock: true });
 
@@ -269,7 +270,22 @@ for (const changed of ['count', 'identity'] as const) {
   test(`actual raced ${changed} conflict retains checks, reading and instruction draft`, async ({
     page,
   }) => {
-    await fixture(page);
+    // Editing a step needs current content, so seed this supper's recipe in that shape.
+    const content = asCurrentRecipe({
+      id: recipe,
+      name: 'Pasta for Friday',
+      servings: 2,
+      ingredients: ['200 g pasta'],
+      recipeInstructions: [{ '@type': 'HowToStep', text: 'Serve.' }],
+    });
+    Object.assign(content.ingredientLines![0]!, {
+      description: 'pasta',
+      amount: { kind: 'scalar', value: { n: '200', d: '1' } },
+      amountText: '200',
+      unit: { text: 'g', definitionId: null },
+      scaling: 'proportional',
+    });
+    await fixture(page, { structuredEditor: content });
     let writes = 0;
     await page.route('**/api/schedule/day/*/prepare', async (route) => {
       writes++;

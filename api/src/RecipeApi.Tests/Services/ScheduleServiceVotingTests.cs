@@ -127,7 +127,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         await _db.SaveChangesAsync();
 
         // Act: mirror the live flow used by Home recovery
-        await _service.ValidateDayAsync(monday.ToString("yyyy-MM-dd"), new ValidationDto(3));
+        await _service.Lifecycle.ValidateDayAsync(monday.ToString("yyyy-MM-dd"), new ValidationDto(3));
         await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "tomorrow", FromIndex: 0));
 
         // Assert: source day stays ordered-in, tomorrow gets the planned recipe
@@ -210,7 +210,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         await _db.SaveChangesAsync();
 
         // Act: Validate as Locked (status 1)
-        await _service.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(1));
+        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(1));
 
         // Assert
         var votes = _db.RecipeVotes.Where(v => v.RecipeId == recipeId).ToList();
@@ -243,7 +243,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         await _db.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetScheduleAsync(0);
+        var result = await _service.Read.GetScheduleAsync(0);
 
         // Assert
         Assert.NotNull(result.GroceryState);
@@ -258,7 +258,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         // Arrange — no WeeklyPlan row for this week
 
         // Act
-        var result = await _service.GetScheduleAsync(0);
+        var result = await _service.Read.GetScheduleAsync(0);
 
         // Assert
         Assert.NotNull(result.GroceryState);
@@ -456,7 +456,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         await _db.SaveChangesAsync();
 
         await _voting.OpenVotingAsync(-1);
-        var roundId = (await _service.GetScheduleAsync(-1)).VotingRoundId;
+        var roundId = (await _service.Read.GetScheduleAsync(-1)).VotingRoundId;
         Assert.NotNull(roundId);
         _publisherMock.Invocations.Clear();
 
@@ -519,7 +519,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         await _db.SaveChangesAsync();
 
         await _voting.OpenVotingAsync(-1);
-        var pastRoundId = (await _service.GetScheduleAsync(-1)).VotingRoundId;
+        var pastRoundId = (await _service.Read.GetScheduleAsync(-1)).VotingRoundId;
 
         await _voting.OpenVotingAsync(0);
 

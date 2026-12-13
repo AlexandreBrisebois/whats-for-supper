@@ -12,8 +12,6 @@ public sealed record FoodVocabularyPresentationCapture(FoodVocabularyAuthority A
 
 internal static class FoodVocabularyPresentationCoordinator
 {
-    private static readonly SemaphoreSlim PresentationGate = new(1, 1);
-
     internal static async Task<FoodVocabularyPresentationCapture> CapturePresentationAsync(RecipeDbContext db,
         IStorageProvider storage, RecipesRootResolver recipes, RecoveryBoundary boundary,
         IEnumerable<string?> evidence, CancellationToken ct = default)
@@ -59,11 +57,6 @@ internal static class FoodVocabularyPresentationCoordinator
         Justification = "Ownership transfers to the returned PresentationLease; failure paths dispose asynchronously in finally.")]
     internal static async Task<IAsyncDisposable> EnterPresentationLockAsync(RecipeDbContext db, bool write, CancellationToken ct)
     {
-        if (!db.Database.IsNpgsql())
-        {
-            await PresentationGate.WaitAsync(ct);
-            return new MemoryPresentationLease();
-        }
         NpgsqlConnection? connection = new NpgsqlConnection(db.Database.GetConnectionString());
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
@@ -85,15 +78,6 @@ internal static class FoodVocabularyPresentationCoordinator
         finally
         {
             if (connection is not null) await connection.DisposeAsync();
-        }
-    }
-
-    private sealed class MemoryPresentationLease : IAsyncDisposable
-    {
-        public ValueTask DisposeAsync()
-        {
-            PresentationGate.Release();
-            return ValueTask.CompletedTask;
         }
     }
 

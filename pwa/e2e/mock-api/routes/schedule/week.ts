@@ -2,12 +2,11 @@ import type { Route } from '@playwright/test';
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
 import { REALISTIC_RECIPES } from '../../../../src/testing/realistic-recipes';
 import type { MockCommonContext } from '../../context';
-import { dayAllRecipes, dayRecipe } from '../../plan-helpers';
+import { dayAllRecipes, dayRecipe } from '../../schedule/plans';
 
 export async function registerScheduleWeekRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
 
-  // GET /api/schedule (persisted mock assignments over an empty week) — predicate used to match URLs with query strings (e.g. ?weekOffset=0)
   await page.route(
     (url) => url.pathname === '/api/schedule',
     async (route) => {

@@ -347,71 +347,77 @@ vi.mock('@/components/planner/CooksMode', () => ({
 vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
   RecipeDetailSheet: ({
     recipeId,
-    sourceDayLabel,
     ingredientContext,
-    plannedDayLabel,
-    onOpenPlannedDay,
-    planningLoading,
-    planningNeedsCheck,
-    planningActionLabel,
-    planningMessage,
-    planningMessageTone,
-    onRetryTarget,
-    secondaryPlanningActionLabel,
-    onSecondaryPlanningAction,
-    secondaryPlanningTestId,
+    planning = {},
     onClose,
   }: {
     recipeId: string;
-    sourceDayLabel?: string;
     ingredientContext?: unknown;
-    plannedDayLabel?: string;
-    onOpenPlannedDay?: () => void;
-    planningLoading?: boolean;
-    planningNeedsCheck?: boolean;
-    planningActionLabel?: string;
-    planningMessage?: string;
-    planningMessageTone?: 'prepared' | 'status' | 'alert';
-    onRetryTarget?: () => void;
-    secondaryPlanningActionLabel?: string;
-    onSecondaryPlanningAction?: () => void;
-    secondaryPlanningTestId?: string;
-    onFindSimilar?: (recipeId: string) => void;
+    planning?: {
+      sourceDayLabel?: string;
+      plannedDayLabel?: string;
+      onOpenPlannedDay?: () => void;
+      planningLoading?: boolean;
+      planningNeedsCheck?: boolean;
+      planningActionLabel?: string;
+      planningMessage?: string;
+      planningMessageTone?: 'prepared' | 'status' | 'alert';
+      onRetryTarget?: () => void;
+      secondaryPlanningActionLabel?: string;
+      onSecondaryPlanningAction?: () => void;
+      secondaryPlanningTestId?: string;
+    };
     onClose: () => void;
-  }) => (
-    <div
-      data-testid="mock-recipe-detail-sheet"
-      data-recipe-id={recipeId}
-      data-planning-loading={String(!!planningLoading)}
-      data-planning-needs-check={String(!!planningNeedsCheck)}
-      data-planning-message-tone={planningMessageTone ?? (onRetryTarget ? 'alert' : 'status')}
-    >
-      <span>{sourceDayLabel}</span>
-      <span data-testid="mock-ingredient-context">{JSON.stringify(ingredientContext)}</span>
-      {planningMessage && <span data-testid="mock-planning-message">{planningMessage}</span>}
-      {plannedDayLabel && (
-        <button data-testid="mock-planned" onClick={onOpenPlannedDay}>
-          Planned for {plannedDayLabel}
+  }) => {
+    const {
+      sourceDayLabel,
+      plannedDayLabel,
+      onOpenPlannedDay,
+      planningLoading,
+      planningNeedsCheck,
+      planningActionLabel,
+      planningMessage,
+      planningMessageTone,
+      onRetryTarget,
+      secondaryPlanningActionLabel,
+      onSecondaryPlanningAction,
+      secondaryPlanningTestId,
+    } = planning;
+    return (
+      <div
+        data-testid="mock-recipe-detail-sheet"
+        data-recipe-id={recipeId}
+        data-planning-loading={String(!!planningLoading)}
+        data-planning-needs-check={String(!!planningNeedsCheck)}
+        data-planning-message-tone={planningMessageTone ?? (onRetryTarget ? 'alert' : 'status')}
+      >
+        <span>{sourceDayLabel}</span>
+        <span data-testid="mock-ingredient-context">{JSON.stringify(ingredientContext)}</span>
+        {planningMessage && <span data-testid="mock-planning-message">{planningMessage}</span>}
+        {plannedDayLabel && (
+          <button data-testid="mock-planned" onClick={onOpenPlannedDay}>
+            Planned for {plannedDayLabel}
+          </button>
+        )}
+        {onRetryTarget && (
+          <button data-testid="mock-review-plan" onClick={onRetryTarget}>
+            {planningActionLabel}
+          </button>
+        )}
+        {secondaryPlanningActionLabel && onSecondaryPlanningAction && (
+          <button
+            data-testid={secondaryPlanningTestId ?? 'mock-secondary-planning-action'}
+            onClick={onSecondaryPlanningAction}
+          >
+            {secondaryPlanningActionLabel}
+          </button>
+        )}
+        <button data-testid="mock-recipe-detail-close" onClick={onClose}>
+          Close
         </button>
-      )}
-      {onRetryTarget && (
-        <button data-testid="mock-review-plan" onClick={onRetryTarget}>
-          {planningActionLabel}
-        </button>
-      )}
-      {secondaryPlanningActionLabel && onSecondaryPlanningAction && (
-        <button
-          data-testid={secondaryPlanningTestId ?? 'mock-secondary-planning-action'}
-          onClick={onSecondaryPlanningAction}
-        >
-          {secondaryPlanningActionLabel}
-        </button>
-      )}
-      <button data-testid="mock-recipe-detail-close" onClick={onClose}>
-        Close
-      </button>
-    </div>
-  ),
+      </div>
+    );
+  },
 }));
 
 vi.mock('@/components/planner/GroceryList', () => ({
@@ -475,7 +481,8 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
 
 import PlannerPage from './page';
 import { useWeekStore } from '@/store/weekStore';
-import { type CalendarContext } from '@/lib/deployment-calendar';
+import { calendarTime, type CalendarContext } from '@/lib/deployment-calendar';
+import { builders } from '@/testing/builders';
 import { emptyPlan, headlineDish, mealPlan } from '@/lib/planner/supperPlan';
 
 const ensureCalendar = vi.fn();
@@ -496,7 +503,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-export function makeSchedule(sundayDate: string) {
+const mockClipboardWriteText = vi.fn().mockResolvedValue(undefined);
+const mockShare = vi.fn().mockResolvedValue(undefined);
+
+function makeSchedule(sundayDate: string) {
   const sunday = new Date(`${sundayDate}T00:00:00.000Z`);
   const monday = new Date(sunday);
   monday.setUTCDate(sunday.getUTCDate() - 6);
@@ -521,7 +531,21 @@ export function makeSchedule(sundayDate: string) {
   });
 }
 
-export function renderPlanner(
+function makeAssignedSchedule(sundayDate: string, assignedDayIndex: number) {
+  return makeSchedule(sundayDate).map((day, index) => ({
+    ...day,
+    plan:
+      index === assignedDayIndex
+        ? mealPlan({
+            id: '11111111-1111-1111-1111-111111111111',
+            name: index === 0 ? 'Pasta Carbonara' : 'Homemade Lasagna',
+            image: '',
+          })
+        : emptyPlan(),
+  }));
+}
+
+function renderPlanner(
   status: 0 | 1 | 2,
   sundayDate = '2026-05-17',
   offset = 0,
@@ -558,6 +582,26 @@ export function renderPlanner(
   return render(<PlannerPage />);
 }
 
+function setCalendar(today = '2026-05-13', lifetime = 60_000) {
+  const monday = new Date(`${today}T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const next = new Date(`${today}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const calendar = builders.deploymentCalendar({
+    today,
+    capturedAtUtc: `${today}T12:00:00Z`,
+    nextDayAtUtc: next.toISOString(),
+    currentWeekStartDate: monday.toISOString().slice(0, 10),
+    referenceWeekStartDate: '2026-05-11',
+  });
+  useWeekStore.setState({
+    calendar,
+    calendarAnchor: { receivedAtElapsed: calendarTime.elapsed(), expiresAfterMs: lifetime },
+    calendarVersion: useWeekStore.getState().calendarVersion + 1,
+  });
+  return calendar;
+}
+
 export const RESULT_TRUST_QUERY =
   'success=1&dayIndex=0&weekOffset=0&referenceWeekStartDate=2026-05-11';
 export const RESULT_TRUST_RECEIPT = {
@@ -587,4 +631,19 @@ export function resetPlannerResultTrustTestState() {
   mocks.setSearchParams(RESULT_TRUST_QUERY);
   mocks.getSchedule.mockReset().mockResolvedValue({ days: makeSchedule('2026-05-17') });
 }
-export { mocks, PlannerPage, headlineDish, mealPlan };
+export {
+  mocks,
+  PlannerPage,
+  headlineDish,
+  mealPlan,
+  ensureCalendar,
+  makeSchedule,
+  makeAssignedSchedule,
+  renderPlanner,
+  setCalendar,
+  mockClipboardWriteText,
+  mockShare,
+  calendarMock,
+  discoveryMock,
+  plannerRouter,
+};

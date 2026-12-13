@@ -55,6 +55,7 @@ vi.mock('@/lib/api/planner', async (importOriginal) => {
 import { getSchedule, getSmartDefaults, moveRecipe } from '@/lib/api/planner';
 
 import { at, makeDay, makeScheduleDays, resetWeekStoreTestState } from './weekStore.test-helpers';
+import { mealPlan, emptyPlan } from '@/lib/planner/supperPlan';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -112,7 +113,7 @@ describe('weekStore — applySnapshot', () => {
       useWeekStore.getState().applySnapshot(empty);
       useWeekStore.getState().applySlotUpdate({
         date: '2025-01-06',
-        recipe: builders.scheduleRecipe(),
+        plan: mealPlan(builders.scheduleRecipe()),
         status: 0,
       });
       useWeekStore.getState().applySmartDefaultsUpdate({
@@ -393,7 +394,9 @@ describe('weekStore — applySlotUpdate', () => {
     });
 
     const recipe = { id: 'r1', name: 'Pasta', image: '/img/r1', voteCount: 0 };
-    useWeekStore.getState().applySlotUpdate({ date: '2025-01-06', recipe, status: 1 });
+    useWeekStore
+      .getState()
+      .applySlotUpdate({ date: '2025-01-06', plan: mealPlan(recipe), status: 1 });
 
     const state = useWeekStore.getState();
     expect(at(state.schedule, 0).recipe?.id).toBe('r1');
@@ -406,7 +409,9 @@ describe('weekStore — applySlotUpdate', () => {
     useWeekStore.setState({ schedule: [] });
 
     const recipe = { id: 'r1', name: 'Pasta', image: '/img/r1', voteCount: 0 };
-    useWeekStore.getState().applySlotUpdate({ date: '2025-01-06', recipe, status: 1 });
+    useWeekStore
+      .getState()
+      .applySlotUpdate({ date: '2025-01-06', plan: mealPlan(recipe), status: 1 });
 
     expect(useWeekStore.getState().schedule).toHaveLength(0);
   });
@@ -419,7 +424,9 @@ describe('weekStore — applySlotUpdate', () => {
 
     const newRecipe = { id: 'r-new', name: 'New', image: '/img/n', voteCount: 0 };
     // Date not in current week
-    useWeekStore.getState().applySlotUpdate({ date: '2025-02-10', recipe: newRecipe, status: 1 });
+    useWeekStore
+      .getState()
+      .applySlotUpdate({ date: '2025-02-10', plan: mealPlan(newRecipe), status: 1 });
 
     // Schedule unchanged
     expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('r-existing');
@@ -431,7 +438,7 @@ describe('weekStore — applySlotUpdate', () => {
       schedule: [makeDay({ date: '2025-01-06', recipe: existingRecipe as any })],
     });
 
-    useWeekStore.getState().applySlotUpdate({ date: '2025-01-06', recipe: null, status: 0 });
+    useWeekStore.getState().applySlotUpdate({ date: '2025-01-06', plan: emptyPlan(), status: 0 });
 
     expect(at(useWeekStore.getState().schedule, 0).recipe).toBeUndefined();
   });

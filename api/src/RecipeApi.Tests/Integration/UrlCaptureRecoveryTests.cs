@@ -111,9 +111,7 @@ public sealed class UrlCaptureRecoveryPostgresTests
             settings.Database = database;
             await using var connection = new NpgsqlConnection(settings.ConnectionString);
             await connection.OpenAsync();
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "api", "database"))) root = root.Parent;
-            await PostgresScript.ExecuteAsync(connection, await File.ReadAllTextAsync(Path.Combine(root!.FullName, "api", "database", "schema.sql")));
+            await PostgresScript.ApplySchemaAsync(connection);
             await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
             {
                 ["Tests:PostgresConnectionString"] = settings.ConnectionString,
@@ -228,15 +226,6 @@ public sealed class UrlCaptureRecoveryPostgresTests
         {
             if (!thrown) { thrown = true; throw new IOException("Injected loss of commit acknowledgement"); }
             return Task.CompletedTask;
-        }
-    }
-
-    private sealed class PostgresFactAttribute : FactAttribute
-    {
-        public PostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION for isolated PostgreSQL qualification.";
         }
     }
 }

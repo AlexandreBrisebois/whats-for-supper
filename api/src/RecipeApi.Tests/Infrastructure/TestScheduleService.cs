@@ -5,9 +5,14 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Tests.Infrastructure;
 
+public sealed record TestScheduleServices(
+    ScheduleReadService Read,
+    ScheduleGapFillService GapFill,
+    ScheduleLifecycleService Lifecycle);
+
 internal static class TestScheduleService
 {
-    public static ScheduleService Create(
+    public static TestScheduleServices Create(
         RecipeDbContext dbContext,
         IScheduleEventPublisher publisher,
         GroceryRecomputeService groceryRecomputeService,
@@ -32,6 +37,6 @@ internal static class TestScheduleService
             clock,
             calendar,
             weekRefresh);
-        return new ScheduleService(scheduleRead, gapFill, lifecycle);
+        return new TestScheduleServices(scheduleRead, gapFill, lifecycle);
     }
 }

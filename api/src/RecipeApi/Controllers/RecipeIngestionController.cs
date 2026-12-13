@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services.Recipes;
 using RecipeApi.Services;
 
 namespace RecipeApi.Controllers;
@@ -8,7 +9,8 @@ namespace RecipeApi.Controllers;
 [ApiController]
 [Route("api/recipes")]
 public class RecipeIngestionController(
-    RecipeService recipeService,
+    RecipeImportAndStatusService recipeImports,
+    RecipeShareBundleService recipeShares,
     RecipeImportService importService,
     RecipeImportReportService importReportService,
     RecipeImportBulkService bulkImportService) : ControllerBase
@@ -93,7 +95,7 @@ public class RecipeIngestionController(
         if (familyMemberId is null)
             return BadRequest(new { message = "X-Family-Member-Id header is required." });
 
-        var result = await recipeService.DescribeRecipe(dto, familyMemberId);
+        var result = await recipeImports.DescribeRecipe(dto, familyMemberId);
         return Ok(result);
     }
 
@@ -106,7 +108,7 @@ public class RecipeIngestionController(
     {
         try
         {
-            var result = await recipeService.GetRecipeStatus(id);
+            var result = await recipeImports.GetRecipeStatus(id);
             return Ok(result);
         }
         catch (KeyNotFoundException ex)
@@ -128,7 +130,7 @@ public class RecipeIngestionController(
         if (familyMemberId is null)
             return BadRequest(new { message = "X-Family-Member-Id header is required." });
 
-        var recipeId = await recipeService.CaptureUrl(dto, familyMemberId.Value);
+        var recipeId = await recipeImports.CaptureUrl(dto, familyMemberId.Value);
         return Accepted(new { data = new { id = recipeId } });
     }
 
@@ -143,7 +145,7 @@ public class RecipeIngestionController(
 
         try
         {
-            var result = await recipeService.ImportRecipeShareBundle(dto, familyMemberId.Value);
+            var result = await recipeShares.ImportRecipeShareBundle(dto, familyMemberId.Value);
             return Created($"/api/recipes/{result.Id}", result);
         }
         catch (InvalidOperationException ex)

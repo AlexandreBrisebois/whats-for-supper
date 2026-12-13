@@ -141,6 +141,7 @@ public partial class GroceryRecomputeServiceTests
         var first = content.IngredientLines[0];
         recipe.StructuredContent = JsonSerializer.Serialize(content with
         {
+            ContentRevision = Guid.NewGuid().ToString("N"),
             IngredientLines = [first, first with { Id = Guid.NewGuid(), Package = DeclaredPackage("800") }]
         }, PackageJson);
         await _db.SaveChangesAsync();

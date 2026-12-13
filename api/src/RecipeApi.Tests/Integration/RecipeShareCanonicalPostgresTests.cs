@@ -6,11 +6,11 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class RecipeShareCanonicalPostgresTests(ITestOutputHelper output)
 {
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SharedRecipe_OrdinaryEditReadScheduleAndClearRetainMediaAndOneDemand() =>
         WithPostgres(RecipeShareCanonicalTests.QualifySharedLifecycleAsync);
 
-    [DeploymentCalendarPostgresTests.CalendarPostgresFact]
+    [PostgresFact]
     public Task SharedRecipe_PreservesExplicitPositiveBasisWithoutGuessingQuantities() =>
         WithPostgres(RecipeShareDeclaredBasisTests.QualifyDeclaredBasisAsync);
 

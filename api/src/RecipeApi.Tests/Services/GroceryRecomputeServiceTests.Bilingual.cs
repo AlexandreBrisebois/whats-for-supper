@@ -112,7 +112,7 @@ public partial class GroceryRecomputeServiceTests
         await _scope.ServiceProvider.GetRequiredService<GroceryMutationService>().MutateGroceryItemAsync(0,
             new(Guid.Parse(row.RowId), TestMonday, row.RowVersion, true, Guid.NewGuid(), await BilingualMutationEpoch()), reference: TestMonday);
         var before = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
-        var response = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday);
+        var response = await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday);
         var wire = JsonSerializer.SerializeToElement(response, PackageJson);
         var shown = Assert.Single(wire.GetProperty("groceryItems").EnumerateArray());
         Assert.Equal("Fresh bulb onion", shown.GetProperty("displayLabels").GetProperty("en").GetString());
@@ -121,7 +121,7 @@ public partial class GroceryRecomputeServiceTests
         Assert.Equal("1", wire.GetProperty("presentationVersion").GetString());
         Assert.NotEqual(Guid.Empty, wire.GetProperty("presentationEpoch").GetGuid());
         Assert.Equal(row.RowId, shown.GetProperty("rowId").GetString());
-        var again = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday);
+        var again = await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday);
         Assert.Equal(JsonSerializer.Serialize(response.GroceryItems, PackageJson), JsonSerializer.Serialize(again.GroceryItems, PackageJson));
         Assert.Equal(wire.GetProperty("presentationVersion").GetString(), JsonSerializer.SerializeToElement(again, PackageJson).GetProperty("presentationVersion").GetString());
         var after = await _db.WeeklyPlans.AsNoTracking().SingleAsync();
@@ -142,7 +142,7 @@ public partial class GroceryRecomputeServiceTests
             new IngredientCategory { NormalizedKey = "oignon", GrocerySection = "Produce", Source = "manual" });
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
-        var response = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday);
+        var response = await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday);
         var shown = Assert.Single(JsonSerializer.SerializeToElement(response, PackageJson).GetProperty("groceryItems").EnumerateArray());
         Assert.Equal("food", shown.GetProperty("categoryScope").GetString());
         Assert.Equal("conflict", shown.GetProperty("categoryStatus").GetString());
@@ -168,7 +168,7 @@ public partial class GroceryRecomputeServiceTests
         using var initialRequest = new HttpRequestMessage(HttpMethod.Patch, $"/api/foods/{OnionFood}/category") { Content = initialContent };
         using var initial = await client.SendAsync(initialRequest);
         Assert.Equal(System.Net.HttpStatusCode.NoContent, initial.StatusCode);
-        var response = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday);
+        var response = await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday);
         var row = Assert.Single(JsonSerializer.SerializeToElement(response, PackageJson).GetProperty("groceryItems").EnumerateArray());
         Assert.Equal("Pantry", row.GetProperty("section").GetString());
         var revision = row.GetProperty("categoryRevision").GetString();
@@ -264,10 +264,10 @@ public partial class GroceryRecomputeServiceTests
                 amountText = line.AmountText, unit = line.Unit, scaling = line.Scaling, package = line.Package,
                 shopping = new RecipeShoppingAssociationDto("onion, diced", line.Shopping.FoodId, line.Shopping.MappingRevision) } }, PackageJson)
         });
-        var pending = await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday);
+        var pending = await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday);
         Assert.Equal("fallback", Assert.Single(pending.GroceryItems!).Presentation!.LabelStatus);
         await _service.RecomputeForWeekAsync(TestMonday, default);
-        var shown = Assert.Single((await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday)).GroceryItems!);
+        var shown = Assert.Single((await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday)).GroceryItems!);
         Assert.Equal(before.RowId, shown.RowId);
         Assert.Equal("conflict", shown.Presentation!.LabelStatus);
         Assert.Contains(shown.Presentation.DisplayNameVariants.En, variant => variant.Text == "onion, diced");
@@ -384,7 +384,7 @@ public partial class GroceryRecomputeServiceTests
             ProtectedFields = ["shoppingName"], PresentationSequence = "1", CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow });
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
-        var row = Assert.Single((await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday)).GroceryItems!);
+        var row = Assert.Single((await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday)).GroceryItems!);
         Assert.Null(row.FoodId);
         Assert.Equal("onion, diced", row.Presentation!.DisplayLabels.En);
         Assert.Equal("onion, diced", row.Presentation.DisplayLabels.Fr);
@@ -452,7 +452,7 @@ public partial class GroceryRecomputeServiceTests
             new IngredientCategory { NormalizedKey = "onion, diced", GrocerySection = "Pantry", Source = "manual" });
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
-        var row = Assert.Single((await _scope.ServiceProvider.GetRequiredService<ScheduleService>().GetScheduleAsync(0, TestMonday)).GroceryItems!);
+        var row = Assert.Single((await _scope.ServiceProvider.GetRequiredService<ScheduleReadService>().GetScheduleAsync(0, TestMonday)).GroceryItems!);
         Assert.Equal("Grocery", row.Section);
         Assert.Equal("conflict", row.Presentation!.CategoryStatus);
         Assert.Equal(2, row.Presentation.CategoryChoices.Count);

@@ -307,11 +307,9 @@ public class CaptureFailureIntegrationTests : IAsyncLifetime
             var db = services.GetRequiredService<RecipeDbContext>();
             db.RecipeImportReports.Add(new RecipeImportReport { RecipeId = recipeId, Reasons = ["steps"], Note = "My existing feedback", ReportedBy = _factory.DefaultFamilyMemberId });
             await db.SaveChangesAsync();
-            await services.GetRequiredService<RecipeService>().UpdateRecipe(recipeId, new RecipeApi.Dto.UpdateRecipeDto
-            {
-                Ingredients = ["Salt as I prefer"],
-                RecipeInstructions = JsonSerializer.SerializeToElement(new[] { new { text = "Taste and adjust." } })
-            });
+            var draft = await db.Recipes.SingleAsync(x => x.Id == recipeId);
+            draft.Ingredients = """["Salt as I prefer"]""";
+            await db.SaveChangesAsync();
         }
         var response = await _client.DeleteAsync($"/api/captures/failures/{instanceId}");
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);

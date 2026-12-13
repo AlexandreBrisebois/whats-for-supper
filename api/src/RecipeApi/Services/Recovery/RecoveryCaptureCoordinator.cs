@@ -58,7 +58,7 @@ internal static class RecoveryCaptureCoordinator
             var lockedTables = string.Join(',', tables.Concat(RecoveryVocabularyCoordinator.VocabularyObservationTables).Distinct(StringComparer.Ordinal));
             await RecoverySnapshotService.ScalarAsync(connection, "LOCK TABLE " + lockedTables + " IN SHARE MODE", ct);
             if (checkpoint is not null) await checkpoint.ReachedAsync("capture-locked", ct);
-            if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(vocabulary, connection, ct, currentFormat: true);
+            if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(connection, ct);
 
             await CaptureSnapshotContentAsync(connection, db, recipes, stage, tables, demo, null, ct);
             await RecoveryVocabularyCoordinator.CaptureVocabularyAsync(vocabulary, foodOverrides, recipes, stage, id, demo, ct);
@@ -67,7 +67,7 @@ internal static class RecoveryCaptureCoordinator
             foreach (var path in RecoverySnapshotService.SafeFiles(stage).Order(StringComparer.Ordinal))
                 files.Add(await RecoverySnapshotService.InventoryAsync(stage, path, ct));
 
-            var schemaTables = demo ? RecoveryDemoBaselineCoordinator.CurrentDemoDispositions.Keys.Order(StringComparer.Ordinal).ToArray() : tables;
+            var schemaTables = demo ? RecoveryDemoBaselineCoordinator.DemoDispositions.Keys.Order(StringComparer.Ordinal).ToArray() : tables;
             var schema = await RecoverySnapshotService.SchemaAsync(connection, ct, schemaTables);
             await RecoverySnapshotService.WriteAsync(
                 Path.Combine(stage, "manifest.json"),
@@ -106,7 +106,7 @@ internal static class RecoveryCaptureCoordinator
         foreach (var table in tables)
         {
             var rows = await RecoverySnapshotService.ScalarAsync(connection, $"SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]')::text FROM {table} t", ct);
-            if (demo) rows = RecoveryDemoBaselineCoordinator.NormalizeDemoRows(table, rows, currentFormat: true);
+            if (demo) rows = RecoveryDemoBaselineCoordinator.NormalizeDemoRows(table, rows);
             await File.WriteAllTextAsync(Path.Combine(stage, "tables", table + ".json"), rows, ct);
         }
 
@@ -126,7 +126,7 @@ internal static class RecoveryCaptureCoordinator
             ct);
 
         if (demo)
-            await RecoverySnapshotService.WriteAsync(Path.Combine(stage, "dispositions.json"), RecoveryDemoBaselineCoordinator.CurrentDemoDispositions, ct);
+            await RecoverySnapshotService.WriteAsync(Path.Combine(stage, "dispositions.json"), RecoveryDemoBaselineCoordinator.DemoDispositions, ct);
     }
 
     private static async Task CopyRecipeAsync(RecipesRootResolver recipes, JsonElement row, string stage, CancellationToken ct)

@@ -25,7 +25,7 @@ public class DemoSearchTests
         var retrieval = new RecipeSearchRetrievalService(
             db,
             provider,
-            scope.ServiceProvider.GetService<RecipeLexicalSearchRepository>(),
+            scope.ServiceProvider.GetRequiredService<RecipeLexicalSearchRepository>(),
             semantic,
             Options(),
             scope.ServiceProvider.GetRequiredService<DemoModeOptions>());
@@ -95,7 +95,7 @@ public class DemoSearchTests
         {
             RecipeId = recipe.Id, DocumentText = content.DocumentText, SearchMetadata = content.SearchMetadata,
             SchemaVersion = content.SchemaVersion, SourceFingerprint = fingerprint, IndexStatus = "ready",
-            Embedding = [0.25f, -0.5f], EmbeddingFingerprint = fingerprint, EmbeddingModel = "synthetic",
+            Embedding = DatabaseSeeds.Embedding(0.25f, -0.5f), EmbeddingFingerprint = fingerprint, EmbeddingModel = "synthetic",
             EmbeddingVersion = "fixture-v1", EmbeddingStatus = "ready"
         });
         return recipe;

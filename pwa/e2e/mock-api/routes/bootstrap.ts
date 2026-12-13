@@ -1,10 +1,9 @@
 import { dispatchCustomRouteOverrides, hasCustomRouteOverrides } from '../../fixtures';
 import type { MockCommonContext } from '../context';
-import { syncDayPlan, syncSchedulePlans } from '../plan-helpers';
+import { syncDayPlan, syncSchedulePlans } from '../schedule/plans';
 
 export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
-  // Register last so demo POST refusal precedes ordinary stateful mutations.
   if (ctx.recoveryOptions.demoMode) {
     for (const pattern of [
       '**/api/recipes',
@@ -81,30 +80,17 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
     const request = route.request();
     if (request.method() !== 'GET') return route.fallback();
 
-    const cookies = typeof page.context === 'function' ? await page.context().cookies() : [];
+    const cookies = await page.context().cookies();
     const headers = request.headers();
     const hasAccess =
-      typeof page.context !== 'function' ||
       cookies.some((c) => c.name === 'h_access' && Boolean(c.value)) ||
       Boolean(headers['x-hearth-secret']) ||
       Boolean(headers['authorization']);
-    if (ctx.recoveryOptions.bootstrapStatus === 401 || !hasAccess) {
+    if (!hasAccess) {
       return ctx.fulfill(route, {
         status: 401,
         contentType: 'application/json',
         body: JSON.stringify({ error: 'Household authorization required.' }),
-      });
-    }
-
-    if (ctx.recoveryOptions.bootstrapBusy || ctx.recoveryOptions.bootstrapStatus === 503) {
-      return ctx.fulfill(route, {
-        status: 503,
-        headers: { 'Retry-After': '5' },
-        contentType: 'application/json',
-        body: JSON.stringify({
-          errorCode: 'RECOVERY_BUSY',
-          message: 'Retry after recovery coordination.',
-        }),
       });
     }
 

@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
-import { resolveDayPlan } from '@/lib/planner/supperPlan';
+import { emptyPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
 import type { UILocalScheduleDay } from '@/store/weekStore';
@@ -60,7 +60,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   const cardRef = useRef<HTMLDivElement>(null);
   const [localExpanded, setLocalExpanded] = useState(false);
 
-  const plan = day.plan ?? resolveDayPlan(day);
+  const plan = day.plan ?? emptyPlan();
   const effectiveDropTarget = isDropTarget && plan.kind !== 'hosting';
   const isHostingChosen = plan.kind === 'hosting' && plan.status === 'chosen';
   const dishes = useMemo(
