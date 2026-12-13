@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import {
   ArrowDownAZ,
   Grid3X3,
@@ -15,6 +15,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { t, tWithVars } from '@/locales';
 import type { BrowseSortMode, BrowseViewMode } from './recipesSearchHelpers';
+
+const subscribeNoop = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 interface RecipesToolbarAndSearchProps {
   addToDay: string | null;
@@ -83,6 +87,7 @@ export function RecipesToolbarAndSearch({
   onOpenFilters,
   onClearSearch,
 }: RecipesToolbarAndSearchProps) {
+  const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
   const hasActiveTextSearch = Boolean(query.trim());
 
   return (
@@ -325,7 +330,7 @@ export function RecipesToolbarAndSearch({
         </div>
       </div>
 
-      {searchControlsExpanded && (
+      {isClient && searchControlsExpanded && (
         <div id="recipes-search-controls" className="relative z-10 px-4 pt-1 pb-2">
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
