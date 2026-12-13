@@ -5,6 +5,7 @@ import { Trash2, Utensils, X } from 'lucide-react';
 import { deleteRecipe, getRecipe, resolveRecipeImportIssue, type Recipe } from '@/lib/api/recipes';
 import { getImageUrl } from '@/lib/imageUtils';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { t, tWithVars } from '@/locales';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,10 @@ function PairedDuplicateReviewSheetContent({
   const isBusy = pendingAction !== null;
   const { panelRef, onKeyDown } = useDialogFocus(() => {
     if (!isBusy) onClose();
+  });
+  useOverlayBackDismiss({
+    onDismiss: onClose,
+    canDismiss: () => !isBusy,
   });
 
   useEffect(() => {

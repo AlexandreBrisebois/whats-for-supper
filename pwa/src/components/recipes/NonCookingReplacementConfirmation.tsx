@@ -1,6 +1,7 @@
 'use client';
 
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { Button } from '@/components/ui/button';
 import { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import { formatSupperPlanDate, nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
@@ -25,6 +26,10 @@ export function NonCookingReplacementConfirmation({
 }) {
   const recovery = useReplacementRecovery({ slot, recipe, onClosed: onClose, onSaved, onReview });
   const { panelRef, onKeyDown } = useDialogFocus(recovery.close);
+  useOverlayBackDismiss({
+    onDismiss: recovery.close,
+    canDismiss: () => !recovery.pending,
+  });
   const slotPlan = resolveDayPlan(slot);
   const phase = recovery.feedback?.phase;
   const canRetry =

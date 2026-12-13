@@ -290,6 +290,22 @@ test.describe("Planner — Cook's Mode", () => {
     await page.getByTestId('close-cooks-mode').click();
     await expect(overlay).not.toBeVisible();
   });
+
+  test('browser back dismisses Planner day-card detail and stays on /planner', async ({ page }) => {
+    await setupCapturedCookingPlanner(page);
+
+    const todayStr = toDateStr(currentMonday());
+    const todayCard = page.locator(`[data-date="${todayStr}"]`);
+    await expect(todayCard.getByTestId('edit-recipe-button')).toBeVisible({ timeout: 10_000 });
+    await todayCard.getByTestId('edit-recipe-button').click();
+
+    const detailSheet = page.getByTestId('recipe-detail-sheet');
+    await expect(detailSheet).toBeVisible();
+
+    await page.goBack();
+    await expect(detailSheet).toHaveCount(0);
+    await expect(page).toHaveURL(/\/planner/);
+  });
 });
 
 test.describe('Planner — SSE Live Updates', () => {

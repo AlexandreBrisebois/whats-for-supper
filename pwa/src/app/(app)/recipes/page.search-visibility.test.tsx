@@ -842,8 +842,10 @@ describe('RecipesPage', () => {
         );
       }
       fireEvent.click(screen.getByTestId('action-close-sheet'));
-      expect(mocks.replace).toHaveBeenCalledWith(
-        '/planner?weekOffset=-1&referenceWeekStartDate=2026-05-04'
+      await waitFor(() =>
+        expect(mocks.replace).toHaveBeenCalledWith(
+          '/planner?weekOffset=-1&referenceWeekStartDate=2026-05-04'
+        )
       );
       expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
       expect(mocks.updateRecipe).not.toHaveBeenCalled();
@@ -898,13 +900,17 @@ describe('RecipesPage', () => {
       );
       if (status === 4) {
         fireEvent.click(screen.getByTestId('action-add-to-day'));
-        expect(mocks.push).toHaveBeenCalledWith(
-          '/planner?dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+        await waitFor(() =>
+          expect(mocks.push).toHaveBeenCalledWith(
+            '/planner?dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+          )
         );
       } else {
         fireEvent.click(screen.getByTestId('action-open-day-in-planner'));
-        expect(mocks.push).toHaveBeenCalledWith(
-          '/planner?dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+        await waitFor(() =>
+          expect(mocks.push).toHaveBeenCalledWith(
+            '/planner?dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+          )
         );
       }
       expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();

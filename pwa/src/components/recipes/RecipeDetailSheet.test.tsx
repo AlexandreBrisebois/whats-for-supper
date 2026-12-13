@@ -5,6 +5,7 @@ vi.mock('next/navigation', () => ({
 }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { resetOverlayHistoryForTests } from '@/lib/navigation/overlayHistory';
 import { RecipeDetailSheet } from './RecipeDetailSheet';
 
 const mockGetRecipe = vi.fn();
@@ -71,7 +72,10 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => {
+  sessionStorage.clear();
+  resetOverlayHistoryForTests();
+});
 
 describe('RecipeDetailSheet', () => {
   beforeEach(() => {
@@ -660,5 +664,288 @@ describe('RecipeDetailSheet', () => {
 
     expect(await screen.findByTestId('recipe-share-btn')).toBeVisible();
     expect(screen.getByTestId('action-view-original')).toBeVisible();
+  });
+
+  it('pushes a history sentinel on mount and calls onClose on popstate', async () => {
+    window.history.replaceState({ fromHome: true }, '', '/recipes');
+    const onClose = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={onClose}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByTestId('recipe-detail-name')).toBeVisible();
+    expect(window.history.state?.__wfsOverlay).toBeTruthy();
+
+    act(() => {
+      window.history.replaceState({ fromHome: true }, '', '/recipes');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes via popstate during inline editing and retains recoverable draft', async () => {
+    const onClose = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={onClose}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByTestId('action-gear-menu'));
+    fireEvent.click(await screen.findByTestId('action-edit-recipe'));
+    const servingsInput = await screen.findByTestId('recipe-edit-servings-input');
+    fireEvent.change(servingsInput, { target: { value: '8' } });
+
+    act(() => {
+      window.history.replaceState({}, '', '/recipes');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.length).toBeGreaterThan(0);
+  });
+
+  it('blocks popstate dismissal while onUseForDay is pending and allows it after completion', async () => {
+    let resolveUse!: () => void;
+    const onUseForDay = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveUse = resolve;
+        })
+    );
+    const onClose = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        planning={{
+          planningEnabled: true,
+          planningActionLabel: 'Add to day',
+        }}
+        onClose={onClose}
+        onUseForDay={onUseForDay}
+      />
+    );
+
+    const addBtn = await screen.findByTestId('action-add-to-day');
+    fireEvent.click(addBtn);
+    const sentinelToken = window.history.state?.__wfsOverlay;
+    expect(sentinelToken).toBeTruthy();
+
+    const pushSpy = vi.spyOn(window.history, 'pushState');
+    act(() => {
+      window.history.replaceState({}, '', '/recipes');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(pushSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ __wfsOverlay: sentinelToken }),
+      '',
+      window.location.href
+    );
+
+    await act(async () => {
+      resolveUse();
+    });
+
+    act(() => {
+      window.history.replaceState({}, '', '/recipes');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('pops sentinel cleanly on explicit Close without calling onClose twice', async () => {
+    const onClose = vi.fn();
+    const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      window.history.replaceState({}, '', '/recipes');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+    const view = render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={onClose}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByTestId('recipe-detail-name')).toBeVisible();
+    fireEvent.click(screen.getByTestId('action-close-sheet'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(backSpy).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call history.back when unmounting after forward route navigation', async () => {
+    const backSpy = vi.spyOn(window.history, 'back');
+    const view = render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={vi.fn()}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByTestId('recipe-detail-name')).toBeVisible();
+    window.history.pushState({ nextRoute: true }, '', '/planner');
+    view.unmount();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(backSpy).not.toHaveBeenCalled();
+  });
+
+  it('dismisses OriginalPhotosViewer before RecipeDetailSheet on sequential popstate', async () => {
+    mockGetRecipe.mockResolvedValueOnce({
+      ...(await mockGetRecipe()),
+      sourceType: 'photo',
+      sourceUrl: null,
+      imageCount: 2,
+    });
+    const onClose = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={onClose}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByTestId('action-view-original'));
+    expect(await screen.findByTestId('action-close-viewer')).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('action-close-viewer')).toBeNull());
+    expect(screen.getByTestId('recipe-detail-sheet')).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('dismisses CooksMode before RecipeDetailSheet on sequential popstate', async () => {
+    const onClose = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={onClose}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByTestId('action-cooks-mode'));
+    expect(await screen.findByTestId('cooks-mode-overlay')).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('cooks-mode-overlay')).toBeNull());
+    expect(screen.getByTestId('recipe-detail-sheet')).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('dismisses RecipeImportIssueSheet before RecipeDetailSheet on sequential popstate', async () => {
+    const onClose = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={onClose}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    fireEvent.click(await screen.findByTestId('action-gear-menu'));
+    fireEvent.click(await screen.findByTestId('action-report-import-issue'));
+    expect(await screen.findByTestId('import-issue-save')).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('import-issue-save')).toBeNull());
+    expect(screen.getByTestId('recipe-detail-sheet')).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('dismisses PairedDuplicateReviewSheet before RecipeDetailSheet on sequential popstate', async () => {
+    mockGetRecipe.mockResolvedValue({
+      id: '550e8400-e29b-41d4-a716-446655440111',
+      name: 'Shareable Pasta',
+      description: 'Tomato pasta for weeknights.',
+      imageUrl: '/api/recipes/550e8400-e29b-41d4-a716-446655440111/hero',
+      totalTime: 'PT30M',
+      rating: 2,
+      notes: null,
+      isDiscoverable: false,
+      ingredients: ['Pasta', 'Sauce'],
+      contentSchemaVersion: 2,
+      contentRevision: 'r1',
+      sourceType: 'url',
+      canReimport: true,
+      imageCount: 1,
+      finishedDishIndex: 0,
+      sourceUrl: 'https://example.com/shareable-pasta',
+      importIssue: {
+        reasons: ['duplicate'],
+        suspectedDuplicateRecipeId: '550e8400-e29b-41d4-a716-446655440999',
+      },
+    });
+    const onClose = vi.fn();
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        initialReviewDuplicate
+        onClose={onClose}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByTestId('paired-duplicate-review-sheet')).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('paired-duplicate-review-sheet')).toBeNull());
+    expect(screen.getByTestId('recipe-detail-sheet')).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

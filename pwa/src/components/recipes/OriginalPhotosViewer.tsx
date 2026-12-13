@@ -6,6 +6,7 @@ import { X, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react
 
 import { t } from '@/locales';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 
 interface OriginalPhotosViewerProps {
   recipeId: string;
@@ -47,6 +48,7 @@ export function OriginalPhotosViewer({
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  useOverlayBackDismiss({ enabled: modal, onDismiss: onClose });
   useEffect(() => {
     if (!modal) return;
     const previous = returnFocus?.current ?? (document.activeElement as HTMLElement | null);

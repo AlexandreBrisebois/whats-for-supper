@@ -7,6 +7,7 @@ import { RecipeDetailSheet } from '@/components/recipes/RecipeDetailSheet';
 import { RecipeImportIssueSheet } from '@/components/recipes/RecipeImportIssueSheet';
 import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import type {
   IngredientContext,
   Recipe,
@@ -94,6 +95,7 @@ function CooksModeDishesDialog({
   onClose: () => void;
 }) {
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
+  useOverlayBackDismiss({ onDismiss: onClose });
 
   return (
     <div
@@ -187,6 +189,7 @@ function CooksModePostDishDialog({
   onLeaveForNow: () => void;
 }) {
   const { panelRef, onKeyDown } = useDialogFocus(onLeaveForNow);
+  useOverlayBackDismiss({ onDismiss: onLeaveForNow });
 
   return (
     <div className="fixed inset-0 z-[130] flex items-end justify-center bg-charcoal/45 p-4 backdrop-blur-sm sm:items-center">

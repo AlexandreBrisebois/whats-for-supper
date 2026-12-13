@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SolarLoader } from '@/components/ui/SolarLoader';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { t } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
 import type { SupperDish } from '@/lib/planner/supperPlan';
@@ -65,6 +66,7 @@ export function CooksMode({
   }
 
   useScreenWakeLock();
+  useOverlayBackDismiss({ onDismiss: onClose });
 
   useEffect(() => {
     const previous = document.body.style.overflow;

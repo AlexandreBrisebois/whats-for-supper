@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Recipe } from '@/lib/api/recipes';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { usePlannerStore } from '@/store/plannerStore';
+import { runAfterOverlayHistoryClean } from '@/lib/navigation/overlayHistory';
 import { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
 import { executeSelectForPlanner } from './recipesPlannerSlotAssignment';
 import { useRecipesDayChooserSelection } from './useRecipesDayChooserSelection';
@@ -21,7 +22,23 @@ export function useRecipesSlotAssignment({
   planningTarget,
   reviewDuplicateParam,
 }: UseRecipesSlotAssignmentParams) {
-  const router = useRouter();
+  const rawRouter = useRouter();
+  const router = useMemo(
+    () => ({
+      ...rawRouter,
+      push: (...args: Parameters<typeof rawRouter.push>) => {
+        runAfterOverlayHistoryClean(() => {
+          rawRouter.push(...args);
+        });
+      },
+      replace: (...args: Parameters<typeof rawRouter.replace>) => {
+        runAfterOverlayHistoryClean(() => {
+          rawRouter.replace(...args);
+        });
+      },
+    }),
+    [rawRouter]
+  );
   const {
     isHostingAddDish,
     openRecipeId,

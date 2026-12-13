@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import type { IngredientContext, Recipe } from '@/lib/api/recipes';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { t } from '@/locales';
 import { useRecipeDetailController } from './detail/useRecipeDetailController';
 import { RecipeDetailToolbar } from './detail/RecipeDetailToolbar';
@@ -87,6 +88,10 @@ export function RecipeDetailSheet({
   } = controller;
 
   const { panelRef, onKeyDown } = useDialogFocus(actions.closeDetail);
+  useOverlayBackDismiss({
+    onDismiss: actions.closeDetail,
+    canDismiss: () => !actions.isActionPending(),
+  });
 
   return (
     <div className="fixed inset-0 z-[130] flex items-center justify-center [@media(min-width:768px)_and_(min-height:500px)]:p-6">

@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
+import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore } from '@/store/weekStore';
+import { resetOverlayHistoryForTests } from '@/lib/navigation/overlayHistory';
 
 const mocks = vi.hoisted(() => {
   const searchRecipes = vi.fn();
@@ -318,6 +320,8 @@ function makeRecipeDetail(overrides: Record<string, unknown> = {}) {
 describe('RecipesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetOverlayHistoryForTests();
+    usePlannerStore.getState().setActiveTab('planner');
     mocks.searchRecipes.mockReset();
     mocks.setSearchParams('focus=search');
     mocks.setFamilySettings({});
@@ -1215,5 +1219,125 @@ describe('RecipesPage', () => {
     } finally {
       retired.mockRestore();
     }
+  });
+
+  it('restores grocery tab and calls router.replace on popstate from grocery-source detail', async () => {
+    mocks.setSearchParams(
+      'open=11111111-1111-1111-1111-111111111111&reviewAmounts=true&sourceGroceryWeekOffset=1&sourceGroceryReferenceWeekStartDate=2026-05-04'
+    );
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    expect(await screen.findByTestId('recipe-detail-sheet')).toBeVisible();
+    expect(window.history.state?.__wfsOverlay).toBeTruthy();
+
+    act(() => {
+      window.history.replaceState({}, '', '/recipes');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(usePlannerStore.getState().activeTab).toBe('grocery');
+    expect(mocks.replace).toHaveBeenCalledWith(
+      '/planner?weekOffset=1&referenceWeekStartDate=2026-05-04'
+    );
+  });
+
+  it('waits for sentinel pop before calling router.replace when closing grocery-source detail via X', async () => {
+    mocks.setSearchParams(
+      'open=11111111-1111-1111-1111-111111111111&reviewAmounts=true&sourceGroceryWeekOffset=1&sourceGroceryReferenceWeekStartDate=2026-05-04'
+    );
+    const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    expect(await screen.findByTestId('recipe-detail-sheet')).toBeVisible();
+    fireEvent.click(screen.getByTestId('action-close-sheet'));
+
+    expect(usePlannerStore.getState().activeTab).toBe('grocery');
+    expect(backSpy).toHaveBeenCalledTimes(1);
+    expect(mocks.replace).not.toHaveBeenCalled();
+
+    act(() => {
+      window.history.replaceState({}, '', '/recipes');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+    expect(mocks.replace).toHaveBeenCalledWith(
+      '/planner?weekOffset=1&referenceWeekStartDate=2026-05-04'
+    );
+  });
+
+  it('dismisses PlanningDayChooser before RecipeDetailSheet on sequential popstate', async () => {
+    mocks.setSearchParams(
+      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
+    );
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    fireEvent.click(await screen.findByTestId('action-change-day'));
+    expect(await screen.findByTestId('planning-day-chooser')).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('planning-day-chooser')).toBeNull());
+    expect(screen.getByTestId('recipe-detail-sheet')).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('recipe-detail-sheet')).toBeNull());
+  });
+
+  it('dismisses NonCookingReplacementConfirmation before RecipeDetailSheet on sequential popstate', async () => {
+    const base = await mocks.getSchedule();
+    mocks.getSchedule.mockResolvedValue({
+      ...base,
+      days: base.days.map((day: any, i: number) =>
+        i === 2
+          ? {
+              ...day,
+              status: 3,
+              plan: {
+                kind: 'notCooking',
+                notCooking: { kind: 'custom', customLabel: 'Birthday dinner' },
+              },
+              occurrenceId: 'occ-2',
+              removalToken: 'saved',
+            }
+          : day
+      ),
+    });
+    mocks.setSearchParams(
+      'addToDay=2&weekOffset=0&referenceWeekStartDate=2026-05-04&open=11111111-1111-1111-1111-111111111111'
+    );
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    const addToDay = await screen.findByTestId('action-add-to-day');
+    await waitFor(() => expect(addToDay).toHaveTextContent('May 6'));
+    fireEvent.click(addToDay);
+    expect(await screen.findByTestId('non-cooking-confirmation')).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('non-cooking-confirmation')).toBeNull());
+    expect(screen.getByTestId('recipe-detail-sheet')).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    });
+
+    await waitFor(() => expect(screen.queryByTestId('recipe-detail-sheet')).toBeNull());
   });
 });

@@ -554,3 +554,128 @@ test.describe('Recipe Hero Actions', () => {
     expect(uploadCalled).toBe(true);
   });
 });
+
+test.describe('RecipeDetailSheet — Swipe-Back & History Dismissal', () => {
+  test('browser back dismisses detail back to mounted /recipes then returns to /home on second back', async ({
+    page,
+  }) => {
+    await setupRecipesBase(page);
+    await setupDefaultSearchAndListRoutes(page);
+
+    await page.goto('/home');
+    await page.getByTestId('nav-item-recipes').click();
+    await expect(page).toHaveURL(/\/recipes/);
+
+    await page.getByTestId('recipes-search-disclosure').click();
+    const searchInput = page.getByTestId('recipe-search-input');
+    await searchInput.fill('chicken');
+    await searchInput.press('Enter');
+
+    const card = page.getByTestId('stack-card-front');
+    await expect(card).toBeVisible();
+    await card.click();
+
+    await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/recipes/);
+    await expect(page.getByTestId('recipe-search-input')).toHaveValue('chicken');
+    await expect(page.getByTestId('stack-card-front')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home/);
+  });
+
+  test('closing via X leaves history clean so one back gesture returns to /home', async ({
+    page,
+  }) => {
+    await setupRecipesBase(page);
+    await setupDefaultSearchAndListRoutes(page);
+
+    await page.goto('/home');
+    await page.getByTestId('nav-item-recipes').click();
+    await expect(page).toHaveURL(/\/recipes/);
+
+    await page.getByTestId('recipes-search-disclosure').click();
+    const searchInput = page.getByTestId('recipe-search-input');
+    await searchInput.fill('chicken');
+    await searchInput.press('Enter');
+
+    const card = page.getByTestId('stack-card-front');
+    await expect(card).toBeVisible();
+    await card.click();
+
+    await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
+    await page.getByTestId('action-close-sheet').click();
+    await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home/);
+  });
+
+  test('forward navigation via Planned lands on /planner without bouncing back', async ({
+    page,
+  }) => {
+    await setupRecipesBase(page);
+    await page.goto('/planner');
+    await page.evaluate(async (recipeId) => {
+      await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          weekOffset: 1,
+          dayIndex: 4,
+          recipeId,
+        }),
+      });
+    }, MOCK_IDS.RECIPE_LASAGNA);
+
+    await page.goto(
+      `/recipes?addToDay=4&weekOffset=1&referenceWeekStartDate=2026-05-04&open=${MOCK_IDS.RECIPE_LASAGNA}`
+    );
+    await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
+    await expect(page.getByTestId('action-planned')).toBeVisible();
+
+    await page.getByTestId('action-planned').click();
+    await expect(page).toHaveURL(/\/planner/);
+    await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/\/planner/);
+  });
+
+  test('sequential browser back peels off CooksMode, then RecipeDetailSheet, then returns to /home', async ({
+    page,
+  }) => {
+    await setupRecipesBase(page);
+    await setupDefaultSearchAndListRoutes(page);
+
+    await page.goto('/home');
+    await page.getByTestId('nav-item-recipes').click();
+    await expect(page).toHaveURL(/\/recipes/);
+
+    await page.getByTestId('recipes-search-disclosure').click();
+    const searchInput = page.getByTestId('recipe-search-input');
+    await searchInput.fill('chicken');
+    await searchInput.press('Enter');
+
+    const card = page.getByTestId('stack-card-front');
+    await expect(card).toBeVisible();
+    await card.click();
+
+    await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
+    await page.getByTestId('action-cooks-mode').click();
+    await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/recipes/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home/);
+  });
+});

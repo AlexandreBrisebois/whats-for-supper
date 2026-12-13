@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRightLeft, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { t, tWithVars } from '@/locales';
 import { formatWeekdayForSupper, type AddOrReplacePrimary } from './addOrReplace';
@@ -44,6 +45,7 @@ export function AddOrReplaceSheet({
   onClose,
 }: AddOrReplaceSheetProps) {
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
+  useOverlayBackDismiss({ onDismiss: onClose });
   const weekday = formatWeekdayForSupper(date);
   const fullDate = formatSupperPlanDate(date);
   const displayName = recipeName.trim() || t('recipes.unknownRecipe', 'Unknown Recipe');

@@ -10,6 +10,7 @@ import type {
 import { RecipeImportIssueReasonObject } from '@/lib/api/generated/models/index';
 import { t } from '@/locales';
 import { useLocale } from '@/components/common/LocaleProvider';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
 
@@ -65,6 +66,7 @@ function RecipeImportIssueEditor({
   const [copiedId, setCopiedId] = useState<'recipe' | 'import' | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  useOverlayBackDismiss({ onDismiss: onClose });
   const existing = issue !== null;
   const title = existing
     ? t('recipes.importIssue.reviewTitle', 'Review issue', locale)

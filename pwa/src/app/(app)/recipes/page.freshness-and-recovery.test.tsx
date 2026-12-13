@@ -871,8 +871,10 @@ describe('RecipesPage', () => {
         )
       );
       expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+      await waitFor(() =>
+        expect(mocks.push).toHaveBeenCalledWith(
+          '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+        )
       );
     });
 
@@ -930,8 +932,10 @@ describe('RecipesPage', () => {
         )
       );
       expect(mocks.assignRecipeToDay).not.toHaveBeenCalled();
-      expect(mocks.push).toHaveBeenCalledWith(
-        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+      await waitFor(() =>
+        expect(mocks.push).toHaveBeenCalledWith(
+          '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+        )
       );
     });
 

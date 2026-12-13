@@ -692,3 +692,107 @@ test('Grocery checklist persists state across refresh', async ({ page, baseURL }
   await expect(refreshedItem).toBeChecked();
   await expect(refreshedItem).toHaveAttribute('aria-checked', 'true');
 });
+
+test('browser back and Close from grocery source detail restore Grocery tab and source week', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
+  await page
+    .context()
+    .addCookies([
+      { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },
+    ]);
+  await setupCommonRoutes(page);
+  const lunch = MOCK_IDS.RECIPE_SPAGHETTI;
+  const schedule = builders.scheduleDays() as any;
+  schedule.groceryItems = [
+    {
+      rowId: fixtureGroceryId('pasta'),
+      rowVersion: '1',
+      weekStartDate: schedule.weekStartDate,
+      demandIdentity: 'fixture:pasta',
+      source: 'recipe',
+      displayName: 'pasta',
+      normalizedKey: 'pasta',
+      section: 'Pantry',
+      quantity: scalarQuantity(400),
+      unitText: 'g',
+      quantityComplete: true,
+      recipeIds: [lunch],
+    },
+  ];
+  schedule.groceryState = { [fixtureGroceryId('pasta')]: false };
+  schedule.groceryListVersion = '1';
+  await mockNonCookingSchedule(page, schedule);
+  await page.route(`**/api/recipes/${lunch}`, (route) =>
+    route.fulfill({
+      json: {
+        recipe: builders.recipe({
+          id: lunch,
+          name: 'Lunch-only pasta',
+          servings: 2,
+          ingredients: ['200 g pasta'],
+        }),
+        updatedAt: '2026-05-04T12:00:00Z',
+      },
+    })
+  );
+
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (
+      !['GET', 'HEAD'].includes(request.method()) &&
+      new URL(request.url()).pathname.startsWith('/api/')
+    ) {
+      writes.push(request.url());
+    }
+  });
+
+  await page.goto('/home');
+  await page.getByTestId('nav-item-planner').click();
+  await expect(page).toHaveURL(/\/planner/);
+  await page.getByTestId('grocery-tab').click();
+
+  const ensureSourcesVisible = async () => {
+    const aisle = page.getByTestId('aisle-section-Pantry').locator('button').first();
+    if ((await aisle.getAttribute('aria-expanded')) === 'false') {
+      await aisle.click();
+    }
+    await page.getByTestId('grocery-recipe-sources-toggle').click();
+    await page.getByRole('link', { name: 'Lunch-only pasta', exact: true }).click();
+  };
+
+  await ensureSourcesVisible();
+
+  await expect(page.getByTestId('recipe-detail-name')).toContainText('Lunch-only pasta');
+
+  await page.goBack();
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === '/planner' &&
+      url.searchParams.get('weekOffset') === '0' &&
+      url.searchParams.get('referenceWeekStartDate') ===
+        String(schedule.calendar.referenceWeekStartDate).slice(0, 10)
+  );
+  await expect(page.getByTestId('grocery-checklist')).toBeVisible();
+
+  await ensureSourcesVisible();
+  await expect(page.getByTestId('recipe-detail-name')).toContainText('Lunch-only pasta');
+
+  await page.reload();
+  await expect(page.getByTestId('recipe-detail-name')).toContainText('Lunch-only pasta');
+  await page.getByTestId('action-begin-planning').click();
+  await expect(page.getByTestId('action-add-to-day')).toBeEnabled();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/planner/);
+  await expect(page.getByTestId('grocery-checklist')).toBeVisible();
+
+  await ensureSourcesVisible();
+  await expect(page.getByTestId('recipe-detail-name')).toContainText('Lunch-only pasta');
+  await page.getByTestId('action-close-sheet').click();
+  await expect(page).toHaveURL(/\/planner/);
+  await expect(page.getByTestId('grocery-checklist')).toBeVisible();
+  expect(writes).toEqual([]);
+});

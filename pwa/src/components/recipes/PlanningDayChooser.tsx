@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { t } from '@/locales';
@@ -25,6 +26,7 @@ export function PlanningDayChooser({
 }) {
   const { week, setWeek, retry, current, weekRange } = usePlanningWeek(reference, weekOffset);
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
+  useOverlayBackDismiss({ onDismiss: onClose });
   const stepper =
     'inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body';
 

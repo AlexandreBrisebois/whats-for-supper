@@ -90,6 +90,8 @@ export function useRecipeDetailActions({
     setIsDiscoverable(source.isDiscoverable ?? false);
   };
 
+  const isActionPending = () => actionPendingRef.current;
+
   const closeDetail = () => {
     if (!actionPendingRef.current) onClose();
   };
@@ -318,6 +320,7 @@ export function useRecipeDetailActions({
     actionError,
     fileInputRef,
     syncRecipeMetadata,
+    isActionPending,
     closeDetail,
     handleRatingChange,
     handleToggleDiscovery,
