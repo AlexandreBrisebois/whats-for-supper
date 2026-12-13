@@ -24,6 +24,11 @@ def load_module():
     return module
 
 
+@contextlib.contextmanager
+def fake_isolated_server(_pwa_dir, port):
+    yield f"http://127.0.0.1:{port}"
+
+
 class ImpactPlanningTests(IsolatedGitTestCase):
     def mocked_inventory(self, module):
         return tuple(sorted(str(p) for p in module.E2E_DIR.glob('*.spec.ts')))
@@ -183,7 +188,8 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             with mock.patch.object(module, 'get_changed_files', return_value=['unknown.ts']), \
                  mock.patch.object(module, 'build_impact_digest', return_value='tested'), \
                  mock.patch.object(module, 'CACHE_PATH', cache), \
-                 mock.patch.dict(os.environ, {'WFS_ISOLATED_RUNNER': '1', 'WFS_PWA_PORT': '3000'}, clear=True), \
+                 mock.patch.dict(os.environ, {'WFS_ISOLATED_RUNNER': '1'}, clear=True), \
+                 mock.patch.object(module, 'managed_isolated_pwa_server', fake_isolated_server), \
                  mock.patch('finish.run_command', return_value=('passed', 'exit 0')) as run:
                 module.run_impacted()
                 module.run_impacted()
@@ -197,7 +203,8 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             with mock.patch.object(module, 'get_changed_files', return_value=['unknown.ts']), \
                  mock.patch.object(module, 'build_impact_digest', return_value='primary-tested'), \
                  mock.patch.object(module, 'CACHE_PATH', cache), \
-                 mock.patch.dict(os.environ, {'WFS_PWA_PORT': '3000'}, clear=True), \
+                 mock.patch.dict(os.environ, {}, clear=True), \
+                 mock.patch.object(module, 'managed_isolated_pwa_server', fake_isolated_server), \
                  mock.patch('finish.run_command', return_value=('passed', 'exit 0')) as run, \
                  contextlib.redirect_stdout(io.StringIO()):
                 module.run_impacted()
@@ -212,7 +219,7 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             with mock.patch.object(module, 'get_changed_files', return_value=['unknown.ts']), \
                  mock.patch.object(module, 'build_impact_digest', return_value='before'), \
                  mock.patch.object(module, 'CACHE_PATH', cache), \
-                 mock.patch.dict(os.environ, {'WFS_PWA_PORT': '3000'}), \
+                 mock.patch.object(module, 'managed_isolated_pwa_server', fake_isolated_server), \
                  mock.patch('finish.run_command', return_value=('blocked', 'TimeoutExpired')) as run:
                 with self.assertRaises(SystemExit) as result:
                     module.run_impacted()
@@ -259,7 +266,8 @@ class ImpactPlanningTests(IsolatedGitTestCase):
                  mock.patch.object(module, "build_impact_digest", return_value="smoke-digest"), \
                  mock.patch.object(module, "CACHE_PATH", impact_cache), \
                  mock.patch.object(module, "SMOKE_CACHE_PATH", smoke_cache), \
-                 mock.patch.dict(os.environ, {"WFS_ISOLATED_RUNNER": "1", "WFS_PWA_PORT": "3000"}, clear=True), \
+                 mock.patch.dict(os.environ, {"WFS_ISOLATED_RUNNER": "1"}, clear=True), \
+                 mock.patch.object(module, "managed_isolated_pwa_server", fake_isolated_server), \
                  mock.patch("finish.run_command", return_value=("passed", "exit 0")) as run:
                 with contextlib.redirect_stdout(io.StringIO()):
                     module.main(["--smoke"])
