@@ -138,9 +138,9 @@
 <rect x="178" y="886" width="124" height="6" rx="3" fill="#B85542"/>
 <rect x="308" y="886" width="124" height="6" rx="3" fill="#F3EFEA"/>
 
-<!-- Honest unscaled notice (when validatedUses = 0) -->
+<!-- Unscaled-steps notice (on steps only, never on Prep; no Cooked chip) -->
 <rect x="48" y="904" width="384" height="34" rx="10" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<text x="62" y="925" font-size="12" fill="#6E645B" font-weight="500">If validatedUses = 0: step amounts remain original (pill off).</text>
+<text x="62" y="925" font-size="12" fill="#6E645B" font-weight="500">Steps only (if 0 scaled spans): step amounts remain original.</text>
 
 <!-- Mobile step with P1-B inline Hearth underline + bold unscaled -->
 <text x="48" y="966" font-size="15.5" fill="#28231F" font-weight="700">2. Roast with garlic</text>

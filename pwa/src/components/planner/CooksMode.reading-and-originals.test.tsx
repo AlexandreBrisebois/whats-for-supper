@@ -159,12 +159,13 @@ describe('CooksMode', () => {
     expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('6 portions');
     expect(screen.getByText('Salt to taste')).toBeVisible();
     expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
-    expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
-      'step amounts remain original'
-    );
+    expect(screen.queryByTestId('cooking-instruction-limitation')).toBeNull();
     expect(getIngredientProjectionMock).toHaveBeenCalledWith('dated-pasta', context);
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(await screen.findByText('Add 200 g pasta.')).toBeVisible();
+    expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
+      'step amounts remain original'
+    );
     expect(cookingMocks.markCooked).not.toHaveBeenCalled();
   });
 

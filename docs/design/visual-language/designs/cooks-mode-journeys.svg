@@ -86,7 +86,7 @@
 <rect x="32" y="802" width="856" height="152" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <text x="52" y="834" font-size="13.5" fill="#28231F" font-weight="700">Spread (md+) · Dish photo guide + scrollable checkable Ingredients left; Steps (All / Step-by-Step) right.</text>
 <text x="52" y="864" font-size="13.5" fill="#28231F" font-weight="700">Peek (&lt; md) · Keep Prep-first entry; thumb-zone footer opens bottom-sheet Ingredients without resetting step.</text>
-<text x="52" y="894" font-size="13.5" fill="#28231F" font-weight="700">P1-B Honesty · Scaled spans: Hearth + underline; unscaled/Original spans: bold ink; note if 0 scaled.</text>
+<text x="52" y="894" font-size="13.5" fill="#28231F" font-weight="700">P1-B Honesty · Scaled: Hearth + underline; unscaled: bold ink; unscaled note on steps only (no Cooked chip).</text>
 <text x="52" y="926" font-size="12.5" fill="#6E645B" font-weight="400">View Original unchanged (Photos modal / external URL tab) · Visual review target before OpenSpec capture.</text>
 
 <text x="32" y="1020" font-size="13" fill="#6E645B" font-weight="400">Companion suite: cooks-mode-suite.svg · Guarded by task design:check and task design:stale.</text>

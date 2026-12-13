@@ -121,10 +121,12 @@ test('assigned detail and cooking keep separate dated quantities without complet
     await page.getByTestId('action-cooks-mode').click();
     await expect(page.getByTestId('ingredient-toggle')).toContainText(`${amount} g pasta`);
     await expect(page.getByTestId('cooking-portion-context')).toContainText(`${count} portions`);
+    await expect(page.getByTestId('cooking-context-chip')).toHaveCount(0);
+    await expect(page.getByTestId('cooking-instruction-limitation')).toHaveCount(0);
+    await page.getByTestId('cooks-mode-step-next').click();
     await expect(page.getByTestId('cooking-instruction-limitation')).toContainText(
       'step amounts remain original'
     );
-    await page.getByTestId('cooks-mode-step-next').click();
     await expect(
       page.getByTestId('cooks-mode-overlay').getByText('Add 200 g pasta.', { exact: true })
     ).toBeVisible();

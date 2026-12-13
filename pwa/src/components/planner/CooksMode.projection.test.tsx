@@ -276,10 +276,11 @@ describe('CooksMode projection', () => {
     );
     expect(await screen.findByText('400 g tomatoes')).toBeVisible();
     expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
+    expect(screen.queryByTestId('cooking-instruction-limitation')).toBeNull();
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'Ingredients are adjusted; step amounts remain original.'
     );
-    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     fireEvent.click(screen.getByTestId('cooking-view-all-steps'));
     const body = await screen.findByTestId('single-page-step-body-1');
     expect(body).toHaveTextContent('Simmer 200 g tomatoes for 20 minutes at 180 °C.');
@@ -430,7 +431,7 @@ describe('CooksMode projection', () => {
     expect(screen.getByTestId('cooks-mode-step-next')).not.toHaveAttribute('aria-busy');
   });
 
-  it('renders a static context row for cooked and prepped-ahead meals without a flyout', async () => {
+  it('omits cooked and prepped-ahead status chips in Cooks Mode (status belongs on recipe detail)', async () => {
     getRecipeMock.mockResolvedValue({
       id: 'cooked-same-day',
       ingredients: ['200 g pasta'],
@@ -462,11 +463,10 @@ describe('CooksMode projection', () => {
       />
     );
 
-    const sameDayStatus = await screen.findByTestId('preparation-status');
-    expect(sameDayStatus).toHaveTextContent('Cooked');
-    const sameDayChip = screen.getByTestId('cooking-context-chip');
-    expect(sameDayChip.tagName).toBe('DIV');
-    expect(sameDayChip).not.toHaveAttribute('aria-expanded');
+    await screen.findByText('200 g pasta');
+    expect(screen.queryByTestId('preparation-status')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dish-preparation-status')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cooking-context-chip')).not.toBeInTheDocument();
     expect(screen.queryByTestId('cooking-context-details')).not.toBeInTheDocument();
 
     view.unmount();
@@ -497,11 +497,10 @@ describe('CooksMode projection', () => {
       />
     );
 
-    const aheadStatus = await screen.findByTestId('preparation-status');
-    expect(aheadStatus).toHaveTextContent('Prepared');
-    const aheadChip = screen.getByTestId('cooking-context-chip');
-    expect(aheadChip.tagName).toBe('DIV');
-    expect(aheadChip).toHaveTextContent('Wednesday, October 14');
+    await screen.findByText('200 g pasta');
+    expect(screen.queryByTestId('preparation-status')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dish-preparation-status')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cooking-context-chip')).not.toBeInTheDocument();
     expect(screen.queryByTestId('cooking-context-details')).not.toBeInTheDocument();
   });
 
@@ -694,11 +693,12 @@ describe('CooksMode projection', () => {
     );
 
     await screen.findByText('400 g pasta');
+    expect(screen.queryByTestId('cooking-instruction-limitation')).toBeNull();
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    await screen.findByTestId('single-page-step-body-1');
     expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
       'Ingredients are adjusted; step amounts remain original.'
     );
-    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
-    await screen.findByTestId('single-page-step-body-1');
     expect(screen.queryByTestId('cooks-mode-amounts-toggle')).toBeNull();
   });
 
