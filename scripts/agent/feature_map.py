@@ -51,9 +51,7 @@ JOURNEYS: tuple[tuple[str, str, str], ...] = (
     ),
 )
 
-# Maps every openspec/specs/<capability>/spec.md -> (journey_id, feature_label, pwa_seams, api_seams, e2e_suites)
 CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
-    # 1. Tonight & Cooking
     "tonight-meal-decisions": (
         "tonight-and-cooking",
         "Tonight Command Center & Skip/Pivot",
@@ -75,7 +73,6 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`GoToController`, `GoToService`, `ReconcileRecipeRotation`",
         ("tonight", "recipes"),
     ),
-    # 2. Week Planning, Dishes & Servings
     "meal-planning": (
         "week-planning",
         "Weekly Schedule Read & Week Navigation",
@@ -132,7 +129,6 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`DeploymentCalendar`",
         ("planning",),
     ),
-    # 3. Swipe Discovery & Household Voting
     "recipe-discovery": (
         "discovery-and-voting",
         "Swipe Deck, Quick Votes & Pass-the-Phone",
@@ -147,7 +143,6 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`HistoricalInterestService`, `WeeklyHouseholdInterest`",
         ("recipes", "planning"),
     ),
-    # 4. Hosting & Shared Occasions
     "hosting-occasion-voting": (
         "hosting-occasions",
         "Hosting Setup, Guest Link Voting, Borrowed Turns & Find-a-Date",
@@ -155,7 +150,6 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`HostingController`, `HostingService`, `Services/Hosting/*`",
         ("planning", "household"),
     ),
-    # 5. Family Cookbook, Search & Capture
     "recipe-library": (
         "cookbook-search-and-capture",
         "Cookbook Browse, Explore & Detail Sheet",
@@ -233,7 +227,6 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`RecipePurgeService`, `RecipeLifecycleService`",
         ("recipes", "household"),
     ),
-    # 6. Grocery List & Food Vocabulary
     "grocery-shopping": (
         "grocery-and-vocabulary",
         "Weekly Grocery Derivation, Check-Off, Extras & Vocabulary",
@@ -241,7 +234,6 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`GroceryRecomputeService`, `GroceryCheckCoordinator`, `GroceryExtraService`, `FoodsController`, `FoodVocabularyStore`",
         ("planning", "household"),
     ),
-    # 7. Household, Access, Platform & Recovery
     "app-installation": (
         "household-platform-and-recovery",
         "PWA Manifest, Share Target & Install Identity",
@@ -349,7 +341,6 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
     ),
 }
 
-# Shipped multi-surface capabilities whose delta specs live in an active branch/change prior to archive sync.
 CODE_ONLY_JOURNEY_FEATURES: dict[str, tuple[tuple[str, str, str, str, tuple[str, ...]], ...]] = {}
 
 

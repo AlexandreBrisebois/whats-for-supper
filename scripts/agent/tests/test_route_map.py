@@ -106,13 +106,11 @@ class RouteMapTests(unittest.TestCase):
             self.assertIn("`ScheduleController`", first)
             self.assertIn("`calendar_events`", first)
 
-            # Partial classes collapse into a single logical unit in the service summary.
             self.assertRegex(
                 first,
                 r"\|\s*`api/src/RecipeApi/Services`\s*\|\s*1\s*\|\s*`ScheduleService`\s*\|",
             )
 
-            # Mutating source marks the map stale without overwriting in --check mode.
             (root / "api/src/RecipeApi/Controllers/HealthController.cs").write_text(
                 '[Route("api/health")]\npublic class HealthController : ControllerBase {}\n',
                 encoding="utf-8",

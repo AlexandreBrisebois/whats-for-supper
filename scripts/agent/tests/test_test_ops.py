@@ -297,7 +297,6 @@ class ImpactPlanningTests(IsolatedGitTestCase):
             self.assertEqual(ctrls, ["HostingController.cs"])
             self.assertTrue(any("hosting" in Path(s).name for s in specs))
 
-            # Unreferenced / non-controller service conservatively returns None (all E2E)
             self.assertIsNone(
                 module.trace_backend_service_specs(
                     "api/src/RecipeApi/Services/StartupOnlySeeder.cs", root
@@ -440,18 +439,15 @@ class ImpactPlanningTests(IsolatedGitTestCase):
                  mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": str(root / "browsers")}, clear=True):
                 baseline = module.runtime_identity()
 
-                # Small (<= 64KB) same-size byte edit
                 small_file.write_bytes(b"const a = 2;\n")
                 after_small = module.runtime_identity()
                 self.assertNotEqual(baseline, after_small)
 
-                # Large (> 64KB) mtime edit
                 st = large_file.stat()
                 os.utime(large_file, (st.st_atime, st.st_mtime + 10))
                 after_mtime = module.runtime_identity()
                 self.assertNotEqual(after_small, after_mtime)
 
-                # Large (> 64KB) size edit
                 large_file.write_bytes(b"x" * (65 * 1024 + 1))
                 after_size = module.runtime_identity()
                 self.assertNotEqual(after_mtime, after_size)

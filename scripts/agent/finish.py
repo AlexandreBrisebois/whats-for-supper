@@ -30,10 +30,6 @@ _active_excluded_paths: frozenset[str] = frozenset()
 _in_verify: bool = False
 
 
-# Narrow exceptions for preview switches and the PWA demo pass-through addition.
-# These do not cover arbitrary deployment configuration.
-# Database connections, migrations, mounts, images and unrecognized formats retain
-# the conservative classification below.
 FEATURE_FLAG_CONFIG_PATHS = {
     'docker/compose/apps.yml', 'docker/compose/production.yml',
     'release-template/synology/compose.yaml', 'docker/compose/smoke.env',
@@ -108,8 +104,6 @@ def deployment_configuration_only(path, *, pwa_demo=False):
         after = (ROOT / path).read_bytes()
         if pwa_demo:
             stripped, count = without_pwa_demo(after.decode())
-            # Addition only: API demo values, defaults, removals and mixed changes
-            # are not covered. Match the verified task-boundary bytes exactly.
             return count == 1 and stripped == before.decode()
         return before != after and without_feature_flags(
             before.decode(), path.endswith('.env')) == without_feature_flags(
@@ -125,7 +119,6 @@ def classes_for(paths):
                 or deployment_configuration_only(path, pwa_demo=True)):
             classes.update(('pwa', 'api', 'harness'))
             continue
-        # Runtime schemas beat documentation/spec-directory shortcuts.
         if (path == 'specs/openapi.yaml' or path.startswith('specs/openapi/')
                 or path.endswith('.sql') or path.startswith('docker/compose/')
                 or path.startswith(('api/src/RecipeApi/Dto/', 'api/src/RecipeApi/Controllers/',
@@ -193,8 +186,6 @@ def checks_for(paths):
 
 
 def identity():
-    # Verification identity covers the whole repository and runtime, even when
-    # explicit paths select a bounded task's checks.
     return test_ops.build_impact_digest(
         ROOT, test_ops.get_changed_files(), [],
         runtime_digest=_active_runtime_digest,
@@ -409,8 +400,6 @@ def documentation_inputs(paths):
                 inputs.add('openspec/specs/' + str(delta.relative_to(directory / 'specs')))
     for directory in directories:
         inputs.update(str(p.relative_to(ROOT)) for p in directory.rglob('*') if p.is_file() or p.is_symlink())
-    # The link check observes existence. Shared main-spec links also identify
-    # policy dependencies; do not pull an index's unrelated draft plans into scope.
     links = {}
     pending = list(inputs)
     visited = set()
@@ -435,8 +424,6 @@ def documentation_inputs(paths):
 
 def documentation_identity(paths):
     inputs, links = documentation_inputs(paths)
-    # Retain tooling/environment sensitivity without hashing unrelated app code
-    # and installed browser/application dependencies for link/grammar checks.
     digest = hashlib.sha256(json.dumps(dict(os.environ), sort_keys=True).encode())
     digest.update(sys.version.encode())
     for tool in (sys.executable, shutil.which('task'), shutil.which('node'), shutil.which('openspec')):
@@ -446,7 +433,6 @@ def documentation_identity(paths):
     for name in inputs:
         digest.update(json.dumps([name, worktree.fingerprint(ROOT / name)], sort_keys=True).encode())
     digest.update(json.dumps(links, sort_keys=True).encode())
-    # HEAD supplies link baselines; selected index entries supply staged whitespace.
     for command in (['git', 'rev-parse', '--verify', 'HEAD'],
                     ['git', 'ls-files', '--stage', '-z', '--', *inputs]):
         result = subprocess.run(command, cwd=ROOT, capture_output=True)
@@ -583,8 +569,6 @@ def run_check(check, paths=()):
         if _in_verify:
             return database_tests.run_database_tests(verify_identity=False)
         return database_tests.run_database_tests()
-    # Invoke scripts directly where Task wraps distinct exits as 201, preserving
-    # blocked Kiota evidence. Public commands remain Taskfile entrypoints.
     if check == 'review:contracts':
         cmds = [[sys.executable, '-B', 'scripts/agent/api_tools.py', '--route-drift']]
         if needs_kiota_check(paths, classes_for(paths)):
@@ -659,8 +643,6 @@ def verify(checks, paths=(), *, scoped_documentation=False, excluded_paths=()):
             except (OSError, ValueError) as error:
                 if runtime_scope != 'harness':
                     raise
-                # A previously discoverable runtime disappearing/changing layout
-                # is mutation, not an opportunity to switch identities mid-run.
                 identity_duration = time.perf_counter() - identity_started
                 results[check] = {'status': status, 'detail': detail, 'tested_identity': tested,
                                   'duration_seconds': duration, 'identity_duration_seconds': identity_duration}
@@ -804,7 +786,6 @@ def main():
         value['status'] in ('passed', 'not-applicable') for value in results.values())}
     record['task_acceptance'] = 'not-evaluated: reconcile selected task/fixture/host evidence separately'
     record['verification_scope'] = 'selected-documentation' if scoped else 'repository'
-    # Preserve every invocation; publish the convenience pointer atomically.
     run_id = uuid.uuid4().hex
     record['record_path'] = f'.task/agent-finish/runs/{run_id}.json'
     run_output = ROOT / record['record_path']

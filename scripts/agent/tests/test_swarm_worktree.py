@@ -43,13 +43,11 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
         self.assertLess(meta_a["pwa_port"], 3500)
         self.assertNotEqual(meta_a["pwa_port"], meta_b["pwa_port"])
 
-        # Parent git status remains completely clean because .task/ is gitignored
         parent_status = subprocess.check_output(
             ["git", "status", "--porcelain"], cwd=self.root, text=True
         ).strip()
         self.assertEqual(parent_status, "")
 
-        # Env exports resolve both by slug from root and from inside the worktree
         env_from_root = swarm_worktree.read_worktree_env(self.root, "team-api")
         env_inside = swarm_worktree.read_worktree_env(wt_a)
         self.assertEqual(env_from_root, env_inside)
@@ -62,7 +60,6 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
         self.assertIn("team-api", by_name)
         self.assertIn("team-pwa", by_name)
 
-        # Dirty worktree blocks removal without --force
         (wt_a / "untracked.txt").write_text("work in progress\n", encoding="utf-8")
         with self.assertRaises(RuntimeError):
             swarm_worktree.remove_worktree(self.root, "team-api", force=False)
@@ -108,7 +105,6 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
             run.return_value.returncode = 1
             (self.root / "pwa/node_modules/typescript").rmdir()
             self.assertFalse(swarm_worktree.install_pwa_dependencies(self.root))
-
 
 
 if __name__ == "__main__":

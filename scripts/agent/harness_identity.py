@@ -33,8 +33,6 @@ def runtime_inputs(checks):
             raise ValueError(f'Missing harness tool: {name}')
         tools[name] = Path(tool)
         files.append(Path(tool))
-    # npm's audit fixture launches python3. Unknown interpreter environments
-    # must not silently inherit this process's Python dependency inventory.
     if tools['python3'].resolve() != Path(sys.executable).resolve():
         raise ValueError('python3 and verifier use different interpreter installations')
     trees = [(package_root(tools['npm'], 'npm'), ())]
@@ -44,8 +42,6 @@ def runtime_inputs(checks):
             raise ValueError('Missing harness tool: openspec')
         files.append(Path(tool))
         trees.append((package_root(Path(tool), '@fission-ai/openspec'), ()))
-    # Include installed Python packages, not just requirements.txt or versions.
-    # Bytecode is generated output; source/native extension changes remain covered.
     for key in ('stdlib', 'platstdlib', 'purelib', 'platlib'):
         root = Path(sysconfig.get_path(key)).resolve()
         if not root.is_dir():
@@ -75,7 +71,6 @@ def runtime_identity(checks):
             raise error
         for directory, dirs, names in os.walk(root, onerror=fail_walk):
             dirs[:] = sorted(name for name in dirs if name not in ('__pycache__', *excludes))
-            # Do not silently omit linked installed dependencies.
             if any((Path(directory) / name).is_symlink() for name in dirs):
                 raise ValueError('Linked runtime package directories require full verification')
             for name in sorted(names):

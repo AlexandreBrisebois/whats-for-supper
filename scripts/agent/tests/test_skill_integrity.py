@@ -220,7 +220,6 @@ class SkillIntegrityTests(unittest.TestCase):
                 self.assertEqual(check_svgs.main([str(unindexed)]), 1)
                 self.assertEqual(check_svgs.main([str(small_pill)]), 1)
 
-                # Default run includes 01..04-*.svg foundational boards
                 bad_foundational = designs_dir.parent / "01-foundations-roles-and-type.svg"
                 bad_foundational.write_text(
                     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
@@ -230,7 +229,6 @@ class SkillIntegrityTests(unittest.TestCase):
                 )
                 self.assertEqual(check_svgs.main([]), 1)
 
-                # --strict-caps fails when a legacy cap exceeds actual error count
                 clean_svg = designs_dir / "clean-suite.svg"
                 clean_svg.write_text(
                     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'

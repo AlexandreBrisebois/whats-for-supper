@@ -223,7 +223,6 @@ def write_output(destination, content, root):
             stream.write(content.encode('utf-8'))
             stream.flush()
             os.fsync(stream.fileno())
-        # link is atomic and fails if a competing writer creates the destination.
         os.link(temporary, target)
     finally:
         if temporary is not None:

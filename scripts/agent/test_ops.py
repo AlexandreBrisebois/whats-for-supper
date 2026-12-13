@@ -44,9 +44,6 @@ CACHE_CONTEXT_FILES = (
     "pwa/package-lock.json",
 )
 VOLATILE_GENERATED_PATHS = {"pwa/next-env.d.ts"}
-# Test runners write result and transform caches beneath installed dependencies.
-# They are execution output, not installed dependency input, so including them
-# would make a successful verification invalidate its own content identity.
 RUNTIME_CACHE_DIRECTORIES = {".vite", ".cache", ".vitest-cache"}
 
 
@@ -150,7 +147,6 @@ def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tupl
         for tname in declared:
             type_to_files.setdefault(tname, set()).add(rel)
 
-    # Expand seed to all sibling partial files declaring the same type(s)
     seed_types = set(file_to_types.get(rel_file, set()))
     target_text = cs_texts.get(rel_file, "")
     if rel_file.startswith("api/src/RecipeApi/Data/Configurations/"):
@@ -182,7 +178,6 @@ def trace_backend_service_specs(rel_file: str, root: Path | None = None) -> tupl
         if cur.startswith("api/src/RecipeApi/Middleware/"):
             return None
         if cur == "api/src/RecipeApi/Program.cs":
-            # Non-DI usage in Program.cs (startup migration/seeder/middleware) affects the whole app
             non_di = "\n".join(
                 line for line in cur_text.splitlines() if not DI_REGISTRATION_LINE_RE.search(line)
             )
@@ -344,8 +339,6 @@ def content_paths(root: Path) -> list[str]:
 
 
 def runtime_identity() -> str:
-    # Hash actual installed inputs and test-relevant env vars (ignoring transient
-    # shell state like SHLVL/PWD/TERM_SESSION_ID). No raw values are persisted.
     relevant_env = {
         k: v for k, v in os.environ.items()
         if k in {"CI", "BASE_URL", "NODE_ENV", "PATH", "HOME"}
@@ -383,7 +376,6 @@ def runtime_identity() -> str:
             else:
                 digest.update(json.dumps(rel).encode() + b"\0")
                 digest.update(f"{st.st_mode}:{st.st_size}:{st.st_mtime_ns}".encode() + b"\0")
-    # Framework dotenv inputs are ignored by Git but still affect tests.
     for directory in (ROOT, ROOT / "pwa", ROOT / "api"):
         for path in sorted(directory.glob(".env*")):
             if path.is_file():
@@ -400,10 +392,6 @@ def build_impact_digest(
     excluded_paths: set[str] | frozenset[str] = frozenset(),
 ) -> str:
     digest = hashlib.sha256((runtime_identity() if runtime_digest is None else runtime_digest).encode())
-    # Include unchanged sources and test helpers: a changed-file-only digest can
-    # reuse evidence after switching branches or editing an unselected dependency.
-    # Next rewrites this generated declaration when switching dev/build mode.
-    # It is excluded from Git change discovery and from content identity.
     taskfiles = {str(p.relative_to(root)) for p in taskfile_paths(root)}
     paths = (set(content_paths(root)) | set(changed_files) | set(CACHE_CONTEXT_FILES) | taskfiles) - VOLATILE_GENERATED_PATHS - set(excluded_paths)
     for relative_path in sorted(paths):
@@ -549,7 +537,6 @@ def run_impacted(
 
     from finish import run_command
     active_cache_path.unlink(missing_ok=True)
-    # Local installed CLI avoids npx downloading a different candidate at run time.
     command = [shutil.which("node") or "node", str(ROOT / "pwa/node_modules/playwright/cli.js"),
                "test", *tests]
     if not external_base_url and isolated_port != 3000:

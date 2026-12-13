@@ -16,7 +16,6 @@ cp "$root/release-template/synology/cloudflared/compose.yaml" "$root/release-tem
 sed -E "s/^WFS_VERSION=.*/WFS_VERSION=$version/" "$tmp/whats-for-supper/.env.example" > "$tmp/env.stamped"
 mv "$tmp/env.stamped" "$tmp/whats-for-supper/.env.example"
 cp "$root/docs/install/quick-start.md" "$tmp/whats-for-supper/README.md"
-# In the ZIP, README is at the root; linked guides are under docs/install.
 for name in gemini-key.md cloudflare.md troubleshooting.md updates.md timezones.md agent-install.md; do
   sed "s|]($name)|](docs/install/$name)|g" "$tmp/whats-for-supper/README.md" > "$tmp/readme.linked"
   mv "$tmp/readme.linked" "$tmp/whats-for-supper/README.md"

@@ -45,7 +45,6 @@ def compose():
             else:
                 case['DEMO_MODE'] = value
             args = ['docker', 'compose', '-p', 'wfs-identity-check', '--env-file', str(ENV_FILE)]
-            # No user dotenv inputs; missing case must override fixture's false equivalently.
             for file in files:
                 args += ['-f', file]
             config = json.loads(command(args + ['config', '--format', 'json'], case))

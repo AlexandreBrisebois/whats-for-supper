@@ -36,7 +36,6 @@ def command(args, *, env=None, timeout=30):
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Unavailable(f'{args[0]} unavailable or timed out') from error
     if result.returncode:
-        # Do not echo process environment or connection credentials.
         raise Unavailable(f'{args[0]} {args[1]} exited {result.returncode}')
     return result.stdout.strip()
 
@@ -78,8 +77,6 @@ def linux_network(stack, runtime):
 
 
 def linux_command(stack, runtime, directory, args, postgres_container):
-    # Copy only repository inputs, including untracked source in the selected worktree.
-    # Host bin/obj outputs must never be used by the Linux SDK.
     source = directory / 'source'
     source.mkdir()
     paths = command(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard',
@@ -101,8 +98,6 @@ def linux_command(stack, runtime, directory, args, postgres_container):
     runtime['source_sha256'] = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
     name = 'wfs-database-sdk-' + uuid.uuid4().hex
     runtime['container'] = name
-    # Share only this run's owned PostgreSQL namespace. Loopback avoids the
-    # bridge's same-destination TIME_WAIT port ceiling with unpooled fixtures.
     runtime['network_namespace'] = 'container:' + postgres_container
     stack.callback(remove_resource, ['docker', 'rm', '--force', name], runtime)
     container_args = list(args)
@@ -133,8 +128,6 @@ def database_environment(metadata, network=None, storage=('--tmpfs', '/var/lib/p
     image = postgres_image()
     password = secrets.token_urlsafe(24)
     docker_env = {**env, 'POSTGRES_PASSWORD': password}
-    # initdb otherwise trusts loopback before the image's appended remote rule.
-    # Retain the prior bridge's TCP password authentication for shared loopback.
     if network:
         docker_env['POSTGRES_INITDB_ARGS'] = '--auth-host=scram-sha-256'
     metadata.update(source='temporary-container', container=name, image=image)
@@ -163,8 +156,6 @@ def database_environment(metadata, network=None, storage=('--tmpfs', '/var/lib/p
             f'Host={host};Port={port};Database=postgres;Username=wfs_test;Password={password}')
         yield env
     finally:
-        # Never reset a Compose project, shared container, or development volume.
-        # Only a tmpfs-less caller leaves an anonymous data volume behind.
         command(['docker', 'rm', '--force', *([] if storage else ['--volumes']), name])
         metadata['removed'] = True
 
@@ -177,8 +168,6 @@ def execute_tests(args, env, log):
         except OSError as error:
             raise Unavailable('Could not start dotnet test.') from error
         try:
-            # Covers the pinned SDK build and the complete relational suite.
-            # Keep a finite deadline and the same stop/reap/no-retry behavior.
             return child.wait(timeout=600)
         except (subprocess.TimeoutExpired, KeyboardInterrupt):
             try:

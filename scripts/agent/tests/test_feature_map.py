@@ -87,7 +87,6 @@ class FeatureMapTests(unittest.TestCase):
             )
             self.assertEqual(feature_map.sync(root, check=True, catalog=MINI_CATALOG), [])
 
-            # Adding an in-flight draft under openspec/changes/ never invalidates feature-map.md
             draft = root / "openspec/changes/parallel-agent-draft/proposal.md"
             draft.parent.mkdir(parents=True)
             draft.write_text("# Proposal\n\nWork in progress by another agent.\n", encoding="utf-8")
@@ -97,7 +96,6 @@ class FeatureMapTests(unittest.TestCase):
                 [("parallel-agent-draft", "Work in progress by another agent.")],
             )
 
-            # Changing a canonical spec's Purpose marks feature-map.md stale without writing in --check mode
             seed_specs(
                 root,
                 {

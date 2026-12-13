@@ -132,7 +132,6 @@ class BundleOpenApiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             manifest_path, output_path = _write_minimal_partials(Path(tmp_dir))
 
-            # Missing output fails check
             self.assertEqual(
                 bundle_openapi.main(
                     ["check", "--manifest", str(manifest_path), "--output", str(output_path)]
@@ -156,7 +155,6 @@ class BundleOpenApiTests(unittest.TestCase):
                 0,
             )
 
-            # Mutate output so it is stale
             output_path.write_text(bundled_text + "# stale\n", encoding="utf-8")
             self.assertEqual(
                 bundle_openapi.main(
@@ -269,7 +267,6 @@ class BundleOpenApiTests(unittest.TestCase):
             bundle_openapi.run_bundle(manifest_path, output_path)
             original = output_path.read_text(encoding="utf-8")
 
-            # Introduce invalid YAML in a partial
             (Path(tmp_dir) / "openapi" / "schemas" / "a.yaml").write_text(
                 "    AlphaDto: [unclosed\n", encoding="utf-8"
             )

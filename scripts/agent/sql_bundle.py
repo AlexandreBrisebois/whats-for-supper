@@ -14,7 +14,6 @@ def assemble(name, root=ROOT):
     fragments = sorted((root / 'api/database' / f'{name}.d').glob('*.sql'))
     if not fragments:
         raise FileNotFoundError(f'No SQL fragments in api/database/{name}.d')
-    # Fragments end at their last statement; the blank line between them belongs to the bundle.
     return b'\n'.join(fragment.read_bytes() for fragment in fragments)
 
 

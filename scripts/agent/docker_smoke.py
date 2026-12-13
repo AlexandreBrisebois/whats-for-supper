@@ -24,8 +24,6 @@ class Interrupted(Exception):
 
 
 def smoke_environment():
-    # Shell variables override Compose env files. Pin every interpolation input
-    # here as well, so local credentials/settings cannot change the CI fixture.
     env = {key: value for key, value in os.environ.items()
            if not key.startswith('COMPOSE_')}
     for line in ENV_FILE.read_text().splitlines():
@@ -81,7 +79,6 @@ def migration_done(env):
 
 def probe(url, require_json=False):
     try:
-        # These probes must reach local containers, never an ambient HTTP proxy.
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url, timeout=3) as response:
             if response.status != 200:
                 return False
@@ -112,7 +109,6 @@ def run_smoke(down_only=False):
     result = 0
     cleanup_needed = False
     try:
-        # Check dependencies and configuration before any destructive action.
         call(['docker', 'info', '--format', '{{.ServerVersion}}'], env, True)
         call(compose + ['config', '--quiet'], env)
         if down_only:

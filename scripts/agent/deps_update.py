@@ -71,7 +71,6 @@ class ProjectResult:
     error: str = ""
 
 
-# --------------------------------------------------------------------------- versions
 
 
 def major(version: str) -> int:
@@ -101,7 +100,6 @@ def pick_stable(versions: list[str], current: str, allow_major: bool) -> str | N
     return max(candidates)[1] if candidates else None
 
 
-# --------------------------------------------------------------------------- shell
 
 
 def run(cmd: list[str], cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
@@ -122,7 +120,6 @@ def conflict_summary(output: str) -> str:
     return " | ".join(dict.fromkeys(keep[:6])) or tail(output)
 
 
-# --------------------------------------------------------------------------- nuget
 
 
 def parse_nuget_outdated(payload: str) -> dict[str, tuple[str, str]]:
@@ -148,7 +145,6 @@ def plan_nuget(project: Project, allow_major: bool) -> list[Update]:
         package: Update(package, current, latest)
         for package, (current, latest) in parse_nuget_outdated(stable.stdout).items()
     }
-    # Prereleases only for packages already on a prerelease (e.g. rc.3 -> rc.4).
     pre = run([*base, "--include-prerelease"])
     if pre.returncode == 0:
         for package, (current, latest) in parse_nuget_outdated(pre.stdout).items():
@@ -173,7 +169,6 @@ def apply_nuget(project: Project, updates: list[Update]) -> None:
     apply_with_passes(updates, attempt)
 
 
-# --------------------------------------------------------------------------- npm
 
 
 def plan_npm(project: Project, allow_major: bool) -> list[Update]:
@@ -235,8 +230,6 @@ def apply_npm(project: Project, updates: list[Update]) -> None:
     cwd = ROOT / project.target
     result = npm_install(cwd, accepted, dry_run=False)
     if result.returncode == 0:
-        # In-place installs can leave hoisted packages missing (e.g. eslint's acorn);
-        # reinstall from the new lockfile so node_modules matches it exactly.
         result = run(["npm", "ci", "--no-audit", "--no-fund"], cwd=cwd)
     for update in accepted:
         if result.returncode:
@@ -245,7 +238,6 @@ def apply_npm(project: Project, updates: list[Update]) -> None:
             update.status = "updated"
 
 
-# --------------------------------------------------------------------------- pip
 
 
 REQUIREMENT = re.compile(r"^(?P<name>[A-Za-z0-9_.\-]+)==(?P<version>[^\s;#]+)")
@@ -301,7 +293,6 @@ def apply_pip(project: Project, updates: list[Update]) -> None:
     apply_with_passes(updates, attempt)
 
 
-# --------------------------------------------------------------------------- dotnet tools
 
 
 def plan_tools(project: Project, allow_major: bool) -> list[Update]:
@@ -335,7 +326,6 @@ def apply_tools(project: Project, updates: list[Update]) -> None:
             update.status = "updated"
 
 
-# --------------------------------------------------------------------------- orchestration
 
 
 def apply_with_passes(updates: list[Update], attempt) -> None:

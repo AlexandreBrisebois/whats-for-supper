@@ -35,7 +35,6 @@ def find_in_backend(target_path):
                 base_route = base_route_match.group(1) if base_route_match else ""
                 base_route = base_route.replace("[controller]", file.replace("Controller.cs", "").lower())
                 
-                # Normalize base route
                 if not base_route.startswith("/"):
                     base_route = "/" + base_route
 
@@ -55,11 +54,9 @@ def find_in_backend(target_path):
                             full_path = f"{full_path}{sub_route}"
                     
                     full_path = full_path.replace("//", "/")
-                    # Simple normalization for comparison: replace {id:guid} with {id}
                     norm_path = re.sub(r'\{([^:]+):[^}]+\}', r'{\1}', full_path)
                     
                     if norm_path.lower() == target_path.lower():
-                        # Extract the method body (rough approximation)
                         body_start = content.find(match.group(0))
                         results.append({
                             "file": os.path.relpath(path, ROOT),
@@ -70,8 +67,6 @@ def find_in_backend(target_path):
     return results
 
 def find_in_client(target_path):
-    # We'll just search for the path string in the generated files for now
-    # as a more reliable "grep" approach
     found = []
     for root, dirs, files in os.walk(CLIENT_DIR):
         for file in files:

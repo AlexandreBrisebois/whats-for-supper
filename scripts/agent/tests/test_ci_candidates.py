@@ -44,7 +44,6 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('pwa-validate', job['if'])
         self.assertIn("needs.pwa-build.result == 'success'", job['if'])
         self.assertIn("needs.contract-integrity.result == 'success'", job['if'])
-        # Lint, typecheck and unit failures must still fail the run on their own.
         self.assertNotIn('continue-on-error', jobs['pwa-validate'])
 
     def test_codeql_runs_alongside_validation(self):
@@ -118,7 +117,6 @@ class CacheWarmTests(unittest.TestCase):
                 if step.get('uses', '').startswith('docker/build-push-action@')]
 
     def test_runs_only_for_main_pushes_that_touch_image_inputs(self):
-        # PyYAML reads the "on" key as boolean True.
         self.assertEqual(['push'], list(self.workflow[True]))
         push = self.workflow[True]['push']
         self.assertEqual(['main'], push['branches'])
@@ -139,7 +137,6 @@ class CacheWarmTests(unittest.TestCase):
             with self.subTest(context=release['context']):
                 for key in ('context', 'target', 'platforms', 'cache-from', 'cache-to'):
                     self.assertEqual(release.get(key), warm.get(key), key)
-        # A main build is the stable channel.
         self.assertEqual('WFS_RELEASE_CHANNEL=stable', actual[1]['build-args'])
 
     def test_publishes_nothing_and_needs_no_credentials(self):

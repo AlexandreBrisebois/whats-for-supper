@@ -18,9 +18,6 @@ LEGACY_UNDOCUMENTED_DTO_PROPS = frozenset({
 })
 
 
-# ---------------------------------------------------------------------------
-# Shared helpers
-# ---------------------------------------------------------------------------
 
 def load_spec():
     with open(SPEC_PATH, "r") as f:
@@ -37,9 +34,6 @@ def _spec_paths(spec):
     return result
 
 
-# ---------------------------------------------------------------------------
-# Tier 0 — endpoint diff (generated spec vs hand-written spec)
-# ---------------------------------------------------------------------------
 
 def run_endpoint_diff(verbose=True):
     """Fetch the .NET-generated spec and diff its paths against specs/openapi.yaml.
@@ -80,9 +74,6 @@ def run_endpoint_diff(verbose=True):
     return issues
 
 
-# ---------------------------------------------------------------------------
-# Tier 1 — DTO schema drift (spec schemas vs C# DTOs)
-# ---------------------------------------------------------------------------
 
 def _split_record_params(params_str):
     """Split a record constructor parameter list by commas, respecting angle-bracket nesting.
@@ -165,8 +156,6 @@ def parse_cs_dto_text(content: str):
     props = {}
     jpn_cs_names = set()
 
-    # Properties with [JsonPropertyName("...")]
-    # Capture everything between public/required and the property name (last word before { or =>)
     json_pattern = (
         r'\[(?:property:\s*)?JsonPropertyName\("([^"]+)"\)([^\]]*)\]'
         r'((?:[\s\n]*\[[^\]]*\])*)'
@@ -186,7 +175,6 @@ def parse_cs_dto_text(content: str):
             is_required = False
         props[name] = {"required": is_required}
 
-    # Public properties without [JsonPropertyName]
     prop_pattern = (
         r"((?:\s*\[[^\]]+\]\s*)*)public\s+(?:required\s+)?([^\n]+?)\s+(\w+)\s+\{\s*get;\s*set;\s*\}"
     )
@@ -199,12 +187,10 @@ def parse_cs_dto_text(content: str):
         if re.search(r"\bJsonIgnore\b(?!\s*\(\s*Condition\s*=)", attrs):
             continue
         if prop_name not in props:
-            # A type is nullable if it ends with ? or contains a nullable generic e.g. List<Foo>?
             is_nullable = type_name.endswith("?") or bool(re.search(r'>\s*\?', type_name))
             is_required = "required" in m.group(0) or not is_nullable
             props[prop_name] = {"required": is_required}
 
-    # Record constructor parameters
     record_pattern = r"public\s+(?:sealed\s+)?record\s+\w+\((.*?)\)\s*(?:;|\{)"
     for rm in re.finditer(record_pattern, content, re.DOTALL):
         for p in _split_record_params(rm.group(1)):
@@ -213,15 +199,12 @@ def parse_cs_dto_text(content: str):
                 continue
             jpn = re.search(r'JsonPropertyName\("([^"]+)"\)', p)
             if jpn:
-                # Use the JSON name from [property: JsonPropertyName("x")]
                 name = jpn.group(1)
-                # Handle optional default values e.g. string? Intent = "swap"
                 type_match = re.search(r'\)\]\s+([\w<>?, \[\]]+?)\s+\w+(?:\s*=.*)?$', p)
                 type_name = type_match.group(1).strip() if type_match else ""
                 is_nullable = type_name.endswith("?") or bool(re.search(r'>\s*\?', type_name))
                 props[name] = {"required": not is_nullable}
             else:
-                # Handle optional default values e.g. int weekOffset = 0
                 m = re.search(r"([\w<>?\[\]]+)\s+(\w+)(?:\s*=.*)?$", p)
                 if m:
                     type_name, prop_name = m.group(1), m.group(2)
@@ -298,8 +281,6 @@ def run_schema_drift(verbose=True):
                     issues += 1
                 else:
                     cs_required = cs_props[match]["required"]
-                    # A required JSON member may carry null. This static checker
-                    # infers C# nullability; it cannot infer serializer presence.
                     spec_type = spec_props[p].get("type")
                     if (p in spec_required and not cs_required
                             and isinstance(spec_type, list) and "null" in spec_type):
@@ -334,9 +315,6 @@ def run_schema_drift(verbose=True):
     return issues
 
 
-# ---------------------------------------------------------------------------
-# Entrypoint
-# ---------------------------------------------------------------------------
 
 def main():
     parser = argparse.ArgumentParser(description="OpenAPI drift detector")

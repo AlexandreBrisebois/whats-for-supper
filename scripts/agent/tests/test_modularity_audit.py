@@ -87,7 +87,6 @@ class ModularityAuditTests(IsolatedGitTestCase):
         self.write_lines("pwa/src/testing/giant.test.ts", 1600)
         self.commit_all("seed")
 
-        # Simulate repeated cross-file commits touching HotController alongside peers
         for idx in range(10):
             self.write_lines(
                 "api/src/RecipeApi/Controllers/HotController.cs",
@@ -108,7 +107,6 @@ class ModularityAuditTests(IsolatedGitTestCase):
         self.assertTrue(hot["verdict_hint"].startswith("YES"))
         self.assertTrue(leaf["verdict_hint"].startswith("NO / DEFER"))
 
-        # CLI JSON mode works cleanly
         rc = modularity_audit.main([
             "--root", str(self.root), "--area", "HotController", "--format", "json"
         ])

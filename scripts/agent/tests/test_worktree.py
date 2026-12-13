@@ -25,7 +25,6 @@ class WorktreeTests(IsolatedGitTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.repo(root)
-            # Stale lifecycle metadata is ignored, including after a branch switch.
             stale = root / '.task/agent-session/manifest.json'
             stale.parent.mkdir(parents=True)
             stale.write_text('{"repository": {"branch": "old", "head": "old"}}')

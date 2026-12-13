@@ -5,7 +5,6 @@ import sys
 
 import yaml
 
-# GUID Regex
 GUID_PATTERN = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', re.I)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
@@ -47,12 +46,9 @@ def audit_file(filepath, uuid_fields: set[str] | None = None):
         lines = content.splitlines()
 
         for i, line in enumerate(lines):
-            # Check for hardcoded string IDs that aren't GUIDs
             for match in pattern.finditer(line):
                 field_name, val = match.group(1), match.group(2)
                 if not GUID_PATTERN.match(val) and not val.startswith('MOCK_IDS.'):
-                    # It might be a variable or a standard MOCK_IDS reference, but let's be strict
-                    # If it's a string literal like "recipe-1", it's an error.
                     errors.append(f"Line {i+1}: Found non-GUID hardcoded {field_name} '{val}'")
 
     return errors

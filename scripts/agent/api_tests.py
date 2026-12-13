@@ -11,8 +11,6 @@ import time
 
 import database_tests
 
-# WFS_TEST_POSTGRES_CONNECTION also switches on the Linux-only qualification suites
-# (see `task test:database`), so a server started here is offered to the fixture only.
 FIXTURE = 'WFS_TEST_FIXTURE_CONNECTION'
 CONNECTION = 'WFS_TEST_POSTGRES_CONNECTION'
 
@@ -36,7 +34,6 @@ def run(extra):
     command = ['dotnet', 'test', 'api/src/RecipeApi.Tests/RecipeApi.Tests.csproj', *extra]
     if os.environ.get(CONNECTION, '').strip() or os.environ.get(FIXTURE, '').strip():
         return subprocess.call(command, cwd=database_tests.ROOT)
-    # Disk-backed rather than tmpfs: the fixture keeps hundreds of small databases.
     with database_tests.database_environment({}, storage=(), server=('-c', 'max_connections=500', '-c', 'fsync=off')) as env:
         env[FIXTURE] = env.pop(CONNECTION)
         await_published_port(env[FIXTURE])

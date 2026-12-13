@@ -115,7 +115,6 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
         self.project = self.root / 'synology'
         shutil.copytree(TEMPLATE_DIR, self.project)
 
-        # Install a guard docker shim so accidental `docker compose up` in no-start mode fails loudly.
         self.bin_dir = self.root / 'bin'
         self.bin_dir.mkdir()
         self.docker_log = self.root / 'docker.log'
@@ -241,15 +240,12 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
         self.assertTrue(data_dir.is_dir())
         self.assertTrue(app_dir.is_dir())
         self.assertTrue(pg_dir.is_dir())
-        # Must remain 0755 despite umask 077 so non-root UID 1654 can traverse/read!
         self.assertEqual(data_dir.stat().st_mode & 0o777, 0o755)
         self.assertEqual(app_dir.stat().st_mode & 0o777, 0o755)
         self.assertEqual(pg_dir.stat().st_mode & 0o777, 0o700)
 
-        # Confirm docker was never invoked to start containers.
         self.assertFalse(self.docker_log.exists())
 
-        # Re-running when .env already exists preserves the existing .env idempotently.
         before_bytes = env_path.read_bytes()
         rerun = self.run_setup('--non-interactive', '--secrets-file', str(secrets_path), '--no-start')
         self.assertEqual(rerun.returncode, 0)
@@ -268,7 +264,6 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
         self.assertEqual(parsed['GEMINI_API_KEY'], 'stdin-gemini-key')
         self.assertFalse(self.docker_log.exists())
 
-        # Verify relative --secrets-file resolves from caller's working directory, not dirname($0).
         (self.project / '.env').unlink()
         rel_secrets = self.write_secrets_file(stdin_payload, mode=0o600, name='rel-secrets.env')
         rel_result = self.run_setup(
@@ -298,7 +293,6 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
         self.assertEqual(parsed['CLOUDFLARE_TUNNEL_TOKEN'], '')
         self.assertIn('http://wfs-home-proxy:80', result.stdout)
 
-        # Invalid DNS labels and network names must fail cleanly without creating .env.
         (self.project / '.env').unlink()
         invalid_shared_cases = [
             ('empty-alias', 'cloudflare-proxy', ''),
@@ -406,8 +400,6 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
         self.assertTrue(data_root.startswith('/'), f'Expected absolute DATA_ROOT, got {data_root!r}')
         self.assertIn(f'./data/app:{data_root}', api_svc['volumes'])
 
-        # Non-root UID 1654 compatibility: compose either sets 1654 explicitly or inherits
-        # the chiseled ASP.NET runtime image's non-root APP_UID (1654) without root override.
         configured_user = api_svc.get('user')
         if configured_user is not None:
             self.assertIn(str(configured_user), {'1654', '1654:1654'})

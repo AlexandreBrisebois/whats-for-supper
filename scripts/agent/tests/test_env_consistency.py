@@ -98,7 +98,6 @@ class EnvironmentConsistencyTests(unittest.TestCase):
             f"${{EMBEDDING_MODEL_ID:-{EXPECTED_EMBEDDING_MODEL}}}",
         )
 
-        # Verify C# embedding configuration sources (GeminiEmbeddingProvider + any GeminiOptions record/class).
         csharp_files = [
             ROOT / "api/src/RecipeApi/Services/Ai/GeminiEmbeddingProvider.cs",
             *sorted((ROOT / "api/src/RecipeApi").rglob("*Gemini*Options*.cs")),
@@ -108,7 +107,6 @@ class EnvironmentConsistencyTests(unittest.TestCase):
         self.assertNotIn("gemini-embedding-001", combined_csharp)
         self.assertRegex(combined_csharp, rf"\b{EXPECTED_EMBEDDING_DIMENSIONS}\b")
 
-        # Verify SQL vector column matches C# & template defaults.
         self.assertRegex(self.schema_sql, rf"\bembedding\s+vector\({EXPECTED_EMBEDDING_DIMENSIONS}\)")
         self.assertEqual(self.docker_commented.get("EMBEDDING_DIMENSIONS"), str(EXPECTED_EMBEDDING_DIMENSIONS))
         self.assertEqual(self.synology_commented.get("EMBEDDING_DIMENSIONS"), str(EXPECTED_EMBEDDING_DIMENSIONS))
@@ -148,7 +146,6 @@ class EnvironmentConsistencyTests(unittest.TestCase):
             f"${{Calendar__TimeZone:-{EXPECTED_TIMEZONE}}}",
         )
         self.assertIn(EXPECTED_TIMEZONE, str(self.taskfile["vars"]["CALENDAR_TIMEZONE"]))
-        # Smoke environment explicitly pins UTC for deterministic CI runs.
         self.assertEqual(self.smoke_env.get("Calendar__TimeZone"), "UTC")
 
     def test_required_environment_keys_and_ports_stay_present_across_templates(self):
@@ -176,13 +173,11 @@ class EnvironmentConsistencyTests(unittest.TestCase):
                 missing = shared_keys - env_map.keys()
                 self.assertFalse(missing, f"{name} is missing required keys: {sorted(missing)}")
 
-        # Local dev ports in docker/.env.example match Taskfile vars.
         self.assertEqual(self.docker_env.get("API_PORT"), str(self.taskfile["vars"]["API_PORT"]))
         self.assertEqual(self.docker_env.get("PWA_PORT"), str(self.taskfile["vars"]["PWA_PORT"]))
         self.assertEqual(self.docker_env.get("POSTGRES_PORT"), str(self.taskfile["vars"]["DB_PORT"]))
         self.assertEqual(self.docker_env.get("POSTGRES_DB"), str(self.taskfile["vars"]["DB_NAME"]))
 
-        # Release template keeps tunnel and version selectors required by setup.sh / update.sh.
         synology_required = {
             "COMPOSE_FILE",
             "CLOUDFLARE_TUNNEL_TOKEN",

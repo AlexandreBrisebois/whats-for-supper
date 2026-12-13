@@ -12,7 +12,6 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Ratcheted legacy allowlists: counts may shrink toward zero, never grow.
 LEGACY_DBCONTEXT_CONTROLLERS = frozenset({
     "BootstrapController.cs",
     "HealthController.cs",

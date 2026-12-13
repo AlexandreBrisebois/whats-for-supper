@@ -69,7 +69,6 @@ def _git_lines(args: list[str]) -> list[str]:
 def _changed_files_working_tree() -> list[str]:
     files: set[str] = set()
     for line in _git_lines(["status", "--porcelain"]):
-        # porcelain: XY path (or XY old -> new)
         raw = line[3:] if len(line) > 3 else line
         if " -> " in raw:
             raw = raw.split(" -> ", 1)[1]

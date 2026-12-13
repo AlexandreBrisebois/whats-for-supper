@@ -69,7 +69,6 @@ class PrecommitGateTests(unittest.TestCase):
             before = snapshot()
             inherited = dict(env, GIT_DIR=str(foreign / '.git'), GIT_WORK_TREE=str(foreign),
                              GIT_INDEX_FILE=str(foreign / '.git/index'))
-            # Only the existing fact runs in the child; never recursively run this regression.
             result = subprocess.run([sys.executable, '-B', '-m', 'unittest',
                                      'test_precommit_gate.PrecommitGateTests.test_hook_install_removes_existing_push_hook_and_keeps_commit_hook'],
                                     cwd=ROOT / 'scripts/agent/tests', env=inherited,

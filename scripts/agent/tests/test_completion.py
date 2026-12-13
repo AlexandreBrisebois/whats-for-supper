@@ -84,7 +84,6 @@ class CompletionTests(IsolatedGitTestCase):
             source = root / 'pwa/source.ts'
             source.write_text('export const value = 1;\n')
             generated.write_text('import "./.next/types/routes.d.ts";\n')
-            # Include the file explicitly too, as callers may supply changed paths.
             with mock.patch.object(test_ops, 'runtime_identity', return_value='runtime'), \
                  mock.patch.object(f, 'ROOT', root), \
                  mock.patch.object(test_ops, 'get_changed_files', return_value=['pwa/next-env.d.ts']):

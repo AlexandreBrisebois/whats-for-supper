@@ -151,8 +151,6 @@ class DockerSmokeTests(unittest.TestCase):
     def test_migration_marker_avoids_unsupported_constraint_comments(self):
         schema = (ROOT / 'api/database/schema.sql').read_text()
         compatibility = (ROOT / 'api/database/compatibility.sql').read_text()
-        # The pinned sqldef panics on constraint comments, including comments
-        # exported from an existing DB. Retain the marker on a supported column.
         self.assertNotRegex(schema, r'COMMENT ON CONSTRAINT')
         marker = "COMMENT ON COLUMN calendar_events.non_cooking_label IS 'wfs-non-cooking-optional-notes-v1'"
         self.assertIn(marker, schema)
@@ -160,9 +158,6 @@ class DockerSmokeTests(unittest.TestCase):
         self.assertIn('COMMENT ON CONSTRAINT calendar_events_non_cooking_check ON calendar_events IS NULL', compatibility)
 
     def test_pinned_migration_parser_accepts_declarative_schema_offline(self):
-        # Direct PostgreSQL execution does not exercise sqldef's AST conversion.
-        # Compare the schema with itself offline: parsing must succeed and the
-        # diff must be empty. No database, development volumes or ports are used.
         dockerfile = (ROOT / 'api/database/Dockerfile').read_text()
         image = re.search(r'^FROM (sqldef/psqldef:\S+) AS sqldef$',
                           dockerfile, re.MULTILINE).group(1)

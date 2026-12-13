@@ -3,7 +3,6 @@ import re
 import sys
 import argparse
 
-# Paths
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 SPEC_PATH = os.path.join(ROOT, "specs/openapi.yaml")
 CONTROLLERS_DIR = os.path.join(ROOT, "api/src/RecipeApi/Controllers")
@@ -52,15 +51,7 @@ def get_mock_endpoints(spec=None):
         return []
 
     endpoints = []
-    # Matches Playwright glob strings and plain strings:
-    #   page.route('**/api/foo/*/bar', ...)
-    #   page.route('/api/foo', ...)
     route_pattern_string = r'page\.route\(\s*["\']([^"\']+)["\']'
-    # Matches JS regex literals: page.route(/.../, ...)
-    # Captures everything between the opening /  and the closing /  (which is
-    # always followed by a comma or whitespace before the callback argument).
-    # We use a non-greedy match and require the closing delimiter to be followed
-    # by , or whitespace so we don't accidentally stop at an escaped \/ inside.
     route_pattern_regex = r'page\.route\(\s*/((?:[^/\\]|\\.)+)/[,\s]'
 
     for root, dirs, files in os.walk(mock_dir):
@@ -72,9 +63,6 @@ def get_mock_endpoints(spec=None):
                 with open(path, 'r') as f:
                     content = f.read()
 
-                # A finite literal loop can register method-guarded pathname
-                # predicates. Resolve only this closed form, never evaluate JS
-                # or infer routes from unresolved variables/expressions.
                 literal_loop = re.compile(
                     r"for\s*\(const\s+(\w+)\s+of\s+\[([^\]]+)\]\)\s*\{\s*"
                     r"await\s+page\.route\(\s*\(url\)\s*=>\s*new RegExp\(`([^`]+)`\)"
@@ -96,19 +84,13 @@ def get_mock_endpoints(spec=None):
                             if endpoint['method'] == method and normalize_path(endpoint['path']) == normalize_path(resolved):
                                 endpoints.append(endpoint)
 
-                # --- String-based routes ---
                 for match in re.finditer(route_pattern_string, content):
                     m = match.group(1)
                     only_method = _guarded_method(content[match.end():match.end() + 400])
-                    # 1. Strip Playwright glob prefix (**/)
                     clean = re.sub(r'^\*+/', '', m)
-                    # Trailing globs allow the same handler to accept query parameters.
                     clean = re.sub(r'(?<=[\w-])\*+$', '', clean)
-                    # 2. Remove any remaining leading slashes
                     clean = clean.lstrip('/')
-                    # 3. Convert glob wildcards (*) in path segments to {id}
                     clean = re.sub(r'\*', '{id}', clean)
-                    # 4. Trim trailing slash
                     clean = clean.rstrip('/')
 
                     full_p = f"/{clean}"
@@ -124,18 +106,11 @@ def get_mock_endpoints(spec=None):
                                     'method': se['method']
                                 })
 
-                # --- Regex-literal routes (e.g. page.route(/\/api\/stream/, ...)) ---
                 for match in re.finditer(route_pattern_regex, content):
                     rx = match.group(1)
                     only_method = _guarded_method(content[match.end():match.end() + 400])
-                    # Convert JS regex pattern to a plain path string so we can
-                    # match it against spec paths.
-                    # e.g. r'\/(?:backend\/)?api\/stream' → '/api/stream'
-                    # 1. Drop optional non-capturing groups like (?:backend\/)?
                     plain = re.sub(r'\(\?:[^)]+\)\?', '', rx)
-                    # 2. Unescape \/ → /
                     plain = plain.replace(r'\/', '/')
-                    # 3. Strip any remaining regex metacharacters
                     plain = re.sub(r'[\\^$.|?*+(){}[\]]', '', plain)
                     plain = '/' + plain.lstrip('/')
 
@@ -150,7 +125,6 @@ def get_mock_endpoints(spec=None):
                                     'method': se['method']
                                 })
 
-    # De-duplicate
     unique_endpoints = []
     seen = set()
     for e in endpoints:
@@ -171,14 +145,11 @@ def get_real_endpoints(include_method_name=False):
                 with open(path, 'r') as f:
                     content = f.read()
                 
-                # Extract [Route("...")] or [Http...("...")]
                 base_route_match = re.search(r'\[Route\("([^"]+)"\)\]', content)
                 base_route = base_route_match.group(1) if base_route_match else ""
                 base_route = base_route.replace("[controller]", file.replace("Controller.cs", "").lower())
                 
-                # Pattern: [HttpVerb("route")] followed by optional other attributes and then the method name
                 method_pattern = r'\[Http(Get|Post|Put|Delete|Patch)(?:\("([^"]*)"\))?\].*? (\w+)\('
-                # Use re.DOTALL to allow .* to match newlines between attribute and method name
                 matches = re.findall(method_pattern, content, re.DOTALL)
                 
                 for http_method, sub_route, method_name in matches:
@@ -191,7 +162,6 @@ def get_real_endpoints(include_method_name=False):
                     
                     full_path = full_path.replace("//", "/")
                     
-                    # Normalize path (replace {id:guid} with {id})
                     full_path = re.sub(r'\{([^:]+):[^}]+\}', r'{\1}', full_path)
                     
                     item = {
@@ -206,7 +176,6 @@ def get_real_endpoints(include_method_name=False):
     return endpoints
 
 def normalize_path(path):
-    # Replace any {param} with a generic {id} for comparison
     return re.sub(r'\{[^}]+\}', '{id}', path).lower().rstrip('/')
 
 def endpoint_key(endpoint):
@@ -283,14 +252,11 @@ def reconcile():
     mock_endpoints = get_mock_endpoints(spec)
     real_endpoints = get_real_endpoints()
 
-    # Core filter: only care about things in SPEC or MOCK, or core /api/ routes
     all_raw_paths = set([e['path'] for e in spec_endpoints + mock_endpoints + real_endpoints])
     
-    # Filter out management/import endpoints from REAL if they aren't in spec
     filtered_paths = []
     for p in all_raw_paths:
         if "/management/" in p or "/import" in p or "original" in p or "hero" in p:
-            # Only keep if they are already in the spec or mock
             if any(e['path'] == p for e in spec_endpoints + mock_endpoints):
                 filtered_paths.append(p)
             continue
@@ -316,9 +282,6 @@ def reconcile():
             status_mock = "✅" if in_mock else "❌"
             status_real = "✅" if in_real else "❌"
             
-            # If it's in SPEC, it MUST be in MOCK.
-            # Controller source coverage is static and independent of service availability.
-            # If it's in MOCK, it SHOULD be in SPEC.
             is_issue = False
             if in_spec and not in_mock:
                 is_issue = True

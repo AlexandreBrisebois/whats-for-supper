@@ -102,7 +102,6 @@ def build_plan(root, base=None, full=False):
     head = commit(root, 'HEAD')
     hook_from, hook_to = os.environ.get('PRE_COMMIT_FROM_REF'), os.environ.get('PRE_COMMIT_TO_REF')
     fallback = None
-    # Hook refs are authoritative. Never silently substitute upstream for a bad hook range.
     ref = hook_from if hook_from or hook_to else base
     if not ref and not (hook_from or hook_to):
         try:
@@ -147,7 +146,6 @@ def execute(root, plan):
     try:
         base = plan['base']
         if not base:
-            # Only execution writes the canonical empty tree object; plan mode stays read-only.
             base = git(root, 'hash-object', '-t', 'tree', '-w', '--stdin', input='')
         subprocess.run(['git', 'diff', '--check', base, head], cwd=root, check=True)
         status, detail = finish.documentation_check(plan['files'], baseline_ref=base)

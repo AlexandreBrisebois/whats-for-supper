@@ -36,8 +36,6 @@ class CanonicalMigrationTests(unittest.TestCase):
         self.addCleanup(lambda: run('docker', 'network', 'rm', name, check=False))
         database_image = re.search(r'image: (pgvector/pgvector:\S+)',
                                    (ROOT / 'docker/compose/infrastructure.yml').read_text()).group(1)
-        # An internal network and no published ports isolate this test stack.
-        # tmpfs prevents persistence into anonymous or household data volumes.
         self.addCleanup(lambda: run('docker', 'rm', '-f', '-v', name, check=False))
         run('docker', 'run', '-d', '--name', name, '--network', name,
             '--tmpfs', '/var/lib/postgresql', '-e', 'POSTGRES_PASSWORD=synthetic-test-only',
@@ -71,12 +69,10 @@ class CanonicalMigrationTests(unittest.TestCase):
 
         assert_guard()
         before = sql('SELECT row_to_json(r) FROM recipes r').stdout
-        # Existing populated installation missing the trigger (older schema).
         sql('DROP TRIGGER canonical_recipe_content_guard ON recipes')
         migrate()
         self.assertEqual(sql('SELECT row_to_json(r) FROM recipes r').stdout, before)
         assert_guard()
-        # Repeated deployment must also accept the already-installed trigger.
         migrate()
         assert_guard()
         sql(f"UPDATE recipes SET rating = 3 WHERE id = '{recipe_id}'")

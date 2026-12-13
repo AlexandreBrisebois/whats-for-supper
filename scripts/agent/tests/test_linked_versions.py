@@ -11,7 +11,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 
-# Each group lists every (file, pattern) that must carry the same value.
 VERSION = r"([0-9]+\.[0-9]+\.[0-9]+)"
 LINKED = {
     "Node": [
@@ -26,7 +25,6 @@ LINKED = {
         ("scripts/ci/production-browser.cjs", rf"npm !== '{VERSION}'"),
         ("scripts/ci/production-browser.cjs", rf"and npm {VERSION}"),
     ],
-    # global.json may name a prerelease of the SDK; only the numeric version is linked.
     ".NET SDK": [
         ("global.json", rf'"version": "{VERSION}'),
         ("api/Dockerfile", rf"dotnet/sdk:{VERSION}-"),
@@ -136,7 +134,6 @@ class DependabotCoverageTests(unittest.TestCase):
                 self.assertIn(entry["schedule"]["interval"], {"daily", "weekly"})
 
     def test_minor_and_patch_are_grouped_for_version_updates_only(self):
-        # Without applies-to, a group leaves security updates ungrouped and undelayed.
         for name, entry in self.entries.items():
             with self.subTest(ecosystem=name):
                 self.assertEqual({"minor-and-patch": {"patterns": ["*"], "update-types": ["minor", "patch"]}},

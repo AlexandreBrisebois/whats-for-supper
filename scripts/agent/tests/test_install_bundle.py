@@ -100,8 +100,6 @@ class InstallBundleTests(unittest.TestCase):
         log = self.directory / 'calls'
         env = dict(self.env, PATH=str(tools) + ':' + self.env['PATH'],
                    CALL_LOG=str(log), PULL_EXIT='1' if pull_fails else '0')
-        # Feed one answer after its prompt. Hidden read prompts can discard
-        # pre-fed terminal input on macOS; a pipe does not exercise -t 0.
         prompts = ['Type UPDATE to proceed:']
         if script == 'setup.sh':
             prompts = ['Tunnel setup', 'Gemini API key:']

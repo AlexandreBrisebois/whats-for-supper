@@ -20,7 +20,6 @@ VERSION_RE = re.compile(
 TRIGGER_PREFIX = "dockerhub/v"
 ORIGIN_RE = re.compile(r"github\.com[:/](?P<repository>[^/]+/[^/]+?)(?:\.git)?/?$")
 CANDIDATE_PATH = Path(__file__).resolve().parents[1] / "ci/image-candidate.py"
-# Anonymous GitHub reads are limited to 60 an hour, so a wait polls once a minute.
 POLL_SECONDS = 60
 MISSING_RUN_SECONDS = 5 * 60
 WAIT_TIMEOUT_SECONDS = 60 * 60
@@ -30,7 +29,6 @@ FETCH_FAILURES = (OSError, http.client.HTTPException, ValueError, KeyError)
 
 
 def load_eligible():
-    # The publish workflow decides run reuse with this rule; the tag gate must agree.
     spec = importlib.util.spec_from_file_location("image_candidate", CANDIDATE_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -72,7 +70,6 @@ def validate_target(version):
 
 def version_precedence(version):
     major, minor, patch, beta = parse_version(version)
-    # A stable release has higher SemVer precedence than a beta of its version.
     return major, minor, patch, 1 if beta is None else 0, beta or 0
 
 
@@ -197,7 +194,6 @@ def github_repository(origin_url):
 
 
 def github_json(repository, path):
-    # Anonymous read of a public repository: no token is needed, stored or printed.
     request = urllib.request.Request(
         f"https://api.github.com/repos/{repository}/{path}",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "release-preflight"},
@@ -214,7 +210,6 @@ def fetch_runs(repository, commit):
 
 def ci_state(runs, repository, commit, channel):
     """Return ("green" | "missing" | "running" | "failed", the runs for this commit and channel)."""
-    # Same identity rules as eligible(), ignoring the outcome, to say why it is not releasable.
     matching = [run for run in runs
                 if eligible({**run, "status": "completed", "conclusion": "success"},
                             commit, channel, repository)]
@@ -267,7 +262,6 @@ def log_excerpt(log):
 
 
 def failed_log(repository, run_id):
-    # Job logs need a signed-in reader, so borrow the GitHub CLI when it is available.
     try:
         log = subprocess.run(
             ["gh", "run", "view", str(run_id), "--repo", repository, "--log-failed"],
@@ -363,7 +357,6 @@ def create_tag(kind, package_bump=None, beta_bump=False, beta_number=None):
         return
 
     wait_for_green_run(repository, commit, kind)
-    # Someone else may have released while this waited.
     assert_target_absent(tag, set(git_output("tag", "--list", "dockerhub/v*").splitlines()), remote_tags())
 
     git_run("tag", "-a", tag, "-m", f"Docker Hub release {version}", commit)

@@ -31,8 +31,6 @@ DEFAULT_FILES = [
 GLOBALS_CSS = ROOT / "pwa/src/app/globals.css"
 COPY_RULES = Path(__file__).with_name("copy-rules.json")
 
-# Ratcheted per-board legacy caps: counts may shrink toward zero, never grow.
-# Clean hosting boards and any new boards default to 0.
 LEGACY_SVG_ERROR_CAPS: dict[str, int] = {
     "capture-activity-recovery-suite.svg": 2,
     "capture-journeys.svg": 1,
@@ -56,7 +54,6 @@ LEGACY_SVG_PILL_CAPS: dict[str, int] = {
     "recipes-ux-suite.svg": 11,
 }
 
-# Illustration-only colours (photo placeholder gradients); allowed in <stop> only.
 ILLUSTRATION_ONLY = {"#D97E54"}
 NS = "{http://www.w3.org/2000/svg}"
 TRANSLATE = re.compile(r"translate\(\s*([-\d.]+)[ ,]+([-\d.]+)\s*\)")
@@ -138,14 +135,12 @@ def check(path: Path, palette: set[str], rules: list[dict]) -> tuple[list[str], 
                 w = float(el.get("width", "0"))
             except ValueError:
                 continue
-            # Pill controls (fully rounded, button-sized) must keep a 48 px target.
             if rx >= 20 and 60 <= w <= 420 and 0 < h < 48 and rx >= h / 2 - 1:
                 errors.append(
                     f"{rel}: pill at ({float(el.get('x', 0)) + dx:g},{float(el.get('y', 0)) + dy:g}) "
                     f"is {h:g}px tall; interactive targets need >= 48px"
                 )
 
-    # Overlapping text: same anchor and x, baselines closer than the font size.
     texts.sort(key=lambda t: (t[3], round(t[0]), t[1]))
     for a, b in zip(texts, texts[1:]):
         if a[3] == b[3] and abs(a[0] - b[0]) < 1 and 0 <= b[1] - a[1] < min(a[2], b[2]) - 1:

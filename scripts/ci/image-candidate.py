@@ -51,7 +51,6 @@ def api(path):
 
 
 def find_validation(revision, channel):
-    # Exact-SHA endpoint and push-only selection exclude PR merge successes.
     runs = api(f'actions/workflows/ci.yml/runs?head_sha={revision}&event=push&status=success&per_page=100')
     for item in runs['workflow_runs']:
         if eligible(item, revision, channel, os.environ['GITHUB_REPOSITORY']):
@@ -122,7 +121,6 @@ def publish(revision, channel, arch, directory, run_id):
 
 
 def manifests(directory, version):
-    # Both native smoke/publish jobs must succeed before any final tag exists.
     platforms = [json.loads((directory / f'published-{a}.json').read_text()) for a in ('amd64', 'arm64')]
     for service in SERVICES:
         refs = [p[service] for p in platforms]
