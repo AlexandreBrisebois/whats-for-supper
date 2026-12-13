@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import collections
 import hashlib
 import json
 import os
@@ -13,6 +14,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import uuid
 
@@ -28,6 +30,8 @@ KIOTA_INPUT_FILES = {'.config/dotnet-tools.json', 'pwa/package.json', 'pwa/packa
 _active_runtime_digest: str | None = None
 _active_excluded_paths: frozenset[str] = frozenset()
 _in_verify: bool = False
+FAILURE_TAIL_LINES = 20
+TASK_EXIT_STATUS_RE = re.compile(r'Failed to run task "[^"]+": exit status (\d+)')
 
 
 # Narrow exceptions for preview switches and the PWA demo pass-through addition.
@@ -462,12 +466,31 @@ def documentation_spec_check(paths):
     return status, json.dumps(results) + '; selected artifacts only; no repository-wide reconciliation claim'
 
 
+def _echo_and_keep_tail(stream, tail):
+    for line in stream:
+        sys.stdout.write(line)
+        sys.stdout.flush()
+        tail.append(line.rstrip('\n'))
+
+
+def failure_detail(code, tail):
+    lines = list(tail)
+    underlying = TASK_EXIT_STATUS_RE.search('\n'.join(lines)) if code == 201 else None
+    label = underlying.group(1) if underlying else code
+    return '\n'.join([f'exit {label}', *lines])
+
+
 def run_command(command, timeout=1200, cwd=None):
     """Own just this process group; stop/reap on timeout or interruption, no retry."""
     try:
-        child = subprocess.Popen(command, cwd=cwd or ROOT, start_new_session=True)
+        child = subprocess.Popen(command, cwd=cwd or ROOT, start_new_session=True,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, errors='replace')
     except OSError as error:
         return 'blocked', str(error)
+    tail = collections.deque(maxlen=FAILURE_TAIL_LINES)
+    reader = threading.Thread(target=_echo_and_keep_tail, args=(child.stdout, tail), daemon=True)
+    reader.start()
     try:
         code = child.wait(timeout=timeout)
     except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
@@ -476,12 +499,16 @@ def run_command(command, timeout=1200, cwd=None):
         except ProcessLookupError:
             pass
         child.wait()
+        reader.join()
+        child.stdout.close()
         return 'blocked', f'{type(error).__name__}: child group stopped; no retry'
+    reader.join()
+    child.stdout.close()
     if code == 0:
         return 'passed', f'exit {code}'
     if code in (2, 124, 130, -signal.SIGINT, -signal.SIGTERM):
         return 'blocked', f'exit {code}; no retry'
-    return 'failed', f'exit {code}'
+    return 'failed', failure_detail(code, tail)
 
 
 def introduced_links(current, baseline):

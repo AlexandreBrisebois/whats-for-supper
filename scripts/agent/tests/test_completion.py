@@ -187,7 +187,7 @@ class CompletionTests(IsolatedGitTestCase):
 
     def test_timeout_stops_process_group_once_without_retry(self):
         f = self.finish()
-        child = mock.Mock(pid=9876)
+        child = mock.Mock(pid=9876, stdout=io.StringIO(''))
         child.wait.side_effect = [subprocess.TimeoutExpired('task', 1), -9]
         with mock.patch.object(f.subprocess, 'Popen', return_value=child) as spawn, \
              mock.patch.object(f.os, 'killpg') as kill:
@@ -198,12 +198,49 @@ class CompletionTests(IsolatedGitTestCase):
 
     def test_interruption_stops_child_and_records_blocked(self):
         f = self.finish()
-        child = mock.Mock(pid=9876)
+        child = mock.Mock(pid=9876, stdout=io.StringIO(''))
         child.wait.side_effect = [KeyboardInterrupt(), -9]
         with mock.patch.object(f.subprocess, 'Popen', return_value=child), \
              mock.patch.object(f.os, 'killpg') as kill:
             self.assertEqual(f.run_command(['task', 'x'])[0], 'blocked')
         kill.assert_called_once()
+
+    def test_failed_check_records_exit_code_and_output_tail(self):
+        f = self.finish()
+        script = 'import sys; print("first"); print("boom", file=sys.stderr); sys.exit(3)'
+        with contextlib.redirect_stdout(io.StringIO()):
+            status, detail = f.run_command([sys.executable, '-c', script])
+        self.assertEqual(status, 'failed')
+        self.assertEqual(detail.splitlines()[0], 'exit 3')
+        self.assertIn('first', detail)
+        self.assertIn('boom', detail)
+
+    def test_task_wrapped_failure_records_underlying_exit_not_201(self):
+        f = self.finish()
+        script = 'import sys; print("task: Failed to run task \\"lint\\": exit status 7"); sys.exit(201)'
+        with contextlib.redirect_stdout(io.StringIO()):
+            status, detail = f.run_command([sys.executable, '-c', script])
+        self.assertEqual(status, 'failed')
+        self.assertEqual(detail.splitlines()[0], 'exit 7')
+        self.assertNotIn('exit 201', detail)
+
+    def test_failure_detail_keeps_only_the_last_output_lines(self):
+        f = self.finish()
+        script = 'for n in range(100): print(f"line{n}")\nraise SystemExit(1)'
+        with contextlib.redirect_stdout(io.StringIO()):
+            status, detail = f.run_command([sys.executable, '-c', script])
+        self.assertEqual(status, 'failed')
+        self.assertIn('line99', detail)
+        self.assertNotIn('line0\n', detail + '\n')
+        self.assertEqual(len(detail.splitlines()), 1 + f.FAILURE_TAIL_LINES)
+
+    def test_passing_check_output_is_echoed_and_detail_stays_short(self):
+        f = self.finish()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result = f.run_command([sys.executable, '-c', 'print("visible")'])
+        self.assertEqual(result, ('passed', 'exit 0'))
+        self.assertIn('visible', out.getvalue())
 
     def test_reconciliation_does_not_hide_missing_controller_when_api_unavailable(self):
         import api_tools
