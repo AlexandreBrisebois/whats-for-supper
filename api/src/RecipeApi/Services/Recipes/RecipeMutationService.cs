@@ -42,6 +42,7 @@ public sealed class RecipeMutationService(
                     Recipe = await RecipeMapper.MapDetailDtoAsync(db, saved),
                     CreatedIds = result.CreatedIds
                 };
+                await TriggerSearchIndexAsync(saved);
                 await SynchronizeDetailMetadata(id, dto, saved);
                 return response;
             }
@@ -104,17 +105,7 @@ public sealed class RecipeMutationService(
             await projectionPublisher.PublishAsync(affectedWeeks);
 
         if (searchRelevantChanged)
-        {
-            try
-            {
-                await orchestrator.TriggerAsync("index-recipe-search", new Dictionary<string, string>
-                {
-                    ["recipeId"] = id.ToString(),
-                    ["fingerprint"] = SearchFingerprintService.ComputeSourceFingerprint(recipe)
-                });
-            }
-            catch (Exception ex) { logger.LogError(ex, "Failed to trigger search index for updated recipe {RecipeId}", id); }
-        }
+            await TriggerSearchIndexAsync(recipe);
 
         await SynchronizeDetailMetadata(id, dto, recipe);
 
@@ -210,5 +201,21 @@ public sealed class RecipeMutationService(
         if (metadataTransaction is not null) await metadataTransaction.CommitAsync();
         if (publisher is not null && (dto.IsDiscoverable.HasValue || dto.MealTypes is not null))
             await publisher.PublishAllSuggestionsInvalidatedAsync();
+    }
+
+    private async Task TriggerSearchIndexAsync(Recipe recipe)
+    {
+        try
+        {
+            await orchestrator.TriggerAsync("index-recipe-search", new Dictionary<string, string>
+            {
+                ["recipeId"] = recipe.Id.ToString(),
+                ["fingerprint"] = SearchFingerprintService.ComputeSourceFingerprint(recipe)
+            });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to trigger search index for updated recipe {RecipeId}", recipe.Id);
+        }
     }
 }

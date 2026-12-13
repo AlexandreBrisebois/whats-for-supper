@@ -283,4 +283,95 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
         Assert.Equal(cooldownDate, cooldownRecipe.GetProperty("lastCookedDate").GetDateTimeOffset());
         Assert.True(cooldownRecipe.GetProperty("inCooldown").GetBoolean());
     }
+
+    [Fact]
+    public async Task UpdateRecipe_StructuredEdit_MealTypesChange_QueuesSearchIndexWorkflow()
+    {
+        var recipeId = Guid.NewGuid();
+        const string initialRaw = """
+            {
+              "@context": "https://schema.org/",
+              "@type": "Recipe",
+              "name": "Weeknight Stir Fry",
+              "recipeYield": "4 portions",
+              "recipeIngredient": ["200 g tofu"],
+              "recipeInstructions": [
+                { "@type": "HowToSection", "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Sear tofu." }] }
+              ]
+            }
+            """;
+        var (content, evidence) = RecipeApi.Services.StructuredRecipeContentStore.FromSchemaOrg(
+            recipeId, initialRaw, null, null, Guid.NewGuid(), "source");
+        var webJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Weeknight Stir Fry",
+            Servings = 4,
+            MealTypes = ["Supper"],
+            RawMetadata = initialRaw,
+            StructuredContent = JsonSerializer.Serialize(content, webJson),
+            FoodMappingEvidence = evidence,
+            Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(RecipeApi.Services.StructuredRecipeContentStore.Render), webJson),
+            IsReady = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        _db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+        {
+            RecipeId = recipeId,
+            DocumentText = "Weeknight Stir Fry",
+            SearchMetadata = "{}",
+            IndexStatus = "ready",
+            EmbeddingStatus = "ready",
+            SchemaVersion = RecipeApi.Services.RecipeSearchDocumentBuilder.CurrentSchemaVersion
+        });
+        await _db.SaveChangesAsync();
+
+        var store = _factory.Services.GetRequiredService<IRecipeStore>();
+        await store.WriteInfoAsync(new RecipeInfo { Id = recipeId, Name = "Weeknight Stir Fry", MealTypes = ["Supper"], IsReady = true });
+        await store.WriteRecipeJsonAsync(recipeId, initialRaw);
+
+        var line0 = content.IngredientLines[0];
+        var patch = new
+        {
+            expectedContentRevision = content.ContentRevision,
+            mealTypes = new[] { "Lunch" },
+            ingredientLines = new object[]
+            {
+                new
+                {
+                    id = line0.Id,
+                    description = line0.Description,
+                    amount = line0.Amount,
+                    amountText = line0.AmountText,
+                    unit = line0.Unit,
+                    scaling = line0.Scaling,
+                    package = line0.Package,
+                    shopping = line0.Shopping
+                }
+            }
+        };
+
+        var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", patch);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        _db.ChangeTracker.Clear();
+        var updatedRecipe = await _db.Recipes.FindAsync(recipeId);
+        Assert.NotNull(updatedRecipe);
+        Assert.NotNull(updatedRecipe!.MealTypes);
+        Assert.Equal<string>(["Lunch"], updatedRecipe.MealTypes!);
+
+        var sidecar = await _db.RecipeSearchDocuments.FindAsync(recipeId);
+        Assert.NotNull(sidecar);
+        Assert.Equal("pending", sidecar!.IndexStatus);
+
+        var workflow = Assert.Single(_db.WorkflowInstances.Where(i => i.WorkflowId == "index-recipe-search"));
+        using var parameters = JsonDocument.Parse(workflow.Parameters!);
+        Assert.Equal(recipeId.ToString(), parameters.RootElement.GetProperty("recipeId").GetString());
+        Assert.Equal(
+            RecipeApi.Services.SearchFingerprintService.ComputeSourceFingerprint(updatedRecipe),
+            parameters.RootElement.GetProperty("fingerprint").GetString());
+    }
 }
