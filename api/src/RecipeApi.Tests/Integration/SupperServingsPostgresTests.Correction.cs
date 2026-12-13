@@ -237,7 +237,7 @@ public partial class SupperServingsPostgresTests
             db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) }); await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 19), default);
             using var client = factory.CreateAuthenticatedClient(); (await client.PatchAsJsonAsync($"/api/recipes/{recipe.Id}", new { expectedContentRevision = await ContentRevisionAsync(client, recipe.Id), servings = 1 })).EnsureSuccessStatusCode();
-            db.ChangeTracker.Clear(); var before = await db.WeeklyPlans.SingleAsync(); Assert.Equal("current", before.ServingRefreshStatus); Assert.Empty(await db.WorkflowInstances.ToListAsync());
+            db.ChangeTracker.Clear(); var before = await db.WeeklyPlans.SingleAsync(); Assert.Equal("current", before.ServingRefreshStatus); Assert.Empty(await db.WorkflowTasks.Where(x => x.ProcessorName == "RefreshSupperGroceries").ToListAsync());
             using (var groceries = JsonDocument.Parse(before.GroceryItems)) Assert.Equal(200, groceries.RootElement[0].GetProperty("quantity").ExactScalar());
             (await client.PatchAsJsonAsync($"/api/recipes/{recipe.Id}", new { expectedContentRevision = await ContentRevisionAsync(client, recipe.Id), ingredientLines = new[] { new { clientId = "c1", description = "current sauce", amount = (object?)null, amountText = (string?)null, unit = (object?)null, scaling = "proportional", package = (object?)null, shopping = new { name = "current sauce", foodId = (Guid?)null, mappingRevision = (string?)null } } } })).EnsureSuccessStatusCode();
             db.ChangeTracker.Clear(); Assert.Equal("updating", (await db.WeeklyPlans.SingleAsync()).ServingRefreshStatus);
@@ -265,7 +265,7 @@ public partial class SupperServingsPostgresTests
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 12), default);
             db.ChangeTracker.Clear(); using var groceries = JsonDocument.Parse((await db.WeeklyPlans.SingleAsync()).GroceryItems); Assert.Equal(200, groceries.RootElement[0].GetProperty("quantity").ExactScalar());
             using var client = factory.CreateAuthenticatedClient(); (await client.PatchAsJsonAsync($"/api/recipes/{recipe.Id}", new { expectedContentRevision = await ContentRevisionAsync(client, recipe.Id), servings = 1 })).EnsureSuccessStatusCode();
-            db.ChangeTracker.Clear(); Assert.Equal("current", (await db.WeeklyPlans.SingleAsync()).ServingRefreshStatus); Assert.Empty(await db.WorkflowInstances.ToListAsync()); Assert.Equal(CalendarEventStatus.Skipped, (await db.CalendarEvents.SingleAsync()).Status);
+            db.ChangeTracker.Clear(); Assert.Equal("current", (await db.WeeklyPlans.SingleAsync()).ServingRefreshStatus); Assert.Empty(await db.WorkflowTasks.Where(x => x.ProcessorName == "RefreshSupperGroceries").ToListAsync()); Assert.Equal(CalendarEventStatus.Skipped, (await db.CalendarEvents.SingleAsync()).Status);
         });
     }
 
