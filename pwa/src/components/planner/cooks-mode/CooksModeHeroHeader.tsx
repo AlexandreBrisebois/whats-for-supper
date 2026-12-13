@@ -6,6 +6,68 @@ import { getImageUrl } from '@/lib/imageUtils';
 import { t, tWithVars } from '@/locales';
 import type { CookingViewMode, CooksModeRecipeSummary } from './types';
 
+export interface CookingViewToggleProps {
+  cookingViewMode: CookingViewMode;
+  isEditing: boolean;
+  isCompleting: boolean;
+  onChooseCookingView: (mode: CookingViewMode) => void;
+}
+
+export function CookingViewToggle({
+  cookingViewMode,
+  isEditing,
+  isCompleting,
+  onChooseCookingView,
+}: CookingViewToggleProps) {
+  return (
+    <div
+      role="group"
+      aria-label={t('cook.view', 'View')}
+      data-testid="cooking-view-toggle"
+      onClick={(event) => event.stopPropagation()}
+      className="relative z-20 inline-flex min-h-12 shrink-0 rounded-full border border-chrome-line bg-white/95 p-0.5 text-ink-body shadow-sm backdrop-blur-md"
+    >
+      {(['step-by-step', 'all-steps'] as const).map((mode) => {
+        const selected = cookingViewMode === mode;
+        const label =
+          mode === 'all-steps'
+            ? t('cook.viewAllSteps', 'All steps')
+            : t('cook.viewStepByStep', 'Step by step');
+        const shortLabel =
+          mode === 'all-steps' ? t('cook.viewAllShort', 'All') : t('cook.viewStepsShort', 'Steps');
+        return (
+          <button
+            key={mode}
+            type="button"
+            data-testid={`cooking-view-${mode}`}
+            aria-label={label}
+            aria-pressed={selected}
+            disabled={isEditing || isCompleting}
+            title={
+              isEditing
+                ? t('cook.viewEditBlocked', 'Save or cancel your edit to change view.')
+                : label
+            }
+            onClick={() => onChooseCookingView(mode)}
+            className={`inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60 ${
+              selected
+                ? 'bg-sage-50 text-garden-ink shadow-sm'
+                : 'text-ink-muted hover:bg-white hover:text-ink-body'
+            }`}
+          >
+            {mode === 'all-steps' ? (
+              <File size={16} aria-hidden="true" className="shrink-0" />
+            ) : (
+              <Layers3 size={16} aria-hidden="true" className="shrink-0" />
+            )}
+            <span>{shortLabel}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export interface CooksModeHeroHeaderProps {
   initialRecipe: CooksModeRecipeSummary;
   recipeDetails: Recipe | null;
@@ -17,6 +79,7 @@ export interface CooksModeHeroHeaderProps {
   stackedLayout: boolean;
   focusedEdit: ReactNode;
   amountsPill?: ReactNode;
+  ingredientsPane?: ReactNode;
   originalPending: boolean;
   originalActionRef: RefObject<HTMLButtonElement | null>;
   showDetailId: string | null;
@@ -39,6 +102,7 @@ export function CooksModeHeroHeader({
   stackedLayout,
   focusedEdit,
   amountsPill,
+  ingredientsPane,
   originalPending,
   originalActionRef,
   showDetailId,
@@ -52,6 +116,78 @@ export function CooksModeHeroHeader({
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const originalUrl = recipeDetails?.sourceType === 'url' ? recipeDetails.sourceUrl : null;
   const hasOriginal = !!originalUrl || (recipeDetails?.imageCount ?? 0) > 0;
+
+  if (!stackedLayout) {
+    return (
+      <div
+        data-testid="cooks-mode-hero"
+        className="flex h-full w-[38%] lg:w-[40%] shrink-0 flex-col border-r border-chrome-line bg-cream min-h-0"
+      >
+        <div className="shrink-0 p-4 pb-3">
+          <div
+            data-testid="cooks-mode-photo"
+            className="relative h-40 lg:h-48 w-full overflow-hidden rounded-2xl border border-chrome-line bg-charcoal/5 shadow-sm"
+          >
+            {initialRecipe.image && failedPhoto !== initialRecipe.image ? (
+              <img
+                src={getImageUrl(initialRecipe.image)}
+                onError={() => setFailedPhoto(initialRecipe.image)}
+                alt={initialRecipe.name || 'Recipe'}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-charcoal/5">
+                <UtensilsCrossed size={48} className="text-charcoal/15" />
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-charcoal/90 via-charcoal/40 to-charcoal/15" />
+            <div className="relative z-10 flex h-full flex-col justify-between p-3">
+              <div className="flex items-start justify-between gap-2">
+                {hasOriginal && (
+                  <button
+                    type="button"
+                    data-testid="cooks-mode-original"
+                    ref={originalActionRef}
+                    disabled={originalPending}
+                    aria-busy={originalPending}
+                    title={originalPending ? t('common.saving', 'Saving') : undefined}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (originalPending) return;
+                      if (originalUrl) {
+                        if (recipeDetails?.id === initialRecipe.id)
+                          window.open(originalUrl, '_blank', 'noopener,noreferrer');
+                      } else onOpenOriginals();
+                    }}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-chrome-line bg-white/95 px-3 py-2 text-sm font-semibold text-ink-body shadow-md transition hover:bg-white active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {originalUrl ? (
+                      <ExternalLink size={18} aria-hidden="true" />
+                    ) : (
+                      <Images size={18} aria-hidden="true" />
+                    )}
+                    {t('recipes.viewOriginal', 'View Original')}
+                  </button>
+                )}
+              </div>
+              <h2
+                data-testid="cooks-mode-recipe-name"
+                className="font-heading break-words text-xl lg:text-2xl font-bold leading-tight text-white drop-shadow-sm"
+              >
+                {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+              </h2>
+            </div>
+          </div>
+        </div>
+        <div
+          data-testid="cooks-mode-spread-ingredients"
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-1"
+        >
+          {ingredientsPane}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -155,48 +291,12 @@ export function CooksModeHeroHeader({
         data-testid="cooks-mode-header-controls"
         className="relative z-20 flex min-h-14 flex-wrap items-center gap-2 bg-cream px-4 py-1 md:mx-8 md:mb-6 md:mt-3 md:shrink-0 md:bg-transparent md:p-0"
       >
-        <div
-          role="group"
-          aria-label={t('cook.view', 'View')}
-          data-testid="cooking-view-toggle"
-          onClick={(event) => event.stopPropagation()}
-          className="relative z-20 inline-flex min-h-12 shrink-0 rounded-full border border-white/40 bg-white/90 p-0.5 text-ink-body shadow-md backdrop-blur-md"
-        >
-          {(['step-by-step', 'all-steps'] as const).map((mode) => {
-            const selected = cookingViewMode === mode;
-            const label =
-              mode === 'all-steps'
-                ? t('cook.viewAllSteps', 'All steps')
-                : t('cook.viewStepByStep', 'Step by step');
-            return (
-              <button
-                key={mode}
-                type="button"
-                data-testid={`cooking-view-${mode}`}
-                aria-label={label}
-                aria-pressed={selected}
-                disabled={isEditing || isCompleting}
-                title={
-                  isEditing
-                    ? t('cook.viewEditBlocked', 'Save or cancel your edit to change view.')
-                    : label
-                }
-                onClick={() => onChooseCookingView(mode)}
-                className={`inline-flex h-[48px] w-[48px] items-center justify-center rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60 ${
-                  selected
-                    ? 'bg-sage-50 text-garden-ink shadow-sm'
-                    : 'text-ink-muted hover:bg-white hover:text-ink-body'
-                }`}
-              >
-                {mode === 'all-steps' ? (
-                  <File size={20} aria-hidden="true" />
-                ) : (
-                  <Layers3 size={20} aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <CookingViewToggle
+          cookingViewMode={cookingViewMode}
+          isEditing={isEditing}
+          isCompleting={isCompleting}
+          onChooseCookingView={onChooseCookingView}
+        />
 
         {(amountsPill || supperDishCount > 1 || (stackedLayout && focusedEdit)) && (
           <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">

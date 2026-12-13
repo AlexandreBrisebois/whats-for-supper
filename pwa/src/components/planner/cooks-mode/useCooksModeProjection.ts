@@ -132,20 +132,44 @@ export function useCooksModeProjection(
   const appliedProjection = useRef(projection);
 
   const rawProjectedSteps = projectedCookingSteps(projection);
+  const hasScaledStepSpans = Boolean(
+    projection?.instructionProjection?.sections?.some((section) =>
+      section.steps?.some((step) =>
+        step.projectedSpans
+          ? step.projectedSpans.some((span) => span.kind === 'scaled')
+          : (projection.instructionProjection?.validatedUses == null ||
+              projection.instructionProjection.validatedUses > 0) &&
+            step.text != null &&
+            step.originalText != null &&
+            step.text !== step.originalText
+      )
+    )
+  );
   const scaled = Boolean(
     projection?.factor != null &&
     projection.factor !== 1 &&
     projection.lines?.some((line) => line.status === 'scaled')
   );
   const canToggleStepOriginalAmounts = Boolean(
-    ingredientContext && projection && rawProjectedSteps
+    ingredientContext && projection && hasScaledStepSpans
   );
   const canToggleOriginalAmounts = Boolean(
-    ingredientContext && projection && (scaled || Boolean(rawProjectedSteps))
+    ingredientContext && projection && (scaled || hasScaledStepSpans)
   );
   const effectiveShowOriginal = showOriginalAmounts && canToggleOriginalAmounts;
   const projectedSteps = effectiveShowOriginal ? null : rawProjectedSteps;
-  const steps = projectedSteps ?? parsedSteps;
+  const steps = rawProjectedSteps
+    ? effectiveShowOriginal
+      ? rawProjectedSteps.map((step) => ({
+          ...step,
+          instruction: step.editableInstruction ?? step.instruction,
+          activeSpans: step.originalSpans,
+        }))
+      : rawProjectedSteps.map((step) => ({
+          ...step,
+          activeSpans: step.projectedSpans,
+        }))
+    : parsedSteps;
   const currentStep = Math.min(rawStepProgress, steps.length);
 
   useLayoutEffect(() => {
@@ -276,6 +300,7 @@ export function useCooksModeProjection(
     quantityRefreshing,
     refreshQuantities,
     projectedSteps,
+    hasScaledStepSpans,
     steps,
     currentStep,
     ingredients,

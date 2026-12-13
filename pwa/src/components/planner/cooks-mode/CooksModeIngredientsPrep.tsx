@@ -116,6 +116,7 @@ export interface CooksModeIngredientsPrepProps {
   onRetryProjection?: () => void;
   onOpenDetails?: () => void;
   onToggleIngredient: (key: string) => void;
+  spreadColumn?: boolean;
 }
 
 export function CooksModeIngredientsPrep({
@@ -131,6 +132,7 @@ export function CooksModeIngredientsPrep({
   onRetryProjection,
   onOpenDetails,
   onToggleIngredient,
+  spreadColumn = false,
 }: CooksModeIngredientsPrepProps) {
   const [showOriginalFallback, setShowOriginalFallback] = useState(false);
 
@@ -210,7 +212,9 @@ export function CooksModeIngredientsPrep({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 text-left">
+          <div
+            className={`grid grid-cols-1 gap-4 text-left ${spreadColumn ? '' : 'xl:grid-cols-2'}`}
+          >
             {activeIngredients.map(({ key: ing, text }, idx) => {
               const isChecked = !!gathered[ing];
               return (

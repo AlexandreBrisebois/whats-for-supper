@@ -147,7 +147,7 @@ describe('CooksMode multi-dish cooking', () => {
         dispatchEvent: vi.fn(),
       })),
     });
-    usePlannerStore.setState({ cookProgress: {} });
+    usePlannerStore.setState({ cookProgress: {}, cookGathered: {} });
     useFamilyStore.setState({
       selectedFamilyMemberId: 'member-1',
       familyMembers: [{ id: 'member-1', name: 'Alex', cookingViewMode: 'step-by-step' } as any],
@@ -198,7 +198,6 @@ describe('CooksMode multi-dish cooking', () => {
     expect(dishesBtn).toHaveTextContent('Dishes · 3');
 
     fireEvent.click(screen.getByText('400g pasta'));
-    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     await screen.findByText('Boil pasta');
 
     fireEvent.click(dishesBtn);
@@ -214,7 +213,6 @@ describe('CooksMode multi-dish cooking', () => {
     fireEvent.click(screen.getByTestId('cooks-mode-dishes-btn'));
     fireEvent.click(await screen.findByTestId(`cooks-mode-dish-option-${LASAGNA_ID}`));
     await screen.findByText('Boil pasta');
-    fireEvent.click(screen.getByTestId('cooks-mode-step-prev'));
     const pastaBtn = (await screen.findByText('400g pasta')).closest('button');
     expect(pastaBtn).toHaveAttribute('aria-checked', 'true');
 

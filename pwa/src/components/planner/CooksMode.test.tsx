@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('next/image', () => ({
   default: ({ fill: _fill, priority: _priority, unoptimized: _unoptimized, ...props }: any) => (
@@ -78,7 +78,7 @@ vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
 }));
 
 import { CooksMode } from './CooksMode';
-import { resetCooksModeApiMocks } from './cooks-mode/__tests__/fixtures';
+import { resetCooksModeApiMocks, setCookingView } from './cooks-mode/__tests__/fixtures';
 
 describe('CooksMode', () => {
   beforeEach(() => {
@@ -447,5 +447,146 @@ describe('CooksMode', () => {
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(await screen.findByText('Simmer 200 g tomatoes.')).toBeVisible();
     expect(screen.queryByTestId('cooks-mode-amounts-toggle')).toBeNull();
+  });
+
+  it('opens md+ directly in the Open Cookbook Spread with photo, live ingredients, disabled Back at Step 1, and single unified Original pill', async () => {
+    layoutMocks.stacked = false;
+    setCookingView('step-by-step');
+    getRecipeMock.mockResolvedValue({
+      id: 'spread-recipe',
+      name: 'Chicken Fajitas',
+      image: '/img/fajitas.jpg',
+      servings: 2,
+      ingredients: ['1 pound chicken'],
+      recipeInstructions: ['Cook 1 pound chicken.', 'Serve warm.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'spread-recipe',
+      supperDate: '2026-12-13',
+      baseServings: 2,
+      targetServings: 4,
+      factor: 2,
+      status: 'scaled',
+      lines: [
+        {
+          originalText: '1 pound chicken',
+          name: 'chicken',
+          quantity: 2,
+          unitText: 'pound',
+          status: 'scaled',
+        },
+      ],
+      instructionProjection: {
+        validatedUses: 1,
+        uncertainUses: 0,
+        sections: [
+          {
+            steps: [
+              {
+                text: 'Cook 2 pounds chicken.',
+                originalText: 'Cook 1 pound chicken.',
+                projectedSpans: [{ start: 5, end: 13, kind: 'scaled' }],
+                originalSpans: [{ start: 5, end: 12 }],
+              },
+              {
+                text: 'Serve warm.',
+                originalText: 'Serve warm.',
+                projectedSpans: [],
+                originalSpans: [],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'spread-recipe', name: 'Chicken Fajitas', image: '/img/fajitas.jpg' }}
+        ingredientContext={{ supperDate: '2026-12-13', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('2 pound chicken')).toBeVisible();
+    expect(screen.getByTestId('cooks-mode-step-text')).toHaveTextContent('Cook 2 pounds chicken.');
+    expect(screen.getByTestId('cooks-mode-photo')).toBeVisible();
+    expect(screen.getByTestId('cooks-mode-step-prev')).toBeDisabled();
+    expect(screen.queryByTestId('cooks-mode-ingredients-peek')).toBeNull();
+    expect(screen.getAllByTestId('cooks-mode-amounts-toggle')).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId('cooks-mode-amounts-toggle'));
+    expect(screen.getByText('1 pound chicken')).toBeVisible();
+    expect(screen.getByTestId('cooks-mode-step-text')).toHaveTextContent('Cook 1 pound chicken.');
+  });
+
+  it('opens mobile peekable Ingredients sheet in All steps and Step by step, restores focus on Escape/backdrop/X, and hides peek while editing', async () => {
+    layoutMocks.stacked = true;
+    setCookingView('all-steps');
+    getRecipeMock.mockResolvedValue({
+      id: 'mobile-peek-recipe',
+      name: 'Pasta',
+      contentSchemaVersion: 2,
+      ingredients: ['200 g pasta', '1 tbsp oil'],
+      instructionSections: [
+        {
+          id: 'sec-1',
+          name: null,
+          steps: [
+            { id: 's1', text: 'Boil water.', textRevision: 'r1' },
+            { id: 's2', text: 'Cook pasta.', textRevision: 'r2' },
+          ],
+        },
+      ],
+      recipeInstructions: ['Boil water.', 'Cook pasta.'],
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'mobile-peek-recipe', name: 'Pasta', image: '' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('200 g pasta')).toBeVisible();
+    fireEvent.click(screen.getAllByTestId('ingredient-toggle')[0]!);
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    await screen.findByTestId('all-steps-recipe-list');
+
+    const peekTrigger = screen.getByTestId('cooks-mode-ingredients-peek');
+    expect(peekTrigger).toHaveTextContent('Ingredients · 1/2');
+    peekTrigger.focus();
+    fireEvent.click(peekTrigger);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(within(dialog).getAllByTestId('ingredient-toggle')[0]).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(peekTrigger).toHaveFocus();
+
+    fireEvent.click(screen.getByTestId('cooking-view-step-by-step'));
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    expect(screen.getByTestId('cooks-mode-step-text')).toHaveTextContent('Cook pasta.');
+
+    const stepPeek = screen.getByTestId('cooks-mode-ingredients-peek');
+    stepPeek.focus();
+    fireEvent.click(stepPeek);
+    const stepDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(stepDialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(stepPeek).toHaveFocus();
+    expect(screen.getByTestId('cooks-mode-step-text')).toHaveTextContent('Cook pasta.');
+
+    fireEvent.click(stepPeek);
+    const backdrop = (await screen.findByRole('dialog')).parentElement!;
+    fireEvent.click(backdrop);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByTestId('cooks-mode-edit-step'));
+    expect(screen.queryByTestId('cooks-mode-ingredients-peek')).toBeNull();
   });
 });

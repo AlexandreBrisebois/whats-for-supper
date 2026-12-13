@@ -1509,6 +1509,28 @@ export function createIngredientUseBindingFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {InstructionProjection_sections_steps_originalSpans}
+ */
+// @ts-ignore
+export function createInstructionProjection_sections_steps_originalSpansFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoInstructionProjection_sections_steps_originalSpans;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {InstructionProjection_sections_steps_projectedSpans}
+ */
+// @ts-ignore
+export function createInstructionProjection_sections_steps_projectedSpansFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoInstructionProjection_sections_steps_projectedSpans;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {InstructionProjection_sections_steps}
  */
 // @ts-ignore
@@ -5544,8 +5566,20 @@ export function deserializeIntoInstructionProjection_sections_steps(
     Partial<InstructionProjection_sections_steps> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    originalSpans: (n) => {
+      instructionProjection_sections_steps.originalSpans =
+        n.getCollectionOfObjectValues<InstructionProjection_sections_steps_originalSpans>(
+          createInstructionProjection_sections_steps_originalSpansFromDiscriminatorValue
+        );
+    },
     originalText: (n) => {
       instructionProjection_sections_steps.originalText = n.getStringValue();
+    },
+    projectedSpans: (n) => {
+      instructionProjection_sections_steps.projectedSpans =
+        n.getCollectionOfObjectValues<InstructionProjection_sections_steps_projectedSpans>(
+          createInstructionProjection_sections_steps_projectedSpansFromDiscriminatorValue
+        );
     },
     stepId: (n) => {
       instructionProjection_sections_steps.stepId = n.getGuidValue();
@@ -5555,6 +5589,50 @@ export function deserializeIntoInstructionProjection_sections_steps(
     },
     textRevision: (n) => {
       instructionProjection_sections_steps.textRevision = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param InstructionProjection_sections_steps_originalSpans The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoInstructionProjection_sections_steps_originalSpans(
+  instructionProjection_sections_steps_originalSpans:
+    Partial<InstructionProjection_sections_steps_originalSpans> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    end: (n) => {
+      instructionProjection_sections_steps_originalSpans.end = n.getNumberValue();
+    },
+    start: (n) => {
+      instructionProjection_sections_steps_originalSpans.start = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param InstructionProjection_sections_steps_projectedSpans The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoInstructionProjection_sections_steps_projectedSpans(
+  instructionProjection_sections_steps_projectedSpans:
+    Partial<InstructionProjection_sections_steps_projectedSpans> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    end: (n) => {
+      instructionProjection_sections_steps_projectedSpans.end = n.getNumberValue();
+    },
+    kind: (n) => {
+      instructionProjection_sections_steps_projectedSpans.kind =
+        n.getEnumValue<InstructionProjection_sections_steps_projectedSpans_kind>(
+          InstructionProjection_sections_steps_projectedSpans_kindObject
+        );
+    },
+    start: (n) => {
+      instructionProjection_sections_steps_projectedSpans.start = n.getNumberValue();
     },
   };
 }
@@ -9946,9 +10024,17 @@ export interface InstructionProjection_sections extends AdditionalDataHolder, Pa
 }
 export interface InstructionProjection_sections_steps extends AdditionalDataHolder, Parsable {
   /**
+   * The originalSpans property
+   */
+  originalSpans?: InstructionProjection_sections_steps_originalSpans[] | null;
+  /**
    * The originalText property
    */
   originalText?: string | null;
+  /**
+   * The projectedSpans property
+   */
+  projectedSpans?: InstructionProjection_sections_steps_projectedSpans[] | null;
   /**
    * The stepId property
    */
@@ -9962,6 +10048,34 @@ export interface InstructionProjection_sections_steps extends AdditionalDataHold
    */
   textRevision?: string | null;
 }
+export interface InstructionProjection_sections_steps_originalSpans
+  extends AdditionalDataHolder, Parsable {
+  /**
+   * The end property
+   */
+  end?: number | null;
+  /**
+   * The start property
+   */
+  start?: number | null;
+}
+export interface InstructionProjection_sections_steps_projectedSpans
+  extends AdditionalDataHolder, Parsable {
+  /**
+   * The end property
+   */
+  end?: number | null;
+  /**
+   * The kind property
+   */
+  kind?: InstructionProjection_sections_steps_projectedSpans_kind | null;
+  /**
+   * The start property
+   */
+  start?: number | null;
+}
+export type InstructionProjection_sections_steps_projectedSpans_kind =
+  (typeof InstructionProjection_sections_steps_projectedSpans_kindObject)[keyof typeof InstructionProjection_sections_steps_projectedSpans_kindObject];
 export interface IssueHostingLinkDto extends AdditionalDataHolder, Parsable {
   /**
    * The mutationId property
@@ -13903,11 +14017,65 @@ export function serializeInstructionProjection_sections_steps(
   if (!instructionProjection_sections_steps || isSerializingDerivedType) {
     return;
   }
+  writer.writeCollectionOfObjectValues<InstructionProjection_sections_steps_originalSpans>(
+    'originalSpans',
+    instructionProjection_sections_steps.originalSpans,
+    serializeInstructionProjection_sections_steps_originalSpans
+  );
   writer.writeStringValue('originalText', instructionProjection_sections_steps.originalText);
+  writer.writeCollectionOfObjectValues<InstructionProjection_sections_steps_projectedSpans>(
+    'projectedSpans',
+    instructionProjection_sections_steps.projectedSpans,
+    serializeInstructionProjection_sections_steps_projectedSpans
+  );
   writer.writeGuidValue('stepId', instructionProjection_sections_steps.stepId);
   writer.writeStringValue('text', instructionProjection_sections_steps.text);
   writer.writeStringValue('textRevision', instructionProjection_sections_steps.textRevision);
   writer.writeAdditionalData(instructionProjection_sections_steps.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param InstructionProjection_sections_steps_originalSpans The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeInstructionProjection_sections_steps_originalSpans(
+  writer: SerializationWriter,
+  instructionProjection_sections_steps_originalSpans:
+    Partial<InstructionProjection_sections_steps_originalSpans> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!instructionProjection_sections_steps_originalSpans || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('end', instructionProjection_sections_steps_originalSpans.end);
+  writer.writeNumberValue('start', instructionProjection_sections_steps_originalSpans.start);
+  writer.writeAdditionalData(instructionProjection_sections_steps_originalSpans.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param InstructionProjection_sections_steps_projectedSpans The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeInstructionProjection_sections_steps_projectedSpans(
+  writer: SerializationWriter,
+  instructionProjection_sections_steps_projectedSpans:
+    Partial<InstructionProjection_sections_steps_projectedSpans> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!instructionProjection_sections_steps_projectedSpans || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('end', instructionProjection_sections_steps_projectedSpans.end);
+  writer.writeEnumValue<InstructionProjection_sections_steps_projectedSpans_kind>(
+    'kind',
+    instructionProjection_sections_steps_projectedSpans.kind
+  );
+  writer.writeNumberValue('start', instructionProjection_sections_steps_projectedSpans.start);
+  writer.writeAdditionalData(instructionProjection_sections_steps_projectedSpans.additionalData);
 }
 /**
  * Serializes information the current object
@@ -17498,6 +17666,10 @@ export const IngredientUseBinding_roleObject = {
 export const IngredientUseBinding_statusObject = {
   Validated: 'validated',
   Uncertain: 'uncertain',
+} as const;
+export const InstructionProjection_sections_steps_projectedSpans_kindObject = {
+  Scaled: 'scaled',
+  Unscaled: 'unscaled',
 } as const;
 export const ManagementRecipesImportRequest_conflictPolicyObject = {
   Skip: 'skip',

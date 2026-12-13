@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes, currentMonday, toDateStr } from './mock-api';
 import { asCurrentRecipe } from './current-recipe';
@@ -369,10 +370,15 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     });
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
     const readingOffset = await scroll.evaluate((surface) => surface.scrollTop);
-    await page.getByTestId('cooks-mode-step-prev').click();
-    await expect(ingredient).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByTestId('cooks-mode-step-next')).toHaveText('Resume steps');
-    await page.getByTestId('cooks-mode-step-next').click();
+    await page.getByTestId('cooks-mode-ingredients-peek').click();
+    const peekSheet = page.getByTestId('cooks-mode-ingredients-sheet');
+    await expect(peekSheet).toBeVisible();
+    await expect(peekSheet.getByTestId('ingredient-toggle').first()).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    await page.keyboard.press('Escape');
+    await expect(peekSheet).toHaveCount(0);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
     await expect.poll(() => scroll.evaluate((surface) => surface.scrollTop)).toBe(readingOffset);
 
@@ -380,6 +386,11 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     await page.getByTestId('cook-mode-btn').click();
     await collapseDevelopmentBadge(page);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
+    await page.getByTestId('cooks-mode-ingredients-peek').click();
+    await expect(
+      page.getByTestId('cooks-mode-ingredients-sheet').getByTestId('ingredient-toggle').first()
+    ).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
     await expect
       .poll(async () => {
         const offset = await scroll.evaluate((surface) => {
@@ -615,5 +626,88 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
     await expect(page.getByRole('textbox')).toHaveValue(
       'Add 200 g pasta; cook 20 minutes at 180 °C.'
     );
+  });
+
+  test('renders iPad Open Cookbook Spread with scaled/unscaled spans and 320px EN/FR peek sheet with AA/AAA visual a11y', async ({
+    page,
+  }) => {
+    const recipe: any = cookingStepRecipe();
+    await setupCommonRoutes(page, undefined, {
+      structuredEditor: recipe,
+      supperServings: {
+        knownRecipe: { id: recipe.id, basis: 4, quantity: 200, ingredient: 'pasta', unit: 'g' },
+      },
+    });
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(`/recipes?open=${recipe.id}`);
+    await page.evaluate(async (id) => {
+      await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weekOffset: 0, dayIndex: 0, recipeId: id }),
+      });
+      const state = (await (await fetch('/api/schedule/servings?weekOffset=0')).json()).data;
+      await fetch('/api/schedule/servings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          weekOffset: 0,
+          referenceWeekStartDate: '2026-05-04',
+          expectedVersion: state.version,
+          defaultServings: 8,
+          days: [],
+        }),
+      });
+    }, recipe.id);
+
+    await page.goto('/planner');
+    await page.getByTestId('day-card-0').getByTestId('edit-recipe-button').click();
+    await page.getByTestId('action-cooks-mode').click();
+    await collapseDevelopmentBadge(page);
+
+    await expect(page.getByTestId('cooks-mode-spread-ingredients')).toBeVisible();
+    await expect(page.getByTestId('cooks-mode-photo')).toBeVisible();
+    await expect(page.getByTestId('all-steps-recipe-list')).toBeVisible();
+    await expect(page.getByTestId('cooks-mode-amounts-toggle')).toHaveCount(1);
+
+    const scaledSpan = page
+      .getByTestId('single-page-step-body-1')
+      .locator('[data-span-kind="scaled"]');
+    await expect(scaledSpan).toContainText('400 g');
+    await expect(scaledSpan).toHaveClass(/text-hearth-ink/);
+    await expect(scaledSpan).toHaveClass(/underline/);
+
+    await page.getByTestId('cooks-mode-amounts-toggle').click();
+    await expect(page.getByTestId('single-page-step-body-1')).toContainText('200 g');
+    await expect(
+      page.getByTestId('single-page-step-body-1').locator('[data-span-kind="scaled"]')
+    ).toHaveCount(0);
+    await page.getByTestId('cooks-mode-amounts-toggle').click();
+
+    await page.getByTestId('cooking-view-step-by-step').click();
+    await expect(page.getByTestId('cooks-mode-step-prev')).toBeDisabled();
+    await page.getByTestId('close-cooks-mode').click();
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const locale of ['en', 'fr'] as const) {
+      await page.evaluate((loc) => window.localStorage.setItem('wfs-locale', loc), locale);
+      await page.reload();
+      await page.getByTestId('day-card-0').getByTestId('edit-recipe-button').click();
+      await page.getByTestId('action-cooks-mode').click();
+      await collapseDevelopmentBadge(page);
+
+      await page.getByTestId('cooks-mode-step-next').click();
+      await expect(page.getByTestId('cooks-mode-ingredients-peek')).toBeVisible();
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="cooks-mode-overlay"]',
+        contrastLevel: 'aa',
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="cooks-mode-overlay"]',
+        contrastLevel: 'aaa',
+      });
+      await page.getByTestId('close-cooks-mode').click();
+    }
   });
 });

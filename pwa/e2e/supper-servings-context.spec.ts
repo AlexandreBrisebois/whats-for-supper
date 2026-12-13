@@ -191,7 +191,8 @@ test('saved portions announce explicit cooking refresh while grocery work is hel
   await expect(draft).toHaveValue('Keep my unsaved pasta instruction.');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByTestId('cooking-view-all-steps').click();
-  await page.getByTestId('cooks-mode-step-prev').click();
-  await expect(page.getByTestId('ingredient-toggle')).toContainText('600 g pasta');
-  await expect(page.getByTestId('ingredient-toggle')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('cooks-mode-ingredients-peek').click();
+  const sheet = page.getByTestId('cooks-mode-ingredients-sheet');
+  await expect(sheet.getByTestId('ingredient-toggle')).toContainText('600 g pasta');
+  await expect(sheet.getByTestId('ingredient-toggle')).toHaveAttribute('aria-checked', 'true');
 });

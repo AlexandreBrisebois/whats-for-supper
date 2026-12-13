@@ -214,6 +214,23 @@
                     textRevision: { type: string }
                     originalText: { type: string }
                     text: { type: string, description: Only validated spans substituted; all other source text retained. }
+                    projectedSpans:
+                      type: array
+                      items:
+                        type: object
+                        required: [start, end, kind]
+                        properties:
+                          start: { type: integer, minimum: 0 }
+                          end: { type: integer, minimum: 0 }
+                          kind: { type: string, enum: [scaled, unscaled] }
+                    originalSpans:
+                      type: array
+                      items:
+                        type: object
+                        required: [start, end]
+                        properties:
+                          start: { type: integer, minimum: 0 }
+                          end: { type: integer, minimum: 0 }
     RecipeInstructionSection:
       type: object
       required: [id, name, steps]

@@ -182,4 +182,206 @@ public sealed class CookingStepProjectionTests
         Assert.Equal("Add 125 ml milk.", projected.Sections[0].Steps[0].Text);
         Assert.Equal(1, projected.ValidatedUses);
     }
+
+    [Fact]
+    public void ProjectedAndOriginalSpansTrackScaledAndUnscaledBindingsWithOffsetShift()
+    {
+        var secondRowId = Guid.Parse("10000000-0000-4000-8000-000000000003");
+        var thirdRowId = Guid.Parse("10000000-0000-4000-8000-000000000004");
+        const string source = "Add 1 cup flour, 200 g pasta, and 1 pinch salt.";
+        var flourWhole = Use(4, 9, "1 cup", payload: new { });
+        var pastaAbs = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = secondRowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 17, end = 22, expectedText = "200 g" },
+            role = "absolute",
+            payload = new { amount = QuantityMath.Parse("200"), unit = new RecipeUnitDto("g", null) },
+            status = "validated"
+        });
+        var saltFixed = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = thirdRowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 34, end = 41, expectedText = "1 pinch" },
+            role = "fixed",
+            payload = new { amount = QuantityMath.Parse("1"), unit = new RecipeUnitDto("pinch", null) },
+            status = "validated"
+        });
+        var content = new StructuredRecipeContent(2, "content", "source", 2,
+            [
+                new RecipeIngredientLineDto { Id = RowId, Description = "flour", Amount = QuantityMath.Parse("1"),
+                    AmountText = "1", Unit = new("cup", null), Scaling = "proportional", Package = null,
+                    Shopping = new("flour", null, null), Provenance = new("human", null, []) },
+                new RecipeIngredientLineDto { Id = secondRowId, Description = "pasta", Amount = QuantityMath.Parse("200"),
+                    AmountText = "200", Unit = new("g", null), Scaling = "proportional", Package = null,
+                    Shopping = new("pasta", null, null), Provenance = new("human", null, []) },
+                new RecipeIngredientLineDto { Id = thirdRowId, Description = "salt", Amount = QuantityMath.Parse("1"),
+                    AmountText = "1", Unit = new("pinch", null), Scaling = "fixed", Package = null,
+                    Shopping = new("salt", null, null), Provenance = new("human", null, []) }
+            ],
+            [new(Guid.NewGuid(), "Prep", [new(StepId, source, "text", [flourWhole, pastaAbs, saltFixed])])]);
+
+        var projected = CookingStepProjection.Read(content, 3);
+        var step = projected.Sections[0].Steps[0];
+        Assert.Equal("Add 1 1/2 cup flour, 300 g pasta, and 1 pinch salt.", step.Text);
+        Assert.Equal(
+            [
+                new InstructionProjectionSpanDto(4, 13, "scaled"),
+                new InstructionProjectionSpanDto(21, 26, "scaled"),
+                new InstructionProjectionSpanDto(38, 45, "unscaled")
+            ],
+            step.ProjectedSpans);
+        Assert.Equal(
+            [
+                new InstructionProjectionOriginalSpanDto(4, 9),
+                new InstructionProjectionOriginalSpanDto(17, 22),
+                new InstructionProjectionOriginalSpanDto(34, 41)
+            ],
+            step.OriginalSpans);
+    }
+
+    [Fact]
+    public void UnscaledTargetMarksValidatedSpansAsUnscaled()
+    {
+        var content = Content("😀Add 200 g.", Use(6, 11, "200 g", payload: new { }));
+        var projected = CookingStepProjection.Read(content, 4);
+        var step = projected.Sections[0].Steps[0];
+        Assert.Equal("😀Add 200 g.", step.Text);
+        Assert.Equal([new InstructionProjectionSpanDto(6, 11, "unscaled")], step.ProjectedSpans);
+        Assert.Equal([new InstructionProjectionOriginalSpanDto(6, 11)], step.OriginalSpans);
+    }
+
+    [Fact]
+    public void UnannotatedFractionAndPerItemEmitUnscaledSpans()
+    {
+        var eggRowId = Guid.Parse("10000000-0000-4000-8000-000000000005");
+        var countBindingId = Guid.NewGuid();
+        var perItemId = Guid.NewGuid();
+        const string source = "Use 2 eggs with half the pasta and 1 tsp oil per egg.";
+        var countWhole = JsonSerializer.SerializeToElement(new
+        {
+            id = countBindingId,
+            ingredientLineId = eggRowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 4, end = 5, expectedText = "2" },
+            role = "whole",
+            payload = new { },
+            status = "validated"
+        });
+        var unannotatedFraction = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 16, end = 20, expectedText = "half" },
+            role = "fraction",
+            payload = new { fraction = new { n = "1", d = "2" } },
+            status = "validated"
+        });
+        var oilRowId = Guid.Parse("10000000-0000-4000-8000-000000000006");
+        var perItem = JsonSerializer.SerializeToElement(new
+        {
+            id = perItemId,
+            ingredientLineId = oilRowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 35, end = 40, expectedText = "1 tsp" },
+            role = "perItem",
+            payload = new { countBindingId, dose = new { amount = QuantityMath.Parse("1"), unit = new RecipeUnitDto("tsp", null) } },
+            status = "validated"
+        });
+        var content = new StructuredRecipeContent(2, "content", "source", 2,
+            [
+                new RecipeIngredientLineDto { Id = eggRowId, Description = "eggs", Amount = QuantityMath.Parse("2"),
+                    AmountText = "2", Unit = null, Scaling = "proportional", Package = null,
+                    Shopping = new("eggs", null, null), Provenance = new("human", null, []) },
+                new RecipeIngredientLineDto { Id = RowId, Description = "pasta", Amount = QuantityMath.Parse("200"),
+                    AmountText = "200", Unit = new("g", null), Scaling = "proportional", Package = null,
+                    Shopping = new("pasta", null, null), Provenance = new("human", null, []) },
+                new RecipeIngredientLineDto { Id = oilRowId, Description = "oil", Amount = QuantityMath.Parse("2"),
+                    AmountText = "2", Unit = new("tsp", null), Scaling = "proportional", Package = null,
+                    Shopping = new("oil", null, null), Provenance = new("human", null, []) }
+            ],
+            [new(Guid.NewGuid(), "Prep", [new(StepId, source, "text", [countWhole, unannotatedFraction, perItem])])]);
+
+        var projected = CookingStepProjection.Read(content, 4);
+        var step = projected.Sections[0].Steps[0];
+        Assert.Equal("Use 4 eggs with half the pasta and 1 tsp oil per egg.", step.Text);
+        Assert.Equal(
+            [
+                new InstructionProjectionSpanDto(4, 5, "scaled"),
+                new InstructionProjectionSpanDto(16, 20, "unscaled"),
+                new InstructionProjectionSpanDto(35, 40, "unscaled")
+            ],
+            step.ProjectedSpans);
+        Assert.Equal(
+            [
+                new InstructionProjectionOriginalSpanDto(4, 5),
+                new InstructionProjectionOriginalSpanDto(16, 20),
+                new InstructionProjectionOriginalSpanDto(35, 40)
+            ],
+            step.OriginalSpans);
+    }
+
+    [Fact]
+    public void RemainderParenthesizedQuantityGetsScaledSpanAndOriginalKeepsPhrase()
+    {
+        var groupId = Guid.NewGuid();
+        var firstId = Guid.NewGuid();
+        var remainderId = Guid.NewGuid();
+        const string source = "Use half the pasta (100 g), then the rest.";
+        var group = new { id = groupId, exhaustive = true, bindingIds = new[] { firstId, remainderId } };
+        var first = JsonSerializer.SerializeToElement(new
+        {
+            id = firstId,
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 4, end = 8, expectedText = "half" },
+            role = "fraction",
+            payload = new { fraction = new { n = "1", d = "2" }, annotationSpan = new { start = 20, end = 25, expectedText = "100 g" }, allocationGroup = group },
+            status = "validated"
+        });
+        var remainder = JsonSerializer.SerializeToElement(new
+        {
+            id = remainderId,
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 33, end = 41, expectedText = "the rest" },
+            role = "remainder",
+            payload = new { allocationGroupId = groupId, predecessors = new[] { firstId }, allocationGroup = group },
+            status = "validated"
+        });
+        var content = Content(source, first, remainder);
+        var projected = CookingStepProjection.Read(content, 6);
+        var step = projected.Sections[0].Steps[0];
+        Assert.Equal("Use half the pasta (150 g), then the rest (150 g).", step.Text);
+        Assert.Equal(
+            [
+                new InstructionProjectionSpanDto(20, 25, "scaled"),
+                new InstructionProjectionSpanDto(42, 49, "scaled")
+            ],
+            step.ProjectedSpans);
+        Assert.Equal(
+            [
+                new InstructionProjectionOriginalSpanDto(20, 25),
+                new InstructionProjectionOriginalSpanDto(33, 41)
+            ],
+            step.OriginalSpans);
+    }
 }

@@ -104,7 +104,6 @@ test('prepares only captured Friday with six portions and Tuesday actual date; p
   await page.getByTestId('day-card-4').getByTestId('edit-recipe-button').click();
   await page.getByTestId('action-cooks-mode').click();
   await expect(page.getByTestId('cooking-portion-context')).toContainText('6 portions');
-  await page.getByTestId('cooks-mode-step-next').click();
   await page.getByRole('button', { name: 'Mark recipe as cooked' }).click();
   await expect.poll(async () => (await read(page)).days[4].status).toBe(2);
   const after = await read(page);
@@ -134,7 +133,6 @@ test('prepares only captured Friday with six portions and Tuesday actual date; p
   await expect(page.getByTestId('recipe-detail-sheet')).toContainText('Prepared');
   await page.getByTestId('action-cooks-mode').click();
   await expect(page.getByTestId('cooks-mode-overlay')).toContainText('Prepared');
-  await page.getByTestId('cooks-mode-step-next').click();
   await expect(page.getByRole('button', { name: 'Mark recipe as cooked' })).toHaveCount(0);
 });
 
@@ -142,7 +140,6 @@ async function openCooking(page: import('@playwright/test').Page) {
   await page.getByTestId('day-card-4').getByTestId('edit-recipe-button').click();
   await page.getByTestId('action-cooks-mode').click();
   await expect(page.getByTestId('cooking-portion-context')).toContainText('6');
-  await page.getByTestId('cooks-mode-step-next').click();
 }
 
 test('reconciles lost reply with one preparation and the original committed receipt', async ({
@@ -247,9 +244,9 @@ test('planned-day Home, Planner, detail and table retain frozen prepared context
   await expect(page.getByTestId('preparation-status')).toContainText('Tuesday');
   await page.getByTestId('preparation-status').click();
   await expect(page.getByTestId('cooking-portion-context')).toContainText('6 portions');
-  await page.getByTestId('cooks-mode-step-next').click();
   await expect(page.getByRole('button', { name: 'Mark recipe as cooked' })).toHaveCount(0);
   await page.getByTestId('close-cooks-mode').click();
+  await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
   await page.goto('/planner');
   await expect(page.getByTestId('day-card-4')).toContainText('Prepared');
   await page.getByTestId('at-the-table-mode').click();
@@ -320,7 +317,6 @@ for (const changed of ['count', 'identity'] as const) {
     await page.getByTestId('day-card-4').getByTestId('edit-recipe-button').click();
     await page.getByTestId('action-cooks-mode').click();
     await page.getByTestId('ingredient-toggle').first().click();
-    await page.getByTestId('cooks-mode-step-next').click();
     await page.getByRole('button', { name: 'Mark recipe as cooked' }).click();
     await expect(page.getByTestId('preparation-review')).toBeVisible();
     await page.getByTestId('single-page-edit-step-1').click();
@@ -341,7 +337,6 @@ for (const changed of ['count', 'identity'] as const) {
     expect(writes).toBe(1);
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.getByTestId('cooking-view-all-steps').click();
-    await page.getByTestId('cooks-mode-step-prev').click();
     await expect(page.getByTestId('ingredient-toggle').first()).toHaveAttribute(
       'aria-checked',
       'true'

@@ -238,7 +238,7 @@ describe('CooksMode projection', () => {
     }
     view.unmount();
 
-    usePlannerStore.setState({ cookProgress: {} });
+    usePlannerStore.setState({ cookProgress: {}, cookGathered: {} });
     setCookingView('all-steps');
     getRecipeMock.mockResolvedValue({
       id: 'dated-fallback-steps',
@@ -538,5 +538,224 @@ describe('CooksMode projection', () => {
     );
     expect(screen.getByText('200 g pasta')).toBeVisible();
     expect(screen.getByText('2 cloves garlic')).toBeVisible();
+  });
+
+  it('renders scaled spans in Hearth+underline and unscaled or Original spans in bold body ink across both views', async () => {
+    setCookingView('all-steps');
+    getRecipeMock.mockResolvedValue({
+      id: 'span-cues-recipe',
+      ingredients: ['2 cloves garlic', '2 tbsp olive oil'],
+      recipeInstructions: ['Add 2 cloves garlic and half the oil.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'span-cues-recipe',
+      factor: 2,
+      baseServings: 2,
+      targetServings: 4,
+      version: 'v-spans',
+      status: 'scaled',
+      lines: [
+        {
+          originalText: '2 cloves garlic',
+          name: 'garlic',
+          quantity: 4,
+          unitText: 'cloves',
+          status: 'scaled',
+        },
+        {
+          originalText: '2 tbsp olive oil',
+          name: 'olive oil',
+          quantity: 4,
+          unitText: 'tbsp',
+          status: 'scaled',
+        },
+      ],
+      instructionProjection: {
+        validatedUses: 2,
+        uncertainUses: 0,
+        sections: [
+          {
+            sectionId: 'sec-1',
+            name: null,
+            steps: [
+              {
+                stepId: 'step-1',
+                textRevision: 'r1',
+                originalText: 'Add 2 cloves garlic and half the oil.',
+                text: 'Add 4 cloves garlic and half the oil.',
+                projectedSpans: [
+                  { start: 4, end: 12, kind: 'scaled' },
+                  { start: 24, end: 36, kind: 'unscaled' },
+                ],
+                originalSpans: [
+                  { start: 4, end: 12 },
+                  { start: 24, end: 36 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'span-cues-recipe', name: 'Garlic Oil', image: '' }}
+        ingredientContext={{ supperDate: '2026-10-16', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    await screen.findByText('4 cloves garlic');
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+
+    const allStepsBody = await screen.findByTestId('single-page-step-body-1');
+    const scaledSpan = allStepsBody.querySelector('[data-span-kind="scaled"]');
+    const unscaledSpan = allStepsBody.querySelector('[data-span-kind="unscaled"]');
+    expect(scaledSpan).toHaveTextContent('4 cloves');
+    expect(scaledSpan).toHaveClass(
+      'text-hearth-ink',
+      'font-semibold',
+      'underline',
+      'decoration-hearth-line'
+    );
+    expect(unscaledSpan).toHaveTextContent('half the oil');
+    expect(unscaledSpan).toHaveClass('font-semibold', 'text-ink-body');
+    expect(unscaledSpan).not.toHaveClass('text-hearth-ink');
+
+    fireEvent.click(screen.getByTestId('cooking-view-step-by-step'));
+    const focusedBody = await screen.findByTestId('cooks-mode-step-text');
+    expect(focusedBody.querySelector('[data-span-kind="scaled"]')).toHaveTextContent('4 cloves');
+    expect(focusedBody.querySelector('[data-span-kind="unscaled"]')).toHaveTextContent(
+      'half the oil'
+    );
+
+    fireEvent.click(screen.getByTestId('cooks-mode-amounts-toggle'));
+    const originalFocusedBody = await screen.findByTestId('cooks-mode-step-text');
+    expect(originalFocusedBody).toHaveTextContent('Add 2 cloves garlic and half the oil.');
+    expect(originalFocusedBody.querySelector('[data-span-kind="scaled"]')).toBeNull();
+    const originalSpans = originalFocusedBody.querySelectorAll('[data-span-kind="unscaled"]');
+    expect(originalSpans).toHaveLength(2);
+    expect(originalSpans[0]).toHaveTextContent('2 cloves');
+    expect(originalSpans[1]).toHaveTextContent('half the oil');
+  });
+
+  it('shows unscaled-steps notice and hides step-header Original pill when validatedUses is 0', async () => {
+    setCookingView('all-steps');
+    getRecipeMock.mockResolvedValue({
+      id: 'zero-validated-uses',
+      ingredients: ['200 g pasta'],
+      recipeInstructions: ['Cook 200 g pasta until tender.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'zero-validated-uses',
+      factor: 2,
+      baseServings: 2,
+      targetServings: 4,
+      version: 'v-zero',
+      status: 'scaled',
+      lines: [
+        {
+          originalText: '200 g pasta',
+          name: 'pasta',
+          quantity: 400,
+          unitText: 'g',
+          status: 'scaled',
+        },
+      ],
+      instructionProjection: {
+        validatedUses: 0,
+        uncertainUses: 1,
+        sections: [
+          {
+            sectionId: 'sec-1',
+            name: null,
+            steps: [
+              {
+                stepId: 'step-1',
+                textRevision: 'r1',
+                originalText: 'Cook 200 g pasta until tender.',
+                text: 'Cook 200 g pasta until tender.',
+                projectedSpans: [],
+                originalSpans: [],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'zero-validated-uses', name: 'Pasta', image: '' }}
+        ingredientContext={{ supperDate: '2026-10-16', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    await screen.findByText('400 g pasta');
+    expect(screen.getByTestId('cooking-instruction-limitation')).toHaveTextContent(
+      'Ingredients are adjusted; step amounts remain original.'
+    );
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    await screen.findByTestId('single-page-step-body-1');
+    expect(screen.queryByTestId('cooks-mode-amounts-toggle')).toBeNull();
+  });
+
+  it('persists checked ingredients in plannerStore across unmount/remount and clears on dish completion', async () => {
+    getRecipeMock.mockResolvedValue({
+      id: 'persist-checks-recipe',
+      ingredients: ['200 g pasta', '1 tbsp oil'],
+      recipeInstructions: ['Boil pasta.'],
+    });
+
+    const firstMount = render(
+      <CooksMode
+        recipe={{ id: 'persist-checks-recipe', name: 'Pasta', image: '' }}
+        onClose={vi.fn()}
+      />
+    );
+    const checkboxes = await screen.findAllByRole('checkbox');
+    fireEvent.click(checkboxes[0]!);
+    expect(checkboxes[0]).toHaveAttribute('aria-checked', 'true');
+    expect(
+      usePlannerStore.getState().cookGathered['persist-checks-recipe']?.['0:200 g pasta']
+    ).toBe(true);
+    firstMount.unmount();
+
+    render(
+      <CooksMode
+        recipe={{ id: 'persist-checks-recipe', name: 'Pasta', image: '' }}
+        onClose={vi.fn()}
+      />
+    );
+    const remountCheckboxes = await screen.findAllByRole('checkbox');
+    expect(remountCheckboxes[0]).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    fireEvent.click(await screen.findByTestId('cooks-mode-step-next'));
+    await waitFor(() => {
+      expect(usePlannerStore.getState().cookGathered['persist-checks-recipe']).toBeUndefined();
+    });
+  });
+
+  it('displays visible Steps and All toggle labels inside >= 48px targets', async () => {
+    getRecipeMock.mockResolvedValue({
+      id: 'labeled-toggle-recipe',
+      ingredients: ['1 cup rice'],
+      recipeInstructions: ['Cook rice.'],
+    });
+    render(
+      <CooksMode
+        recipe={{ id: 'labeled-toggle-recipe', name: 'Rice', image: '' }}
+        onClose={vi.fn()}
+      />
+    );
+    const stepsBtn = await screen.findByTestId('cooking-view-step-by-step');
+    const allBtn = screen.getByTestId('cooking-view-all-steps');
+    expect(stepsBtn).toHaveTextContent('Steps');
+    expect(allBtn).toHaveTextContent('All');
+    expect(stepsBtn).toHaveClass('min-h-[48px]', 'min-w-[48px]');
+    expect(allBtn).toHaveClass('min-h-[48px]', 'min-w-[48px]');
   });
 });

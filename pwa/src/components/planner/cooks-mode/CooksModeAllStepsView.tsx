@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatCookingInstruction } from '@/lib/cooking/instructionPresentation';
 import type { CookingStep } from '@/lib/cooking/stepParser';
+import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
 import { StepEditErrorAlert } from './CooksModeStepByStepView';
 
 export interface CooksModeAllStepsViewProps {
@@ -124,12 +124,34 @@ export function CooksModeAllStepsView({
                         showTitle ? 'col-span-2' : 'col-span-2 col-start-1 row-start-1 pt-1.5'
                       }`}
                     >
-                      {formatCookingInstruction(instruction).map((paragraph, paragraphIndex) => (
-                        <p key={paragraphIndex} className="flow-root">
-                          {!showTitle && paragraphIndex === 0 && editButton}
-                          {paragraph}
-                        </p>
-                      ))}
+                      {sliceStepParagraphsWithSpans(instruction, step.activeSpans).map(
+                        (paragraph, paragraphIndex) => (
+                          <p key={paragraphIndex} className="flow-root">
+                            {!showTitle && paragraphIndex === 0 && editButton}
+                            {paragraph.segments.map((segment, segIndex) =>
+                              segment.kind === 'scaled' ? (
+                                <span
+                                  key={segIndex}
+                                  data-span-kind="scaled"
+                                  className="font-semibold text-hearth-ink underline decoration-hearth-line decoration-2 underline-offset-4"
+                                >
+                                  {segment.text}
+                                </span>
+                              ) : segment.kind === 'unscaled' ? (
+                                <span
+                                  key={segIndex}
+                                  data-span-kind="unscaled"
+                                  className="font-semibold text-ink-body"
+                                >
+                                  {segment.text}
+                                </span>
+                              ) : (
+                                <span key={segIndex}>{segment.text}</span>
+                              )
+                            )}
+                          </p>
+                        )
+                      )}
                     </div>
                   )}
                 </div>

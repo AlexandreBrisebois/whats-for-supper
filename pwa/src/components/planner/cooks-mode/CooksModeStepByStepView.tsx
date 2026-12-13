@@ -1,6 +1,7 @@
 import { Check, Pencil, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { CookingStep } from '@/lib/cooking/stepParser';
+import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
 import { t } from '@/locales';
 
 export function StepEditErrorAlert({
@@ -108,12 +109,39 @@ export function CooksModeStepByStepView({
           {editError && <StepEditErrorAlert editPending={editPending} onRetry={onSaveEdit} />}
         </div>
       ) : (
-        <p
+        <div
           data-testid="cooks-mode-step-text"
-          className="text-2xl md:text-3xl lg:text-4xl font-bold text-ink-muted leading-[1.4] md:leading-[1.5]"
+          className="space-y-4 text-2xl md:text-3xl lg:text-4xl font-bold text-ink-muted leading-[1.4] md:leading-[1.5]"
         >
-          {currentStepData.instruction}
-        </p>
+          {sliceStepParagraphsWithSpans(
+            currentStepData.instruction,
+            currentStepData.activeSpans
+          ).map((paragraph, paragraphIndex) => (
+            <p key={paragraphIndex}>
+              {paragraph.segments.map((segment, segIndex) =>
+                segment.kind === 'scaled' ? (
+                  <span
+                    key={segIndex}
+                    data-span-kind="scaled"
+                    className="font-semibold text-hearth-ink underline decoration-hearth-line decoration-2 underline-offset-4"
+                  >
+                    {segment.text}
+                  </span>
+                ) : segment.kind === 'unscaled' ? (
+                  <span
+                    key={segIndex}
+                    data-span-kind="unscaled"
+                    className="font-semibold text-ink-body"
+                  >
+                    {segment.text}
+                  </span>
+                ) : (
+                  <span key={segIndex}>{segment.text}</span>
+                )
+              )}
+            </p>
+          ))}
+        </div>
       )}
     </>
   );

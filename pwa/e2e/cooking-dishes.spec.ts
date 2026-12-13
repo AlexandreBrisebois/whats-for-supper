@@ -124,13 +124,12 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await expect(firstIngredient).toHaveAttribute('aria-checked', 'true');
 
     await page.getByTestId('cooks-mode-step-next').click();
-    await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('1 /');
+    await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('2 /');
 
     await page.getByTestId('cooks-mode-dishes-btn').click();
     await page.getByTestId(`cooks-mode-dish-option-${MOCK_IDS.RECIPE_LIST_01}`).click();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toHaveText('Caesar Salad');
 
-    await page.getByTestId('cooks-mode-step-next').click();
     await page.getByTestId('cooks-mode-step-next').click();
     await page.getByTestId('cooks-mode-step-next').click();
 
@@ -148,7 +147,7 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await page.getByTestId('cook-mode-btn').click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toContainText(/Lasagna/i);
-    await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('1 /');
+    await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('2 /');
 
     await page.setViewportSize({ width: 320, height: 640 });
     await page.evaluate(() => {

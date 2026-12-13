@@ -276,12 +276,10 @@ test.describe("Planner — Cook's Mode", () => {
     const overlay = page.getByTestId('cooks-mode-overlay');
     await expect(overlay).toBeVisible();
     await expect(overlay.getByRole('heading', { name: /Ingredients/i })).toBeVisible();
-    await expect(page.getByTestId('cooks-mode-step-next')).toContainText(/Let's Cook/i);
+    await expect(page.getByTestId('cooks-mode-spread-ingredients')).toBeVisible();
 
     await collapseDevelopmentBadge(page);
     await page.getByTestId('cooking-view-step-by-step').click();
-
-    await page.getByTestId('cooks-mode-step-next').click();
     await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText(/1 \/ /i);
 
     await page.getByTestId('cooks-mode-step-next').click();

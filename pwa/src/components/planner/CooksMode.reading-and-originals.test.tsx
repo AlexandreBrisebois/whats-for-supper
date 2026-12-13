@@ -109,7 +109,7 @@ describe('CooksMode', () => {
     resolveRecipeImportIssueMock.mockReset();
     routerMocks.push.mockReset();
     cookingMocks.markCooked.mockReset().mockResolvedValue(undefined);
-    usePlannerStore.setState({ cookProgress: {} });
+    usePlannerStore.setState({ cookProgress: {}, cookGathered: {} });
     setCookingView('step-by-step');
     useFamilyStore.setState({ updateMemberPreferences: originalUpdateMemberPreferences });
   });
@@ -708,9 +708,13 @@ describe('CooksMode', () => {
     expect(
       screen.queryByRole('button', { name: 'View adjusted ingredients' })
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('cooks-mode-step-prev'));
-    expect(screen.getByText('600 g pasta')).toBeVisible();
-    expect(screen.getAllByTestId('ingredient-toggle')[0]).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByTestId('cooks-mode-ingredients-peek'));
+    const sheet = await screen.findByTestId('cooks-mode-ingredients-sheet');
+    expect(within(sheet).getByText('600 g pasta')).toBeVisible();
+    expect(within(sheet).getAllByTestId('ingredient-toggle')[0]).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
     expect(cookingMocks.markCooked).not.toHaveBeenCalled();
   });
 
@@ -763,8 +767,12 @@ describe('CooksMode', () => {
     );
     fireEvent.click(screen.getByTestId('action-close-viewer'));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
-    expect(screen.getAllByTestId('ingredient-toggle')[0]).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByTestId('cooks-mode-ingredients-peek'));
+    const sheet = await screen.findByTestId('cooks-mode-ingredients-sheet');
+    expect(within(sheet).getAllByTestId('ingredient-toggle')[0]).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 
   it('keeps the recipe photo and direct controls separate from reading position', async () => {

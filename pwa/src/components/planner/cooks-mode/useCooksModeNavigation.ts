@@ -9,6 +9,7 @@ export interface UseCooksModeNavigationOptions {
   progressKey: string;
   steps: CookingStep[];
   currentStep: number;
+  stackedLayout: boolean;
   isLoading: boolean;
   isEditing: boolean;
   isCompleting: boolean;
@@ -21,6 +22,7 @@ export function useCooksModeNavigation(
     progressKey,
     steps,
     currentStep,
+    stackedLayout,
     isLoading,
     isEditing,
     isCompleting,
@@ -57,12 +59,15 @@ export function useCooksModeNavigation(
   const singlePageEnabled = cookingViewMode === 'all-steps';
 
   const hasInstructions = steps.length > 0;
-  const isPrepStep = currentStep === 0 || (singlePageEnabled && showIngredients);
-  const isResumingSteps = singlePageEnabled && showIngredients && currentStep > 0;
-  const activeRecipeStepIndex = Math.max(currentStep - 1, 0);
+  const effectiveStep = !stackedLayout && hasInstructions && currentStep === 0 ? 1 : currentStep;
+  const isPrepStep =
+    stackedLayout && (effectiveStep === 0 || (singlePageEnabled && showIngredients));
+  const isResumingSteps =
+    stackedLayout && singlePageEnabled && showIngredients && effectiveStep > 0;
+  const activeRecipeStepIndex = Math.max(effectiveStep - 1, 0);
   const singlePageCooking = hasInstructions && singlePageEnabled && !isPrepStep;
   const isCompletionAction =
-    !hasInstructions || (!isPrepStep && (singlePageEnabled || currentStep === steps.length));
+    !hasInstructions || (!isPrepStep && (singlePageEnabled || effectiveStep === steps.length));
 
   useLayoutEffect(() => {
     if (viewSelectionRef.current.memberId !== selectedFamilyMemberId) {
@@ -161,16 +166,17 @@ export function useCooksModeNavigation(
     if (isPrepStep) {
       if (!isResumingSteps) setCookProgress(progressKey, 1);
       setShowIngredients(false);
-    } else if (currentStep < steps.length) {
-      setCookProgress(progressKey, currentStep + 1);
+    } else if (effectiveStep < steps.length) {
+      setCookProgress(progressKey, effectiveStep + 1);
     } else {
       finishCooking();
     }
   };
 
   const prevStep = () => {
-    if (currentStep > 0) {
-      setCookProgress(progressKey, currentStep - 1);
+    const minStep = stackedLayout ? 0 : 1;
+    if (effectiveStep > minStep) {
+      setCookProgress(progressKey, effectiveStep - 1);
     }
   };
 
@@ -185,6 +191,7 @@ export function useCooksModeNavigation(
     currentViewSaveState,
     singlePageEnabled,
     hasInstructions,
+    effectiveStep,
     isPrepStep,
     isResumingSteps,
     activeRecipeStepIndex,

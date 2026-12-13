@@ -1,3 +1,5 @@
+import type { StepHighlightSpan } from './stepSpans';
+
 export interface CookingStep {
   index: number;
   title: string;
@@ -5,6 +7,9 @@ export interface CookingStep {
   sourcePath?: [number, number?];
   editableInstruction?: string;
   sectionTitle?: string;
+  projectedSpans?: StepHighlightSpan[];
+  originalSpans?: StepHighlightSpan[];
+  activeSpans?: StepHighlightSpan[];
 }
 
 interface HowToStep {
@@ -138,6 +143,20 @@ export function projectedCookingSteps(
         instruction: step.text ?? step.originalText ?? '',
         editableInstruction: step.originalText ?? '',
         sourcePath: [sectionIndex, stepIndex] as [number, number],
+        projectedSpans: (step.projectedSpans ?? [])
+          .filter(
+            (span): span is { start: number; end: number; kind: 'scaled' | 'unscaled' } =>
+              typeof span.start === 'number' &&
+              typeof span.end === 'number' &&
+              (span.kind === 'scaled' || span.kind === 'unscaled')
+          )
+          .map((span) => ({ start: span.start, end: span.end, kind: span.kind })),
+        originalSpans: (step.originalSpans ?? [])
+          .filter(
+            (span): span is { start: number; end: number } =>
+              typeof span.start === 'number' && typeof span.end === 'number'
+          )
+          .map((span) => ({ start: span.start, end: span.end, kind: 'unscaled' as const })),
       }))
     )
     .map((step, index) => ({ ...step, index: index + 1, title: `Step ${index + 1}` }));

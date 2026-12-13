@@ -126,7 +126,7 @@ beforeEach(() => {
       ],
     },
   });
-  usePlannerStore.setState({ currentWeekOffset: 1, cookProgress: {} });
+  usePlannerStore.setState({ currentWeekOffset: 1, cookProgress: {}, cookGathered: {} });
 });
 afterEach(() => vi.unstubAllGlobals());
 

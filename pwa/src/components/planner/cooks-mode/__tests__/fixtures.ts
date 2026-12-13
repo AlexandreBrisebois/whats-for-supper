@@ -20,7 +20,7 @@ export function setCookingView(cookingViewMode: 'step-by-step' | 'all-steps' | n
 }
 
 function resetCooksModeStores() {
-  usePlannerStore.setState({ cookProgress: {} });
+  usePlannerStore.setState({ cookProgress: {}, cookGathered: {} });
   setCookingView('step-by-step');
   useFamilyStore.setState({ updateMemberPreferences: originalUpdateMemberPreferences });
 }

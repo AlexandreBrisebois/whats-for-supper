@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('next/image', () => ({
   default: ({ fill: _fill, priority: _priority, unoptimized: _unoptimized, ...props }: any) => (
@@ -351,8 +351,12 @@ describe('CooksMode preparation', () => {
     expect(
       screen.queryByRole('button', { name: 'View adjusted ingredients' })
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('cooks-mode-step-prev'));
-    expect(screen.getAllByTestId('ingredient-toggle')[0]).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByTestId('cooks-mode-ingredients-peek'));
+    const sheet = await screen.findByTestId('cooks-mode-ingredients-sheet');
+    expect(within(sheet).getAllByTestId('ingredient-toggle')[0]).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 
   it('keeps the original uncertain request when later review cannot resolve the captured occurrence', async () => {

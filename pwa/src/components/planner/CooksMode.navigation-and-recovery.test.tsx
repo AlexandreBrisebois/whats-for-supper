@@ -117,7 +117,7 @@ describe('CooksMode', () => {
     resolveRecipeImportIssueMock.mockReset();
     routerMocks.push.mockReset();
     cookingMocks.markCooked.mockReset().mockResolvedValue(undefined);
-    usePlannerStore.setState({ cookProgress: {} });
+    usePlannerStore.setState({ cookProgress: {}, cookGathered: {} });
     setCookingView('step-by-step');
     useFamilyStore.setState({ updateMemberPreferences: originalUpdateMemberPreferences });
   });
@@ -131,7 +131,7 @@ describe('CooksMode', () => {
 
     const allStepsButton = await screen.findByRole('button', { name: 'All steps' });
     expect(allStepsButton).toHaveAttribute('aria-pressed', 'true');
-    expect(allStepsButton).toHaveTextContent('');
+    expect(allStepsButton).toHaveTextContent('All');
     expect(allStepsButton.querySelector('.lucide-file')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     expect(screen.getByTestId('all-steps-recipe-list')).toHaveTextContent('Cook pasta');
@@ -241,12 +241,15 @@ describe('CooksMode', () => {
     const scroll = screen.getByTestId('cooks-mode-instructions');
     scroll.scrollTop = 137;
     act(() => usePlannerStore.getState().setCookProgress(id, 2));
-    fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
-    expect(scroll.scrollTop).toBe(0);
-    expect(screen.getByRole('heading', { name: /Ingredients/ })).toBeInTheDocument();
-    expect(screen.getAllByTestId('ingredient-toggle')[0]).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByTestId('cooks-mode-ingredients-peek'));
+    const sheet = await screen.findByTestId('cooks-mode-ingredients-sheet');
+    expect(within(sheet).getByRole('heading', { name: /Ingredients/ })).toBeInTheDocument();
+    expect(within(sheet).getAllByTestId('ingredient-toggle')[0]).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
     expect(usePlannerStore.getState().cookProgress[id]).toBe(2);
-    fireEvent.click(screen.getByRole('button', { name: /Resume steps/ }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
     expect(screen.getByTestId('all-steps-recipe-list')).toBeInTheDocument();
     expect(scroll.scrollTop).toBe(137);
     expect(screen.getByTestId('cooks-mode-step-indicator')).toHaveTextContent('2 / 2');
@@ -290,7 +293,7 @@ describe('CooksMode', () => {
     expect(paragraphs[1]).toHaveTextContent('Servir avec la salade.');
     fireEvent.click(within(row).getByRole('button', { name: 'Edit step 1' }));
     expect(screen.getByLabelText('Edit step 1 instructions')).toHaveValue(text);
-    expect(screen.getByRole('button', { name: 'Ingredients' })).toBeDisabled();
+    expect(screen.queryByTestId('cooks-mode-ingredients-peek')).toBeNull();
     for (const label of ['Step by step', 'All steps']) {
       expect(screen.getByRole('button', { name: label })).toBeDisabled();
       expect(screen.getByRole('button', { name: label })).toHaveAttribute(
@@ -299,7 +302,7 @@ describe('CooksMode', () => {
       );
     }
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByRole('button', { name: 'Ingredients' })).toBeEnabled();
+    expect(screen.getByTestId('cooks-mode-ingredients-peek')).toBeEnabled();
   });
 
   it('keeps preparation and then renders every editable step on one page when enabled', async () => {
@@ -695,8 +698,10 @@ describe('CooksMode', () => {
         />
       );
       await screen.findByTestId('cooks-mode-step-next');
-      expect(screen.queryByRole('button', { name: 'Edit step' })).toBeNull();
-      fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+      if (stacked) {
+        expect(screen.queryByRole('button', { name: 'Edit step' })).toBeNull();
+        fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+      }
       const edit = screen.getByRole('button', { name: 'Edit step' });
       expect(
         screen.getByTestId(stacked ? 'cooks-mode-header-controls' : 'cooking-reading-context')

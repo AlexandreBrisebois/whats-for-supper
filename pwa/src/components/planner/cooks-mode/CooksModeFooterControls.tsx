@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { RefObject } from 'react';
+import { ChevronLeft, ChevronRight, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { IngredientProjection } from '@/lib/api/generated/models';
 import type { IngredientContext } from '@/lib/api/recipes';
@@ -11,7 +12,7 @@ export interface CooksModeFooterControlsProps {
   reimportAcknowledgement: boolean;
   hasInstructions: boolean;
   singlePageEnabled: boolean;
-  singlePageCooking: boolean;
+  stackedLayout: boolean;
   isEditing: boolean;
   currentStep: number;
   isPrepStep: boolean;
@@ -23,6 +24,10 @@ export interface CooksModeFooterControlsProps {
   ingredientContext?: IngredientContext;
   projection?: IngredientProjection;
   projectionError?: boolean;
+  readyCount: number;
+  totalIngredients: number;
+  ingredientsTriggerRef: RefObject<HTMLButtonElement | null>;
+  onOpenIngredientsSheet: () => void;
   onRetryViewSave: () => void;
   onPrevOrIngredients: () => void;
   onNextOrComplete: () => void;
@@ -34,7 +39,7 @@ export function CooksModeFooterControls({
   reimportAcknowledgement,
   hasInstructions,
   singlePageEnabled,
-  singlePageCooking,
+  stackedLayout,
   isEditing,
   currentStep,
   isPrepStep,
@@ -46,6 +51,10 @@ export function CooksModeFooterControls({
   ingredientContext,
   projection,
   projectionError,
+  readyCount,
+  totalIngredients,
+  ingredientsTriggerRef,
+  onOpenIngredientsSheet,
   onRetryViewSave,
   onPrevOrIngredients,
   onNextOrComplete,
@@ -53,6 +62,13 @@ export function CooksModeFooterControls({
   const waitingForAssignedProjection = Boolean(
     isCompletionAction && ingredientContext?.context === 'assigned' && !projection
   );
+  const showMobilePeek = stackedLayout && hasInstructions && !isPrepStep && !isEditing;
+  const showBackButton = hasInstructions && !singlePageEnabled && !isPrepStep;
+  const backDisabled = stackedLayout ? currentStep === 0 : currentStep <= 1;
+  const peekLabel = tWithVars('cook.ingredientsCount', 'Ingredients · {{ready}}/{{total}}', {
+    ready: readyCount,
+    total: totalIngredients,
+  });
 
   return (
     <>
@@ -78,21 +94,36 @@ export function CooksModeFooterControls({
       )}
       <div
         data-testid="cooks-mode-controls"
-        className={`px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 flex flex-wrap gap-3 bg-white border-t border-chrome-line shrink-0 ${isEditing ? 'max-md:hidden' : ''}`}
+        className={`px-3 sm:px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 flex flex-nowrap items-center gap-2 sm:gap-3 bg-white border-t border-chrome-line shrink-0 ${isEditing ? 'max-md:hidden' : ''}`}
       >
-        {hasInstructions && (!singlePageEnabled || singlePageCooking) && (
+        {showBackButton && (
           <Button
             variant="secondary"
-            disabled={singlePageCooking ? isEditing : currentStep === 0}
+            disabled={backDisabled}
             onClick={onPrevOrIngredients}
             data-testid="cooks-mode-step-prev"
-            className="h-auto min-h-12 min-w-0 flex-auto whitespace-normal rounded-xl py-2 text-base font-semibold text-ink-body border-chrome-line flex items-center justify-center space-x-2 transition-all bg-white"
+            aria-label={stackedLayout ? t('cook.back', 'Back') : undefined}
+            className={
+              stackedLayout
+                ? 'h-12 w-12 shrink-0 rounded-xl border-chrome-line bg-white p-0 text-ink-body'
+                : 'h-auto min-h-12 min-w-0 flex-auto whitespace-normal rounded-xl py-2 text-base font-semibold text-ink-body border-chrome-line flex items-center justify-center space-x-2 transition-all bg-white'
+            }
           >
-            {!singlePageCooking && <ChevronLeft size={24} />}
-            <span>
-              {singlePageCooking ? t('cook.ingredients', 'Ingredients') : t('cook.back', 'Back')}
-            </span>
+            <ChevronLeft size={22} aria-hidden="true" />
+            {!stackedLayout && <span>{t('cook.back', 'Back')}</span>}
           </Button>
+        )}
+        {showMobilePeek && (
+          <button
+            ref={ingredientsTriggerRef}
+            type="button"
+            data-testid="cooks-mode-ingredients-peek"
+            onClick={onOpenIngredientsSheet}
+            className="inline-flex h-auto min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-chrome-line bg-cream px-2.5 py-2 text-sm font-semibold text-ink-body transition hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+          >
+            <ListChecks size={16} aria-hidden="true" className="shrink-0 text-garden-ink" />
+            <span className="truncate">{peekLabel}</span>
+          </button>
         )}
         {!((projection?.preparation || projection?.dishPreparation) && isCompletionAction) && (
           <Button
@@ -108,7 +139,11 @@ export function CooksModeFooterControls({
                   : t('cook.markCooked', 'Mark recipe as cooked')
                 : undefined
             }
-            className="h-auto min-h-12 min-w-0 flex-auto whitespace-normal rounded-xl py-2 text-lg font-bold shadow-sm flex items-center justify-center space-x-2 transition-all"
+            className={`h-auto min-h-12 rounded-xl py-2 font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all ${
+              stackedLayout && !isPrepStep
+                ? 'shrink-0 px-4 text-base'
+                : 'min-w-0 flex-auto whitespace-normal px-5 text-lg'
+            }`}
           >
             <span>
               {isCompletionAction
@@ -121,7 +156,7 @@ export function CooksModeFooterControls({
                     ? t('cook.letsCook', "Let's Cook")
                     : t('cook.next', 'Next')}
             </span>
-            {!isCompletionAction && <ChevronRight size={24} />}
+            {!isCompletionAction && <ChevronRight size={20} aria-hidden="true" />}
           </Button>
         )}
       </div>

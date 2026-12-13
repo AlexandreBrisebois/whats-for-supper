@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Flag, UtensilsCrossed, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { SolarLoader } from '@/components/ui/SolarLoader';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
 import type { SupperDish } from '@/lib/planner/supperPlan';
 import { useAssignedSupperDishes } from './cooks-mode/useAssignedSupperDishes';
@@ -15,12 +16,13 @@ import {
   CooksModeProgressHeader,
 } from './cooks-mode/CooksModeContextBanners';
 import { CooksModeFooterControls } from './cooks-mode/CooksModeFooterControls';
-import { CooksModeHeroHeader } from './cooks-mode/CooksModeHeroHeader';
+import { CookingViewToggle, CooksModeHeroHeader } from './cooks-mode/CooksModeHeroHeader';
 import {
   CooksModeAmountsPill,
   CooksModeIngredientsPrep,
   CooksModeNoStepsCard,
 } from './cooks-mode/CooksModeIngredientsPrep';
+import { CooksModeIngredientsSheet } from './cooks-mode/CooksModeIngredientsSheet';
 import { CooksModeCelebrationOverlay, CooksModeOverlays } from './cooks-mode/CooksModeOverlays';
 import {
   CooksModeStepByStepView,
@@ -47,21 +49,20 @@ export function CooksMode({
   const stackedLayout = useMediaQuery('(max-width: 767px)');
   const instructionScrollRef = useRef<HTMLDivElement>(null);
   const originalActionRef = useRef<HTMLButtonElement>(null);
+  const ingredientsTriggerRef = useRef<HTMLButtonElement>(null);
 
   const [activeRecipe, setActiveRecipe] = useState<CooksModeRecipeSummary>(initialRecipe);
   const [prevInitialRecipeId, setPrevInitialRecipeId] = useState(initialRecipe.id);
-  const [gatheredByRecipe, setGatheredByRecipe] = useState<Record<string, Record<string, boolean>>>(
-    {}
-  );
-  const gathered = gatheredByRecipe[activeRecipe.id] ?? {};
   const [isEditing, setIsEditing] = useState(false);
   const [showDishesSheet, setShowDishesSheet] = useState(false);
+  const [showIngredientsSheet, setShowIngredientsSheet] = useState(false);
   const [showOriginalAmounts, setShowOriginalAmounts] = useState(false);
 
   if (initialRecipe.id !== prevInitialRecipeId) {
     setPrevInitialRecipeId(initialRecipe.id);
     setActiveRecipe(initialRecipe);
     setIsEditing(false);
+    setShowIngredientsSheet(false);
     setShowOriginalAmounts(false);
   }
 
@@ -78,7 +79,7 @@ export function CooksMode({
 
   const supperDishes: SupperDish[] = useAssignedSupperDishes(ingredientContext, propDishes);
 
-  const { cookProgress } = usePlannerStore();
+  const { cookProgress, cookGathered, toggleCookGathered } = usePlannerStore();
   const progressKey = ingredientContext
     ? JSON.stringify([
         activeRecipe.id,
@@ -87,6 +88,7 @@ export function CooksMode({
         ingredientContext.context === 'assigned' ? ingredientContext.occurrenceId : null,
       ])
     : activeRecipe.id;
+  const gathered = cookGathered[progressKey] ?? {};
 
   const isInitialDish = activeRecipe.id === initialRecipe.id;
   const projectionState = useCooksModeProjection(instructionScrollRef, {
@@ -119,6 +121,7 @@ export function CooksMode({
 
   const completion = useCooksModeCompletionAndIssues({
     recipeId: activeRecipe.id,
+    progressKey,
     recipeName: activeRecipe.name,
     ingredientContext,
     supperDishes,
@@ -139,6 +142,7 @@ export function CooksMode({
   const handleSelectDish = (dish: SupperDish) => {
     if (!dish.recipe.id) return;
     setIsEditing(false);
+    setShowIngredientsSheet(false);
     setShowOriginalAmounts(false);
     completion.setPostDishState(null);
     setActiveRecipe({
@@ -152,6 +156,7 @@ export function CooksMode({
     progressKey,
     steps: projectionState.steps,
     currentStep: projectionState.currentStep,
+    stackedLayout,
     isLoading: projectionState.isLoading,
     isEditing,
     isCompleting: completion.isCompleting,
@@ -196,6 +201,26 @@ export function CooksMode({
       />
     );
 
+  const readyCount = projectionState.ingredients.filter(({ key }) => gathered[key]).length;
+  const totalIngredients = projectionState.ingredients.length;
+
+  const ingredientsPaneProps = {
+    ingredients: projectionState.ingredients,
+    fallbackIngredients: projectionState.fallbackIngredients,
+    gathered,
+    hasIngredientContext: Boolean(ingredientContext),
+    displayedServings,
+    showOriginalAmounts: projectionState.showOriginalAmounts,
+    amountsPill: prepAmountsPill,
+    projectionLoading: Boolean(
+      ingredientContext && !projectionState.projection && !projectionState.projectionError
+    ),
+    projectionError: projectionState.projectionError,
+    onRetryProjection: projectionState.retryProjection,
+    onOpenDetails: () => completion.setShowDetailId(activeRecipe.id),
+    onToggleIngredient: (ing: string) => toggleCookGathered(progressKey, ing),
+  };
+
   if (projectionState.isLoading) {
     return (
       <div
@@ -207,14 +232,16 @@ export function CooksMode({
     );
   }
 
+  const sheetOpen = stackedLayout && showIngredientsSheet && !isEditing;
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       data-testid="cooks-mode-overlay"
-      inert={completion.showOriginals || undefined}
-      aria-hidden={completion.showOriginals || undefined}
+      inert={completion.showOriginals || sheetOpen || undefined}
+      aria-hidden={completion.showOriginals || sheetOpen || undefined}
       className="fixed inset-0 z-[100] bg-cream flex flex-col md:flex-row overflow-hidden pt-[env(safe-area-inset-top)]"
     >
       <CooksModeCelebrationOverlay showCelebration={completion.showCelebration} />
@@ -230,6 +257,11 @@ export function CooksMode({
         stackedLayout={stackedLayout}
         focusedEdit={focusedEdit}
         amountsPill={stepAmountsPill}
+        ingredientsPane={
+          !stackedLayout ? (
+            <CooksModeIngredientsPrep {...ingredientsPaneProps} spreadColumn />
+          ) : undefined
+        }
         originalPending={originalPending}
         originalActionRef={originalActionRef}
         showDetailId={completion.showDetailId}
@@ -241,11 +273,67 @@ export function CooksMode({
         onClose={onClose}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
+        {!stackedLayout && (
+          <div
+            data-testid="cooks-mode-header-controls"
+            className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-chrome-line bg-white px-6 py-2"
+          >
+            <CookingViewToggle
+              cookingViewMode={navigation.cookingViewMode}
+              isEditing={isEditing}
+              isCompleting={completion.isCompleting}
+              onChooseCookingView={navigation.chooseCookingView}
+            />
+            <div data-testid="cooks-mode-top-actions" className="flex items-center gap-2">
+              {supperDishes.length > 1 && (
+                <button
+                  type="button"
+                  data-testid="cooks-mode-dishes-btn"
+                  disabled={isEditing || completion.isCompleting}
+                  onClick={() => setShowDishesSheet(true)}
+                  className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-full border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body shadow-sm hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <UtensilsCrossed size={16} aria-hidden="true" className="shrink-0" />
+                  <span>
+                    {tWithVars('cook.dishesCount', 'Dishes · {{count}}', {
+                      count: supperDishes.length,
+                    })}
+                  </span>
+                </button>
+              )}
+              {navigation.hasInstructions &&
+                !isEditing &&
+                projectionState.recipeDetails?.canReimport && (
+                  <button
+                    type="button"
+                    data-testid="cooks-mode-report-steps"
+                    aria-label="Report issue with steps"
+                    onClick={() => completion.setReportContext('steps')}
+                    className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white text-hearth-ink shadow-sm transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                  >
+                    <Flag size={20} aria-hidden="true" />
+                  </button>
+                )}
+              {!completion.showDetailId && (
+                <button
+                  type="button"
+                  data-testid="close-cooks-mode"
+                  aria-label="Close cook's mode"
+                  title="Close cook's mode"
+                  onClick={onClose}
+                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <CooksModeProgressHeader
           hasInstructions={navigation.hasInstructions}
           isPrepStep={navigation.isPrepStep}
-          currentStep={projectionState.currentStep}
+          currentStep={navigation.effectiveStep}
           stepsCount={projectionState.steps.length}
           singlePageCooking={navigation.singlePageCooking}
           stackedLayout={stackedLayout}
@@ -263,7 +351,7 @@ export function CooksMode({
             projection={projectionState.projection}
             projectionError={projectionState.projectionError}
             scaled={projectionState.scaled}
-            projectedSteps={projectionState.projectedSteps}
+            hasScaledStepSpans={projectionState.hasScaledStepSpans}
             quantitiesAvailable={projectionState.quantitiesAvailable}
             quantityRefreshError={projectionState.quantityRefreshError}
             quantityRefreshing={projectionState.quantityRefreshing}
@@ -273,6 +361,7 @@ export function CooksMode({
             isEditing={isEditing}
             hasInstructions={navigation.hasInstructions}
             isPrepStep={navigation.isPrepStep}
+            stackedLayout={stackedLayout}
             showOriginalAmounts={projectionState.showOriginalAmounts}
             onRetryProjection={projectionState.retryProjection}
             onReviewPreparation={() => void completion.reviewPreparation()}
@@ -304,32 +393,7 @@ export function CooksMode({
                   onOpenDetails={() => completion.setShowDetailId(activeRecipe.id)}
                 />
               ) : navigation.isPrepStep ? (
-                <CooksModeIngredientsPrep
-                  ingredients={projectionState.ingredients}
-                  fallbackIngredients={projectionState.fallbackIngredients}
-                  gathered={gathered}
-                  hasIngredientContext={Boolean(ingredientContext)}
-                  displayedServings={displayedServings}
-                  showOriginalAmounts={projectionState.showOriginalAmounts}
-                  amountsPill={prepAmountsPill}
-                  projectionLoading={Boolean(
-                    ingredientContext &&
-                    !projectionState.projection &&
-                    !projectionState.projectionError
-                  )}
-                  projectionError={projectionState.projectionError}
-                  onRetryProjection={projectionState.retryProjection}
-                  onOpenDetails={() => completion.setShowDetailId(activeRecipe.id)}
-                  onToggleIngredient={(ing) =>
-                    setGatheredByRecipe((prev) => ({
-                      ...prev,
-                      [activeRecipe.id]: {
-                        ...(prev[activeRecipe.id] ?? {}),
-                        [ing]: !prev[activeRecipe.id]?.[ing],
-                      },
-                    }))
-                  }
-                />
+                <CooksModeIngredientsPrep {...ingredientsPaneProps} />
               ) : navigation.singlePageEnabled ? (
                 <CooksModeAllStepsView
                   steps={projectionState.steps}
@@ -366,9 +430,9 @@ export function CooksMode({
           reimportAcknowledgement={projectionState.reimportAcknowledgement}
           hasInstructions={navigation.hasInstructions}
           singlePageEnabled={navigation.singlePageEnabled}
-          singlePageCooking={navigation.singlePageCooking}
+          stackedLayout={stackedLayout}
           isEditing={isEditing}
-          currentStep={projectionState.currentStep}
+          currentStep={navigation.effectiveStep}
           isPrepStep={navigation.isPrepStep}
           isResumingSteps={navigation.isResumingSteps}
           isCompletionAction={navigation.isCompletionAction}
@@ -378,10 +442,12 @@ export function CooksMode({
           ingredientContext={ingredientContext}
           projection={projectionState.projection}
           projectionError={projectionState.projectionError}
+          readyCount={readyCount}
+          totalIngredients={totalIngredients}
+          ingredientsTriggerRef={ingredientsTriggerRef}
+          onOpenIngredientsSheet={() => setShowIngredientsSheet(true)}
           onRetryViewSave={navigation.retrySaveCookingView}
-          onPrevOrIngredients={
-            navigation.singlePageCooking ? navigation.openIngredients : navigation.prevStep
-          }
+          onPrevOrIngredients={navigation.prevStep}
           onNextOrComplete={
             !navigation.hasInstructions || (!navigation.isPrepStep && navigation.singlePageEnabled)
               ? () => void completion.finishCooking()
@@ -389,6 +455,14 @@ export function CooksMode({
           }
         />
       </div>
+
+      {sheetOpen && (
+        <CooksModeIngredientsSheet
+          triggerRef={ingredientsTriggerRef}
+          onClose={() => setShowIngredientsSheet(false)}
+          {...ingredientsPaneProps}
+        />
+      )}
 
       <CooksModeOverlays
         ingredientContext={ingredientContext}

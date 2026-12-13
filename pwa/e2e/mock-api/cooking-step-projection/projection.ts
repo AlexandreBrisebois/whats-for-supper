@@ -12,8 +12,14 @@ export function cookingProjection(recipe: any, target: number | null) {
     sectionId: section.id,
     name: section.name,
     steps: section.steps.map((step: any) => {
-      let text = step.text;
-      const replacements: any[] = [];
+      const outcomes: {
+        origStart: number;
+        origEnd: number;
+        replacement: string | null;
+        kind: 'scaled' | 'unscaled';
+        highlightOffset: number;
+        highlightLength: number;
+      }[] = [];
       for (const binding of step.bindings ?? []) {
         if (!valid(recipe, step, binding) || !validGroup(recipe, binding)) {
           uncertainUses++;
@@ -29,6 +35,14 @@ export function cookingProjection(recipe: any, target: number | null) {
               target == null ? 1 : target,
               target == null ? 1 : recipe.servings
             );
+            outcomes.push({
+              origStart: binding.span.start,
+              origEnd: binding.span.end,
+              replacement: null,
+              kind: 'unscaled',
+              highlightOffset: 0,
+              highlightLength: binding.span.end - binding.span.start,
+            });
             validatedUses++;
           } catch {
             uncertainUses++;
@@ -36,6 +50,14 @@ export function cookingProjection(recipe: any, target: number | null) {
           continue;
         }
         if (binding.role === 'fixed') {
+          outcomes.push({
+            origStart: binding.span.start,
+            origEnd: binding.span.end,
+            replacement: null,
+            kind: 'unscaled',
+            highlightOffset: 0,
+            highlightLength: binding.span.end - binding.span.start,
+          });
           validatedUses++;
           continue;
         }
@@ -53,6 +75,8 @@ export function cookingProjection(recipe: any, target: number | null) {
         }
         try {
           const fixed = target == null || row.scaling === 'fixed';
+          const isScaled = !fixed && target !== recipe.servings;
+          const kind: 'scaled' | 'unscaled' = isScaled ? 'scaled' : 'unscaled';
           const replacement = [
             binding.role === 'fraction' && binding.payload.annotationSpan
               ? annotationAmountText(
@@ -69,22 +93,88 @@ export function cookingProjection(recipe: any, target: number | null) {
           ]
             .filter(Boolean)
             .join(' ');
-          if (binding.role !== 'fraction' || binding.payload.annotationSpan)
-            replacements.push({
-              ...(binding.role === 'fraction' ? binding.payload.annotationSpan : binding.span),
-              replacement:
-                binding.role === 'remainder'
-                  ? `${binding.span.expectedText} (${replacement})`
-                  : replacement,
+          if (binding.role === 'fraction' && !binding.payload.annotationSpan) {
+            outcomes.push({
+              origStart: binding.span.start,
+              origEnd: binding.span.end,
+              replacement: null,
+              kind: 'unscaled',
+              highlightOffset: 0,
+              highlightLength: binding.span.end - binding.span.start,
             });
+          } else if (binding.role === 'fraction' && binding.payload.annotationSpan) {
+            outcomes.push({
+              origStart: binding.payload.annotationSpan.start,
+              origEnd: binding.payload.annotationSpan.end,
+              replacement,
+              kind,
+              highlightOffset: 0,
+              highlightLength: replacement.length,
+            });
+          } else if (binding.role === 'remainder') {
+            const fullReplacement = `${binding.span.expectedText} (${replacement})`;
+            outcomes.push({
+              origStart: binding.span.start,
+              origEnd: binding.span.end,
+              replacement: fullReplacement,
+              kind,
+              highlightOffset: binding.span.expectedText.length + 1,
+              highlightLength: replacement.length + 2,
+            });
+          } else {
+            outcomes.push({
+              origStart: binding.span.start,
+              origEnd: binding.span.end,
+              replacement,
+              kind,
+              highlightOffset: 0,
+              highlightLength: replacement.length,
+            });
+          }
           validatedUses++;
         } catch {
           uncertainUses++;
         }
       }
-      for (const span of replacements.sort((a, b) => b.start - a.start))
-        text = text.slice(0, span.start) + span.replacement + text.slice(span.end);
-      return { stepId: step.id, textRevision: step.textRevision, originalText: step.text, text };
+      outcomes.sort((a, b) => a.origStart - b.origStart);
+      let text = '';
+      let cursor = 0;
+      let delta = 0;
+      const projectedSpans: { start: number; end: number; kind: 'scaled' | 'unscaled' }[] = [];
+      const originalSpans: { start: number; end: number }[] = [];
+      for (const outcome of outcomes) {
+        if (outcome.origStart > cursor) text += step.text.slice(cursor, outcome.origStart);
+        const shiftedStart = outcome.origStart + delta;
+        const origLen = outcome.origEnd - outcome.origStart;
+        if (outcome.replacement !== null) {
+          text += outcome.replacement;
+          delta += outcome.replacement.length - origLen;
+          cursor = outcome.origEnd;
+          projectedSpans.push({
+            start: shiftedStart + outcome.highlightOffset,
+            end: shiftedStart + outcome.highlightOffset + outcome.highlightLength,
+            kind: outcome.kind,
+          });
+        } else {
+          text += step.text.slice(outcome.origStart, outcome.origEnd);
+          cursor = outcome.origEnd;
+          projectedSpans.push({
+            start: shiftedStart,
+            end: shiftedStart + origLen,
+            kind: outcome.kind,
+          });
+        }
+        originalSpans.push({ start: outcome.origStart, end: outcome.origEnd });
+      }
+      if (cursor < step.text.length) text += step.text.slice(cursor);
+      return {
+        stepId: step.id,
+        textRevision: step.textRevision,
+        originalText: step.text,
+        text,
+        projectedSpans,
+        originalSpans,
+      };
     }),
   }));
   return { sections, validatedUses, uncertainUses };

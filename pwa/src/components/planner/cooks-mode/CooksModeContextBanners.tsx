@@ -4,7 +4,6 @@ import { PreparationStatus } from '@/components/planner/PreparationStatus';
 import { Button } from '@/components/ui/button';
 import type { IngredientProjection } from '@/lib/api/generated/models';
 import type { IngredientContext } from '@/lib/api/recipes';
-import type { CookingStep } from '@/lib/cooking/stepParser';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { t, tWithVars } from '@/locales';
 import type { PreparationReviewState } from './types';
@@ -70,7 +69,7 @@ export interface CooksModeContextBannersProps {
   projection?: IngredientProjection;
   projectionError: boolean;
   scaled: boolean;
-  projectedSteps: CookingStep[] | null;
+  hasScaledStepSpans: boolean;
   quantitiesAvailable: boolean;
   quantityRefreshError: boolean;
   quantityRefreshing: boolean;
@@ -80,6 +79,7 @@ export interface CooksModeContextBannersProps {
   isEditing: boolean;
   hasInstructions: boolean;
   isPrepStep: boolean;
+  stackedLayout: boolean;
   showOriginalAmounts?: boolean;
   onRetryProjection: () => void;
   onReviewPreparation: () => void;
@@ -91,7 +91,7 @@ export function CooksModeContextBanners({
   projection,
   projectionError,
   scaled,
-  projectedSteps,
+  hasScaledStepSpans,
   quantitiesAvailable,
   quantityRefreshError,
   quantityRefreshing,
@@ -101,6 +101,7 @@ export function CooksModeContextBanners({
   isEditing,
   hasInstructions,
   isPrepStep,
+  stackedLayout,
   showOriginalAmounts = false,
   onRetryProjection,
   onReviewPreparation,
@@ -108,7 +109,7 @@ export function CooksModeContextBanners({
 }: CooksModeContextBannersProps) {
   const projectionLoading = Boolean(ingredientContext && !projection && !projectionError);
   const needsReview = projection?.status === 'partial' || projection?.status === 'unresolved';
-  const stepsUnscaled = Boolean(scaled && !projectedSteps && !showOriginalAmounts);
+  const stepsUnscaled = Boolean(scaled && !hasScaledStepSpans && !showOriginalAmounts);
   const preparedOn = projection?.preparation?.preparedOn?.toString() ?? '';
   const isPreparedOnDifferentDay = Boolean(
     preparedOn && ingredientContext?.supperDate && preparedOn !== ingredientContext.supperDate
@@ -129,7 +130,7 @@ export function CooksModeContextBanners({
 
   return (
     <>
-      {ingredientContext && (!hasInstructions || !isPrepStep) && (
+      {ingredientContext && stackedLayout && (!hasInstructions || !isPrepStep) && (
         <span data-testid="cooking-portion-context" className="sr-only">
           {displayedServings != null
             ? tWithVars('recipes.portionCount', '{{count}} portions', {

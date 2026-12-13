@@ -7,6 +7,7 @@ interface PlannerState {
   isLocked: boolean;
   isDragActive: boolean;
   cookProgress: Record<string, number>;
+  cookGathered: Record<string, Record<string, boolean>>;
   groceryState: Record<string, boolean>;
   setWeekOffset: (offset: number) => void;
   setActiveTab: (tab: 'planner' | 'grocery') => void;
@@ -15,6 +16,8 @@ interface PlannerState {
   setIsDragActive: (active: boolean) => void;
   setCookProgress: (recipeId: string, stepIndex: number) => void;
   resetCookProgress: (recipeId: string) => void;
+  toggleCookGathered: (progressKey: string, ingredientKey: string) => void;
+  resetCookGathered: (progressKey: string) => void;
   setGroceryItemToggle: (ingredientName: string, isToggled: boolean) => void;
   setGroceryState: (state: Record<string, boolean>) => void;
 }
@@ -26,6 +29,7 @@ export const usePlannerStore = create<PlannerState>((set) => ({
   isLocked: false,
   isDragActive: false,
   cookProgress: {},
+  cookGathered: {},
   groceryState: {},
   setWeekOffset: (offset) =>
     set({ currentWeekOffset: offset, isVotingOpen: false, isLocked: false }),
@@ -42,6 +46,25 @@ export const usePlannerStore = create<PlannerState>((set) => ({
     set((state) => {
       const { [recipeId]: _, ...rest } = state.cookProgress;
       return { cookProgress: rest };
+    }),
+  toggleCookGathered: (progressKey, ingredientKey) =>
+    set((state) => {
+      const current = state.cookGathered[progressKey] ?? {};
+      return {
+        cookGathered: {
+          ...state.cookGathered,
+          [progressKey]: {
+            ...current,
+            [ingredientKey]: !current[ingredientKey],
+          },
+        },
+      };
+    }),
+  resetCookGathered: (progressKey) =>
+    set((state) => {
+      if (!(progressKey in state.cookGathered)) return state;
+      const { [progressKey]: _, ...rest } = state.cookGathered;
+      return { cookGathered: rest };
     }),
   setGroceryItemToggle: (ingredientName, isToggled) =>
     set((state) => ({

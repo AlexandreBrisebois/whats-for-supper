@@ -8,34 +8,84 @@ namespace RecipeApi.Services;
 
 internal static class CookingStepTextProjector
 {
+    private sealed record ValidBindingOutcome(
+        int OrigStart,
+        int OrigEnd,
+        string? ReplacementText,
+        string Kind,
+        int HighlightOffset,
+        int HighlightLength);
+
     internal static (InstructionProjectionStepDto Step, int Valid, int Uncertain) ProjectStep(
         StructuredRecipeContent content, RecipeInstructionStepDto step, int? target)
     {
         var valid = 0;
         var uncertain = 0;
         var bindings = step.Bindings.Select(ReadBinding).ToArray();
-        var replacements = new List<(int Start, int End, string Text)>();
+        var outcomes = new List<ValidBindingOutcome>();
 
         foreach (var binding in bindings)
         {
-            var (isValid, replacement) = EvaluateBinding(content, step, binding, bindings, target);
-            if (!isValid)
+            var (isValid, outcome) = EvaluateBinding(content, step, binding, bindings, target);
+            if (!isValid || outcome is null)
             {
                 uncertain++;
                 continue;
             }
             valid++;
-            if (replacement is { } item) replacements.Add(item);
+            outcomes.Add(outcome);
         }
 
-        var text = step.Text;
-        foreach (var replacement in replacements.OrderByDescending(x => x.Start))
-            text = text[..replacement.Start] + replacement.Text + text[replacement.End..];
+        outcomes.Sort((a, b) => a.OrigStart.CompareTo(b.OrigStart));
 
-        return (new InstructionProjectionStepDto(step.Id, step.TextRevision, step.Text, text), valid, uncertain);
+        var builder = new StringBuilder();
+        var projectedSpans = new List<InstructionProjectionSpanDto>(outcomes.Count);
+        var originalSpans = new List<InstructionProjectionOriginalSpanDto>(outcomes.Count);
+        var cursor = 0;
+        var delta = 0;
+
+        foreach (var outcome in outcomes)
+        {
+            if (outcome.OrigStart > cursor)
+                builder.Append(step.Text, cursor, outcome.OrigStart - cursor);
+
+            var shiftedStart = outcome.OrigStart + delta;
+            if (outcome.ReplacementText is { } replacement)
+            {
+                builder.Append(replacement);
+                var origLen = outcome.OrigEnd - outcome.OrigStart;
+                delta += replacement.Length - origLen;
+                cursor = outcome.OrigEnd;
+                projectedSpans.Add(new InstructionProjectionSpanDto(
+                    shiftedStart + outcome.HighlightOffset,
+                    shiftedStart + outcome.HighlightOffset + outcome.HighlightLength,
+                    outcome.Kind));
+            }
+            else
+            {
+                var origLen = outcome.OrigEnd - outcome.OrigStart;
+                builder.Append(step.Text, outcome.OrigStart, origLen);
+                cursor = outcome.OrigEnd;
+                projectedSpans.Add(new InstructionProjectionSpanDto(
+                    shiftedStart,
+                    shiftedStart + origLen,
+                    outcome.Kind));
+            }
+
+            originalSpans.Add(new InstructionProjectionOriginalSpanDto(outcome.OrigStart, outcome.OrigEnd));
+        }
+
+        if (cursor < step.Text.Length)
+            builder.Append(step.Text, cursor, step.Text.Length - cursor);
+
+        var text = builder.ToString();
+        return (
+            new InstructionProjectionStepDto(step.Id, step.TextRevision, step.Text, text, projectedSpans, originalSpans),
+            valid,
+            uncertain);
     }
 
-    private static (bool IsValid, (int Start, int End, string Text)? Replacement) EvaluateBinding(
+    private static (bool IsValid, ValidBindingOutcome? Outcome) EvaluateBinding(
         StructuredRecipeContent content, RecipeInstructionStepDto step, Binding? binding, Binding?[] bindings, int? target)
     {
         if (!CookingStepBindingValidator.Eligible(content, step, binding, bindings) ||
@@ -48,10 +98,13 @@ internal static class CookingStepTextProjector
             var count = CookingStepBindingValidator.CountProof(content, binding)!.Value.Row.Amount;
             var canScale = target is null || (content.Servings is > 0 &&
                 QuantityMath.Scale(count, target.Value, content.Servings.Value) is not null);
-            return (canScale, null);
+            return canScale
+                ? (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, null, "unscaled", 0, binding.Span.End - binding.Span.Start))
+                : (false, null);
         }
 
-        if (binding.Role == "fixed") return (true, null);
+        if (binding.Role == "fixed")
+            return (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, null, "unscaled", 0, binding.Span.End - binding.Span.Start));
 
         var amount = binding.Role == "remainder"
             ? CookingStepAllocationGroupResolver.ResolveGroup(content, binding)![binding.Id]
@@ -60,18 +113,33 @@ internal static class CookingStepTextProjector
             : content.Servings is > 0 ? QuantityMath.Scale(amount, target.Value, content.Servings.Value) : null;
         if (scaled is null) return (false, null);
 
+        var isScaled = target is not null && target != content.Servings && row.Scaling != "fixed";
+        var kind = isScaled ? "scaled" : "unscaled";
+
         if (binding.Role == "fraction")
         {
-            if (ReadAnnotation(binding) is not { } annotation) return (true, null);
+            if (ReadAnnotation(binding) is not { } annotation)
+                return (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, null, "unscaled", 0, binding.Span.End - binding.Span.Start));
             var annotated = StructuredRecipeContentStore.Render(
                 row with { Amount = scaled, AmountText = AnnotationAmount(scaled), Description = "" }).TrimEnd();
-            return (true, (annotation.Start, annotation.End, annotated));
+            return (true, new ValidBindingOutcome(annotation.Start, annotation.End, annotated, kind, 0, annotated.Length));
         }
 
         var rendered = StructuredRecipeContentStore.Render(
             row with { Amount = scaled, AmountText = null, Description = "" }).TrimEnd();
-        var replacementText = binding.Role == "remainder" ? $"{binding.Span.ExpectedText} ({rendered})" : rendered;
-        return (true, (binding.Span.Start, binding.Span.End, replacementText));
+        if (binding.Role == "remainder")
+        {
+            var replacementText = $"{binding.Span.ExpectedText} ({rendered})";
+            return (true, new ValidBindingOutcome(
+                binding.Span.Start,
+                binding.Span.End,
+                replacementText,
+                kind,
+                binding.Span.ExpectedText.Length + 1,
+                rendered.Length + 2));
+        }
+
+        return (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, rendered, kind, 0, rendered.Length));
     }
 
     private static string? AnnotationAmount(GroceryQuantity quantity)

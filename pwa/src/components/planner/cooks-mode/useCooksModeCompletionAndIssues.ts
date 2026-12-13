@@ -8,6 +8,7 @@ import type { IngredientContext, Recipe } from '@/lib/api/recipes';
 import type { IngredientProjection, PrepareSupperRequest } from '@/lib/api/generated/models';
 import { planDishes, type SupperDish } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
+import { usePlannerStore } from '@/store/plannerStore';
 import { useWeekStore } from '@/store/weekStore';
 import type {
   PostDishState,
@@ -22,6 +23,7 @@ class PreparationReviewError extends Error {}
 
 export interface UseCooksModeCompletionAndIssuesOptions {
   recipeId: string;
+  progressKey: string;
   recipeName?: string | null;
   ingredientContext?: IngredientContext;
   supperDishes?: SupperDish[];
@@ -68,6 +70,7 @@ function getUnpreparedSiblings(
 
 export function useCooksModeCompletionAndIssues({
   recipeId,
+  progressKey,
   recipeName,
   ingredientContext,
   supperDishes = [],
@@ -327,6 +330,8 @@ export function useCooksModeCompletionAndIssues({
           return;
         }
         if (!outcome.preparation && remainingUnprepared.length > 0) {
+          usePlannerStore.getState().resetCookGathered(progressKey);
+          usePlannerStore.getState().resetCookProgress(progressKey);
           completionInFlight.current = false;
           setIsCompleting(false);
           setPostDishState({
@@ -337,6 +342,8 @@ export function useCooksModeCompletionAndIssues({
           return;
         }
       } else await useWeekStore.getState().markCooked(recipeId);
+      usePlannerStore.getState().resetCookGathered(progressKey);
+      usePlannerStore.getState().resetCookProgress(progressKey);
       setShowCelebration(true);
       if (celebrationTimerRef.current !== null) {
         clearTimeout(celebrationTimerRef.current);
