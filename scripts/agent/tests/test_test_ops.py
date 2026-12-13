@@ -422,6 +422,55 @@ class ImpactPlanningTests(IsolatedGitTestCase):
                         plan = module.build_impact_plan([di_rel])
                     self.assertTrue(plan.run_all)
 
+    def test_program_startup_usage_and_sql_schema_changes_keep_all_e2e(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "api/src/RecipeApi/Services").mkdir(parents=True)
+            (root / "api/src/RecipeApi/Controllers").mkdir(parents=True)
+            (root / "api/database").mkdir(parents=True)
+            (root / "api/database/001_schema.sql").write_text("create table hosting_slot (id int);\n", encoding="utf-8")
+            (root / "api/src/RecipeApi/Services/HostingSubService.cs").write_text(
+                "public class HostingSubService {}\n", encoding="utf-8"
+            )
+            (root / "api/src/RecipeApi/Services/StartupSeeder.cs").write_text(
+                "public class StartupSeeder(HostingSubService svc) {}\n", encoding="utf-8"
+            )
+            (root / "api/src/RecipeApi/Controllers/HostingController.cs").write_text(
+                "public class HostingController(HostingSubService svc) : ControllerBase {}\n",
+                encoding="utf-8",
+            )
+            program = root / "api/src/RecipeApi/Program.cs"
+            registration = "builder.Services.AddScoped<HostingSubService>();\n"
+
+            program.write_text(registration, encoding="utf-8")
+            with mock.patch.object(module, "ROOT", root):
+                registered_only = module.build_impact_plan(["api/src/RecipeApi/Services/HostingSubService.cs"])
+            self.assertFalse(registered_only.run_all)
+
+            program.write_text(
+                registration + "await app.Services.GetRequiredService<HostingSubService>().WarmUpAsync();\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(module, "ROOT", root):
+                for path in (
+                    "api/src/RecipeApi/Services/HostingSubService.cs",
+                    "api/src/RecipeApi/Program.cs",
+                    "api/database/001_schema.sql",
+                ):
+                    with self.subTest(path=path):
+                        plan = module.build_impact_plan([path])
+                        self.assertTrue(plan.run_all)
+                        self.assertEqual(plan.tests, (str(module.E2E_DIR),))
+
+            program.write_text(
+                registration + "await app.Services.GetRequiredService<StartupSeeder>().RunAsync();\n",
+                encoding="utf-8",
+            )
+            with mock.patch.object(module, "ROOT", root):
+                transitive = module.build_impact_plan(["api/src/RecipeApi/Services/HostingSubService.cs"])
+            self.assertTrue(transitive.run_all)
+
     def test_runtime_identity_detects_small_byte_edits_and_large_size_mtime_edits(self):
         spec = importlib.util.spec_from_file_location("test_ops_real_rt", SCRIPT_PATH)
         module = importlib.util.module_from_spec(spec)
