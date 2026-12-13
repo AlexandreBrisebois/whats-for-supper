@@ -15,7 +15,6 @@ interface HostingOpenPivotCardProps {
   onChangePlan?: () => void;
 }
 
-/** Renders the Tonight pivot card when an open hosting occasion is scheduled for tonight. */
 export function HostingOpenPivotCard({
   plan,
   actionPending = false,

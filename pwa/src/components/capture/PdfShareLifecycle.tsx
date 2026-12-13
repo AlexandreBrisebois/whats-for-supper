@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { discardSharedPdf } from '@/lib/pdfShare';
 
-// Public unlock/onboarding routes discard delivery rather than recovering a draft.
 export function PdfShareLifecycle() {
   const pathname = usePathname();
   const params = useSearchParams();

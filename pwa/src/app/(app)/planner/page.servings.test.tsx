@@ -568,7 +568,6 @@ describe('PlannerPage servings and week navigation', () => {
         ...state.schedule[0],
         plan: mealPlan({ ...firstDish!, voteCount: count }),
       };
-      // Missing metadata falls back to the recipe count; missing both uses chosen.
       state.schedule[1] = {
         ...state.schedule[1],
         plan: mealPlan({ ...firstDish!, voteCount: count === undefined ? undefined : 12 }),

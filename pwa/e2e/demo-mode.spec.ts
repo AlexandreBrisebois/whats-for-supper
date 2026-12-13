@@ -44,7 +44,6 @@ test.describe('Demo Mode', () => {
   test.beforeEach(async ({ page }) => {
     await setupCommonRoutes(page);
 
-    // Override health check to enable demo mode
     await page.route('**/api/health', async (route) => {
       await route.fulfill({
         status: 200,
@@ -61,12 +60,9 @@ test.describe('Demo Mode', () => {
     });
   });
 
-  // pre-populates the passphrase on the welcome page is covered by welcome/page.test.tsx
-
   test('keeps standard search available in demo mode', async ({ page, baseURL }) => {
     const baseUrl = baseURL || 'http://127.0.0.1:3000';
 
-    // Simulate being logged in
     await page.context().addCookies([
       { name: 'x-hearth-secret', value: 'Swipe-Match-Cook', url: baseUrl },
       { name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseUrl, httpOnly: true },

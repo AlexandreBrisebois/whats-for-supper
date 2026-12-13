@@ -389,14 +389,12 @@ describe('Tonight captured dated ingredients', () => {
 
     const headlineToggle = screen.getByTestId('tonight-ingredients-toggle');
     const otherDishesList = screen.getByTestId('tonight-other-dishes');
-    // Headline disclosure appears before secondary dishes in DOM order
     expect(
       Boolean(
         headlineToggle.compareDocumentPosition(otherDishesList) & Node.DOCUMENT_POSITION_FOLLOWING
       )
     ).toBe(true);
 
-    // Secondary dish has its own View ingredients toggle (>= 48x48 target) that doesn't trigger onCookMode
     const sideToggle = screen.getByTestId('tonight-dish-ingredients-toggle-side-1');
     expect(sideToggle.className).toContain('min-h-12');
     expect(sideToggle).toHaveAttribute('aria-expanded', 'false');
@@ -408,7 +406,6 @@ describe('Tonight captured dated ingredients', () => {
     expect(sideList).toHaveTextContent('1 head romaine');
     expect(projectionMocks.read).toHaveBeenCalledWith('side-1', assigned);
 
-    // Clicking the dish row still launches Cook Mode with that dish ID
     fireEvent.click(screen.getByTestId('tonight-dish-row-side-1'));
     expect(onCookMode).toHaveBeenCalledExactlyOnceWith('side-1');
   });

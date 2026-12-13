@@ -13,8 +13,6 @@ export const scheduleStreamHandlers = {
     useWeekStore.getState().resetRevisionBaseline(payload.generation ?? null);
   },
 
-  // Server sends the current week-0 schedule snapshot on every connect or
-  // reconnect, stamped with persisted monotonic schedule revision.
   connected: (e: MessageEvent) => {
     useDiscoveryStore.getState().setConnected?.(true);
     const payload = parseStreamPayload<{
@@ -40,7 +38,6 @@ export const scheduleStreamHandlers = {
     }
   },
 
-  // A single day's slot changed (assign, validate, remove).
   slot_updated: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<{
@@ -71,7 +68,6 @@ export const scheduleStreamHandlers = {
     useSearchPromotionStore.getState().invalidate();
   },
 
-  // The whole week changed (lock, voting open, move).
   week_updated: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<{
@@ -91,8 +87,6 @@ export const scheduleStreamHandlers = {
     useSearchPromotionStore.getState().invalidate();
   },
 
-  // A vote was cast or purged — update vote counts on the planner and
-  // re-rank the discovery stack if family interest flipped.
   vote_updated: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<{ recipeId: string; voteCount: number }>(e);
@@ -111,8 +105,6 @@ export const scheduleStreamHandlers = {
     useDiscoveryStore.getState().applySession(payload.session);
   },
 
-  // Vote crossed the consensus threshold — merge pre-selected recipes into
-  // pending slots only (confirmed slots are left untouched).
   smart_defaults_updated: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<{
@@ -133,8 +125,6 @@ export const scheduleStreamHandlers = {
     if (defaults.weekStartDate === state.weekStartDate) state.applySmartDefaultsUpdate(defaults);
   },
 
-  // A recipe was assigned or removed — any open QuickFindModal should
-  // refetch so already-planned recipes disappear from the list.
   fill_the_gap_invalidated: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<{ weekStartDate?: string; allWeeks?: boolean }>(e);
@@ -158,8 +148,6 @@ export const scheduleStreamHandlers = {
     useSearchPromotionStore.getState().invalidate();
   },
 
-  // Grocery check-state changed (item toggled by another family member).
-  // Only apply if the event is for the currently-loaded week.
   grocery_updated: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload =
@@ -179,8 +167,6 @@ export const scheduleStreamHandlers = {
       weekOffsetFor(weekStartDate, state.calendar?.referenceWeekStartDate) === state.weekOffset
     ) {
       state.applyGrocerySnapshot(payload);
-      // Existing event payloads remain compatible: a check-map notification can
-      // also mean derived quantities/freshness changed during recomputation.
       void state.refreshGroceries();
     }
   },

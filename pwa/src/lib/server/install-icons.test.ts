@@ -87,7 +87,6 @@ describe('versioned install assets', () => {
       for (const file of files) {
         const originalPath = `public/${file}`;
         const { width } = await sharp(originalPath).metadata();
-        // This background region is clear of the flame and identity markings at every size.
         const background = {
           left: 0,
           top: 0,

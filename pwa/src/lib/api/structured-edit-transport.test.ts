@@ -14,7 +14,6 @@ const id = '09000000-0000-4000-8000-000000000002';
 const scalar = (n: string, d = '1') => ({ kind: 'scalar' as const, value: { n, d } });
 const range = { kind: 'range' as const, min: { n: '1', d: '3' }, max: { n: '5', d: '2' } };
 
-// Inspect raw request tokens: JSON.parse alone silently discards duplicate names.
 function duplicateProperties(raw: string) {
   const tokens = raw.match(
     /"(?:\\.|[^"\\])*"|[{}\[\]:,]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g

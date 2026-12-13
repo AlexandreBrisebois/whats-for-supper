@@ -13,8 +13,6 @@ const fixture = vi.hoisted(() => ({
   sync: vi.fn(),
 }));
 
-// Stub only surrounding state/navigation and unrelated dialogs. The Home → card →
-// formatter → translation seam stays real, including framer-motion rendering.
 vi.mock('@/lib/api/api-client', () => ({
   apiClient: { api: { schedule: { get: vi.fn().mockResolvedValue({}) } } },
 }));

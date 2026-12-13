@@ -201,7 +201,6 @@ describe('hosting-guest API client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(client.getDemoGeneration()).toBe('gen-2');
 
-    // Subsequent write after reset uses updated generation (not stale gen-1)
     await client.castVote(
       't_guest_1',
       '11111111-1111-4111-8111-111111111111',
@@ -579,14 +578,12 @@ describe('hosting-guest API client', () => {
       mutationId: '33333333-3333-4333-8333-333333333333',
     });
 
-    // Wait until all 3 requests have been dispatched to fetchMock
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
 
     for (const [, init] of fetchMock.mock.calls) {
       expect(new Headers(init?.headers).get('X-Guest-Request-Id')).toBeNull();
     }
 
-    // Resolve out of order: first 429 (Retry-After: 45), then 200 OK, then 429 (Retry-After: 12)
     resolveFirst(
       new Response(
         JSON.stringify({ status: 429, code: 'PLUS_ONE_THROTTLED', message: 'Slow down 1' }),

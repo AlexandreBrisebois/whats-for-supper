@@ -1,12 +1,6 @@
 import { absoluteMonday, civilDate } from '@/lib/deployment-calendar';
 import { useWeekStore } from '@/store/weekStore';
 
-/**
- * Syncs the active Planner week and, when Planner is viewing another week
- * (`weekOffset !== 0`), reconciles `pinnedCurrentWeek` whenever a hosting
- * mutation touches Today, a date in the pinned current week, or an occasion
- * currently shown in the pinned current week.
- */
 export async function syncHostingWeek(
   affectedDates: Array<unknown> = [],
   occasionId?: string | null

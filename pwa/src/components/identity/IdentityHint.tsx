@@ -21,7 +21,6 @@ export function InstallIdentityProvider({
 
 export const useInstallIdentity = () => useContext(IdentityContext);
 
-/** Informational only: identity never grants access or changes demo behavior. */
 export function IdentityHint({
   className = '',
   appShell = false,

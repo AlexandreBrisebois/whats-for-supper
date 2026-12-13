@@ -39,11 +39,9 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     await expect(searchSection).toBeVisible();
     await expect(discoverySection).toBeVisible();
 
-    // No Save button and no routine Saved banner.
     await expect(portionsSection.getByTestId('save-usual-portions')).toHaveCount(0);
     await expect(portionsSection.getByText('Saved', { exact: true })).toHaveCount(0);
 
-    // SearchIndexSection must sit strictly below UsualPortionsSection, and DiscoverySettingsSection strictly below SearchIndexSection.
     const portionsBox = await portionsSection.boundingBox();
     const searchBox = await searchSection.boundingBox();
     const discoveryBox = await discoverySection.boundingBox();
@@ -67,14 +65,12 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     );
     await expect(discoverySection.getByTestId('discovery-how-it-works-body')).toBeVisible();
 
-    // 0px row/card height shift on toggling Use family size.
     const beforeHeight = portionsBox!.height;
     await portionsSection.getByTestId('usual-portions-automatic').uncheck();
     await expect(portionsSection.getByTestId('usual-portions-input')).toBeVisible();
     const afterUncheckBox = await portionsSection.boundingBox();
     expect(Math.abs(afterUncheckBox!.height - beforeHeight)).toBeLessThanOrEqual(1);
 
-    // Invalid input stays client-side with inline role="alert" and sends no PUT.
     let puts = 0;
     page.on('request', (req) => {
       if (req.method() === 'PUT' && new URL(req.url()).pathname === '/api/schedule/servings') {
@@ -86,7 +82,6 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     await expect(portionsSection.getByRole('alert')).toBeVisible();
     expect(puts).toBe(0);
 
-    // Valid input auto-saves silently on blur.
     const saveRes = page.waitForResponse(
       (res) =>
         res.request().method() === 'PUT' &&
@@ -98,7 +93,6 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     await saveRes;
     await expect(portionsSection.getByText('Saved', { exact: true })).toHaveCount(0);
 
-    // Trigger Index missing recipes (force=false).
     await expect(searchSection).toContainText('142 of 145 searchable');
     const missingReq = page.waitForRequest(
       (req) =>
@@ -108,7 +102,6 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     expect((await missingReq).postDataJSON()).toMatchObject({ force: false });
     await expect(searchSection.getByRole('status')).toContainText('Reindexing in background');
 
-    // Inline Cancel / Rebuild all confirmation (never window.confirm).
     let dialogOpened = false;
     page.on('dialog', () => {
       dialogOpened = true;
@@ -127,10 +120,8 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     expect((await forceReq).postDataJSON()).toMatchObject({ force: true });
     expect(dialogOpened).toBe(false);
 
-    // Zero checkmarks anywhere in Settings portions/search cards.
     expect((await page.getByTestId('settings-content').textContent()) ?? '').not.toContain('✓');
 
-    // Error path surfaces inline role="alert" without disabling actions.
     await page.route('**/api/management/backfill-search', async (route) =>
       route.fulfill({ status: 500, json: { message: 'Backfill failed' } })
     );
@@ -138,7 +129,6 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     await expect(searchSection.getByRole('alert')).toBeVisible();
     await expect(searchSection.getByTestId('search-index-missing-btn')).toBeEnabled();
 
-    // Standard AA & High Contrast AAA audit on the changed Settings cards.
     for (const rootSelector of [
       '[data-testid="usual-portions-section"]',
       '[data-testid="search-index-section"]',

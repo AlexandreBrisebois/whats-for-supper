@@ -28,9 +28,7 @@ export function InviteLinkDialog({ memberId, memberName, onClose }: InviteLinkDi
       await navigator.clipboard.writeText(link);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // ignore
-    }
+    } catch {}
   };
 
   const handleShare = async () => {
@@ -41,9 +39,7 @@ export function InviteLinkDialog({ memberId, memberName, onClose }: InviteLinkDi
         text: `${memberName} invited you to help plan meals!`,
         url: link,
       });
-    } catch {
-      // user cancelled or unsupported
-    }
+    } catch {}
   };
 
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;

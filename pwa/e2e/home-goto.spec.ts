@@ -87,8 +87,6 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
   test('Confirming GOTO plans the meal and persists across reload and planner', async ({
     page,
   }) => {
-    // Seed original detail through the shared recipe owner. Assignment, REST,
-    // projection and every SSE reconnect then use the same persisted fixture.
     await page.goto('/welcome');
     await page.evaluate(async (id) => {
       const response = await fetch(`/api/recipes/${id}`, {
@@ -116,8 +114,6 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
           })
         : route.fallback()
     );
-    // Hold the eager detail read until the authoritative assignment echo is
-    // installed: that sparse schedule read is not the recipe-detail owner.
     let releaseHydration!: () => void;
     const hydrationGate = new Promise<void>((resolve) => {
       releaseHydration = resolve;
@@ -192,7 +188,6 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
       expect(params.get('supperDate')).toBe('2026-05-04');
       expect(params.get('occurrenceId')).toBe(today.occurrenceId);
     }
-    // A full reload/reconnect must retain the actual assignment, not only its optimistic card.
     await page.reload();
     await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
     await expect(page.getByTestId('tonight-pivot-card')).not.toBeVisible();
@@ -201,7 +196,6 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
       page.getByTestId('tonight-menu-card').getByText('Pasta', { exact: true })
     ).toBeVisible();
 
-    // Navigating to /planner shows the same saved assignment in today's slot and across reload.
     await page.goto('/planner');
     await expect(page.getByTestId('day-card-0')).toBeVisible({ timeout: 10_000 });
     const todayCard = page.locator(`[data-date="${today.date}"]`);

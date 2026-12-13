@@ -35,7 +35,6 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
 }) => {
   const { x, controls, startDrag, dragProps, motionStyle } = useHorizontalCardMotion(isFront);
 
-  // Haptics
   const [hasVibrated, setHasVibrated] = React.useState(false);
   useMotionValueEvent(x, 'change', (latest) => {
     if (Math.abs(latest) > 60 && !hasVibrated) {
@@ -48,14 +47,12 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
     }
   });
 
-  // Indicators opacity
   const likeOpacity = useTransform(x, [20, 60], [0, 1]);
   const passOpacity = useTransform(x, [-60, -20], [1, 0]);
 
   const likeScale = useTransform(x, [0, 100], [0.5, 1.5]);
   const passScale = useTransform(x, [0, -100], [0.5, 1.5]);
 
-  // Calculate stack depth effects
   const scale = 1 - stackIndex * 0.05;
   const yOffset = stackIndex * 15;
   const opacity = 1 - stackIndex * 0.3;
@@ -158,7 +155,6 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
             </span>
           )}
 
-          {/* Central Ghost Indicators */}
           {isFront && (
             <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
               <motion.div

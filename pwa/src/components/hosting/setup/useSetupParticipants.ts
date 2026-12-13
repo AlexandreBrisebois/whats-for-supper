@@ -355,9 +355,7 @@ export function useSetupParticipants({
         applyOverview(latestOverview);
         try {
           await syncHostingWeek([supperDate, existingOverview?.supperDate], occasionId);
-        } catch {
-          // Preserve participant mutation error if week sync fails.
-        }
+        } catch {}
       }
       const message =
         getHostingErrorMessage(error) ??

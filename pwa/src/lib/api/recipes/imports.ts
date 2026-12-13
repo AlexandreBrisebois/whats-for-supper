@@ -15,8 +15,6 @@ import type {
   RecipeImportStatus,
 } from './types';
 
-// Inspect raw values before product defaults erase absent or invalid flags.
-// Classification remains local and does not alter the generated product decoder.
 function classifyIssueSubmission(value: unknown, submittedId: string): IssueResultReason {
   const record = (input: unknown): input is Record<string, unknown> =>
     !!input && typeof input === 'object' && !Array.isArray(input);
@@ -27,8 +25,6 @@ function classifyIssueSubmission(value: unknown, submittedId: string): IssueResu
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const validDate = (input: unknown) => {
     if (typeof input !== 'string') return false;
-    // Date.parse accepts non-date-time strings and normalizes impossible days.
-    // Validate the raw contract clock before the generated decoder can do either.
     const parts =
       /^(\d{4})-(\d{2})-(\d{2})[tT](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[zZ]|[+-](\d{2}):(\d{2}))$/.exec(
         input
@@ -117,9 +113,6 @@ export async function saveRecipeImportIssue(
     .byId(id as any)
     .importReport.toPostRequestInformation(draft);
   let issueResult: IssueResultReason = 'unconfirmed';
-  // Use the generated request, response decoder and exact error mappings. This
-  // per-call parse hook inspects raw typed nodes before lossy generated decoding;
-  // it retains only a closed classification and never alters product decoding.
   const result = await requestAdapter.send<RecipeImportReportSubmissionResponseDto>(
     request,
     (node) => {

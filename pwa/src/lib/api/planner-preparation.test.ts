@@ -58,7 +58,6 @@ describe('generated schedule preparation decoding', () => {
         ],
       },
     }).getObjectValue<ScheduleGetResponse>(createScheduleGetResponseFromDiscriminatorValue)!;
-    // Establish the actual generated-library representation instead of mocking it away.
     expect(response.data?.days?.[0]?.preparation).toEqual({});
     get.mockResolvedValue(response);
     const schedule = await getSchedule(0, '2026-10-12');

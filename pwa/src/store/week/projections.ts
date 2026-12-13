@@ -217,7 +217,6 @@ export const reconcileExtras = (
   selectedWeek: string | null,
   currentWeek: string | null
 ) => {
-  // Checked incoming rows still carry a version that can lose to a newer unchecked row.
   const eligibleIncoming = eligibleExtras(incoming, selectedWeek, currentWeek, true).filter(
     (item) => !item.id || !pending.has(item.id)
   );
@@ -260,9 +259,6 @@ export const eligibleExtras = (
     extraIsEligibleForView(extra, selectedWeek, currentWeek, includeChecked)
   );
 
-/**
- * Merges schedule data with optional smart defaults into UILocalScheduleDay[].
- */
 export function buildScheduleDays(
   scheduleData: NonNullable<Awaited<ReturnType<typeof getSchedule>>>,
   defaultsData?: Awaited<ReturnType<typeof getSmartDefaults>>,

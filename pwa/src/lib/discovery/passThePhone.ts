@@ -67,9 +67,7 @@ export function setPassThePhoneEnabled(enabled: boolean): void {
   const serialized = enabled ? 'true' : 'false';
   try {
     window.localStorage.setItem(PASS_THE_PHONE_ENABLED_KEY, serialized);
-  } catch {
-    /* Storage denial must not break the UI interaction. */
-  }
+  } catch {}
   cachedEnabledRaw = serialized;
   cachedEnabledValue = enabled;
   notifyListeners();
@@ -119,9 +117,7 @@ export function setHandoffLock(lock: HandoffLockSession): void {
   const serialized = JSON.stringify(lock);
   try {
     window.sessionStorage.setItem(PASS_THE_PHONE_LOCK_KEY, serialized);
-  } catch {
-    /* Storage denial must not crash the handoff. */
-  }
+  } catch {}
   cachedLockRaw = serialized;
   cachedLockValue = lock;
   notifyListeners();
@@ -131,9 +127,7 @@ export function clearHandoffLock(): void {
   if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.removeItem(PASS_THE_PHONE_LOCK_KEY);
-  } catch {
-    /* Ignore storage errors on cleanup. */
-  }
+  } catch {}
   cachedLockRaw = null;
   cachedLockValue = null;
   notifyListeners();

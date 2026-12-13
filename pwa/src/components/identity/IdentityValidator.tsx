@@ -12,12 +12,6 @@ interface IdentityValidatorProps {
   initialMemberId?: string | null;
 }
 
-/**
- * IdentityValidator acts as the primary safety net and router.
- * It enforces identity presence on protected routes and handles
- * public redirects (e.g. landing page logic).
- * It also checks if the selected member actually exists in the database.
- */
 export function IdentityValidator({ children, initialMemberId = null }: IdentityValidatorProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -62,7 +56,6 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
         const currentMemberId =
           useFamilyStore.getState().selectedFamilyMemberId || activeInitialId || null;
 
-        // 1. Landing page: Instant redirect based on identity
         if (isLanding) {
           const target = currentMemberId ? ROUTES.HOME : ROUTES.ONBOARDING;
           if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'test') {
@@ -74,7 +67,6 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
           return;
         }
 
-        // 2. Onboarding & Public pages: Always allow (Ready).
         if (isOnboarding || isPublic) {
           setIsReady(true);
           return;
@@ -84,7 +76,6 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
           if (activeInitialId) {
             useFamilyStore.setState({ selectedFamilyMemberId: activeInitialId });
           } else {
-            // Attempt recovery from client cookie or server (HttpOnly)
             const cookieId = getFamilyMemberIdCookie();
             if (cookieId) {
               await useFamilyStore.getState().selectFamilyMember(cookieId);
@@ -95,7 +86,7 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
             if (cancelled) return;
 
             if (useFamilyStore.getState().selectedFamilyMemberId) {
-              return; // useEffect will re-run
+              return;
             }
 
             if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'test') {
@@ -109,8 +100,6 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
           }
         }
 
-        // 4. Validate if the stored ID actually exists in the family
-        // Only load if not already loaded AND not currently loading
         if (!useFamilyStore.getState().hasLoaded && !useFamilyStore.getState().isLoading) {
           await loadFamily();
         }
@@ -123,8 +112,6 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
           ? latestMembers.some((m) => String(m.id).toLowerCase() === String(activeId).toLowerCase())
           : false;
 
-        // Only clear and redirect if we HAVE members but the ID is missing (e.g. deleted on another device)
-        // We only do this after a successful load to avoid race conditions during onboarding
         if (latestState.hasLoaded && !exists && latestMembers.length > 0) {
           console.warn('[IdentityValidator] Selected member no longer exists. Clearing identity.');
           if (initialMemberId) {
@@ -166,7 +153,7 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
   }
 
   if (!isReady && !canRenderImmediately) {
-    return null; // Prevent flicker while checking identity or performing client-side redirects
+    return null;
   }
 
   return <>{children}</>;

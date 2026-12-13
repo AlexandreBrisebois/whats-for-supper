@@ -72,7 +72,6 @@ export function usePlannerReviewHighlight({
     const card = document.getElementById(`day-card-${parsedDay}`);
     if (!card) return;
     consumedReviewTarget.current = reviewKey;
-    // Focus and ring highlight synchronize after the matching week renders.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReviewDay(parsedDay);
     setReviewSeq((seq) => seq + 1);

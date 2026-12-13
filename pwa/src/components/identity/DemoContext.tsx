@@ -97,7 +97,6 @@ function DemoContextState({ mode }: { mode: boolean | null }) {
     )
       return;
     if (document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]')) {
-      // Do not queue a later interruption after the other task finishes.
       useDemoContextVisit.setState({ interacted: true });
       return;
     }

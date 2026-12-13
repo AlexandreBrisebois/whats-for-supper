@@ -16,11 +16,9 @@ export const useDemoContextVisit = create(() => ({
   storageRead: false,
   eligibleEntry: null as boolean | null,
   openPath: null as string | null,
-  // Component lifetime only; never persisted or transmitted.
   openOwner: null as object | null,
 }));
 
-/** Shared dismissal memory; entry/interaction policy belongs only to the app shell. */
 export function readContextAcknowledgement(mode: ContextMode) {
   const acknowledgedField = mode === 'demo' ? 'acknowledged' : 'betaAcknowledged';
   const readField = mode === 'demo' ? 'storageRead' : 'betaStorageRead';
@@ -30,9 +28,7 @@ export function readContextAcknowledgement(mode: ContextMode) {
   let acknowledged = state[acknowledgedField];
   try {
     acknowledged ||= localStorage.getItem(key) === 'true';
-  } catch {
-    /* Visit memory remains usable. */
-  }
+  } catch {}
   useDemoContextVisit.setState({ [readField]: true, [acknowledgedField]: acknowledged });
 }
 
@@ -41,7 +37,5 @@ export function acknowledgeContext(mode: ContextMode) {
   useDemoContextVisit.setState({ [field]: true, openPath: null, openMode: null });
   try {
     localStorage.setItem(mode === 'demo' ? DEMO_CONTEXT_ACK_KEY : BETA_CONTEXT_ACK_KEY, 'true');
-  } catch {
-    /* Share visit memory even without persistence. */
-  }
+  } catch {}
 }

@@ -33,7 +33,6 @@ export function useDishIngredientProjection({
     let generation = 0;
     const [id, context] = JSON.parse(contextKey);
     const load = () => {
-      // Invalidation revokes the old read synchronously, before React renders.
       const request = ++generation;
       setProjectionRead(null);
       void getIngredientProjection(id, context)

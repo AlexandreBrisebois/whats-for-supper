@@ -14,37 +14,16 @@ interface CaptureState {
   activityLoading: boolean;
   activityError: string | null;
 
-  /**
-   * Called after a successful recipe submit, before navigation.
-   * Adds the recipe to the pending queue so optimistic Home activity
-   * appears immediately until server hydration picks it up.
-   */
   addPending: (entry: { recipeId: string; name?: string }) => void;
 
-  /**
-   * Called when a `recipe_ready` or `recipe_failed` SSE event arrives
-   * for this recipe. Removes it from the optimistic pending queue.
-   */
   removePending: (recipeId: string) => void;
 
-  /**
-   * Returns the pending entry for the given recipeId, or undefined if
-   * the recipe is not in the pending queue.
-   */
   getPending: (recipeId: string) => PendingRecipe | undefined;
 
-  /**
-   * Fetches the authoritative household capture activity feed from
-   * `GET /api/captures/activity`.
-   * Pass `{ silent: true }` for SSE-triggered background refreshes to coalesce
-   * bursts in a ~500 ms trailing throttle without toggling `activityLoading`.
-   */
   hydrate: (options?: { silent?: boolean }) => Promise<void>;
 
-  /** Directly sets server activity items (used by tests and optimistic updates). */
   applyActivityItems: (items: CaptureActivityItem[]) => void;
 
-  /** Removes a cleared item from the loaded activity list by item or workflow ID. */
   removeActivityItem: (id: string) => void;
 }
 

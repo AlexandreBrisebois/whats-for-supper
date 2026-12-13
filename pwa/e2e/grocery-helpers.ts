@@ -19,7 +19,6 @@ export async function setupGroceryPage(
 
   const { groceryRows } = await setupCommonRoutes(page);
 
-  // Override schedule to return a week with one recipe that has known ingredients
   const monday = currentMonday();
   const GROCERY_INGREDIENTS = options.empty
     ? []
@@ -196,7 +195,6 @@ export async function setupGroceryPage(
   await page.goto('/planner');
   await expect(page.getByTestId('day-card-0')).toBeVisible({ timeout: 10_000 });
 
-  // Switch to the grocery tab
   await page.getByTestId('grocery-tab').click();
   await expect(page.getByTestId('grocery-checklist')).toBeVisible({ timeout: 10_000 });
   if (!options.empty && !options.milk)

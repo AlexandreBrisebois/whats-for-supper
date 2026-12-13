@@ -146,11 +146,8 @@ export function createGroceryActions(
           ),
         });
         get().applyGrocerySnapshot(snapshot, { expectedPresentationEpoch });
-      } catch {
-        // Keep durable pending/failed state visible; the next event, open or poll can retry.
-      }
+      } catch {}
     },
-    // ── Grocery & Extra actions ──────────────────────────────────────────────
     reclassifyGroceryItem(normalizedKey, section) {
       set((state) => ({
         groceryItems: state.groceryItems.map((item) =>

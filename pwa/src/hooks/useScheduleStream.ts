@@ -11,34 +11,12 @@ import { scheduleStreamHandlers } from './stream/scheduleStreamHandlers';
 
 const RESUME_COALESCE_MS = 100;
 
-/**
- * Singleton SSE hook — mount once at the app layout level.
- *
- * Establishes a persistent EventSource connection to the .NET API's
- * `/api/stream` endpoint and dispatches incoming events to the appropriate
- * Zustand stores. The hook survives page navigation because it lives at the
- * layout level, not inside individual page components.
- *
- * Auth: EventSource cannot send custom headers. The `x-family-member-id` and
- * `h_access` cookies are sent automatically via `withCredentials: true` (BS-4).
- *
- * URL: if `NEXT_PUBLIC_API_BASE_URL` is set, the connection goes to
- * `${NEXT_PUBLIC_API_BASE_URL}/api/stream`. If it is unset (the normal case
- * when Traefik routes `/api/` directly), the hook connects to the relative
- * path `/api/stream` — no warning, no skip.
- *
- * Reconnect: EventSource reconnects automatically on disconnect — no manual
- * handling is needed in `onerror`.
- */
 export function useScheduleStream() {
   const selectedFamilyMemberId = useFamilyStore((s) => s.selectedFamilyMemberId);
 
   useEffect(() => {
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
-    // When NEXT_PUBLIC_API_BASE_URL is set, use it as the origin.
-    // When it is unset (Traefik routes /api/ directly), fall back to the
-    // relative path — EventSource accepts relative URLs in browser contexts.
     const url = baseUrl ? `${baseUrl}/api/stream` : '/api/stream';
 
     let source: EventSource;
@@ -64,7 +42,6 @@ export function useScheduleStream() {
       useDiscoveryStore.getState().setConnected?.(false);
       console.error('[SSE] Connection error:', e);
     };
-    // Expose for E2E tests that need to trigger a reconnect after swapping the route mock.
     if (typeof window !== 'undefined') (window as any).__sseSource = source;
 
     let lastResumeAt = -Infinity;

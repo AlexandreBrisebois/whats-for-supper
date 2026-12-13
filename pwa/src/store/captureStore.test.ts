@@ -39,11 +39,9 @@ describe('captureStore — hydrate coalescing and freshness guard', () => {
     expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(1);
     expect(useCaptureStore.getState().activityItems).toEqual(items);
 
-    // Immediate sequential call within freshness window should be skipped
     await useCaptureStore.getState().hydrate();
     expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(1);
 
-    // After freshness window expires, hydrate fetches again
     vi.advanceTimersByTime(2500);
     await useCaptureStore.getState().hydrate();
     expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(2);
@@ -88,17 +86,14 @@ describe('captureStore — hydrate coalescing and freshness guard', () => {
       await vi.advanceTimersByTimeAsync(10);
     }
 
-    // Within 100ms of initial hydration, no extra eager call fires mid-burst
     expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(1);
 
-    // After the ~500ms trailing window elapses, exactly 1 trailing fetch runs
     await vi.advanceTimersByTimeAsync(500);
     await Promise.all(pendingRefreshes);
 
     expect(mocks.getCaptureActivity).toHaveBeenCalledTimes(2);
     expect(useCaptureStore.getState().activityItems).toEqual(updatedItems);
 
-    // Burst starting past the throttle window with an in-flight request: at most 1 in-flight + 1 trailing
     await vi.advanceTimersByTimeAsync(600);
     let resolveInflight!: (value: any[]) => void;
     mocks.getCaptureActivity.mockImplementationOnce(
@@ -212,7 +207,6 @@ describe('captureStore — hydrate coalescing and freshness guard', () => {
     const unsubscribe = useCaptureStore.subscribe(subscriber);
 
     await vi.advanceTimersByTimeAsync(600);
-    // Fresh array + object instances, structurally identical values
     mocks.getCaptureActivity.mockResolvedValueOnce([{ ...initialItems[0] }]);
     await useCaptureStore.getState().hydrate({ silent: true });
 
@@ -220,7 +214,6 @@ describe('captureStore — hydrate coalescing and freshness guard', () => {
     expect(subscriber).not.toHaveBeenCalled();
     expect(useCaptureStore.getState().activityItems).toBe(storedRef);
 
-    // When a field changes, subscribers are notified once
     await vi.advanceTimersByTimeAsync(600);
     const changedItems = [{ ...initialItems[0], stepName: 'synthesize_recipe' }] as any[];
     mocks.getCaptureActivity.mockResolvedValueOnce(changedItems);

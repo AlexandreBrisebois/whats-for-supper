@@ -4,7 +4,6 @@ import { mapIngredientToSection } from './aisleMapper';
 import type { GrocerySection } from './aisleMapper';
 import { builders } from '../../testing/builders';
 
-// All valid GrocerySection values
 const GROCERY_SECTIONS: GrocerySection[] = [
   'Produce',
   'Meat',
@@ -18,12 +17,7 @@ const GROCERY_SECTIONS: GrocerySection[] = [
   'Grocery',
 ];
 
-// ---------------------------------------------------------------------------
-// Property-Based Tests
-// ---------------------------------------------------------------------------
-
 describe('mapIngredientToSection — property tests', () => {
-  // Feature: grocery-section-categorization, Property 1: closed-set section assignment
   it('P1: returns a value in the GrocerySection union for any string input', () => {
     fc.assert(
       fc.property(fc.string(), (name) => {
@@ -34,7 +28,6 @@ describe('mapIngredientToSection — property tests', () => {
     );
   });
 
-  // Feature: grocery-section-categorization, Property 2: idempotence of section mapping
   it('P2: calling twice with the same input returns the same result', () => {
     fc.assert(
       fc.property(fc.string(), (name) => {
@@ -46,10 +39,6 @@ describe('mapIngredientToSection — property tests', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Unit Tests — one example per section
-// ---------------------------------------------------------------------------
 
 describe('mapIngredientToSection — unit tests', () => {
   it('assigns "tomato" to Produce', () => {

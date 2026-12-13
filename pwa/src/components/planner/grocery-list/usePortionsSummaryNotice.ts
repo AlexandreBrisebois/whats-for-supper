@@ -29,9 +29,7 @@ export function usePortionsSummaryNotice({
     if (noticeKey) {
       try {
         sessionStorage.setItem(noticeKey, summary);
-      } catch {
-        /* Preserve the local acknowledgement when storage is unavailable. */
-      }
+      } catch {}
     }
   }, [summary, weekStartDate, noticeKey]);
 
@@ -42,9 +40,7 @@ export function usePortionsSummaryNotice({
     if (!acknowledged && noticeKey && typeof window !== 'undefined') {
       try {
         acknowledged = sessionStorage.getItem(noticeKey);
-      } catch {
-        /* Storage is optional; the list and local dismissal remain usable. */
-      }
+      } catch {}
     }
     if (summary === acknowledged) return;
     if (activeSummaryToastIdRef.current) {
@@ -58,9 +54,7 @@ export function usePortionsSummaryNotice({
     if (noticeKey) {
       try {
         sessionStorage.setItem(noticeKey, summary);
-      } catch {
-        /* Preserve the local acknowledgement when storage is unavailable. */
-      }
+      } catch {}
     }
   }, [summary, weekStartDate, noticeKey, storeWeekOffset, weekOffset]);
 

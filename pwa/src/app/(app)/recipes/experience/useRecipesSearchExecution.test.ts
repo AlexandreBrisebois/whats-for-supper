@@ -213,13 +213,11 @@ describe('useRecipesSearchExecution', () => {
 
     expect(result.current.searchLoadMoreError).toBe(true);
 
-    // Non-retry call is ignored while searchLoadMoreError is true
     await act(async () => {
       await result.current.loadMoreSearch(false);
     });
     expect(mocks.searchRecipes).toHaveBeenCalledTimes(3);
 
-    // Retry uses fresh search because lastContinuationExpiredRef is true
     await act(async () => {
       await result.current.loadMoreSearch(true);
     });

@@ -142,7 +142,6 @@ export function useRecipeInlineEditor({
   const parsedDraftTotalTimeMinutes =
     trimmedTotalTime !== '' && !totalTimeInvalid ? Number(trimmedTotalTime) : null;
 
-  // Unfinished captures have no canonical content yet; only their details can be edited.
   const hasCurrentContent = recipe?.contentSchemaVersion === 2;
 
   const handleSaveRecipeFields = async () => {

@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { getImageUrl } from '@/lib/imageUtils';
 
-/** Key by recipe and source at the call site so a fresh image can load after failure. */
 export function TonightRecipeImage({
   imageUrl,
   alt,
@@ -18,7 +17,6 @@ export function TonightRecipeImage({
 }) {
   const [failed, setFailed] = useState(false);
   const imageRef = useCallback((image: HTMLImageElement | null) => {
-    // A cached/early error can precede hydration and its React error handler.
     if (image?.complete && image.naturalWidth === 0) setFailed(true);
   }, []);
   if (!imageUrl || failed) {

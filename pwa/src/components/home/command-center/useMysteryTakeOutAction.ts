@@ -13,7 +13,6 @@ interface UseMysteryTakeOutActionParams {
   sync: WeekState['syncToday'];
 }
 
-/** Handles single-flight replacement of a Mystery night plan with Take Out (`order_in`). */
 export function useMysteryTakeOutAction({
   calendar,
   plan,
@@ -50,13 +49,10 @@ export function useMysteryTakeOutAction({
       if (context.today !== sourceDate || !sameSource()) return;
       const nextPlan = notCookingPlan({ kind: 'order_in', customLabel: null });
       await saveNonCookingDay(context.today, nextPlan.notCooking);
-      // The captured date is committed. Do not replace a newer local plan or recipe.
       if (!sameSource()) return;
       useWeekStore.getState().applySlotUpdate({ date: context.today, plan: nextPlan, status: 3 });
     } catch {
       if (sameSource()) {
-        // A save may have committed before a later publication failure. Reread
-        // rather than claiming rollback or falling back to status-only validation.
         await sync();
         if (sameSource())
           setTakeOutError({

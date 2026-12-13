@@ -12,7 +12,6 @@ interface OriginalPhotosViewerProps {
   imageCount: number;
   finishedDishIndex: number;
   onClose: () => void;
-  /** Cooking owns a modal above its inert, still-mounted reading surface. */
   modal?: boolean;
   returnFocus?: RefObject<HTMLElement | null>;
 }
@@ -25,10 +24,8 @@ export function OriginalPhotosViewer({
   modal = false,
   returnFocus,
 }: OriginalPhotosViewerProps) {
-  // Logic to order images: finishedDishIndex first, then others.
   const imageIndices = useMemo(() => {
     const indices = Array.from({ length: imageCount }, (_, i) => i);
-    // User requested "cooked image" (finished dish) first
     const heroIndex =
       finishedDishIndex >= 0 && finishedDishIndex < imageCount ? finishedDishIndex : -1;
 
@@ -128,7 +125,6 @@ export function OriginalPhotosViewer({
     setLastPinchDistance(null);
   }, []);
 
-  // Keyboard navigation
   useEffect(() => {
     if (modal) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -140,7 +136,6 @@ export function OriginalPhotosViewer({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose, handleNext, handlePrev, modal]);
 
-  // The API endpoint is /api/recipes/{recipeId}/original/{photoIndex}
   const imageUrl = `/api/recipes/${recipeId}/original/${currentPhotoIndex}`;
 
   return (
@@ -186,7 +181,6 @@ export function OriginalPhotosViewer({
       }
       className={`fixed inset-0 ${modal ? 'z-[150]' : 'z-[100]'} flex flex-col bg-charcoal/95 backdrop-blur-xl`}
     >
-      {/* Header */}
       <div className="flex h-20 items-center justify-between px-6">
         <div className="flex flex-col">
           <span className="text-xs font-semibold text-white/80">
@@ -208,7 +202,6 @@ export function OriginalPhotosViewer({
         </button>
       </div>
 
-      {/* Main Viewer Area */}
       <div
         className="relative flex-1 overflow-hidden touch-none"
         onTouchMove={handleTouchMove}
@@ -261,7 +254,6 @@ export function OriginalPhotosViewer({
                 }
               }}
             >
-              {/* Using native img here because we want raw original aspect ratio and easy zoom control */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={imageUrl}
@@ -273,7 +265,6 @@ export function OriginalPhotosViewer({
           </motion.div>
         </AnimatePresence>
 
-        {/* Zoom Controls Overlay */}
         <button
           type="button"
           onClick={toggleZoom}
@@ -298,7 +289,6 @@ export function OriginalPhotosViewer({
           )}
         </button>
 
-        {/* Navigation Arrows (Hidden on mobile touch) */}
         <div className="hidden sm:contents">
           <button
             type="button"
@@ -319,7 +309,6 @@ export function OriginalPhotosViewer({
         </div>
       </div>
 
-      {/* Thumb-friendly bottom pager */}
       <div className="flex h-24 items-center justify-center gap-4 px-6 pb-6">
         <button
           type="button"

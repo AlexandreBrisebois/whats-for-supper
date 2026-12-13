@@ -18,7 +18,6 @@ describe('LanguageSwitchProposal', () => {
     vi.clearAllMocks();
     localStorage.clear();
     mockLocale = 'en';
-    // Mock navigator.language
     vi.stubGlobal('navigator', { language: 'fr-FR' });
     vi.useFakeTimers();
   });

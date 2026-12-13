@@ -332,7 +332,6 @@ describe('PlannerDayMealBody', () => {
         preparedAtUtc: new Date('2026-12-15T18:00:00Z'),
       };
 
-      // 1. Past hides preparation badge and falls back to vote/chosen badge
       const { rerender } = renderMealBody(
         makeDay({
           preparation: prep,
@@ -352,7 +351,6 @@ describe('PlannerDayMealBody', () => {
       expect(screen.queryByTestId('preparation-status')).not.toBeInTheDocument();
       expect(screen.getByTestId('vote-count')).toHaveTextContent('Chosen');
 
-      // 2. Day-level preparation wins over partial dish progress
       rerender(
         <PlannerDayMealBody
           day={makeDay({
@@ -381,7 +379,6 @@ describe('PlannerDayMealBody', () => {
       expect(screen.getByTestId('preparation-status')).toBeInTheDocument();
       expect(screen.queryByTestId('partial-preparation-status')).not.toBeInTheDocument();
 
-      // 3. Partial dish preparation preserves vote provenance on the headline row (badge lives in drawer)
       rerender(
         <PlannerDayMealBody
           day={makeDay({
@@ -410,7 +407,6 @@ describe('PlannerDayMealBody', () => {
       expect(screen.queryByTestId('partial-preparation-status')).not.toBeInTheDocument();
       expect(screen.getByTestId('vote-count')).toHaveTextContent('3 voted');
 
-      // 4. Headline dish preparation renders when all dishes are prepared (not partial)
       rerender(
         <PlannerDayMealBody
           day={makeDay({

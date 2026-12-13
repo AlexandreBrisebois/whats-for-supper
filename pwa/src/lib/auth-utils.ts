@@ -1,6 +1,5 @@
 const ENCODER = new TextEncoder();
 
-// Base64URL helpers for Edge compatibility
 function arrayBufferToBase64Url(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = '';

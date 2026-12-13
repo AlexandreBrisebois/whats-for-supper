@@ -1,20 +1,10 @@
-/**
- * Unit tests — Settings page
- */
-
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
-
-// next/navigation — page calls useRouter()
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// @/locales — avoids localStorage access in jsdom
 vi.mock('@/locales', () => ({
   t: (_key: string, defaultValue: string) => defaultValue,
   tWithVars: (_key: string, defaultValue: string, vars: Record<string, any>) => {
@@ -26,12 +16,10 @@ vi.mock('@/locales', () => ({
   },
 }));
 
-// @/components/profile/FamilyManagement — avoid deep dependency tree
 vi.mock('@/components/profile/FamilyManagement', () => ({
   FamilyManagement: () => <div data-testid="family-management-stub" />,
 }));
 
-// @/components/profile/FailedCapturesSection — avoid deep dependency tree
 vi.mock('@/components/profile/FailedCapturesSection', () => ({
   FailedCapturesSection: () => <div data-testid="failed-captures-stub" />,
 }));
@@ -60,14 +48,7 @@ vi.mock('@/components/profile/PreviewFeaturesSection', () => ({
   PreviewFeaturesSection: () => <div data-testid="preview-features-stub" />,
 }));
 
-// ---------------------------------------------------------------------------
-// Import component under test AFTER mocks
-// ---------------------------------------------------------------------------
 import { getBuildVersion, SettingsPageContent } from './page';
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('SettingsPage', () => {
   it('uses the Compose WFS_VERSION over the legacy deployment tag', () => {

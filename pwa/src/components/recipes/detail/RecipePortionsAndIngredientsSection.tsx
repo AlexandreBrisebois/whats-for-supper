@@ -28,7 +28,6 @@ export interface RecipePortionsAndIngredientsSectionProps {
   sourceDayLabel?: string;
   hasBeginPlanning: boolean;
   onSelectPreviewTarget: (target: PreviewPortions) => void;
-  /** Absent while the recipe has no current content to hold a serving basis. */
   onSetOriginalYield?: () => void;
   onRetryPreview: () => void;
   onRetryProjection: () => void;

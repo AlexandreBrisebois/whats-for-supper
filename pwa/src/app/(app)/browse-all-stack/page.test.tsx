@@ -1,18 +1,8 @@
-/**
- * Integration tests for BrowseAllStack page
- * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 5.3, 5.4
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import React from 'react';
 
-// ---------------------------------------------------------------------------
-// Hoisted mocks — declared before any imports
-// ---------------------------------------------------------------------------
-
 const mocks = vi.hoisted(() => {
-  // Capture framer-motion drag handlers from RecipeStackCard
   let capturedOnDragEnd: ((event: unknown, info: unknown) => void) | undefined;
   let capturedOnTap: (() => void) | undefined;
 
@@ -51,10 +41,6 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
-
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push, back: mocks.back }),
   useSearchParams: () => mocks.searchParams,
@@ -73,10 +59,6 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-// Mock framer-motion — capture drag/tap handlers from:
-//   - the front card (data-front="true")
-//   - the End Card (data-testid="browse-all-end-card")
-// This allows tests to simulate swipes on both recipe cards and the End Card.
 vi.mock('framer-motion', async (importOriginal) => ({
   useComposedRefs: (await importOriginal<typeof import('framer-motion')>()).useComposedRefs,
   motion: {
@@ -84,7 +66,6 @@ vi.mock('framer-motion', async (importOriginal) => ({
       children,
       onDragEnd,
       onTap,
-      // Strip framer-motion-specific props
       layout: _layout,
       initial: _initial,
       dragConstraints: _dragConstraints,
@@ -96,9 +77,6 @@ vi.mock('framer-motion', async (importOriginal) => ({
       style: _style,
       ...props
     }: any) => {
-      // Capture handlers from the front card (data-front="true") or the End Card
-      // (data-testid="browse-all-end-card"). This prevents non-front card handlers
-      // from overwriting the active card's handlers.
       const isFrontCard = props['data-front'] === 'true';
       const isEndCard = props['data-testid'] === 'browse-all-end-card';
       if (isFrontCard || isEndCard) {
@@ -117,8 +95,6 @@ vi.mock('framer-motion', async (importOriginal) => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-// Mock apiClient — the page uses apiClient.api.recipes.librarySummary.get() and
-// apiClient.api.recipes.get()
 vi.mock('@/lib/api/api-client', () => ({
   apiClient: {
     api: {
@@ -148,7 +124,6 @@ vi.mock('@/lib/api/api-client', () => ({
   },
 }));
 
-// Mock updateRecipe used by StackActionBar
 vi.mock('@/lib/api/recipes', () => ({
   updateRecipe: (...args: unknown[]) => mocks.updateRecipe(...args),
   getRecipe: vi.fn().mockResolvedValue({
@@ -164,7 +139,6 @@ vi.mock('@/lib/api/recipes', () => ({
   }),
 }));
 
-// Stub RecipeDetailSheet — renders a minimal stand-in with a close button
 vi.mock('@/components/recipes/RecipeDetailSheet', () => ({
   RecipeDetailSheet: ({ recipeId, onClose }: { recipeId: string; onClose: () => void }) => (
     <div data-testid="recipe-detail-sheet" data-recipe-id={recipeId}>
@@ -185,16 +159,9 @@ vi.mock('@/components/recipes/RecycleBinSheet', () => ({
   ),
 }));
 
-// ---------------------------------------------------------------------------
-// Import component AFTER mocks
-// ---------------------------------------------------------------------------
 import BrowseAllStackPage from '../recipes/RecipesExperience';
 import { useBrowseStackStore } from '@/store/browseStackStore';
 import { useFamilyStore } from '@/store/familyStore';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const RECIPE_IDS = [
   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
@@ -256,10 +223,6 @@ function makeDragInfo(offsetX: number, velocityX = 0) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
-
 beforeEach(() => {
   mocks.searchParams = new URLSearchParams();
   mocks.librarySummaryGet.mockReset();
@@ -287,7 +250,6 @@ beforeEach(() => {
     hasLoaded: true,
   });
 
-  // Default: 3 recipes, no more pages
   mocks.librarySummaryGet.mockResolvedValue(makeSummaryResponse(3));
   mocks.recipesGet.mockResolvedValue(makePageResponse(RECIPE_IDS.slice(0, 3), 3, 1));
   mocks.familyPreferencesPut.mockResolvedValue({
@@ -299,10 +261,6 @@ beforeEach(() => {
   });
   mocks.updateRecipe.mockResolvedValue(undefined);
 });
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('BrowseAllStack — mount fetches', () => {
   it('fetches library summary on mount', async () => {
@@ -324,7 +282,6 @@ describe('BrowseAllStack — mount fetches', () => {
       expect(mocks.recipesGet).toHaveBeenCalledTimes(1);
     });
 
-    // Verify it requested alphabetical order, page 1, limit 20
     expect(mocks.recipesGet).toHaveBeenCalledWith(
       expect.objectContaining({
         queryParameters: expect.objectContaining({
@@ -399,7 +356,6 @@ describe('BrowseAllStack — initial card display', () => {
       expect(screen.getByTestId('stack-card-front')).toBeInTheDocument();
     });
 
-    // The front card should be the first recipe
     expect(screen.getByTestId('stack-card-front')).toHaveAttribute('data-recipe-id', RECIPE_IDS[0]);
   });
 
@@ -450,13 +406,11 @@ describe('BrowseAllStack — swipe navigation', () => {
     const onDragEnd = mocks.getCapturedOnDragEnd();
     expect(onDragEnd).toBeDefined();
 
-    // Swipe left beyond 80px threshold
     await act(async () => {
       await onDragEnd!(null, makeDragInfo(-100));
     });
 
     await waitFor(() => {
-      // Second recipe should now be the front card
       expect(screen.getByTestId('stack-card-front')).toHaveAttribute(
         'data-recipe-id',
         RECIPE_IDS[1]
@@ -473,7 +427,6 @@ describe('BrowseAllStack — swipe navigation', () => {
       expect(screen.getByTestId('stack-card-front')).toBeInTheDocument();
     });
 
-    // First advance to card 2
     const onDragEnd = mocks.getCapturedOnDragEnd();
     await act(async () => {
       await onDragEnd!(null, makeDragInfo(-100));
@@ -486,14 +439,12 @@ describe('BrowseAllStack — swipe navigation', () => {
       );
     });
 
-    // Now swipe right to go back
     const onDragEndAfterAdvance = mocks.getCapturedOnDragEnd();
     await act(async () => {
       await onDragEndAfterAdvance!(null, makeDragInfo(100));
     });
 
     await waitFor(() => {
-      // Should be back on the first recipe
       expect(screen.getByTestId('stack-card-front')).toHaveAttribute(
         'data-recipe-id',
         RECIPE_IDS[0]
@@ -504,9 +455,6 @@ describe('BrowseAllStack — swipe navigation', () => {
 
 describe('BrowseAllStack — pre-fetch', () => {
   it('pre-fetches next page when 5 cards remain', async () => {
-    // Set up 7 recipes on page 1, total 21 (so there is a page 2 with limit 20).
-    // Page 2 covers the remaining total so hasMorePages becomes false after the prefetch,
-    // preventing a spurious third call when the user advances further.
     const page1Ids = RECIPE_IDS.slice(0, 7);
     mocks.librarySummaryGet.mockResolvedValue(makeSummaryResponse(21));
     mocks.recipesGet
@@ -521,24 +469,20 @@ describe('BrowseAllStack — pre-fetch', () => {
       expect(screen.getByTestId('stack-card-front')).toBeInTheDocument();
     });
 
-    // Advance to index 1 (6 remaining) — no prefetch yet
     const onDragEnd = mocks.getCapturedOnDragEnd();
     await act(async () => {
       await onDragEnd!(null, makeDragInfo(-100));
     });
 
-    // Advance to index 2 (5 remaining) — prefetch should trigger
     const onDragEnd2 = mocks.getCapturedOnDragEnd();
     await act(async () => {
       await onDragEnd2!(null, makeDragInfo(-100));
     });
 
     await waitFor(() => {
-      // recipesGet called twice: initial load + prefetch
       expect(mocks.recipesGet).toHaveBeenCalledTimes(2);
     });
 
-    // Verify the prefetch requested page 2
     expect(mocks.recipesGet).toHaveBeenLastCalledWith(
       expect.objectContaining({
         queryParameters: expect.objectContaining({
@@ -552,7 +496,6 @@ describe('BrowseAllStack — pre-fetch', () => {
 
 describe('BrowseAllStack — End Card', () => {
   it('loops to the first card instead of showing End Card after the last recipe', async () => {
-    // 3 recipes, no more pages
     await act(async () => {
       render(<BrowseAllStackPage />);
     });
@@ -561,7 +504,6 @@ describe('BrowseAllStack — End Card', () => {
       expect(screen.getByTestId('stack-card-front')).toBeInTheDocument();
     });
 
-    // Swipe through all 3 recipes
     for (let i = 0; i < 3; i++) {
       const onDragEnd = mocks.getCapturedOnDragEnd();
       await act(async () => {
@@ -863,9 +805,9 @@ describe('BrowseAllStack — list mode', () => {
 
     await waitFor(() => {
       const state = useBrowseStackStore.getState();
-      expect(state.recipes.at(0)?.id).toBe(ids[0]); // First item is still there
-      expect(state.recipes.at(-1)?.id).toBe(ids[99]); // Last item is there
-      expect(state.recipes).toHaveLength(100); // All 100 items are retained
+      expect(state.recipes.at(0)?.id).toBe(ids[0]);
+      expect(state.recipes.at(-1)?.id).toBe(ids[99]);
+      expect(state.recipes).toHaveLength(100);
     });
 
     act(() => {
@@ -964,7 +906,6 @@ describe('BrowseAllStack — Recipe Detail Sheet', () => {
       expect(screen.getByTestId('stack-card-front')).toBeInTheDocument();
     });
 
-    // Advance to card 2 first
     const onDragEnd = mocks.getCapturedOnDragEnd();
     await act(async () => {
       await onDragEnd!(null, makeDragInfo(-100));
@@ -977,7 +918,6 @@ describe('BrowseAllStack — Recipe Detail Sheet', () => {
       );
     });
 
-    // Tap to open detail sheet
     const onTap = mocks.getCapturedOnTap();
     act(() => {
       onTap!();
@@ -987,13 +927,11 @@ describe('BrowseAllStack — Recipe Detail Sheet', () => {
       expect(screen.getByTestId('recipe-detail-sheet')).toBeInTheDocument();
     });
 
-    // Verify the sheet opened for the correct recipe
     expect(screen.getByTestId('recipe-detail-sheet')).toHaveAttribute(
       'data-recipe-id',
       RECIPE_IDS[1]
     );
 
-    // Close the sheet
     act(() => {
       screen.getByTestId('action-close-sheet').click();
     });
@@ -1002,10 +940,8 @@ describe('BrowseAllStack — Recipe Detail Sheet', () => {
       expect(screen.queryByTestId('recipe-detail-sheet')).not.toBeInTheDocument();
     });
 
-    // Same card should still be shown — no index change
     expect(screen.getByTestId('stack-card-front')).toHaveAttribute('data-recipe-id', RECIPE_IDS[1]);
 
-    // No additional API calls should have been made on close
     expect(mocks.recipesGet).toHaveBeenCalledTimes(1);
   });
 
@@ -1238,7 +1174,6 @@ describe('Browse immediate GOTO management saves', () => {
         expect.objectContaining({ queryParameters: expect.objectContaining({ gotoOnly: true }) })
       )
     );
-    // Rejected save leaves results and version untouched.
     const calls = mocks.recipesGet.mock.calls.length;
     mocks.gotoPut.mockRejectedValueOnce(new Error('save rejected'));
     await act(async () => {

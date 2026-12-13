@@ -23,10 +23,6 @@ interface UseDiscoveryHandoffOptions {
   onSameMemberReset: () => void;
 }
 
-/**
- * Manages Pass-the-Phone handoff state, participant selection, and turn confirmation
- * without racing against the member-switch stack reload effect.
- */
 export function useDiscoveryHandoff({
   familyMembers,
   selectedMember,
@@ -89,7 +85,6 @@ export function useDiscoveryHandoff({
       fetchGenerationRef.current += 1;
       await selectFamilyMember(targetMember.id);
       if (!isMountedRef.current) return;
-      // Avoid double-resetting turn state when the selectedFamilyMemberId effect will run.
       if (prevMemberIdRef.current === targetMember.id) {
         onSameMemberReset();
         useDiscoveryStore.getState().setHandoffTurnCompleted(false);

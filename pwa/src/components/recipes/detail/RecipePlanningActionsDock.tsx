@@ -156,8 +156,6 @@ export function RecipePlanningActionsDock({
             disabled={isSavingAction}
             aria-disabled={isSavingAction || changeDayDisabled}
             onClick={() => {
-              // A pending target read blocks activation while keeping the
-              // chooser's return-focus trigger connected and focusable.
               if (!changeDayDisabled) onChangeDay();
             }}
             className="inline-flex min-h-[48px] w-[48px] min-w-[48px] flex-none items-center justify-center rounded-xl border border-chrome-line bg-white text-ink-body shadow-sm hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"

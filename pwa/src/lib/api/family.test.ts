@@ -3,7 +3,6 @@ import { MOCK_IDS } from '@/testing/mock-ids';
 
 const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
 
-// Substitute HTTP only: exercise the real generated client, JSON codec and family adapter.
 vi.mock('./api-client', async () => {
   const { FetchRequestAdapter, HttpClient } = await import('@microsoft/kiota-http-fetchlibrary');
   const { createApiClient } = await import('./generated/apiClient');

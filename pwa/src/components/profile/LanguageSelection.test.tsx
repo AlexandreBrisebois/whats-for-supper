@@ -2,16 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LanguageSelection } from './LanguageSelection';
 
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
-
-// @/locales — avoids localStorage access in jsdom
 vi.mock('@/locales', () => ({
   t: (_key: string, defaultValue: string) => defaultValue,
 }));
 
-// @/components/common/LocaleProvider — control locale state
 const mockSetCurrentLocale = vi.fn();
 let currentLocale = 'en';
 let selectedId: string | null = 'member-123';
@@ -26,7 +20,6 @@ vi.mock('@/components/common/LocaleProvider', () => ({
   }),
 }));
 
-// @/store/familyStore
 const mockUpdateMemberPreferences = vi.fn();
 vi.mock('@/store/familyStore', () => ({
   useFamilyStore: (selector?: (state: any) => any) => {
@@ -39,10 +32,6 @@ vi.mock('@/store/familyStore', () => ({
     return selector ? selector(state) : state;
   },
 }));
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('LanguageSelection', () => {
   beforeEach(() => {

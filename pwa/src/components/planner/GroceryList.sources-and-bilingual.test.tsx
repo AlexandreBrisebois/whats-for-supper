@@ -4,15 +4,6 @@ import frCommon from '@/locales/fr/common.json';
 import frGrocery from '@/locales/fr/grocery.json';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
 import { mealPlan } from '@/lib/planner/supperPlan';
-/**
- * Unit tests for GroceryList — section completion UI (task 7.5).
- *
- * Verifies:
- * - When all items in a section are checked, the header gets the sage green
- *   background class (bg-sage/20) and shows a CheckCircle2 icon.
- * - When not all items are checked, the header keeps the gradient background
- *   and shows the percentage badge.
- */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react';
@@ -50,8 +41,6 @@ vi.mock('@/lib/api/planner', () => ({
 }));
 vi.mock('@/lib/api/recipes', () => ({ getRecipe: mockGetSourceRecipe }));
 
-// ── Store mock ────────────────────────────────────────────────────────────────
-
 let mockGroceryState: Record<string, boolean> = {};
 const mockSetGroceryItemToggle = vi.fn((ingredientName: string, isToggled: boolean) => {
   mockGroceryState = fixtureGroceryChecks({ ...mockGroceryState, [ingredientName]: isToggled });
@@ -74,8 +63,6 @@ vi.mock('@/store/plannerStore', () => ({
     }
   ),
 }));
-
-// ── API mock ──────────────────────────────────────────────────────────────────
 
 vi.mock('@/lib/api/supper-servings', () => ({ refreshSupperGroceries: mockRefreshServings }));
 
@@ -112,8 +99,6 @@ vi.mock('@/store/uiStore', () => ({
   ),
 }));
 
-// ── Framer Motion mock ────────────────────────────────────────────────────────
-
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -127,8 +112,6 @@ vi.mock('framer-motion', () => ({
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-
-// ── Locales mock ──────────────────────────────────────────────────────────────
 
 vi.mock('@/locales', () => {
   const resolveLocaleKey = (key: string) => {
@@ -158,16 +141,12 @@ vi.mock('@/locales', () => {
   };
 });
 
-// ── Import component AFTER mocks ──────────────────────────────────────────────
-
 import { GroceryList } from './GroceryList';
 import type { GroceryLineItemDto } from '@/lib/api/generated/models';
 import { reclassifyIngredient } from '@/lib/api/ingredients';
 import { reclassifyFoodCategory } from '@/lib/api/foods';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeItem(
   displayName: string,
@@ -215,8 +194,6 @@ function renderStoreBacked(items: GroceryLineItemDto[], weekOffset = 0) {
   useWeekStore.setState({ weekOffset, groceryItems: items });
   return render(<StoreBackedGroceryList weekOffset={weekOffset} />);
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   useFamilyStore.setState({

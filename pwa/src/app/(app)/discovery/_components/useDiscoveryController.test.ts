@@ -260,7 +260,6 @@ describe('useDiscoveryController', () => {
       handoffPromise = result.current.handleConfirmHandoff({ id: 'member-2', name: 'Jordan' });
     });
 
-    // Pending vote must settle before selectFamilyMember is called
     expect(mocks.selectFamilyMember).not.toHaveBeenCalled();
 
     await act(async () => {

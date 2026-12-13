@@ -15,7 +15,6 @@ interface PdfCaptureState {
   reset: (expectedGeneration?: number) => void;
 }
 
-// Foreground state only. No persistence, resume token or submitted-job ownership.
 export const usePdfCaptureStore = create<PdfCaptureState>((set, get) => ({
   selection: null,
   generation: 0,

@@ -449,7 +449,6 @@ describe('DiscoveryPage card order', () => {
     const view = render(<DiscoveryPage />);
     await screen.findByTestId('discovery-pass-the-phone');
 
-    // Hand off to Jordan
     fireEvent.click(screen.getByTestId('discovery-pass-the-phone'));
     fireEvent.click(screen.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`));
     await act(async () => {
@@ -462,7 +461,6 @@ describe('DiscoveryPage card order', () => {
       'Nice picks, Jordan!'
     );
 
-    // Simulate returning to Alex and passing to Sam
     await act(async () => {
       clearHandoffLock();
       mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_ALEX;
@@ -880,23 +878,19 @@ describe('DiscoveryPage SSE session hydration hygiene', () => {
     expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
     expect(mocks.getVotingSession).not.toHaveBeenCalled();
 
-    // Post-vote skips refreshSession while connected
     fireEvent.click(screen.getByTestId('like-button'));
     await waitFor(() => expect(mocks.submitVote).toHaveBeenCalledTimes(1));
     expect(mocks.getVotingSession).not.toHaveBeenCalled();
 
-    // SSE invalidation refetches Supper stack directly
     await act(async () => useDiscoveryStore.getState().invalidateFillTheGap(0));
     await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(2));
     expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
 
-    // Member switch refetches Supper stack directly
     mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_JORDAN;
     view.rerender(<DiscoveryPage />);
     await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(3));
     expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
 
-    // Empty stack -> Refresh button calls getDiscoveryStack('Supper') directly
     mocks.getDiscoveryStack.mockResolvedValue([]);
     await act(async () => useDiscoveryStore.getState().setStack([]));
     await screen.findByTestId('discovery-empty-state');
@@ -904,7 +898,6 @@ describe('DiscoveryPage SSE session hydration hygiene', () => {
     await waitFor(() => expect(mocks.getDiscoveryStack).toHaveBeenCalledTimes(4));
     expect(mocks.getDiscoveryStack).toHaveBeenLastCalledWith('Supper');
 
-    // Pass-the-Phone handoff reloads Supper stack directly for the target member
     fireEvent.click(screen.getByTestId('discovery-pass-the-phone'));
     fireEvent.click(screen.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_ALEX}`));
     await act(async () => {
@@ -926,7 +919,6 @@ describe('DiscoveryPage SSE session hydration hygiene', () => {
     await screen.findByText('Oldest ranked recipe');
     await waitFor(() => expect(mocks.getVotingSession).toHaveBeenCalledTimes(1));
 
-    // Reconnect stream, then fail a vote — failed vote must still fall back to getVotingSession
     view.unmount();
     mocks.getVotingSession.mockClear();
     mocks.submitVote.mockRejectedValueOnce(new Error('vote failed'));

@@ -14,7 +14,6 @@ export interface UseCooksModeImportIssuesOptions {
   generationControls: QuantityGenerationControls;
 }
 
-/** Manages recipe detail/original modals and import-issue reporting/resolution. */
 export function useCooksModeImportIssues({
   recipeId,
   contentKey,
@@ -50,7 +49,6 @@ export function useCooksModeImportIssues({
   }, [recipeId]);
 
   const applyReportRecipe = (updated: Recipe) => {
-    // A report owns quality metadata, not the active content snapshot.
     setRecipeDetails(
       (current) =>
         current && {
@@ -63,7 +61,6 @@ export function useCooksModeImportIssues({
     const displayedRevision =
       generationControls.getAppliedProjection()?.contentRevision ?? recipeDetails?.contentRevision;
     if (updated.contentRevision && updated.contentRevision !== displayedRevision) {
-      // Retire reads started before this content hint, including a pending refresh.
       generationControls.bumpGeneration();
       setQuantityNotice({ key: contentKey, error: false, available: true });
     }

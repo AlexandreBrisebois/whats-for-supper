@@ -17,9 +17,7 @@ const key = 'wfs.planning-result';
 export function rememberPlanningResult(result: PlanningResult) {
   try {
     sessionStorage.setItem(key, JSON.stringify({ ...result, returnId: crypto.randomUUID() }));
-  } catch {
-    /* Storage may be unavailable. */
-  }
+  } catch {}
 }
 
 export function readPlanningResult(): PlanningResult | null {
@@ -44,13 +42,10 @@ export function readPlanningResult(): PlanningResult | null {
   }
 }
 
-/** A reconciliation may consume only the return it read, never a newer save. */
 export function retirePlanningResult(result: PlanningResult) {
   try {
     if (JSON.stringify(readPlanningResult()) === JSON.stringify(result)) {
       sessionStorage.removeItem(key);
     }
-  } catch {
-    /* Storage may be unavailable. */
-  }
+  } catch {}
 }

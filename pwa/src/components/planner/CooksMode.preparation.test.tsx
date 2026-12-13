@@ -511,7 +511,6 @@ describe('CooksMode preparation', () => {
       version: 'six',
       targetServings: 6,
       lines: [],
-      // Missing preparationPlanToken / preparationServingVersion
     });
     render(
       <CooksMode

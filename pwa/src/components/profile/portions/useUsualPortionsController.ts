@@ -25,7 +25,6 @@ function validSnapshot(saved: SupperServings) {
     saved.weekStartDate &&
     ((saved.defaultServingsSource === 'explicit' && positive(saved.defaultServings)) ||
       (saved.defaultServingsSource === 'family' &&
-        // Kiota represents a wire-null number as undefined.
         (saved.defaultServings == null || positive(saved.defaultServings))))
   );
 }
@@ -52,7 +51,6 @@ export function useUsualPortionsController() {
   const loadFamily = useFamilyStore((state) => state.loadFamilyMembers);
   const reference = useWeekStore((state) => state.calendar?.referenceWeekStartDate);
   const projectionSequence = useWeekStore((state) => state.ingredientProjectionUpdate?.sequence);
-  // Identity changes matter; roster length and selected identity never supply the count.
   const memberKey = members
     .map((member) => member.id)
     .sort()
@@ -110,8 +108,6 @@ export function useUsualPortionsController() {
           latest.saved &&
           (!sameChoice(latest.saved, latest.draft) || latest.attempt || latest.reviewedAttempt)
         );
-        // A changed baseline under a dirty draft is installed directly: the draft is
-        // kept and the next save is guarded by the fresh version.
         const baselineChanged = dirtyNow && result.version !== latest.saved?.version;
         if (review || baselineChanged) {
           if (
@@ -150,7 +146,6 @@ export function useUsualPortionsController() {
             setMessage(updatedElsewhere ? 'changed' : 'save-failed');
           }
         } else if (dirtyNow) {
-          // Same baseline: keep the dirty draft exactly as it is.
         } else {
           current.current = {
             ...latest,
@@ -177,8 +172,6 @@ export function useUsualPortionsController() {
     void read();
   }, [read, memberKey, projectionSequence, refresh]);
 
-  // Only an unmount retires a pending write. A new calendar reference queues a
-  // fresh read while the captured write is allowed to settle normally.
   useEffect(
     () => () => {
       clearDebounce();
@@ -275,7 +268,6 @@ export function useUsualPortionsController() {
         setReviewedAttempt(false);
         setReviewRequired(false);
         setMessage(null);
-        // Preserve ordinary quiet freshness; the existing schedule/SSE owners reconcile it.
         if (useWeekStore.getState().schedule[0]?.date === String(result.weekStartDate)) {
           useWeekStore.setState({ groceryRefresh: result.groceryRefresh });
         }
@@ -291,7 +283,6 @@ export function useUsualPortionsController() {
         savingNow.current = false;
         if (token === request.current) setSaving(false);
         if (needsAutoReview && token === request.current) {
-          // Read current saved portions immediately; no manual Review gate.
           queuedRead.current = false;
           void read(true);
         } else if (pendingDraft.current && token === request.current) {

@@ -95,7 +95,7 @@ function shiftMonthKey(monthKey: string, delta: number): string {
 function monthGridCells(monthKey: string): Array<{ date: string; inMonth: boolean }> {
   const [year, month] = monthKey.split('-').map(Number);
   const first = new Date(Date.UTC(year ?? 2026, (month ?? 1) - 1, 1));
-  const leading = (first.getUTCDay() + 6) % 7; // Monday = 0
+  const leading = (first.getUTCDay() + 6) % 7;
   const daysInMonth = new Date(Date.UTC(year ?? 2026, month ?? 1, 0)).getUTCDate();
   const totalCells = Math.ceil((leading + daysInMonth) / 7) * 7;
   const startMs = first.getTime() - leading * 86400000;
@@ -122,7 +122,7 @@ function formatMonthHeading(monthKey: string): string {
 
 function weekdayHeaders(): string[] {
   const locale = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
-  const monday = Date.UTC(2026, 0, 5); // 2026-01-05 is Monday
+  const monday = Date.UTC(2026, 0, 5);
   return Array.from({ length: 7 }, (_, i) =>
     new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(
       new Date(monday + i * 86400000)

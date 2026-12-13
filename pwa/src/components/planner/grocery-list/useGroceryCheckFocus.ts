@@ -37,8 +37,6 @@ export function useGroceryCheckFocus(weekStartDate: string | null) {
     const intent = checkFocus.current;
     checkFocus.current = null;
     if (!intent || intent.week !== weekStartDate) return;
-    // Never steal focus from a later user action. DOM reordering/removal can
-    // return focus to body even though the initiating control was focused.
     if (document.activeElement !== document.body && document.activeElement !== intent.control)
       return;
     const isReachable = (element: HTMLElement) =>

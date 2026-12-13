@@ -6,11 +6,6 @@ import { scheduleBuilders } from './builders/schedule';
 
 export { currentMonday, deriveSupperPlan, toDateStr } from './builders/common';
 
-/**
- * Schema-compliant builders for mock data.
- * Domain-specific builders live under `pwa/src/testing/builders/` to avoid
- * cross-team contention and narrow E2E impact selection.
- */
 export const builders = {
   ...groceryBuilders,
   ...scheduleBuilders,

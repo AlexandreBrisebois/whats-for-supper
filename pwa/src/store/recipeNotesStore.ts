@@ -11,8 +11,6 @@ interface NotesState {
   drafts: Record<string, RecipeNotesDraft>;
 }
 
-// Tab-lifetime drafts outlive a detail sheet. Each recipe has at most one write
-// in flight; other recipes and navigation remain independent.
 export const useRecipeNotesStore = create<NotesState>(() => ({ drafts: {} }));
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const writes = new Map<string, Promise<void>>();
@@ -63,8 +61,6 @@ export function flushRecipeNotes(id: string): Promise<void> {
     patch(id, { status: initial.status === 'idle' ? 'idle' : 'saved' });
     return Promise.resolve();
   }
-  // Start on the next microtask so the in-flight guard exists even if a caller
-  // synchronously edits or closes in response to the saving state.
   const operation = Promise.resolve()
     .then(async () => {
       while (true) {
@@ -76,7 +72,6 @@ export function flushRecipeNotes(id: string): Promise<void> {
           await updateRecipe(id, { notes: submitted });
           patch(id, { acknowledged: submitted });
         } catch {
-          // A rejected response may follow persistence; never infer rollback.
           patch(id, { acknowledged: null, status: 'error' });
           return;
         }

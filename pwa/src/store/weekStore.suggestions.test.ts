@@ -115,7 +115,6 @@ describe('session pending suggestion authority', () => {
       schedule: [makeDay({ recipe: { id: 'old' } as any, _isPending: true })],
     });
     useDiscoveryStore.getState().applySession(session(2), true);
-    // An old snapshot contains no pending assignments; accepted session remains authoritative.
     useWeekStore.getState().applySnapshot({
       ...makeScheduleDays([{}]),
       status: 1,
@@ -389,7 +388,6 @@ it('shows persisted promotions after session updates withdraw their pending sugg
     schedule: [makeDay({ recipe: saved as any, _isPending: true })],
   });
   vi.mocked(assignRecipeToDay).mockImplementation(async () => {
-    // The initiating connection is excluded from ordinary schedule echo, but receives session state.
     useWeekStore.getState().applySmartDefaultsUpdate({
       weekStartDate: '2025-01-06',
       weekOffset: 0,

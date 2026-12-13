@@ -284,11 +284,9 @@ describe('familyStore loadGoTo session cache', () => {
     await expect(second).resolves.toEqual(payload);
     expect(useFamilyStore.getState().gotoLoaded).toBe(true);
 
-    // Repeat call in the same session reuses cached state without hitting GET /api/goto
     await expect(useFamilyStore.getState().loadGoTo()).resolves.toEqual(payload);
     expect(apiMocks.gotoGet).toHaveBeenCalledOnce();
 
-    // saveGoTo invalidates gotoLoaded so a subsequent loadGoTo re-fetches
     const updated = { items: [{ recipeId: 'r-2', description: 'Pasta' }] };
     apiMocks.gotoPut.mockResolvedValueOnce({});
     await useFamilyStore.getState().saveGoTo(updated);
@@ -299,7 +297,6 @@ describe('familyStore loadGoTo session cache', () => {
     expect(apiMocks.gotoGet).toHaveBeenCalledTimes(2);
     expect(useFamilyStore.getState().gotoLoaded).toBe(true);
 
-    // demo_reset invalidates gotoLoaded
     demoSession.observe('gen-1');
     demoSession.observe('gen-2');
     expect(useFamilyStore.getState().gotoLoaded).toBe(false);

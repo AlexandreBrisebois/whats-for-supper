@@ -54,8 +54,6 @@ export function PdfCapturePanel({
     const epochRef = deliveryEpoch;
     return () => {
       mounted.current = false;
-      // React's development effect replay remounts synchronously. Only a real
-      // unmount invalidates the in-flight claim and the selection this panel owns.
       queueMicrotask(() => {
         if (mounted.current) return;
         epochRef.current++;
@@ -97,7 +95,6 @@ export function PdfCapturePanel({
     if (!token || processedToken.current === token) return;
     processedToken.current = token;
     const epoch = deliveryEpoch.current;
-    // A share is consumed exactly once. Unlock/member changes never restore it.
     void (async () => {
       try {
         if (!memberId || isGoto) {

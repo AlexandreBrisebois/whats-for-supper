@@ -3,15 +3,6 @@ import enGrocery from '@/locales/en/grocery.json';
 import frCommon from '@/locales/fr/common.json';
 import frGrocery from '@/locales/fr/grocery.json';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
-/**
- * Unit tests for GroceryList — section completion UI (task 7.5).
- *
- * Verifies:
- * - When all items in a section are checked, the header gets the sage green
- *   background class (bg-sage/20) and shows a CheckCircle2 icon.
- * - When not all items are checked, the header keeps the gradient background
- *   and shows the percentage badge.
- */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react';
@@ -49,8 +40,6 @@ vi.mock('@/lib/api/planner', () => ({
 }));
 vi.mock('@/lib/api/recipes', () => ({ getRecipe: mockGetSourceRecipe }));
 
-// ── Store mock ────────────────────────────────────────────────────────────────
-
 let mockGroceryState: Record<string, boolean> = {};
 const mockSetGroceryItemToggle = vi.fn((ingredientName: string, isToggled: boolean) => {
   mockGroceryState = fixtureGroceryChecks({ ...mockGroceryState, [ingredientName]: isToggled });
@@ -73,8 +62,6 @@ vi.mock('@/store/plannerStore', () => ({
     }
   ),
 }));
-
-// ── API mock ──────────────────────────────────────────────────────────────────
 
 vi.mock('@/lib/api/supper-servings', () => ({ refreshSupperGroceries: mockRefreshServings }));
 
@@ -111,8 +98,6 @@ vi.mock('@/store/uiStore', () => ({
   ),
 }));
 
-// ── Framer Motion mock ────────────────────────────────────────────────────────
-
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -126,8 +111,6 @@ vi.mock('framer-motion', () => ({
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-
-// ── Locales mock ──────────────────────────────────────────────────────────────
 
 vi.mock('@/locales', () => {
   const resolveLocaleKey = (key: string) => {
@@ -156,15 +139,11 @@ vi.mock('@/locales', () => {
   };
 });
 
-// ── Import component AFTER mocks ──────────────────────────────────────────────
-
 import { GroceryList } from './GroceryList';
 import type { GroceryLineItemDto } from '@/lib/api/generated/models';
 import { reclassifyIngredient } from '@/lib/api/ingredients';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeItem(
   displayName: string,
@@ -212,8 +191,6 @@ function renderStoreBacked(items: GroceryLineItemDto[], weekOffset = 0) {
   useWeekStore.setState({ weekOffset, groceryItems: items });
   return render(<StoreBackedGroceryList weekOffset={weekOffset} />);
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   useFamilyStore.setState({
@@ -604,15 +581,12 @@ describe('GroceryList — replacement and remount consistency', () => {
 
 describe('GroceryList — section completion UI', () => {
   it('shows percentage badge when section is not complete', () => {
-    // Only one of two items checked
     seedChecks({ tomato: true, lettuce: false });
 
     renderList();
 
-    // Percentage badge should be present (50%)
     expect(screen.getByText('50%')).toBeTruthy();
 
-    // No checkmark icon for section completion
     expect(screen.queryByTestId('section-complete-icon')).toBeNull();
   });
 
@@ -626,15 +600,12 @@ describe('GroceryList — section completion UI', () => {
   });
 
   it('shows checkmark icon when all items in a section are checked', () => {
-    // All items checked
     seedChecks({ tomato: true, lettuce: true });
 
     renderList();
 
-    // CheckCircle2 icon should appear
     expect(screen.getByTestId('section-complete-icon')).toBeTruthy();
 
-    // Percentage badge should NOT be present
     expect(screen.queryByText('100%')).toBeNull();
   });
 
@@ -657,7 +628,6 @@ describe('GroceryList — section completion UI', () => {
   });
 
   it('does not show completion state when section has zero items', () => {
-    // No items → empty state, no section cards rendered
     seedChecks({});
 
     render(<GroceryList weekOffset={0} items={[]} />);
@@ -798,7 +768,6 @@ describe('GroceryList — collapsible sections', () => {
 
 describe('GroceryList — section grouping from DTO', () => {
   it('groups items by section from the DTO, not by keyword matching', () => {
-    // 'xyzzy' would fall to Grocery by keyword but we explicitly assign it to Pantry
     render(<GroceryList weekOffset={0} items={[makeItem('xyzzy', 'Pantry', 'xyzzy')]} />);
     expect(screen.getByTestId('aisle-section-Pantry')).toBeInTheDocument();
     expect(screen.queryByTestId('aisle-section-Grocery')).not.toBeInTheDocument();

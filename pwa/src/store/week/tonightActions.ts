@@ -28,7 +28,6 @@ export function createTonightActions(
   | 'markOrderedIn'
 > {
   return {
-    // ── Migrated Tonight domain actions ───────────────────────────────────────
     assignTonightRecipe(recipe, capturedCalendar) {
       const calendar = capturedCalendar ?? (get().calendarIsFresh() ? get().calendar : null);
       if (!calendar) {
@@ -100,7 +99,6 @@ export function createTonightActions(
         }
       );
 
-      // Eager hydration (Invariant 4) — apply only if today & recipe ID still match
       apiClient.api.recipes
         .byId(recipe.id as any)
         .get()

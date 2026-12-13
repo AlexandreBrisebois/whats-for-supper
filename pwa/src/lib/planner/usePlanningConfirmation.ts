@@ -11,10 +11,6 @@ import { readPlanningResult, retirePlanningResult } from './planningResult';
 import { describeOriginalDisposition } from './replacementCopy';
 import { headlineDish, resolveDayPlan } from './supperPlan';
 
-/**
- * The post-planning receipt on the Planner page and the day-card success ring.
- * Relocated unchanged from the page: same effects, identity checks and timers.
- */
 export function usePlanningConfirmation({
   searchParams,
   currentWeekOffset,
@@ -30,8 +26,6 @@ export function usePlanningConfirmation({
   const [successSeq, setSuccessSeq] = useState(0);
   const [fadedSeq, setFadedSeq] = useState<number | null>(null);
   const successFading = successDay !== null && fadedSeq === successSeq;
-  // The ring is a brief confirmation: fade it, then remove it. A newer highlight or a
-  // context change restarts or cancels these timers, so a stale one never clears it.
   useEffect(() => {
     if (successDay === null) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -65,7 +59,6 @@ export function usePlanningConfirmation({
       : null;
   const [previousConfirmationContext, setPreviousConfirmationContext] =
     useState(confirmationContext);
-  // Adjust context-owned state before rendering a different dated destination.
   if (previousConfirmationContext !== confirmationContext) {
     setPreviousConfirmationContext(confirmationContext);
     setPlanningConfirmation(null);
@@ -139,7 +132,6 @@ export function usePlanningConfirmation({
           recipe: plannedDish?.recipe.name ?? result.recipeName,
           date: formatSupperPlanDate(result.date),
         });
-        // Delivery consumes this receipt. Renders, reloads and old URLs cannot replay it.
         retirePlanningResult(result);
         const original = result.original;
         const weekDates = new Set((fresh.days ?? []).map((d) => d.date).filter(Boolean));
@@ -148,7 +140,6 @@ export function usePlanningConfirmation({
           (original.spillover ||
             (original.destinationDate && !weekDates.has(original.destinationDate)))
         );
-        // Only say what the week on screen cannot show; the person made the other choices.
         if (original && movedOutOfView) {
           confirm(
             'replacement',
@@ -186,7 +177,6 @@ export function usePlanningConfirmation({
     return () => {
       active = false;
     };
-    // Read identity also distinguishes two returns to the same dated destination.
   }, [
     successParam,
     confirmationDay,

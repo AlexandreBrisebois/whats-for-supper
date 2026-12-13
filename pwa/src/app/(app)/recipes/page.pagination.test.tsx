@@ -123,8 +123,6 @@ vi.mock('framer-motion', () => ({
   useMotionValueEvent: vi.fn(),
 }));
 
-// Controller tests invoke the card's own callbacks without adding production
-// navigation buttons. RecipeStackCard's gesture/tap semantics have separate tests.
 vi.mock('@/components/recipes/RecipeStackCard', () => ({
   RecipeStackCard: ({
     id,

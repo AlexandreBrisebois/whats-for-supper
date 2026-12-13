@@ -19,7 +19,6 @@ export function CookbookLoader({ className, size = 'md', label }: CookbookLoader
   return (
     <div className={cn('flex flex-col items-center justify-center', className)}>
       <div className={cn('relative', sizeClasses[size])}>
-        {/* Core Sun */}
         <motion.div
           animate={{
             scale: [1, 1.1, 1],
@@ -33,7 +32,6 @@ export function CookbookLoader({ className, size = 'md', label }: CookbookLoader
           className="absolute inset-0 rounded-full bg-gradient-to-br from-ochre to-terracotta blur-md"
         />
 
-        {/* Outer Glow 1 */}
         <motion.div
           animate={{
             scale: [1.2, 1.4, 1.2],
@@ -48,7 +46,6 @@ export function CookbookLoader({ className, size = 'md', label }: CookbookLoader
           className="absolute inset-0 rounded-full bg-ochre/30 blur-xl"
         />
 
-        {/* Outer Glow 2 */}
         <motion.div
           animate={{
             scale: [1.4, 1.8, 1.4],
@@ -63,7 +60,6 @@ export function CookbookLoader({ className, size = 'md', label }: CookbookLoader
           className="absolute inset-0 rounded-full bg-terracotta/20 blur-2xl"
         />
 
-        {/* Subtle Wobble Core */}
         <motion.div
           animate={{
             rotate: [0, 90, 180, 270, 360],

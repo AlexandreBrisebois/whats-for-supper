@@ -178,7 +178,6 @@ describe('PlanningDayChooser', () => {
         nextDayAtUtc: '2026-05-07T00:00:00Z',
       },
       days: [
-        // Monday (past meal day)
         {
           date: '2026-05-04',
           status: 0,
@@ -189,7 +188,6 @@ describe('PlanningDayChooser', () => {
             dishes: [{ role: 'main', recipe: { id: 'r-past', name: 'Past Stew', image: '' } }],
           },
         },
-        // Tuesday (past cooked)
         {
           date: '2026-05-05',
           status: 2,
@@ -200,7 +198,6 @@ describe('PlanningDayChooser', () => {
             dishes: [{ role: 'main', recipe: { id: 'r-pc', name: 'Tacos', image: '' } }],
           },
         },
-        // Wednesday (today, editable single-dish meal)
         {
           date: '2026-05-06',
           status: 0,
@@ -211,7 +208,6 @@ describe('PlanningDayChooser', () => {
             dishes: [{ role: 'main', recipe: { id: 'r-curry', name: 'Curry', image: '' } }],
           },
         },
-        // Thursday (future, fully prepared meal via status 2 / preparation)
         {
           date: '2026-05-07',
           status: 2,
@@ -223,7 +219,6 @@ describe('PlanningDayChooser', () => {
             dishes: [{ role: 'main', recipe: { id: 'r-prep', name: 'Baked Ziti', image: '' } }],
           },
         },
-        // Friday (future, empty)
         {
           date: '2026-05-08',
           status: 0,
@@ -231,7 +226,6 @@ describe('PlanningDayChooser', () => {
           removalToken: null,
           plan: { kind: 'empty' },
         },
-        // Saturday (future, multi-dish editable meal)
         {
           date: '2026-05-09',
           status: 0,
@@ -245,7 +239,6 @@ describe('PlanningDayChooser', () => {
             ],
           },
         },
-        // Sunday (future, empty)
         {
           date: '2026-05-10',
           status: 0,
@@ -270,11 +263,9 @@ describe('PlanningDayChooser', () => {
       expect(screen.getByTestId('planning-day-5')).toHaveTextContent('Lasagna · with Caesar Salad')
     );
 
-    // Editable current/future meal rows show "Tap to add as side or replace"
     expect(screen.getByTestId('planning-day-2')).toHaveTextContent('Tap to add as side or replace');
     expect(screen.getByTestId('planning-day-5')).toHaveTextContent('Tap to add as side or replace');
 
-    // Past meal row and upcoming fully prepared meal row do NOT offer Add
     expect(screen.getByTestId('planning-day-0')).not.toHaveTextContent(
       /Tap to add as side or replace|Add or replace|\bAdd\b/
     );
@@ -285,14 +276,12 @@ describe('PlanningDayChooser', () => {
       /Tap to add as side or replace|Add or replace|\bAdd\b/
     );
 
-    // Selecting Saturday passes isPast: false and full dishes
     fireEvent.click(screen.getByTestId('planning-day-5'));
     expect(selected[0]).toMatchObject({
       date: '2026-05-09',
       isPast: false,
       occurrenceId: 'occ-sat',
     });
-    // Selecting Monday passes isPast: true
     fireEvent.click(screen.getByTestId('planning-day-0'));
     expect(selected[1]).toMatchObject({
       date: '2026-05-04',
@@ -501,7 +490,6 @@ describe('PlanningDayChooser', () => {
         nextDayAtUtc: '2026-05-07T00:00:00Z',
       },
       days: [
-        // Past empty day -> disabled
         {
           date: '2026-05-04',
           status: 0,
@@ -509,7 +497,6 @@ describe('PlanningDayChooser', () => {
           removalToken: null,
           plan: { kind: 'empty' },
         },
-        // Past planned day -> clickable for review
         {
           date: '2026-05-05',
           status: 2,
@@ -520,7 +507,6 @@ describe('PlanningDayChooser', () => {
             dishes: [{ role: 'main', recipe: { id: 'r-past', name: 'Past Stew', image: '' } }],
           },
         },
-        // Today editable meal
         {
           date: '2026-05-06',
           status: 0,
@@ -531,7 +517,6 @@ describe('PlanningDayChooser', () => {
             dishes: [{ role: 'main', recipe: { id: 'r-curry', name: 'Curry', image: '' } }],
           },
         },
-        // Future empty
         {
           date: '2026-05-07',
           status: 0,
@@ -539,7 +524,6 @@ describe('PlanningDayChooser', () => {
           removalToken: null,
           plan: { kind: 'empty' },
         },
-        // Future voting
         {
           date: '2026-05-08',
           status: 4,
@@ -547,7 +531,6 @@ describe('PlanningDayChooser', () => {
           removalToken: null,
           plan: { kind: 'empty' },
         },
-        // Future already in meal
         {
           date: '2026-05-09',
           status: 0,
@@ -558,7 +541,6 @@ describe('PlanningDayChooser', () => {
             dishes: [{ role: 'main', recipe: { id: 'r-selected', name: 'Selected', image: '' } }],
           },
         },
-        // Future non-cooking
         {
           date: '2026-05-10',
           status: 3,
@@ -593,7 +575,6 @@ describe('PlanningDayChooser', () => {
     fireEvent.click(pastPlanned);
     expect(onSelect).toHaveBeenCalledTimes(1);
 
-    // Every row has at most one 2-zone cue element inside the header line
     for (let i = 0; i < 7; i++) {
       const row = screen.getByTestId(`planning-day-${i}`);
       const cues = row.querySelectorAll('[data-testid="planning-day-cue"]');

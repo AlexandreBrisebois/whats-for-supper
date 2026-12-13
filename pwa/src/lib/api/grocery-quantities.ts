@@ -14,9 +14,6 @@ function readRecord(value: unknown): Record<string, unknown> | null {
 export function normalizeGroceryQuantity(value: unknown): GroceryScalar | GroceryRange | null {
   const source = readRecord(value);
   if (!source) return null;
-  // Kiota may select the nullable union's marker first and retain the real
-  // kind/operands as additionalData. Decode that exact wire data, never a
-  // displayed decimal or an inferred quantity.
   const { additionalData, ...fields } = source;
   const wire = { ...(readRecord(additionalData) ?? {}), ...fields };
   const node = new JsonParseNode(wire);
@@ -27,12 +24,9 @@ export function normalizeGroceryQuantity(value: unknown): GroceryScalar | Grocer
   return null;
 }
 
-/** Keep reads and mutation acknowledgements on the same exact wire boundary. */
 export function normalizeGroceryItems(items: GroceryLineItemDto[] | null | undefined) {
   return items?.map((item) => ({
     ...item,
-    // Kiota assigns explicit wire null to an own undefined property. Missing
-    // authority must remain missing so callers can reject an incomplete read.
     ...(Object.hasOwn(item, 'categoryRevision') && item.categoryRevision === undefined
       ? { categoryRevision: null }
       : {}),

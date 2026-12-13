@@ -69,7 +69,6 @@ test('confirmed 204 removal continues replacement after grocery follow-up fails'
   );
   await page.getByTestId('recovery-action-drop').click();
   expect((await removed).status()).toBe(204);
-  // The saved day speaks for itself; a same-week removal needs no toast.
   await expect(page).toHaveURL(/\/planner/);
   await expect(page).not.toHaveURL(/success=/);
   await expect(page.getByTestId('toast')).toHaveCount(0);
@@ -355,7 +354,6 @@ for (const stage of ['remove', 'assign', 'defer', 'move'] as const) {
         MOCK_IDS.RECIPE_CHICKEN
       );
     } else {
-      // The saved day speaks for itself; a same-week removal needs no toast.
       await expect(page).toHaveURL(/\/planner/);
       await expect(page).not.toHaveURL(/success=/);
       await expect(page.getByTestId('toast')).toHaveCount(0);

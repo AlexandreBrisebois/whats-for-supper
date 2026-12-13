@@ -184,7 +184,6 @@ export function RecipesToolbarAndSearch({
         )
       )}
 
-      {/* Toolbar order follows reading and keyboard order. */}
       <div className="relative z-10 flex flex-wrap items-center justify-end px-1.5 sm:px-6 pt-2 pb-1 shrink-0 gap-1">
         <div className="mr-auto flex items-center gap-1">
           <button

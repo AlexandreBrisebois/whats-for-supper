@@ -211,7 +211,6 @@ test.describe('Pass the phone discovery handoff', () => {
     const passTrigger = page.getByTestId('discovery-pass-the-phone');
     await expect(passTrigger).toBeVisible();
 
-    // Escape closes dropdown and returns focus to trigger
     await passTrigger.click();
     const firstOption = page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`);
     await firstOption.focus();
@@ -219,7 +218,6 @@ test.describe('Pass the phone discovery handoff', () => {
     await expect(page.getByTestId('discovery-pass-the-phone-menu')).toHaveCount(0);
     await expect(passTrigger).toBeFocused();
 
-    // Cancel curtain returns to Alex's wrap-up without switching, and curtain is already locked
     await passTrigger.click();
     await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`).click();
     await expect(page.getByTestId('discovery-handoff-curtain')).toBeVisible();
@@ -232,7 +230,6 @@ test.describe('Pass the phone discovery handoff', () => {
     await expect(page.getByTestId('nav-item-home')).toBeVisible();
     await expect(page.getByTestId('discovery-empty-state')).toBeVisible();
 
-    // Confirm Jordan, test Keep voting, then confirmed mid-stack exit
     await passTrigger.click();
     await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`).click();
     await page.getByTestId('discovery-handoff-confirm').click();
@@ -251,7 +248,6 @@ test.describe('Pass the phone discovery handoff', () => {
       "Welcome back, Alex — Jordan's votes are saved."
     );
 
-    // Sibling turn: Alex -> Sam -> Alex
     await page.getByTestId('discovery-pass-the-phone').click();
     await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_TEST}`).click();
     await expect(page.getByTestId('discovery-handoff-confirm')).toHaveText("Let's go, Sam!");
@@ -412,11 +408,9 @@ test.describe('Pass the phone discovery handoff', () => {
     await expect(page.getByText('Oldest ranked recipe')).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveCount(0);
 
-    // Dislikes do not advance toward Quick Votes target
     await page.getByTestId('dislike-button').click();
     await expect(page.getByTestId('discovery-quick-votes-checkin')).toHaveCount(0);
 
-    // 2 likes trigger the calm check-in card with zero count
     await page.getByTestId('like-button').click();
     await expect(page.getByTestId('discovery-quick-votes-checkin')).toHaveCount(0);
     await page.getByTestId('like-button').click();
@@ -427,7 +421,6 @@ test.describe('Pass the phone discovery handoff', () => {
     expect(await checkIn.textContent()).not.toMatch(/\d/);
     await expect(page.getByTestId('discovery-nudge-family')).toBeVisible();
 
-    // Keep voting resumes immediately at next card and repeats after another 2 likes
     await page.getByTestId('discovery-quick-votes-keep-voting').click();
     await expect(checkIn).toHaveCount(0);
     await expect(page.getByText('Fourth ranked recipe')).toBeVisible();
@@ -437,7 +430,6 @@ test.describe('Pass the phone discovery handoff', () => {
     await page.getByTestId('like-button').click();
     await expect(checkIn).toBeVisible();
 
-    // Navigate away to Home and return to Discovery -> fresh turn immediately
     await page.getByTestId('nav-item-home').click();
     await expect(page).toHaveURL(/\/home$/);
     await page.getByTestId('nav-item-discovery').click();

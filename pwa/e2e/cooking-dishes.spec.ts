@@ -15,7 +15,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await page.goto('/home');
     await expect(page.getByTestId('home-loader')).not.toBeVisible({ timeout: 10_000 });
 
-    // Seed Tonight with 3 dishes: Lasagna (main), Caesar Salad (side), Tiramisu (dessert)
     await page.evaluate(
       async ({ ids }) => {
         await fetch(`/api/recipes/${ids.RECIPE_LASAGNA}`, {
@@ -90,26 +89,22 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await page.reload();
     await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
 
-    // Tonight shows headline + Caesar Salad + Tiramisu rows in course order
     const dishRows = page.locator('[data-testid^="tonight-dish-row-"]');
     await expect(dishRows).toHaveCount(2);
     await expect(dishRows.nth(0)).toContainText('Caesar Salad');
     await expect(dishRows.nth(1)).toContainText('Tiramisu');
     await dishRows.nth(1).scrollIntoViewIfNeeded();
 
-    // Clicking Caesar Salad row opens Cook Mode directly on Caesar Salad
     await dishRows.nth(0).click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toHaveText('Caesar Salad');
 
-    // Switch to step-by-step view so we can verify step position preservation across dish switches
     await page.getByTestId('cooking-view-step-by-step').click();
     await expect(page.getByTestId('cooking-view-step-by-step')).toHaveAttribute(
       'aria-pressed',
       'true'
     );
 
-    // Dishes · 3 button is visible and marks Caesar Salad aria-current="true"
     const dishesBtn = page.getByTestId('cooks-mode-dishes-btn');
     await expect(dishesBtn).toContainText('Dishes · 3');
     await dishesBtn.click();
@@ -120,7 +115,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
       page.getByTestId(`cooks-mode-dish-option-${MOCK_IDS.RECIPE_LIST_01}`)
     ).toHaveAttribute('aria-current', 'true');
 
-    // Switch to Lasagna, check an ingredient and advance to step 1
     await page.getByTestId(`cooks-mode-dish-option-${MOCK_IDS.RECIPE_LASAGNA}`).click();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toContainText(/Lasagna/i);
 
@@ -132,12 +126,10 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await page.getByTestId('cooks-mode-step-next').click();
     await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('1 /');
 
-    // Switch back to Caesar Salad and complete it -> opens post-dish sheet with remaining dishes + Leave for now
     await page.getByTestId('cooks-mode-dishes-btn').click();
     await page.getByTestId(`cooks-mode-dish-option-${MOCK_IDS.RECIPE_LIST_01}`).click();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toHaveText('Caesar Salad');
 
-    // Advance through Check & Prep -> Step 1 -> Step 2 -> Cooked
     await page.getByTestId('cooks-mode-step-next').click();
     await page.getByTestId('cooks-mode-step-next').click();
     await page.getByTestId('cooks-mode-step-next').click();
@@ -147,20 +139,17 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await expect(postDishSheet).toContainText('Caesar Salad is done');
     await expect(postDishSheet).toContainText('Tiramisu');
 
-    // Leave for now returns to Tonight with Caesar Salad marked Prepared
     await page.getByTestId('cooks-mode-leave-for-now').click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeHidden();
     await expect(page.getByTestId(`tonight-dish-row-${MOCK_IDS.RECIPE_LIST_01}`)).toContainText(
       'Prepared'
     );
 
-    // Cook button opens first unprepared dish (Lasagna) with its step 1 preserved!
     await page.getByTestId('cook-mode-btn').click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toContainText(/Lasagna/i);
     await expect(page.getByTestId('cooks-mode-step-indicator')).toContainText('1 /');
 
-    // 320 CSS px viewport reflow check in Cook Mode header
     await page.setViewportSize({ width: 320, height: 640 });
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '200%';
@@ -170,7 +159,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     );
     expect(hasOverflow).toBe(false);
 
-    // Reset zoom and run visual a11y contract check
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '';
     });

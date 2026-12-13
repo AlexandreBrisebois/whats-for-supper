@@ -25,8 +25,6 @@ test.describe('Onboarding', () => {
   });
 
   test('adding a new family member shows the form and accepts input', async ({ page }) => {
-    // Seam: the add-member form renders, accepts input, and POSTs to /api/family.
-    // This checks the browser API seam; durable Home arrival is separate.
     await page.goto('/onboarding');
     await expect(page.getByTestId('onboarding-title')).toBeVisible();
     await expect(page.getByTestId('family-list')).toBeVisible({ timeout: 10_000 });
@@ -49,7 +47,6 @@ test.describe('Onboarding', () => {
       id: NEW_MEMBER_ID,
       name: 'TestUser-Pinned',
     });
-    // The store appends the returned member without reloading.
     await expect(page.getByTestId(`family-member-${NEW_MEMBER_ID}`)).toBeVisible({
       timeout: 10_000,
     });
@@ -74,7 +71,6 @@ test.describe('Onboarding', () => {
     const response = await responsePromise;
     expect(response.status()).toBe(409);
 
-    // Initial 2 members (Alex and Jordan) remain, no duplicate Alex added
     await expect(page.getByTestId('family-list').locator('li')).toHaveCount(2);
   });
 });

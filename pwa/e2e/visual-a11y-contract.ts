@@ -1,19 +1,12 @@
 import type { Page } from '@playwright/test';
 
 export interface CookbookVisualA11yOptions {
-  /** CSS selector for the root subtree to inspect. Defaults to `'body'`. */
   rootSelector?: string;
-  /** CSS selectors for subtrees to exempt (e.g. unmigrated legacy chrome). */
   excludeSelectors?: string[];
-  /** Target WCAG contrast level (`'aa'` = 4.5/3.0, `'aaa'` = 7.0/4.5). Defaults to `'aa'`. */
   contrastLevel?: 'aa' | 'aaa';
-  /** Check computed WCAG foreground/background contrast. Defaults to `true`. */
   checkContrast?: boolean;
-  /** Check interactive control hit target dimensions. Defaults to `true`. */
   checkTargetSize?: boolean;
-  /** Check absence of horizontal overflow. Defaults to `true`. */
   checkHorizontalReflow?: boolean;
-  /** Minimum CSS px width and height for interactive controls. Defaults to `48`. */
   minTargetPx?: number;
 }
 
@@ -206,7 +199,6 @@ export async function assertCookbookVisualA11y(
           cur = cur.parentElement;
         }
 
-        // Cream #FDFCF0 canvas fallback if ancestors are all transparent.
         let composite: Rgba = [253, 252, 240, 1];
         for (let i = layers.length - 1; i >= 0; i--) {
           const layer = layers[i];
@@ -283,7 +275,6 @@ export async function assertCookbookVisualA11y(
           const style = window.getComputedStyle(control);
           if (isVisuallyHidden(control, style)) continue;
 
-          // Inline prose links inside running text are exempt from standalone button sizing.
           if (
             control.tagName === 'A' &&
             style.display === 'inline' &&

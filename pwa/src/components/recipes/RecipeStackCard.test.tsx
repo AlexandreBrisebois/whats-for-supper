@@ -1,16 +1,7 @@
-/**
- * Unit tests for RecipeStackCard
- * Requirements: 3.1, 3.2, 3.4, 3.5, 10.3, 10.5, 10.6, 10.7
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { setLocale } from '@/locales';
-
-// ---------------------------------------------------------------------------
-// Mocks — must be declared before component import
-// ---------------------------------------------------------------------------
 
 const motionMocks = vi.hoisted(() => ({
   start: vi.fn(),
@@ -18,7 +9,6 @@ const motionMocks = vi.hoisted(() => ({
   isPresent: true,
 }));
 
-// Capture drag handlers so tests can invoke them directly
 let capturedOnDragEnd: ((event: unknown, info: unknown) => void) | undefined;
 let capturedOnTap: ((event?: Partial<PointerEvent>) => void) | undefined;
 let capturedOnDrag: ((event: unknown, info: unknown) => void) | undefined;
@@ -32,7 +22,6 @@ vi.mock('framer-motion', () => ({
       onTap,
       onDrag,
       onDragStart,
-      // Strip framer-motion-specific props that React DOM doesn't understand
       layout: _layout,
       initial: _initial,
       dragConstraints: _dragConstraints,
@@ -44,7 +33,6 @@ vi.mock('framer-motion', () => ({
       style: _style,
       ...props
     }: any) => {
-      // Capture the outermost motion.div handlers (the draggable card root)
       if (onDragEnd) capturedOnDragEnd = onDragEnd;
       if (onTap) capturedOnTap = onTap;
       if (onDrag) capturedOnDrag = onDrag;
@@ -69,14 +57,7 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-// ---------------------------------------------------------------------------
-// Import component AFTER mocks
-// ---------------------------------------------------------------------------
 import { RecipeStackCard } from './RecipeStackCard';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const defaultProps = {
   id: 'recipe-123',
@@ -109,10 +90,6 @@ beforeEach(() => {
   motionMocks.start.mockResolvedValue(undefined);
   motionMocks.isPresent = true;
 });
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('RecipeStackCard — rendering', () => {
   it.each(['en', 'fr'] as const)('keeps only image, full name and photo time in %s', (locale) => {
@@ -291,7 +268,7 @@ describe('RecipeStackCard — swipe callbacks', () => {
     );
 
     expect(capturedOnDragEnd).toBeDefined();
-    await capturedOnDragEnd!(null, makeDragInfo(20)); // below 35px threshold
+    await capturedOnDragEnd!(null, makeDragInfo(20));
     expect(onSwipeRight).not.toHaveBeenCalled();
     expect(onSwipeLeft).not.toHaveBeenCalled();
   });
@@ -304,7 +281,7 @@ describe('RecipeStackCard — swipe callbacks', () => {
     );
 
     expect(capturedOnDragEnd).toBeDefined();
-    await capturedOnDragEnd!(null, makeDragInfo(-20)); // below 35px threshold
+    await capturedOnDragEnd!(null, makeDragInfo(-20));
     expect(onSwipeRight).not.toHaveBeenCalled();
     expect(onSwipeLeft).not.toHaveBeenCalled();
   });
@@ -316,7 +293,6 @@ describe('RecipeStackCard — tap callback', () => {
     render(<RecipeStackCard {...defaultProps} onTap={onTap} />);
 
     expect(capturedOnTap).toBeDefined();
-    // Simulate a tap: no drag occurred
     capturedOnTap!();
     expect(onTap).toHaveBeenCalledTimes(1);
   });
@@ -325,7 +301,6 @@ describe('RecipeStackCard — tap callback', () => {
     const onTap = vi.fn();
     render(<RecipeStackCard {...defaultProps} isFront={false} onTap={onTap} />);
 
-    // When isFront is false, the onTap handler should guard against calling onTap
     if (capturedOnTap) {
       capturedOnTap();
     }
@@ -350,7 +325,6 @@ describe('RecipeStackCard — no voting indicators', () => {
   });
 });
 
-// Raw-duration consumers retain the same units as Home.
 describe('raw recipe total duration', () => {
   it.each([
     ['PT6H', '6H'],

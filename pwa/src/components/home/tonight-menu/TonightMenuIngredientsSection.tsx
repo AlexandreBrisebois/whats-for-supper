@@ -22,7 +22,6 @@ export function TonightMenuIngredientsSection({
 }: TonightMenuIngredientsSectionProps) {
   const detailsId = useId();
   const [disclosure, setDisclosure] = useState({ recipeId, expanded: false });
-  // Reset before rendering another identity, while retaining same-recipe hydration.
   if (disclosure.recipeId !== recipeId) {
     setDisclosure({ recipeId, expanded: false });
   }

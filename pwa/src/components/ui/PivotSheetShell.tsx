@@ -34,38 +34,24 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 export interface PivotSheetShellProps {
-  /** Locked top-left eyebrow title (e.g. "Plan B", "Planner options", "Other plans") */
   eyebrow: string;
-  /** Optional secondary line under eyebrow (e.g. "Step 1 of 2" or formatted date) */
   subtitle?: ReactNode;
-  /** Optional id for the subtitle element (useful when combining aria-labelledby) */
   subtitleId?: string;
-  /** Optional 2-step progress strip rendered under the locked header */
   stepProgress?: { current: 1 | 2; total: 2 };
-  /** Show top-right Back pill button beside Close when provided */
   onBack?: () => void;
   backLabel?: string;
   backTestId?: string;
-  /** Close handler (backdrop click, Escape, and top-right Close button) */
   onClose: () => void;
   closeTestId?: string;
-  /** Disables Back, Close, backdrop dismissal, and Escape while true */
   pending?: boolean;
-  /** Optional consistent minimum height on >= 375px viewports to prevent vertical title shift across steps */
   consistentMinHeight?: boolean;
-  /** Optional custom aria-labelledby (defaults to internal eyebrow heading id) */
   ariaLabelledBy?: string;
-  /** Test IDs for the sheet container, backdrop, and eyebrow title */
   panelTestId?: string;
   backdropTestId?: string;
   titleTestId?: string;
-  /** Stacking layer class (e.g. z-[70], z-[80], z-[100]) */
   zIndexClass?: string;
-  /** Focus the close button on mount and trap Tab navigation inside the sheet */
   trapFocus?: boolean;
-  /** Fallback CSS selector to focus when restoring focus on unmount */
   restoreFocusSelector?: string;
-  /** Optional extra panel classes */
   panelClassName?: string;
   children: ReactNode;
 }
@@ -254,10 +240,6 @@ interface SheetMealContextProps {
   showDivider?: boolean;
 }
 
-/**
- * Non-clickable editorial meal context rendered directly on warm cream beside
- * a 3.5px terracotta bar — never boxed like an interactive white card.
- */
 export function SheetMealContext({
   eyebrow,
   title,

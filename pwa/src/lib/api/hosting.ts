@@ -52,9 +52,7 @@ export function publishHostingUpdated(event: HostingUpdatedPayload): void {
   for (const listener of hostingUpdatedListeners) {
     try {
       listener(event);
-    } catch {
-      // Listener failures must not disrupt SSE stream processing.
-    }
+    } catch {}
   }
 }
 

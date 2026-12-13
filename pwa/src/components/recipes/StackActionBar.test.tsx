@@ -1,16 +1,9 @@
-/**
- * Unit tests for StackActionBar
- * Requirements: 4.2, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { StackActionBar } from './StackActionBar';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
 
-vi.mock('@/lib/api/recipes', () => ({
-  // getRecipeShareBundle and downloadRecipeBundleFile removed as they are no longer used in StackActionBar
-}));
+vi.mock('@/lib/api/recipes', () => ({}));
 
 vi.mock('@/locales', () => ({
   t: (_key: string, defaultValue: string) => defaultValue,
@@ -24,10 +17,6 @@ vi.mock('@/locales', () => ({
     return result;
   },
 }));
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function makeRecipe(overrides: Partial<RecipeDto> = {}): RecipeDto {
   return {
@@ -44,10 +33,6 @@ function makeRecipe(overrides: Partial<RecipeDto> = {}): RecipeDto {
 }
 
 const defaultRecipe = makeRecipe();
-
-// ---------------------------------------------------------------------------
-// Depth indicator
-// ---------------------------------------------------------------------------
 
 describe('StackActionBar — depth indicator', () => {
   it('renders depth indicator with correct format "{position} / {total}"', () => {
@@ -97,14 +82,8 @@ describe('StackActionBar — depth indicator', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Container
-// ---------------------------------------------------------------------------
-
 describe('StackActionBar — container', () => {
-  beforeEach(() => {
-    // No mocks to reset
-  });
+  beforeEach(() => {});
 
   it('renders with data-testid="stack-action-bar"', () => {
     render(
@@ -118,10 +97,6 @@ describe('StackActionBar — container', () => {
     expect(screen.getByTestId('stack-action-bar')).toBeTruthy();
   });
 });
-
-// ---------------------------------------------------------------------------
-// Discoverable toggle — visual state
-// ---------------------------------------------------------------------------
 
 describe('StackActionBar — discoverable toggle visual state', () => {
   it('renders toggle with data-testid="card-toggle-discovery-{recipeId}"', () => {
@@ -162,10 +137,6 @@ describe('StackActionBar — discoverable toggle visual state', () => {
     expect(btn.getAttribute('aria-label')).toBe('Turn off Discovery for this recipe');
   });
 });
-
-// ---------------------------------------------------------------------------
-// Discoverable toggle — interaction
-// ---------------------------------------------------------------------------
 
 describe('StackActionBar — toggle interaction', () => {
   it('calls onToggleDiscoverable with (recipeId, true) when toggled from false', async () => {
@@ -233,19 +204,13 @@ describe('StackActionBar — toggle interaction', () => {
       fireEvent.click(btn);
     });
 
-    // Optimistic update should flip the label immediately
     await waitFor(() => {
       expect(btn.getAttribute('aria-label')).toBe('Turn off Discovery for this recipe');
     });
 
-    // Resolve the promise
     act(() => resolveToggle());
   });
 });
-
-// ---------------------------------------------------------------------------
-// Loading state
-// ---------------------------------------------------------------------------
 
 describe('StackActionBar — loading state', () => {
   it('shows loading indicator while toggle is in flight', async () => {
@@ -274,7 +239,6 @@ describe('StackActionBar — loading state', () => {
       expect(screen.getByTestId('card-toggle-discovery-recipe-abc-loading')).toBeTruthy();
     });
 
-    // Resolve and loading indicator should disappear
     act(() => resolveToggle());
 
     await waitFor(() => {
@@ -315,10 +279,6 @@ describe('StackActionBar — loading state', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Error handling — revert on failure
-// ---------------------------------------------------------------------------
-
 describe('StackActionBar — error handling', () => {
   it('reverts toggle state when onToggleDiscoverable rejects', async () => {
     const onToggle = vi.fn().mockRejectedValue(new Error('Network error'));
@@ -339,7 +299,6 @@ describe('StackActionBar — error handling', () => {
       fireEvent.click(btn);
     });
 
-    // After rejection, should revert back to original state
     await waitFor(() => {
       expect(btn.getAttribute('aria-label')).toBe('Turn on Discovery for this recipe');
     });
@@ -366,10 +325,6 @@ describe('StackActionBar — error handling', () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Card change — sync state when front card changes
-// ---------------------------------------------------------------------------
 
 describe('StackActionBar — card change sync', () => {
   it('updates toggle state when currentRecipe changes to a different card', () => {

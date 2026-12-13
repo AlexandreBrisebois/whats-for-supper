@@ -1,23 +1,15 @@
 import { create } from 'zustand';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
 
-/**
- * Interface for the BrowseStackStore.
- * Manages state for the Browse All Stack overlay.
- * Requirements: 1, 2
- */
 export interface BrowseStackStore {
-  // Stack state
   recipes: RecipeDto[];
   currentIndex: number;
   totalCount: number;
 
-  // Pagination state
   currentPage: number;
   isLoading: boolean;
   hasMorePages: boolean;
 
-  // Actions
   setRecipes: (recipes: RecipeDto[]) => void;
   appendRecipes: (recipes: RecipeDto[]) => void;
   setCurrentIndex: (index: number) => void;
@@ -36,12 +28,6 @@ const initialState = {
   hasMorePages: false,
 };
 
-/**
- * Store for the Browse All Stack feature.
- * Manages the recipe card stack state, navigation, and pagination.
- * Intentionally separate from discoveryStore — browse uses explore ordering,
- * not vote-driven ordering.
- */
 export const useBrowseStackStore = create<BrowseStackStore>((set, get) => ({
   ...initialState,
 
@@ -71,7 +57,6 @@ export const useBrowseStackStore = create<BrowseStackStore>((set, get) => ({
   },
 
   nextCard() {
-    // We allow currentIndex to exceed recipes.length to show the EndCard
     set((s) => ({ currentIndex: s.currentIndex + 1 }));
   },
 

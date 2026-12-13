@@ -279,7 +279,6 @@ describe('useRecipesPlanningTarget', () => {
       expect(result.current.visibleTarget).toBeDefined();
     });
 
-    // Older capturedAtUtc with same today reuses previous anchor
     const olderCapture = makeSnapshot({
       today: '2026-12-08',
       capturedAtUtc: '2026-12-08T12:00:00Z',
@@ -289,13 +288,11 @@ describe('useRecipesPlanningTarget', () => {
     const reused = await result.current.readAutomaticCalendar();
     expect(reused.anchor).toEqual(firstSnapshot.anchor);
 
-    // Regressed calendar.today throws CalendarUnavailableError
     mocks.loadCalendarSnapshot.mockResolvedValueOnce(makeSnapshot({ today: '2026-12-07' }));
     await expect(result.current.readAutomaticCalendar()).rejects.toBeInstanceOf(
       CalendarUnavailableError
     );
 
-    // Unfresh anchor throws CalendarUnavailableError
     mocks.calendarAnchorIsFresh.mockReturnValueOnce(true).mockReturnValueOnce(false);
     mocks.loadCalendarSnapshot.mockResolvedValueOnce(makeSnapshot({ today: '2026-12-09' }));
     await expect(result.current.readAutomaticCalendar()).rejects.toBeInstanceOf(

@@ -24,10 +24,8 @@ export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) 
       data-testid="settings-content"
       className="flex w-[min(calc(100vw-2rem),24rem)] min-w-0 flex-col gap-10 py-8 animate-in fade-in slide-in-from-bottom-2 duration-150 ease-out motion-reduce:animate-none"
     >
-      {/* Decorative background element */}
       <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_50%_-20%,#FDFCF0_0%,#FFFFFF_100%)]" />
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[150%] h-[40%] -z-10 bg-terracotta/[0.03] blur-[120px] rounded-[100%]" />
-      {/* Header */}
       <div className="flex items-center gap-5">
         <button
           onClick={() => router.push(ROUTES.PROFILE)}

@@ -1,9 +1,3 @@
-/**
- * Lightweight stale-while-revalidate in-memory cache for Settings section reads.
- * Allows repeat visits to Settings to render immediately with the last known
- * state while refreshing silently in the background.
- */
-
 const DEFAULT_TTL_MS = 60_000;
 
 interface CacheEntry<T> {

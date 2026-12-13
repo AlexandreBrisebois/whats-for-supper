@@ -60,7 +60,6 @@ test.describe('Hosting occasion voting — Guest journeys', () => {
 
     await guestPage.goto(`/hosting/t_mock_${MOCK_IDS.HOSTING_PARTICIPANT_GRANDMA}`);
 
-    // 1. Wrap-up & dietary restrictions
     await expect(guestPage.getByTestId('hosting-vote-complete')).toContainText('Thanks, Grandma!');
     await expect(guestPage.getByTestId('hosting-guest-dietary-section')).toContainText(
       'Any dietary restrictions?'
@@ -71,7 +70,6 @@ test.describe('Hosting occasion voting — Guest journeys', () => {
       'Dietary restrictions: no peanuts'
     );
 
-    // 2. Review & edit + ingredients
     await guestPage.getByTestId('hosting-review-votes-btn').click();
     await expect(guestPage.getByTestId('hosting-vote-review-list')).toBeVisible();
     await guestPage.getByTestId(`review-ingredients-toggle-${MOCK_IDS.RECIPE_LASAGNA}`).click();
@@ -85,7 +83,6 @@ test.describe('Hosting occasion voting — Guest journeys', () => {
     );
     await guestPage.getByTestId('hosting-review-done').click();
 
-    // 3. Pass the phone chooser (external guests only, never Alex) & plus-one
     await guestPage.getByTestId('hosting-pass-the-phone-btn').click();
     await expect(guestPage.getByTestId('hosting-pass-the-phone-chooser')).toBeVisible();
     await expect(guestPage.getByTestId('hosting-pass-guest-list')).not.toContainText('Alex');
@@ -93,17 +90,14 @@ test.describe('Hosting occasion voting — Guest journeys', () => {
       guestPage.getByTestId(`hosting-pass-guest-${MOCK_IDS.HOSTING_PARTICIPANT_GRANDPA}`)
     ).toBeEnabled();
 
-    // 4. Add plus-one -> Curtain -> Escape cancels back -> Select Grandpa -> Curtain with dietary field -> Borrowed turn
     await guestPage.getByTestId('hosting-plus-one-name-input').fill('Cousin Alex');
     await guestPage.getByTestId('hosting-plus-one-dietary-field').fill('no sesame');
     await guestPage.getByTestId('hosting-plus-one-submit').click();
     await expect(guestPage.getByTestId('hosting-handoff-curtain')).toContainText(
       'Hand the phone to Cousin Alex'
     );
-    // Cousin Alex already recorded dietary restrictions -> curtain hides field
     await expect(guestPage.getByTestId('hosting-curtain-dietary-field')).toHaveCount(0);
 
-    // Press Escape to dismiss curtain cleanly, then pass to Grandpa
     await guestPage.keyboard.press('Escape');
     await expect(guestPage.getByTestId('hosting-pass-the-phone-chooser')).toBeVisible();
 
@@ -117,7 +111,6 @@ test.describe('Hosting occasion voting — Guest journeys', () => {
     await guestPage.getByTestId('hosting-curtain-dietary-field').fill('no walnuts');
     await guestPage.getByTestId('hosting-handoff-confirm').click();
 
-    // 5. Borrowed turn dock, early-exit confirm, completion, and Welcome back toast
     await expect(guestPage.getByTestId('hosting-borrowed-dock')).toContainText("Grandpa's turn");
     await guestPage.getByTestId('hosting-vote-like').click();
     await guestPage.getByTestId('hosting-borrowed-dock-return').click();

@@ -22,7 +22,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
 
     const satDate = saturdayDateStr();
 
-    // Seed recipes with meal types and distinct grocery ingredients through the mock API.
     await page.goto('/planner');
     await expect(page.getByTestId('day-card-5')).toBeVisible();
 
@@ -56,7 +55,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
           }),
         });
 
-        // Assign Monday (1 dish) and Saturday (Lasagna + Roast Chicken + Caesar Salad + Tiramisu)
         await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -102,13 +100,11 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await expect(monday.getByTestId('recipe-name')).toBeVisible();
     await expect(monday.getByTestId('dish-line-toggle')).toHaveCount(0);
 
-    // Saturday collapsed shows headline and course-ordered "with ..." disclosure line
     await expect(saturday.getByTestId('recipe-name')).toContainText('Mock Recipe');
     const toggle = saturday.getByTestId('dish-line-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(toggle).toHaveText('with Roast Chicken, Caesar Salad, Tiramisu');
 
-    // Open PlanningPivotSheet on multi-dish Saturday and verify meal-level copy
     await saturday.getByTestId('change-recipe-button').click();
     const pivotSheet = page.getByTestId('pivot-sheet');
     await expect(pivotSheet).toBeVisible();
@@ -120,14 +116,12 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await pivotSheet.getByRole('button', { name: 'Close' }).click();
     await expect(pivotSheet).toBeHidden();
 
-    // Expand Saturday inline dish list
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const dishList = saturday.getByTestId('planner-dish-list');
     await expect(dishList).toBeVisible();
     await expect(dishList.getByText(/^(main|side|dessert)$/i)).toHaveCount(0);
 
-    // Remove Caesar Salad (side) -> stays expanded, updates dish line & groceries
     const deleteSide = page.waitForResponse(
       (res) =>
         res.request().method() === 'DELETE' &&
@@ -139,7 +133,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await expect(toggle).toHaveText('3 dishes · Hide');
     await expect(dishList.getByRole('button', { name: 'Remove Caesar Salad' })).toHaveCount(0);
 
-    // Promote Roast Chicken with drag handle (ArrowUp)
     const promoteChicken = page.waitForResponse(
       (res) =>
         res.request().method() === 'PUT' &&
@@ -150,7 +143,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
     await expect(dishList.locator('li').first()).toContainText('Roast Chicken');
     await expect(toggle).toHaveText('3 dishes · Hide');
 
-    // Remove Tiramisu, then remove Mock Recipe (2nd dish of 2-dish day) -> collapses and focuses edit-recipe-button
     await dishList.getByRole('button', { name: 'Remove Tiramisu' }).click();
     await expect(toggle).toHaveText('2 dishes · Hide');
     await dishList.getByRole('button', { name: 'Remove Mock Recipe' }).click();

@@ -163,17 +163,16 @@ describe('weekStore — closeVoting', () => {
     useWeekStore.setState({
       weekOffset: 0,
       weekStartDate: '2025-01-06' as any,
-      status: 1, // Voting Open
+      status: 1,
       schedule: [
         makeDay({ date: '2025-01-06', recipe: pendingRecipe as any, _isPending: true }),
         makeDay({ date: '2025-01-07', recipe: confirmedRecipe as any, _isPending: false }),
-        makeDay({ date: '2025-01-08', recipe: undefined }), // empty
+        makeDay({ date: '2025-01-08', recipe: undefined }),
       ],
     });
 
     await useWeekStore.getState().closeVoting();
 
-    // Should have called assignRecipeToDay for the pending item ONLY
     expect(mockedAssign).toHaveBeenCalledTimes(1);
     expect(mockedAssign).toHaveBeenCalledWith(
       0,
@@ -183,11 +182,9 @@ describe('weekStore — closeVoting', () => {
       true
     );
 
-    // Should have called lockSchedule AFTER assignments
     expect(mockedLock).toHaveBeenCalledTimes(1);
     expect(mockedLock).toHaveBeenCalledWith(0, '2025-01-06');
 
-    // Status should be 2 (Locked)
     expect(useWeekStore.getState().status).toBe(2);
     expect(at(useWeekStore.getState().schedule, 0)._isPending).toBe(false);
   });

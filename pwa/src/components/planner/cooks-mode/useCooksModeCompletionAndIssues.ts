@@ -148,7 +148,6 @@ export function useCooksModeCompletionAndIssues({
     setCompletionError(null);
     const generation = generationControls.nextGeneration();
     try {
-      // The captured identity stays fixed: a recreated assignment must fail this read.
       const current = await getIngredientProjection(recipeId, ingredientContext);
       if (generation !== generationControls.currentGeneration()) return;
       if (current.preparation || current.dishPreparation) {
@@ -179,7 +178,6 @@ export function useCooksModeCompletionAndIssues({
         setPreparationReview('quantities');
         setQuantityNotice({ key: contextKey, available: true, error: false });
       } else {
-        // Explicit review may accept fresh guards only for the quantities already displayed.
         setProjectionRead({ key: contextKey, data: current });
         uncertainPreparation.current = null;
         setCheckingPreparation(false);
@@ -304,7 +302,6 @@ export function useCooksModeCompletionAndIssues({
               setPreparationReview('required');
               throw error;
             }
-            // Retain the original guards across failed reads; recovery never replays this write.
             uncertainPreparation.current = request;
             setCheckingPreparation(true);
             outcome = await confirmCaptured();

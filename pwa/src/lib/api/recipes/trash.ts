@@ -24,7 +24,6 @@ export async function restoreRecipe(id: string): Promise<void> {
 }
 
 export async function purgeRecipe(id: string, elevatedPin: string): Promise<void> {
-  // Use native fetch to ensure we can catch non-2xx status codes reliably in tests
   const response = await demoFetch(`${requestAdapter.baseUrl}/api/recipes/${id}/purge`, {
     method: 'DELETE',
     headers: {

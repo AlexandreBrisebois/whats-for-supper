@@ -164,7 +164,6 @@ describe('HostingOverviewSheet', () => {
     expect(guestBtn.className).not.toContain('bg-sage-50');
     expect(plusOneBtn).toBeEnabled();
 
-    // Order: Not yet / Opened before Voted
     const rows = screen.getAllByTestId(/^hosting-participant-row-/);
     expect(rows.map((r) => r.getAttribute('data-testid'))).toEqual([
       'hosting-participant-row-p-fam',
@@ -260,7 +259,6 @@ describe('HostingOverviewSheet', () => {
     await waitFor(() => expect(screen.queryByText('Alex')).toBeNull());
     expect(screen.getByText('Aunt May')).toBeInTheDocument();
 
-    // Subsequent newer initialOverview (e.g. after Setup Save) takes precedence over stale fetched state
     const afterSetupEdit = {
       ...updatedOverview,
       version: 3,

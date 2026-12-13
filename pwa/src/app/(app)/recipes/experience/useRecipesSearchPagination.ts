@@ -15,10 +15,6 @@ interface UseRecipesSearchPaginationParams {
   searchRequestRef: React.MutableRefObject<Parameters<typeof searchRecipes>[0] | null>;
 }
 
-/**
- * Manages continuation pagination, 409 cursor-expiry recovery, and retry state
- * for active recipe search results.
- */
 export function useRecipesSearchPagination({
   searchActive,
   searchLoading,

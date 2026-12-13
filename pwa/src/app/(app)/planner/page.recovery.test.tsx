@@ -40,7 +40,6 @@ describe('Planner keyboard movement', () => {
     const source = within(screen.getByTestId('day-card-0')).getByTestId('planner-drag-handle');
     source.focus();
     fireEvent.keyDown(source, { key: 'ArrowDown' });
-    // The destination becomes occupied after the optimistic render.
     const state = mocks.getWeekState();
     mocks.setWeekState({ ...state, schedule: makeAssignedSchedule('2026-05-17', 1) });
     rendered.rerender(<PlannerPage />);

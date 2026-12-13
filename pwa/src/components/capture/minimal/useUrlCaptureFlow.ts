@@ -13,9 +13,6 @@ interface UseUrlCaptureFlowOptions {
   onComplete: (options?: CaptureCompletionOptions) => Promise<void>;
 }
 
-/**
- * Manages URL-based recipe capture state, validation, and submission.
- */
 export function useUrlCaptureFlow({
   locale,
   initialUrlInput,

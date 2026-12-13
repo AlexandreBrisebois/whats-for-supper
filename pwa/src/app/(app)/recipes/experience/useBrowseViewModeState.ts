@@ -5,10 +5,6 @@ import { useShellBootstrapStore } from '@/components/AppShellBootstrap';
 import { useFamilyStore } from '@/store/familyStore';
 import type { BrowseSortMode, BrowseViewMode } from './recipesSearchHelpers';
 
-/**
- * Tracks the active family member's browse view mode and sort mode with
- * optimistic per-member overrides.
- */
 export function useBrowseViewModeState() {
   const bootstrapStatus = useShellBootstrapStore((state) => state.status);
   const { familyMembers, selectedFamilyMemberId, loadFamilyMembers, updateMemberPreferences } =

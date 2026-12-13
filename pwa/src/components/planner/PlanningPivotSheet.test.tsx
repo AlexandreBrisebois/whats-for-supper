@@ -444,8 +444,6 @@ describe('PlanningPivotSheet', () => {
   });
 });
 
-// Run the real declaration/coordinator path rather than mocking the observation hook.
-
 it('retains pivot open, dismissal and reopening', async () => {
   const props = {
     isOpen: false,

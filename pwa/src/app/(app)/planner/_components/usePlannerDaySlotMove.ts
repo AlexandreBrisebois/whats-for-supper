@@ -33,7 +33,6 @@ export function usePlannerDaySlotMove(
       const toPlan = toDay ? (toDay.plan ?? emptyPlan()) : null;
       const today = weekState.calendar?.today ?? null;
       if (from < 0 || to < 0 || to >= snapshot.length || !toDay) return;
-      // Hosting days are never drop targets for meals or other hosting occasions.
       if (toPlan?.kind === 'hosting') return;
       if (fromPlan?.kind === 'hosting') {
         if (
@@ -58,8 +57,6 @@ export function usePlannerDaySlotMove(
       if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
       focusFrame.current = requestAnimationFrame(() => {
         focusFrame.current = null;
-        // A removed source handle leaves focus on body. Otherwise a newer focus
-        // choice belongs to the user and must not be overridden by this move.
         if (
           document.activeElement !== focusOwner &&
           (focusOwner?.isConnected || document.activeElement !== document.body)

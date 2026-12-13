@@ -49,19 +49,16 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
           body: JSON.stringify({ name: 'Tacos', mealTypes: ['Supper'] }),
         });
 
-        // Thursday: Lasagna + Caesar Salad + Tiramisu
         await fetch(`/api/schedule/assign?referenceWeekStartDate=${monDate}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ weekOffset: 0, dayIndex: 3, recipeId: ids.RECIPE_LASAGNA }),
         });
-        // Saturday: Tacos
         await fetch(`/api/schedule/assign?referenceWeekStartDate=${monDate}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ weekOffset: 0, dayIndex: 5, recipeId: ids.RECIPE_TACOS }),
         });
-        // Sunday: Order In
         await fetch(`/api/schedule/day/${sunDate}/validate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -90,13 +87,11 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
 
     await page.reload();
 
-    // Verify Thursday starts with Lasagna + Caesar Salad, Tiramisu
     await expect(page.getByTestId('day-card-3').getByTestId('recipe-name')).toHaveText('Lasagna');
     await expect(page.getByTestId('day-card-3').getByTestId('dish-line-toggle')).toHaveText(
       'with Caesar Salad, Tiramisu'
     );
 
-    // Move Thursday -> Friday (empty) via keyboard ArrowDown on drag handle
     const thuHandle = page.getByTestId('day-card-3').getByTestId('planner-drag-handle');
     await thuHandle.focus();
     await page.keyboard.press('ArrowDown');
@@ -107,7 +102,6 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
     );
     await expect(page.getByTestId('day-card-3').getByTestId('plan-meal-button')).toBeVisible();
 
-    // Move Friday -> Saturday (swap with Tacos)
     await page.getByTestId('day-card-4').getByTestId('planner-drag-handle').focus();
     await page.keyboard.press('ArrowDown');
 
@@ -117,7 +111,6 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
     );
     await expect(page.getByTestId('day-card-4').getByTestId('recipe-name')).toHaveText('Tacos');
 
-    // Move Saturday -> Sunday (swap with Order In)
     await page.getByTestId('day-card-5').getByTestId('planner-drag-handle').focus();
     await page.keyboard.press('ArrowDown');
 
@@ -215,7 +208,6 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
       '1 of 2 dishes prepared'
     );
 
-    // Open Pivot Sheet -> Save for Next Week -> CookedDeferConfirmSheet opens
     await saturday.getByTestId('change-recipe-button').click();
     await page.getByTestId('pivot-plan-later').click();
 
@@ -225,7 +217,6 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
       'Lasagna + 1 dish'
     );
 
-    // Choose preserve -> moves to next week Monday keeping Tiramisu prepared
     await deferSheet.getByTestId('cooked-defer-preserve').click();
     await expect(deferSheet).toBeHidden();
     expect(deferPayloads[0]?.cookedDisposition).toBe('preserve');
@@ -236,7 +227,6 @@ test.describe('Planner multi-dish whole-meal moves, swaps and partly prepared de
     }, monDate);
     expect(preservedWeek.days[0].plan.dishes[1].preparation).not.toBeNull();
 
-    // Navigate to next week and Save for Next Week with reset -> clears Tiramisu preparation
     await page.getByTestId('next-week').click();
     const nextMonday = page.getByTestId('day-card-0');
     await expect(nextMonday.getByTestId('recipe-name')).toHaveText('Lasagna');

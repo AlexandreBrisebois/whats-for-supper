@@ -90,9 +90,7 @@ export function useRecipesHostingSlotAssignment({
           try {
             const latest = await getHostingOverview(hostingOccasion);
             setHostingOverview(latest);
-          } catch {
-            // Keep previously loaded overview title if refresh fails.
-          }
+          } catch {}
           setHostingLoadState('locked');
           return;
         }

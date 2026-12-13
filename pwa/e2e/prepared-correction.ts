@@ -1,12 +1,10 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
-// Long enough that the growing step editor overflows the reading area, so scroll position is observable.
 const LONG_DRAFT = [
   'Keep my original-basis correction draft',
   ...Array.from({ length: 40 }, (_, line) => `Draft line ${line + 1}`),
 ].join('\n');
 
-/** One observable prepared-reading journey, shared by mocked and real API/DB callers. */
 export async function qualifyPreparedCorrection(
   page: Page,
   id: string,
@@ -154,8 +152,6 @@ export async function qualifyPreparedCorrection(
     `Add ${configured ? 375 : 250} g pasta`
   );
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  // Hold actual intermediate bytes. A newer report response invalidates this read
-  // before it can install ingredients/steps, including on the real API/DB seam.
   await page.evaluate((id) => {
     const original = window.fetch;
     let release!: () => void;

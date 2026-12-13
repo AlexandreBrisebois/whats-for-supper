@@ -172,13 +172,11 @@ describe('useGroceryRowSync', () => {
     });
     expect(result.current.errorItems.has('row-1')).toBe(true);
 
-    // Must not auto-clear after 3s (or even 10s).
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
     expect(result.current.errorItems.has('row-1')).toBe(true);
 
-    // Retrying and succeeding clears the row error.
     mocks.toggleGroceryItem.mockResolvedValueOnce({
       weekStartDate: '2026-12-07',
       listVersion: 'lv-2',
@@ -191,7 +189,6 @@ describe('useGroceryRowSync', () => {
     });
     expect(result.current.errorItems.has('row-1')).toBe(false);
 
-    // Trigger another error, then change weekStartDate -> clears errorItems.
     mocks.toggleGroceryItem.mockRejectedValueOnce(new Error('network error'));
     await act(async () => {
       await result.current.handleToggle(item);
@@ -201,7 +198,6 @@ describe('useGroceryRowSync', () => {
     rerender({ weekStartDate: '2026-12-14' });
     expect(result.current.errorItems.has('row-1')).toBe(false);
 
-    // Unmounting while a failed toggle settles does not throw or warn.
     let rejectToggle!: (err: Error) => void;
     mocks.toggleGroceryItem.mockReturnValueOnce(
       new Promise((_, reject) => {
@@ -230,7 +226,6 @@ describe('useGroceryRowSync', () => {
       })
     );
 
-    // Mutate store groceryRefresh without re-rendering the hook.
     const updatedRefresh = {
       version: 'v2',
       status: 'error',

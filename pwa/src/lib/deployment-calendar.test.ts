@@ -8,8 +8,6 @@ vi.mock('@/lib/api/api-client', () => ({
 import { apiClient } from '@/lib/api/api-client';
 import { getSchedule, assignRecipeToDay } from '@/lib/api/planner';
 
-// The reference belongs to generated request configuration, never the mutation body.
-// Invoke with the planned additive argument without requiring implementation to compile first.
 describe('deployment calendar action reference', () => {
   it('pins the schedule read to the captured Monday', async () => {
     vi.mocked(apiClient.api.schedule.get).mockResolvedValueOnce({ data: { weekOffset: 0 } });

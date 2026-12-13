@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLocale } from '@/locales';
 import { AddOrReplaceSheet } from './AddOrReplaceSheet';
 
-// 2026-05-09 is a Saturday; 2026-05-13 is a Wednesday.
 const SATURDAY = '2026-05-09';
 const WEDNESDAY = '2026-05-13';
 

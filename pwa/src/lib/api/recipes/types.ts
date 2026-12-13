@@ -81,7 +81,6 @@ export type IngredientContext = { supperDate: string } & (
 
 export type PreviewPortions = 2 | 4 | 6;
 
-// Local classification of raw Save response validity before generated decoding.
 export type IssueResultReason =
   'saved_manual' | 'processing_acknowledged' | 'saved_launch_failed' | 'unconfirmed';
 

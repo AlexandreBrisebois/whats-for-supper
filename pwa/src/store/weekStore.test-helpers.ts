@@ -20,8 +20,6 @@ export const calendar = {
   nextDayAtUtc: '2025-01-07T00:00:00Z',
 };
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 export function at<T>(items: readonly T[], index: number): T {
   const item = items[index];
   if (item === undefined) throw new Error(`Expected item at index ${index}`);
@@ -35,7 +33,6 @@ export function makeDay(overrides: Partial<UILocalScheduleDay> = {}): UILocalSch
     recipe: undefined,
     _uiId: 'test-ui-id',
     ...overrides,
-    // every real day carries a plan; derive it for fixtures that only name a recipe
     ...(overrides.recipe && !overrides.plan ? { plan: mealPlan(overrides.recipe) } : {}),
   };
 }
@@ -64,8 +61,6 @@ export function makeScheduleDays(days: Partial<UILocalScheduleDay>[] = [], revis
     })),
   } as any;
 }
-
-// ─── Reset store before each test ────────────────────────────────────────────
 
 export function resetWeekStoreTestState() {
   vi.clearAllMocks();

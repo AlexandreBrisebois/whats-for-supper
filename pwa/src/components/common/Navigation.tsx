@@ -56,7 +56,6 @@ export function Navigation({ className = '' }: NavigationProps) {
     ? (`/planner?${new URLSearchParams({ weekOffset: '0', referenceWeekStartDate: convergedMonday })}` as Route)
     : (ROUTES.DISCOVERY as Route);
 
-  // One calm arrival cue only when a live transition into converged is observed; never on hydration.
   const phase = session?.phase;
   const [observedPhase, setObservedPhase] = useState(phase);
   const [arrived, setArrived] = useState(false);

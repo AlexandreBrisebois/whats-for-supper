@@ -21,7 +21,6 @@ export default function OnboardingPage() {
   }, [loadFamily]);
 
   async function handleFamilyMemberSelected(familyMemberId: string) {
-    // Await single cookie write + store update before routing to Home
     await selectFamilyMember(familyMemberId);
     completeOnboarding();
     router.replace(ROUTES.HOME);
@@ -45,7 +44,6 @@ export default function OnboardingPage() {
         </p>
       </div>
 
-      {/* Status messages */}
       {isLoading && (
         <p className="text-center text-sm text-ink-muted">
           {t('profile.loading', 'Loading family members…')}
@@ -60,7 +58,6 @@ export default function OnboardingPage() {
         </p>
       )}
 
-      {/* Family selector */}
       <div className="w-full max-w-sm">
         <FamilySelector onFamilyMemberSelected={handleFamilyMemberSelected} isLoading={isLoading} />
       </div>

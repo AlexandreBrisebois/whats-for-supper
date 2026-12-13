@@ -49,7 +49,6 @@ for (const [locale, device, width, height] of [
       await expect(searchInput).toBeVisible();
       await searchInput.fill('old visitor search');
       generation = MOCK_IDS.MEMBER_ALEX;
-      // The mock stream closes and EventSource reconnects, covering a missed reset event.
       await expect(page.getByTestId('demo-reset-notice')).toBeVisible({ timeout: 15000 });
       await expect(searchInput).toHaveCount(0);
       const action = page.getByTestId('demo-reset-continue');
@@ -121,7 +120,6 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
       },
       { path, method, body, memberId, generation }
     );
-  // Other participants choose four non-cooking days and vote for three suppers.
   for (const date of ['2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08'])
     await mutate(`/api/schedule/day/${date}/validate`, 'POST', {
       status: 3,

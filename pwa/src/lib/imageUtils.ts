@@ -21,7 +21,7 @@ export function getTodayString(): string {
   return `${year}-${month}-${day}`;
 }
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_IMAGE_COUNT = 20;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 

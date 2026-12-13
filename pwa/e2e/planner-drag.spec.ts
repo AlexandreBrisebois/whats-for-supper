@@ -130,7 +130,6 @@ test.describe('Supper Planner — Drag & Movement', () => {
     const heldY = heldBox.y + heldBox.height / 2;
     await touch('touchStart', heldY);
     await expect(handle).toHaveAttribute('data-grabbed', 'true');
-    // Cross a card midpoint only after activation, then release to commit once.
     for (let offset = 10; offset <= 100; offset += 10) await touch('touchMove', heldY + offset);
     await touch('touchEnd', heldY + 100);
     await expect.poll(() => moves.length).toBe(1);
@@ -314,7 +313,6 @@ test.describe('Supper Planner — Drag & Movement', () => {
     await page.mouse.up();
     await expect.poll(() => moves.length).toBe(1);
     await expect(page.getByTestId('day-card-1')).toContainText('Monday Lasagna');
-    // While HTTP is pending, protect the optimistic move from incoming snapshots.
     const confirmed = structuredClone(schedule);
     const confirmedDay3 = confirmed.days?.[3];
     if (!confirmedDay3) throw new Error('Expected confirmed day 3');

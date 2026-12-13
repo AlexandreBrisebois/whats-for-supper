@@ -58,7 +58,6 @@ export function createScheduleActions(
   | 'lockWeek'
 > {
   return {
-    // ── assignRecipe (Planner slot) ───────────────────────────────────────────
     async assignRecipe(dayIndex, recipe, target) {
       const { calendar } = get();
       const reference = target?.referenceWeekStartDate ?? calendar?.referenceWeekStartDate;
@@ -146,7 +145,6 @@ export function createScheduleActions(
       }
     },
 
-    // ── removeRecipe ──────────────────────────────────────────────────────────
     removeRecipe(dayIndex, date) {
       const mutationId = coord.beginSlotWrite('remove', get().weekStartDate);
       const prev = get().schedule;
@@ -211,7 +209,6 @@ export function createScheduleActions(
         .finally(() => coord.finishSlotWrite(mutationId));
     },
 
-    // ── Dish mutations (add / Show first / remove) ───────────────────────────
     async addDish(dayIndex, date, recipe, options) {
       const prev = get().schedule;
       const prevDay = prev[dayIndex];
@@ -232,7 +229,6 @@ export function createScheduleActions(
         currentDishes.length > 0 &&
         nextDishes[0]?.recipe.id !== currentDishes[0]!.recipe.id
       ) {
-        // Keep Slot 1 protected even if a main dish is added as a side on a Chosen hosting day.
         const addedDish = nextDishes.find((d) => d.recipe.id === recipe.id);
         if (addedDish) {
           nextDishes.splice(
@@ -351,7 +347,6 @@ export function createScheduleActions(
       );
     },
 
-    // ── reorderLocally ────────────────────────────────────────────────────────
     reorderLocally(from, to, baseSchedule) {
       const prev = baseSchedule ?? get().schedule;
       if (from < 0 || to < 0) return;
@@ -386,7 +381,6 @@ export function createScheduleActions(
       set({ schedule: reconciled });
     },
 
-    // ── commitMove ────────────────────────────────────────────────────────────
     commitMove(from, to, preDragSnapshot) {
       if (from === to || from < 0 || to < 0) return;
 
@@ -424,7 +418,6 @@ export function createScheduleActions(
       );
     },
 
-    // ── openVoting ────────────────────────────────────────────────────────────
     async openVoting() {
       const { weekOffset, calendar, weekStartDate } = get();
       if (!calendar) throw new Error("Could not confirm today's date. Try again.");
@@ -480,7 +473,6 @@ export function createScheduleActions(
       }
     },
 
-    // ── closeVoting ───────────────────────────────────────────────────────────
     async closeVoting() {
       const { weekOffset, calendar, weekStartDate, votingRoundId } = get();
       if (!calendar) throw new Error("Could not confirm today's date. Try again.");
@@ -579,7 +571,6 @@ export function createScheduleActions(
       }
     },
 
-    // ── lockWeek ──────────────────────────────────────────────────────────────
     async lockWeek() {
       const { weekOffset, calendar, weekStartDate, votingRoundId } = get();
       if (!calendar) throw new Error("Could not confirm today's date. Try again.");

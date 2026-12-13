@@ -91,9 +91,7 @@ export function HostingGuestInviteDialog({
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
-    } catch {
-      // Clipboard API unavailable
-    }
+    } catch {}
   };
 
   const handleShare = async () => {
@@ -104,9 +102,7 @@ export function HostingGuestInviteDialog({
         text: shareText,
         url: link,
       });
-    } catch {
-      // Share cancelled by user
-    }
+    } catch {}
   };
 
   return (

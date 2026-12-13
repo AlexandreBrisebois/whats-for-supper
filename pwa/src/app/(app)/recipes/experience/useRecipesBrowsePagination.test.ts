@@ -168,7 +168,6 @@ describe('useRecipesBrowsePagination', () => {
       expect(result.current.isInitialLoading).toBe(false);
     });
 
-    // Navigate to page 3 with last=true; page 3 is empty so it falls back to page 2 and selects last item
     await act(async () => {
       await result.current.navigatePage(3, true);
     });
@@ -178,7 +177,6 @@ describe('useRecipesBrowsePagination', () => {
     expect(result.current.currentIndex).toBe(1);
     expect(bumpStackRenderVersion).toHaveBeenCalledTimes(1);
 
-    // Navigate back to cached page 1 without extra API call
     const callsBeforeCached = mocks.recipesGet.mock.calls.length;
     await act(async () => {
       await result.current.navigatePage(1, false);

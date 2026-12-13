@@ -15,10 +15,6 @@ type DiscoverableUpdateListener = (recipeId: string, isDiscoverable: boolean) =>
 
 const discoverableUpdateListeners = new Set<DiscoverableUpdateListener>();
 
-/**
- * Notifies mounted search execution hooks when a recipe's discoverability
- * is toggled so active search results stay in sync.
- */
 export function emitSearchResultDiscoverableUpdate(recipeId: string, isDiscoverable: boolean) {
   for (const listener of discoverableUpdateListeners) {
     listener(recipeId, isDiscoverable);

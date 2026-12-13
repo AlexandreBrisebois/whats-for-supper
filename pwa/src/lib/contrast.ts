@@ -22,9 +22,7 @@ export function writeStoredContrast(mode: ContrastMode): void {
   try {
     window.localStorage.setItem(CONTRAST_STORAGE_KEY, mode);
     window.dispatchEvent(new Event(CONTRAST_STORAGE_EVENT));
-  } catch {
-    /* Storage denial must not break in-memory contrast resolution. */
-  }
+  } catch {}
 }
 
 export function clearStoredContrast(): void {
@@ -32,9 +30,7 @@ export function clearStoredContrast(): void {
   try {
     window.localStorage.removeItem(CONTRAST_STORAGE_KEY);
     window.dispatchEvent(new Event(CONTRAST_STORAGE_EVENT));
-  } catch {
-    /* Storage denial must not break in-memory contrast resolution. */
-  }
+  } catch {}
 }
 
 export function getOsPrefersHighContrast(): boolean {

@@ -19,7 +19,6 @@ export interface UseProjectionInvalidationProbeOptions {
   setQuantityNotice: Dispatch<SetStateAction<QuantityNoticeState | null>>;
 }
 
-/** Subscribes to ingredient projection invalidation events and probes when safe. */
 export function useProjectionInvalidationProbe(
   instructionScrollRef: RefObject<HTMLDivElement | null>,
   {
@@ -62,8 +61,6 @@ export function useProjectionInvalidationProbe(
         return;
       }
       quantityInvalidated.current = false;
-      // A background hint can retire another probe, but cannot supersede an
-      // explicit Save or refresh. Foreground work still retires older probes.
       const generation = quantityRequest.current;
       const probeGeneration = ++probeRequest;
       try {

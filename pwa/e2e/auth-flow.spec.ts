@@ -5,13 +5,11 @@ import { MOCK_IDS, setupCommonRoutes } from './mock-api';
 
 test.describe('Auth Flow', () => {
   test.beforeEach(async ({ page }) => {
-    // Ensure we start fresh for each test
     await page.context().clearCookies();
   });
 
   test('unauthenticated user is redirected to /welcome', async ({ page }) => {
     await page.goto('/');
-    // Use a regex to allow for potential trailing slashes or query params
     await expect(page).toHaveURL(/\/welcome/);
   });
 
@@ -26,7 +24,6 @@ test.describe('Auth Flow', () => {
     const enterBtn = page.getByTestId('welcome-enter-btn');
     await enterBtn.click();
 
-    // Should redirect to onboarding
     await expect(page).toHaveURL(/\/onboarding/);
   });
 
@@ -37,7 +34,6 @@ test.describe('Auth Flow', () => {
 
     await page.goto(`/invite?secret=${token}&memberId=${memberId}`);
 
-    // Should set cookie and redirect to home
     await expect(page).toHaveURL(/\/home/);
   });
 

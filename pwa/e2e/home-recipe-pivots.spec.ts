@@ -224,7 +224,6 @@ test.describe('Home Command Center — Pivots & Recovery', () => {
     const today = toDateStr(monday);
     let orderInDone = false;
     let validateBody: unknown = null;
-    // The API always sends the day's plan alongside its status.
     const ORDERED_IN = { kind: 'notCooking', notCooking: { kind: 'order_in', customLabel: null } };
 
     await page.route(

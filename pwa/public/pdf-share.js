@@ -2,7 +2,7 @@
   'use strict';
   const MAX_FILE = 20 * 1024 * 1024;
   const MAX_ENVELOPE = MAX_FILE + 65536;
-  const ORPHAN_MS = 10 * 60 * 1000; // Cleanup bound, never a draft-resume promise.
+  const ORPHAN_MS = 10 * 60 * 1000;
   const DB = 'wfs-pdf-share-v1';
   function open() {
     return new Promise((resolve, reject) => {
@@ -132,7 +132,6 @@
         }
         if (files.length !== 1 || form.getAll('files').length !== 1 || !valid(files[0]))
           throw new Error('Choose one PDF.');
-        // Commit the slot before redirecting. The worker never renders or calls the capture API.
         const token = await api.stage(files[0]);
         return new Response(null, {
           status: 303,

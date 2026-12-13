@@ -152,16 +152,13 @@ describe('discoveryStore — applyVoteUpdate', () => {
   });
 
   it('moves a position-2 card up to position-1 (not position-0)', () => {
-    // Stack: [r0, r1, r2, r3] — r2 is at index 2
     useDiscoveryStore
       .getState()
       .setStack([makeRecipe('r0'), makeRecipe('r1'), makeRecipe('r2'), makeRecipe('r3')]);
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r2', voteCount: 1 });
     const stack = useDiscoveryStore.getState().discoveryStack;
     const newIdx = stack.findIndex((r) => r.id === 'r2');
-    // Moved up by 2 from index 2 → target is max(1, 2-2) = max(1, 0) = 1
     expect(newIdx).toBe(1);
-    // Position 0 must still be r0
     expect(stack[0]?.id).toBe('r0');
   });
 
@@ -172,7 +169,6 @@ describe('discoveryStore — applyVoteUpdate', () => {
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r3', voteCount: 1 });
     const stack = useDiscoveryStore.getState().discoveryStack;
     const newIdx = stack.findIndex((r) => r.id === 'r3');
-    // max(1, 3-2) = max(1, 1) = 1
     expect(newIdx).toBe(1);
     expect(stack[0]?.id).toBe('r0');
   });
@@ -181,19 +177,20 @@ describe('discoveryStore — applyVoteUpdate', () => {
     useDiscoveryStore.getState().setStack([makeRecipe('r0'), makeRecipe('r1'), makeRecipe('r2')]);
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r0', voteCount: 1 });
     const stack = useDiscoveryStore.getState().discoveryStack;
-    // r0 stays at position 0
     expect(stack[0]?.id).toBe('r0');
     expect(stack[0]?.voteCount).toBe(1);
   });
 
   it('re-ranks a position-4+ card across the full tail while keeping the front locked', () => {
-    useDiscoveryStore.getState().setStack([
-      makeRecipe('r0'),
-      makeRecipe('r1'),
-      makeRecipe('r2'),
-      makeRecipe('r3'),
-      makeRecipe('r4'), // index 4 — outside visible stack
-    ]);
+    useDiscoveryStore
+      .getState()
+      .setStack([
+        makeRecipe('r0'),
+        makeRecipe('r1'),
+        makeRecipe('r2'),
+        makeRecipe('r3'),
+        makeRecipe('r4'),
+      ]);
     useDiscoveryStore.getState().applyVoteUpdate({ recipeId: 'r4', voteCount: 1 });
     const stack = useDiscoveryStore.getState().discoveryStack;
     expect(stack[1]?.id).toBe('r4');
@@ -261,7 +258,6 @@ describe('discoveryStore — refreshSession coalescing', () => {
     expect(mocks.getVotingSession).toHaveBeenCalledTimes(1);
     expect(useDiscoveryStore.getState().sessionStatus).toBe('loading');
 
-    // Unsolicited SSE frame with a different incarnationId bumps sessionGeneration and calls refreshSession()
     useDiscoveryStore.getState().applySession(
       {
         ...makeSession('collecting', 1),
@@ -272,13 +268,11 @@ describe('discoveryStore — refreshSession coalescing', () => {
 
     expect(mocks.getVotingSession).toHaveBeenCalledTimes(2);
 
-    // Resolving the stale first request must not apply stale data or leave status stuck in loading
     resolveFirst(makeSession('collecting', 1));
     await first;
     expect(useDiscoveryStore.getState().session).toBeNull();
     expect(useDiscoveryStore.getState().sessionStatus).toBe('loading');
 
-    // Resolving the fresh second request transitions sessionStatus to ready
     const freshSnapshot = {
       ...makeSession('collecting', 3),
       incarnationId: 'inc-new',

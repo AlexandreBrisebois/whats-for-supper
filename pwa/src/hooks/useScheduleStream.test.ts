@@ -1,19 +1,8 @@
-/**
- * Unit tests for useScheduleStream hook.
- *
- * Strategy: mock EventSource globally, then call the hook inside renderHook.
- * Each test fires a synthetic MessageEvent and asserts the correct store
- * method was called with the correct arguments.
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { demoSession } from '@/lib/api/demo-session';
-
-// ── Store mock factories ─────────────────────────────────────────────────────
-// Define the mock functions at module scope so they are accessible in tests.
 
 const mockApplySnapshot = vi.fn();
 const mockApplySlotUpdate = vi.fn();
@@ -34,7 +23,6 @@ const mockApplyGrocerySnapshot = vi.fn();
 const mockRefreshGroceries = vi.fn().mockResolvedValue(undefined);
 const mockResetRevisionBaseline = vi.fn();
 
-// weekStore weekOffset — default to 0; tests can override via mockWeekOffset
 let mockSession: { phase: string; weekStartDate: string | null } | null = null;
 let mockWeekOffset = 0;
 let mockWeekStartDate = '2025-01-13';
@@ -49,14 +37,12 @@ let mockCalendar = {
 const mockWeekSync = vi.fn().mockResolvedValue(undefined);
 const mockInvalidateCalendar = vi.fn();
 
-// captureStore mock — getPending returns undefined by default; tests override as needed
 const mockGetPending = vi.fn<
   () => { recipeId: string; name?: string; submittedAt: number } | undefined
 >(() => undefined);
 const mockRemovePending = vi.fn();
 const mockCaptureHydrate = vi.fn().mockResolvedValue(undefined);
 
-// libraryStore mock
 const mockPushNotification = vi.fn();
 
 vi.mock('@/store/weekStore', () => ({
@@ -132,10 +118,7 @@ vi.mock('@/store/libraryStore', () => ({
   },
 }));
 
-// Import the hook AFTER mocks are set up
 import { useScheduleStream } from './useScheduleStream';
-
-// ── EventSource mock ─────────────────────────────────────────────────────────
 
 type EventHandler = (event: MessageEvent) => void;
 
@@ -159,7 +142,6 @@ class MockEventSource {
     this.listeners.set(type, [...existing, handler]);
   }
 
-  /** Helper: fire a named event with a JSON payload. */
   emit(type: string, data: unknown) {
     const handlers = this.listeners.get(type) ?? [];
     const event = { data: JSON.stringify(data) } as MessageEvent;
@@ -168,8 +150,6 @@ class MockEventSource {
 
   close = vi.fn();
 }
-
-// ── Test setup ───────────────────────────────────────────────────────────────
 
 let originalEventSource: typeof EventSource;
 
@@ -200,8 +180,6 @@ afterEach(() => {
   delete process.env.NEXT_PUBLIC_API_BASE_URL;
 });
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
 function setupHook(baseUrl = 'http://localhost:5000') {
   process.env.NEXT_PUBLIC_API_BASE_URL = baseUrl;
   const result = renderHook(() => useScheduleStream());
@@ -211,11 +189,6 @@ function setupHook(baseUrl = 'http://localhost:5000') {
   }
   return { result, source };
 }
-
-// ── URL resolution ───────────────────────────────────────────────────────────
-// NEXT_PUBLIC_API_BASE_URL is intentionally empty in production — Traefik
-// routes /api/ directly. The hook must connect via a relative path in that
-// case, not skip the connection.
 
 describe('URL resolution', () => {
   it('uses relative /api/stream when NEXT_PUBLIC_API_BASE_URL is undefined', () => {
@@ -249,8 +222,6 @@ describe('URL resolution', () => {
     expect(source.withCredentials).toBe(true);
   });
 });
-
-// ── connected event ──────────────────────────────────────────────────────────
 
 describe('connected event', () => {
   it('calls applySnapshot on weekStore with the schedule', () => {
@@ -291,8 +262,6 @@ describe('connected event', () => {
   });
 });
 
-// ── slot_updated event ───────────────────────────────────────────────────────
-
 describe('slot_updated event', () => {
   it('invalidates the Search-only promotion generation', () => {
     const { source } = setupHook();
@@ -327,8 +296,6 @@ describe('slot_updated event', () => {
   });
 });
 
-// ── week_updated event ───────────────────────────────────────────────────────
-
 describe('week_updated event', () => {
   it('calls applySnapshot on weekStore with the revisioned schedule', () => {
     const { source } = setupHook();
@@ -339,8 +306,6 @@ describe('week_updated event', () => {
     expect(mockApplySnapshot).toHaveBeenCalledWith(schedule);
   });
 });
-
-// ── vote_updated event ───────────────────────────────────────────────────────
 
 describe('vote_updated event', () => {
   it('calls applyVoteUpdate on weekStore with recipeId and voteCount', () => {
@@ -365,8 +330,6 @@ describe('vote_updated event', () => {
     });
   });
 });
-
-// ── smart_defaults_updated event ─────────────────────────────────────────────
 
 describe('smart_defaults_updated event', () => {
   it('calls applySmartDefaultsUpdate on weekStore with defaults for current week', () => {
@@ -397,8 +360,6 @@ describe('smart_defaults_updated event', () => {
   });
 });
 
-// ── fill_the_gap_invalidated event ───────────────────────────────────────────
-
 describe('fill_the_gap_invalidated event', () => {
   it('refreshes all suggestion weeks for a household rotation or history change', () => {
     const { source } = setupHook();
@@ -422,8 +383,6 @@ describe('fill_the_gap_invalidated event', () => {
     expect(mockInvalidateFillTheGap).toHaveBeenCalledWith(1);
   });
 });
-
-// ── recipe_ready event ───────────────────────────────────────────────────────
 
 describe('recipe_ready event', () => {
   it('always calls markReady on gotoStore with recipeId and syncs captureStore without pushing a global toast', () => {
@@ -456,8 +415,6 @@ describe('recipe_ready event', () => {
   });
 });
 
-// ── search-stage & step capture events ────────────────────────────────────────
-
 describe('search-stage and step progress events', () => {
   it.each([
     [
@@ -486,8 +443,6 @@ describe('search-stage and step progress events', () => {
   });
 });
 
-// ── recipe_failed event ──────────────────────────────────────────────────────
-
 describe('recipe_failed event', () => {
   it('syncs captureStore on recipe_failed without pushing global overlays', () => {
     mockGetPending.mockReturnValueOnce({
@@ -511,8 +466,6 @@ describe('recipe_failed event', () => {
     expect(mockPushNotification).not.toHaveBeenCalled();
   });
 });
-
-// ── grocery_updated event ─────────────────────────────────────────────────
 
 describe('grocery_updated event', () => {
   it('grocery_updated event applies a versioned absolute-week snapshot', () => {
@@ -565,10 +518,6 @@ describe('grocery_extras_updated event', () => {
     expect(mockApplyGroceryExtrasUpdate).not.toHaveBeenCalled();
   });
 });
-
-// discovery_nudge events are intentionally ignored.
-
-// ── cleanup ──────────────────────────────────────────────────────────────────
 
 describe('cleanup', () => {
   it('closes the EventSource when the hook unmounts', () => {
@@ -807,7 +756,6 @@ describe('capture burst coalescing and local recipe_ready discovery cue', () => 
       'member-2',
     ]);
 
-    // Outside collecting phase, pendingDiscoveryMemberIds stays unchanged
     useDiscoveryStore.setState({
       session: {
         incarnationId: 'inc-1',
@@ -887,7 +835,6 @@ describe('demoSession.resetRequired gating and onResume coalescing', () => {
     expect(mockInvalidateCalendar).toHaveBeenCalledTimes(1);
     expect(mockWeekSync).toHaveBeenCalledTimes(1);
 
-    // After the coalesce window elapses, a subsequent resume runs again.
     vi.advanceTimersByTime(150);
     document.dispatchEvent(new Event('visibilitychange'));
 

@@ -1,6 +1,3 @@
-/** Keep sentences flowing; only explicit blank lines start another paragraph.
- * Retain separators in the strings so presentation never drops source text.
- */
 export function formatCookingInstruction(instruction: string): string[] {
   const paragraphs: string[] = [];
   let start = 0;

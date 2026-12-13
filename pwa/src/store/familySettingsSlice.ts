@@ -18,14 +18,12 @@ export function createFamilySettingsSlice(
     loadSetting: async (key: string) => {
       try {
         const response = await apiClient.api.settings.byKey(key).get();
-        // value is now a typed GoToSettingValue — read it directly.
         const value = response?.data?.value ?? null;
         set((state) => ({
           familySettings: { ...state.familySettings, [key]: value },
         }));
         return value;
       } catch (err: unknown) {
-        // 404 means not configured yet — store null and return null
         const status =
           err != null && typeof err === 'object' && 'responseStatusCode' in err
             ? (err as { responseStatusCode: number }).responseStatusCode
@@ -43,7 +41,6 @@ export function createFamilySettingsSlice(
 
     saveSetting: async (key: string, value: any) => {
       const response = await apiClient.api.settings.byKey(key).post({ key, value });
-      // Use the echoed value from the server, fall back to what we sent.
       const saved = response?.data?.value ?? value;
       set((state) => ({
         familySettings: { ...state.familySettings, [key]: saved },

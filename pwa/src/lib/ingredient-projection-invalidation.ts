@@ -1,7 +1,6 @@
 import type { IngredientContext } from '@/lib/api/recipes';
 import { selectTodayState, useWeekStore } from '@/store/weekStore';
 
-/** Existing schedule and resume signals invalidate a captured dated ingredient read. */
 export function subscribeIngredientProjectionInvalidation(
   context: IngredientContext | undefined,
   invalidate: () => void
@@ -9,8 +8,6 @@ export function subscribeIngredientProjectionInvalidation(
   const unsubscribeWeek = useWeekStore.subscribe((state, before) => {
     const hint = state.ingredientProjectionUpdate;
     if (hint && hint !== before.ingredientProjectionUpdate) {
-      // Defaults and unassigned recipe corrections can affect any proposed date.
-      // The reader compares the returned semantic version before announcing a change.
       invalidate();
       return;
     }

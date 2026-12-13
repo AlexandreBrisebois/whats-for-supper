@@ -40,7 +40,6 @@ export type RecoverySlot = {
   removalToken?: string | null;
 };
 
-/** The one Planner overlay that is open, if any. Opening another replaces it. */
 export type PlannerOverlay =
   | { kind: 'none' }
   | { kind: 'pivot'; dayIndex: number }
@@ -164,7 +163,6 @@ export type PlannerOverlayAction =
 
 export const closedOverlay: PlannerOverlay = { kind: 'none' };
 
-/** True while the open overlay is the non-cooking sheet for this target's date and week. */
 export const isNonCookingTarget = (overlay: PlannerOverlay, target: NonCookingTarget) =>
   overlay.kind === 'nonCooking' &&
   overlay.target.date === target.date &&
@@ -273,7 +271,6 @@ export function plannerOverlayReducer(
       if (state.kind === 'cookedDefer' && state.submitting) return state;
       return state.kind === 'none' ? state : closedOverlay;
     case 'closeIfCurrent':
-      // Runs against the latest reducer state, never a captured closure value.
       return state.kind !== 'none' && action.isCurrent(state) ? closedOverlay : state;
   }
 }

@@ -11,20 +11,18 @@ import { mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 
 describe('Planner presentation composition', () => {
   it('preserves the grocery tab and week through loading and resize', () => {
-    const doc = document; // Production declaration and coordinator use the same document.
+    const doc = document;
     vi.spyOn(doc, 'visibilityState', 'get').mockReturnValue('visible');
     const view = renderPlanner(0, '2026-05-17', 1);
 
     fireEvent.click(screen.getByTestId('grocery-tab'));
     expect(mocks.setActiveTab).toHaveBeenCalledWith('grocery');
 
-    // click alone is not presentation
     mocks.setPlannerState({ ...mocks.getPlannerState(), activeTab: 'grocery' });
     mocks.setWeekState({ ...mocks.getWeekState(), isLoading: true, schedule: [] });
     view.rerender(<PlannerPage />);
 
     expect(screen.queryByTestId('mock-grocery')).toBeNull();
-    // still the loading shell
     mocks.setWide(true);
     view.rerender(<PlannerPage />);
 
@@ -138,7 +136,7 @@ describe('Planner meal-preserving PlanningDayChooser recovery', () => {
 
   it('routes PlanningDayChooser selection to replace, non-cooking confirmation, or locked feedback without mutation', async () => {
     setupPlannerWeek((days) => {
-      days[0].status = 2; // Cooked source
+      days[0].status = 2;
       days[1].plan = mealPlan({
         id: '33333333-3333-3333-3333-333333333333',
         name: 'Other Meal',
@@ -160,7 +158,6 @@ describe('Planner meal-preserving PlanningDayChooser recovery', () => {
     const planAnotherBtn = await screen.findByTestId('mock-review-plan');
     expect(planAnotherBtn).toHaveTextContent('Plan for another day');
 
-    // Locked target stays blocked with dated feedback
     fireEvent.click(planAnotherBtn);
     expect(await screen.findByTestId('planning-day-chooser')).toBeInTheDocument();
     fireEvent.click(await screen.findByTestId('planning-day-4'));
@@ -172,13 +169,11 @@ describe('Planner meal-preserving PlanningDayChooser recovery', () => {
     );
     expect(mocks.guardedAssign).not.toHaveBeenCalled();
 
-    // Non-cooking target opens NonCookingReplacementConfirmation
     fireEvent.click(within(screen.getByTestId('day-card-0')).getByTestId('edit-recipe-button'));
     fireEvent.click(await screen.findByTestId('mock-review-plan'));
     fireEvent.click(await screen.findByTestId('planning-day-2'));
     expect(await screen.findByTestId('non-cooking-confirmation')).toBeInTheDocument();
 
-    // Occupied recipe target opens SkipRecoveryDialog
     fireEvent.click(screen.getByTestId('non-cooking-cancel'));
     fireEvent.click(within(screen.getByTestId('day-card-0')).getByTestId('edit-recipe-button'));
     fireEvent.click(await screen.findByTestId('mock-review-plan'));
@@ -315,19 +310,16 @@ describe('Planner compact prepared pill lifecycle', () => {
     }
     view.rerender(<PlannerPage />);
 
-    // Past prepared row (Monday, May 11 < today May 13): switches back to vote/chosen, hides Prepared
     const pastRow = screen.getByTestId('day-card-0');
     expect(pastRow).toHaveAttribute('data-temporal', 'past');
     expect(within(pastRow).queryByTestId('preparation-status')).not.toBeInTheDocument();
     expect(within(pastRow).getByTestId('vote-count')).toHaveTextContent('2 voted');
 
-    // Today prepared row (Wednesday, May 13): shows compact Prepared pill without weekday or vote-count
     const todayRow = screen.getByTestId('day-card-2');
     expect(todayRow).toHaveAttribute('data-temporal', 'today');
     expect(within(todayRow).getByTestId('preparation-status').textContent).toBe('Prepared');
     expect(within(todayRow).queryByTestId('vote-count')).not.toBeInTheDocument();
 
-    // Future prepared row (Friday, May 15): shows compact Prepared pill without weekday or vote-count
     const futureRow = screen.getByTestId('day-card-4');
     expect(futureRow).toHaveAttribute('data-temporal', 'neutral');
     expect(within(futureRow).getByTestId('preparation-status').textContent).toBe('Prepared');

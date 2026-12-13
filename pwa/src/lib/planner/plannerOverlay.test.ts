@@ -83,7 +83,6 @@ const states = {
   },
 } satisfies Record<string, PlannerOverlay>;
 
-// Invariants 1 and 4: any open* replaces whatever is open with exactly that variant.
 const opens: Array<[PlannerOverlayAction, PlannerOverlay]> = [
   [
     { type: 'openPivot', dayIndex: 1 },
@@ -184,14 +183,12 @@ describe('plannerOverlayReducer', () => {
       expect(plannerOverlayReducer(state, action)).toEqual(expected);
     });
 
-    // Invariant 3: a submitting cooked-defer ignores close.
     it('close', () => {
       expect(plannerOverlayReducer(state, { type: 'close' })).toEqual(
         name === 'cookedDeferSubmitting' ? state : closedOverlay
       );
     });
 
-    // Invariant 2: closeIfCurrent never closes a different overlay than the one it names.
     it('closeIfCurrent with a matching predicate closes it', () => {
       expect(
         plannerOverlayReducer(state, {

@@ -16,10 +16,6 @@ import { useRecipesPlanningTarget } from './experience/useRecipesPlanningTarget'
 import { useRecipesSearchController } from './experience/useRecipesSearchController';
 import { useRecipesSlotAssignment } from './experience/useRecipesSlotAssignment';
 
-// ---------------------------------------------------------------------------
-// Canonical Recipes collection controller.
-// ---------------------------------------------------------------------------
-
 export default function RecipesExperience() {
   return (
     <React.Suspense fallback={null}>

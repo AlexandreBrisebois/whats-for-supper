@@ -181,7 +181,6 @@ export function useRecipesUrlPlanningContext(searchParams: Pick<URLSearchParams,
     sourcePlanningEntry !== grocerySourceEntry
   );
 
-  // Route detail context is an external navigation source for the mounted session.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setDetailRecipeId(openRecipeId), [openRecipeId]);
 

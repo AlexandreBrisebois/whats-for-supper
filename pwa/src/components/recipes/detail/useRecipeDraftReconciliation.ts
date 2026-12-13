@@ -83,8 +83,6 @@ export function useRecipeDraftReconciliation({
   const [reconcileReadError, setReconcileReadError] = useState(false);
   const [reconcileContext, setReconcileContext] = useState<ReconcileContext | null>(null);
 
-  // Automatic reconciliation: merge untouched fields with the saved recipe, keep the
-  // person's draft for conflicting fields, and expose only the conflicts as toggles.
   const reconcileWithSaved = (
     current: Recipe,
     session: EditorSessionState,
@@ -139,7 +137,6 @@ export function useRecipeDraftReconciliation({
       if (visit !== saveVisitRef.current || read !== reconcileReadRef.current) return;
       reconcileWithSaved(current, session, fields);
     } catch {
-      // Keep the draft and the save fence; a single Retry stays available.
       if (visit === saveVisitRef.current && read === reconcileReadRef.current)
         setReconcileReadError(true);
     }
@@ -165,8 +162,6 @@ export function useRecipeDraftReconciliation({
     )
       return;
     setDraftStorageIssue(!persistEditorDraft({ ...editorSession, fields: editorValues }));
-    // Persist each completed render, including invalid/blank input, without a timer
-    // that could lose the last edit on unmount or a tab upgrade.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     isEditing,
@@ -227,7 +222,6 @@ export function useRecipeDraftReconciliation({
     setReconcileContext(null);
     setReconcileReadError(false);
     setCurrentSavedRecipe(null);
-    // A recovered draft is checked against the recipe just read; no second GET.
     if (retained)
       reconcileWithSavedRef.current(
         nextRecipe,

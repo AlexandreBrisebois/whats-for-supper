@@ -20,7 +20,6 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
     const recipeId = MOCK_IDS.RECIPE_BACKUP;
     const recipeName = 'Fidelity Backup Lasagna';
 
-    // 1. Mock the source recipe with full metadata
     await page.route(`**/api/recipes/${recipeId}`, async (route) => {
       await route.fulfill({
         status: 200,
@@ -48,9 +47,6 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
       });
     });
 
-    // 2. Mock the "Share" endpoint to simulate a BACKUP (preserves notes/rating)
-    // In a real app, the backend handles the scrub/no-scrub logic.
-    // For this E2E test, we simulate the bundle content we expect.
     await page.route(`**/api/recipes/${recipeId}/share`, async (route) => {
       await route.fulfill({
         status: 200,
@@ -79,7 +75,6 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
       });
     });
 
-    // 3. Export the recipe
     await page.goto(`/recipes?open=${recipeId}`);
     await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
 
@@ -88,11 +83,9 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
     const download = await downloadPromise;
     const downloadPath = await download.path();
 
-    // 4. Go to capture and upload the downloaded file
     await page.goto('/capture');
     await page.getByTestId('import-recipe-file-input').setInputFiles(downloadPath);
 
-    // 5. Verify Preview Fidelity (AC 4.2): steps collapsed by default, expand via Preview steps
     await expect(page.getByTestId('bundle-preview-card')).toBeVisible();
     await expect(page.getByTestId('bundle-preview-name')).toContainText(recipeName);
     await expect(page.getByTestId('bundle-preview-synthesis-badge')).toHaveCount(0);
@@ -106,7 +99,6 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
       'true'
     );
 
-    // Verify sections and steps
     await expect(page.getByTestId('bundle-preview-section-title').nth(0)).toContainText('The Base');
     await expect(page.getByTestId('bundle-preview-step-text').nth(0)).toContainText(
       'Mix the flour and eggs.'
@@ -118,13 +110,11 @@ test.describe('High-Fidelity Sharing Round-trip', () => {
       'Add ricotta and spinach.'
     );
 
-    // Verify restored metadata in editable importer controls (AC 3.2)
     await expect(page.getByTestId('bundle-notes-input')).toHaveValue(
       'These are secret backup notes.'
     );
     await expect(page.getByTestId('bundle-rating-3')).toHaveAttribute('aria-pressed', 'true');
 
-    // 6. Complete Import -> direct navigation to /home
     await page.getByTestId('accept-bundle-btn').click();
     await expect(page).toHaveURL(/\/home/, { timeout: 10_000 });
     await expect(page.getByTestId('bundle-import-success')).toHaveCount(0);

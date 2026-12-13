@@ -9,9 +9,6 @@ import { useWeekStore } from '@/store/weekStore';
 import { parseStreamPayload } from './parseStreamPayload';
 
 export const activityAndHostingStreamHandlers = {
-  // Recipe preparation finished; refresh household capture activity quietly
-  // on Home, mark the recipe ready for GOTO, and update collecting-round
-  // discovery cues locally without a voting-session HTTP read.
   recipe_ready: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<{ recipeId: string }>(e);
@@ -31,14 +28,11 @@ export const activityAndHostingStreamHandlers = {
     void captureStore.hydrate({ silent: true });
   },
 
-  // Search-stage & capture step progress
   hydrateCapture: () => {
     if (demoSession.resetRequired) return;
     void useCaptureStore.getState().hydrate({ silent: true });
   },
 
-  // Workflow failed; sync Home Capture Activity Bar & Sheet cleanly without
-  // launching global off-Home banners.
   recipe_failed: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<{ recipeId: string }>(e);
@@ -52,8 +46,6 @@ export const activityAndHostingStreamHandlers = {
     void captureStore.hydrate({ silent: true });
   },
 
-  // A hosting occasion changed (vote, participant, dish, status, or opening).
-  // Notify active hosting views and refresh schedule when schedule revision advanced.
   hosting_updated: (e: MessageEvent) => {
     if (demoSession.resetRequired) return;
     const payload = parseStreamPayload<HostingUpdatedPayload>(e);

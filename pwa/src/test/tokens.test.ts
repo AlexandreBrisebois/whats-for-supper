@@ -159,7 +159,6 @@ describe('Family Cookbook design tokens', () => {
   });
 
   it('satisfies role-locked WCAG 2.2 AA contrast floors across Hearth, Sunlight, Garden, and Error pairings', () => {
-    // Hearth Primary
     expect(
       contrastRatio(requireToken(cssTokens, 'cream-100'), requireToken(cssTokens, 'terracotta'))
     ).toBeGreaterThanOrEqual(4.5);
@@ -167,7 +166,6 @@ describe('Family Cookbook design tokens', () => {
       4.5
     );
 
-    // Sunlight Voting & Highlight
     expect(
       contrastRatio(requireToken(cssTokens, 'ochre-800'), requireToken(cssTokens, 'ochre-50'))
     ).toBeGreaterThanOrEqual(6.7);
@@ -181,7 +179,6 @@ describe('Family Cookbook design tokens', () => {
       6.7
     );
 
-    // Garden Participation & Completion (Tonal Botanical + Option A Deep Herb Solid)
     expect(
       contrastRatio(requireToken(cssTokens, 'sage-700'), requireToken(cssTokens, 'sage-50'))
     ).toBeGreaterThanOrEqual(5.5);
@@ -204,7 +201,6 @@ describe('Family Cookbook design tokens', () => {
       contrastRatio(requireToken(cssTokens, 'cream-100'), requireToken(cssTokens, 'sage-700'))
     ).toBeGreaterThanOrEqual(4.5);
 
-    // Error & Destructive
     expect(
       contrastRatio(
         requireToken(cssTokens, 'terracotta-700'),
@@ -276,7 +272,6 @@ describe('Family Cookbook design tokens', () => {
       'role'
     );
 
-    // Cooled herb Garden anchors (distinct from olive-toned sage-600/700)
     expect(std['garden-fill']).toBe('#4E6E52');
     expect(std['garden-fill-deep']).toBe('#3D5940');
     expect(std['garden-ink']).toBe('#4E6E52');
@@ -284,7 +279,6 @@ describe('Family Cookbook design tokens', () => {
     expect(high['garden-fill-deep']).toBe('#243A27');
     expect(high['garden-ink']).toBe('#324D36');
 
-    // Standard AA floors
     expect(
       contrastRatio(requireToken(std, 'ink-body'), requireToken(cssTokens, 'cream'))
     ).toBeGreaterThanOrEqual(14);
@@ -330,7 +324,6 @@ describe('Family Cookbook design tokens', () => {
       3.0
     );
 
-    // High Contrast AAA floors
     expect(
       contrastRatio(requireToken(high, 'ink-body'), requireToken(cssTokens, 'cream'))
     ).toBeGreaterThanOrEqual(17);

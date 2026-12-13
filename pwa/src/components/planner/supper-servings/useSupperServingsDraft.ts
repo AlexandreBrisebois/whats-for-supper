@@ -146,9 +146,7 @@ export function useSupperServingsDraft(
     departureRef.current = null;
     try {
       sessionStorage.removeItem(storageKey);
-    } catch {
-      /* Storage can be unavailable. */
-    }
+    } catch {}
   };
 
   const leave = (next?: () => void) => {
@@ -233,9 +231,7 @@ export function useSupperServingsDraft(
         setError(saved.uncertainSave === true);
         if (needsReview) void reviewRef.current();
       });
-    } catch {
-      /* Storage can be unavailable; the mounted editor still works. */
-    }
+    } catch {}
     return () => {
       active = false;
     };
@@ -264,9 +260,7 @@ export function useSupperServingsDraft(
             uncertainSave: unknown,
           })
         );
-      } catch {
-        /* Private mode can disable storage; the mounted draft remains intact. */
-      }
+      } catch {}
     },
     [state, storageKey, key, draft, legacyUsualReview, uncertainSave]
   );
@@ -276,9 +270,7 @@ export function useSupperServingsDraft(
       if (!editing) return;
       try {
         sessionStorage.removeItem(storageKey);
-      } catch {
-        /* Storage can be unavailable. */
-      }
+      } catch {}
       return;
     }
     if (editingKeyRef.current !== key) return;

@@ -22,7 +22,6 @@ export async function getRecipeShareBundle(id: string): Promise<RecipeShareBundl
 }
 
 export async function importRecipeShareBundle(bundle: RecipeShareBundleDto): Promise<Recipe> {
-  // An uncertain reply may follow publication; another POST creates another recipe.
   const result = await apiClient.api.recipes.importBundle.post(bundle, {
     options: [new RetryHandlerOptions({ maxRetries: 0 })],
   });
@@ -106,7 +105,6 @@ export async function parseRecipeBundleFile(file: File): Promise<RecipeShareBund
     throw new Error('This recipe file is not valid.');
   }
 
-  // Validate structured instructions
   if (
     !Array.isArray(recipe.instructions) ||
     !recipe.instructions.every(

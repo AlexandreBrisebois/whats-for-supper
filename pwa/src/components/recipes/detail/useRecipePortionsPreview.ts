@@ -52,7 +52,6 @@ export function useRecipePortionsPreview({
 
   const previewScope = JSON.stringify([recipeId, projectionKey]);
   const unresolvedPreviewScope = JSON.stringify([recipeId, null]);
-  // Original evidence changes only the reading surface, never the dated target.
   const [originalEvidenceScope, setOriginalEvidenceScope] = useState<string | null>(null);
   const showingOriginalEvidence = !isEditing && originalEvidenceScope === previewScope;
   if (originalEvidenceScope && (isEditing || originalEvidenceScope !== previewScope)) {
@@ -63,8 +62,6 @@ export function useRecipePortionsPreview({
     scope: string;
     target: PreviewPortions;
   } | null>(null);
-  // Adopt the first resolved automatic target, then retire intent synchronously
-  // on recipe/date replacement or entry to editing, before old reads can render.
   if (previewSelection && (isEditing || previewSelection.scope !== previewScope)) {
     setPreviewSelection(
       !isEditing && previewSelection.scope === unresolvedPreviewScope

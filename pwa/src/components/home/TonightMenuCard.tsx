@@ -11,10 +11,6 @@ import { TonightSecondaryDishes } from './tonight-menu/TonightSecondaryDishes';
 import { t, tWithVars } from '@/locales';
 import { formatRecipeTime } from '@/lib/duration';
 
-// ---------------------------------------------------------------------------
-// TonightCardBase — shared Solar Earth card shell used by TonightMenuCard and
-// TonightPivotCard. Content and controls stay in ordinary document flow.
-// ---------------------------------------------------------------------------
 interface TonightCardBaseProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   className?: string;
@@ -33,8 +29,6 @@ export function TonightCardBase({ children, className, ...rest }: TonightCardBas
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
 
 interface TonightMenuCardProps {
   recipeId: string;
@@ -85,7 +79,6 @@ export function TonightMenuCard({
           )}
         </div>
 
-        {/* Keep food visible under text growth; page flow absorbs further space pressure. */}
         <TonightRecipeImage
           key={`${recipeId}:${imageUrl}`}
           imageUrl={imageUrl}

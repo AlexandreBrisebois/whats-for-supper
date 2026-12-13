@@ -60,8 +60,6 @@ export function unwrapUntypedNode(node: any): any {
   return node;
 }
 
-// Kiota's object factory can represent a wire null as an empty object.
-// Normalize those optional facts before they become an editable saved snapshot.
 function nullableFact<T extends object>(value: T | null | undefined): T | null {
   return value && Object.keys(value).length > 0 ? value : null;
 }
@@ -140,7 +138,6 @@ export function mapSearchResult(
     null) as RecipeImportIssueStatus | null;
   const isPromotionEligible = readField<boolean>(dto, 'isPromotionEligible') ?? false;
 
-  // Treat empty marker objects as null so callers do not render blank cards.
   if (!id && !name && !imageUrl && !totalTime && !notes) {
     return null;
   }

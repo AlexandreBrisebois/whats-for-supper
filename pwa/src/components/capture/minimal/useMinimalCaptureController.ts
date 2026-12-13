@@ -21,19 +21,12 @@ export interface CaptureCompletionOptions {
 }
 
 export interface MinimalCaptureProps {
-  /** Restrict this surface to the existing local prepared-bundle operation. */
   preparedOnly?: boolean;
-  /** When 'goto', wires the post-save saveSetting call */
   intent?: string;
-  /** When 'describe', skips the camera box and opens the describe form directly */
   mode?: string;
-  /** URL passed from server component searchParams (more reliable than useSearchParams for initial load) */
   initialUrl?: string;
-  /** Title passed from server component searchParams */
   initialTitle?: string;
-  /** Text passed from server component searchParams */
   initialText?: string;
-  /** Return route passed from server component searchParams */
   initialReturnTo?: string;
 }
 

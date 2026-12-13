@@ -66,7 +66,6 @@ function slotDisplayName(slot: PlannerSlot): string {
   return '';
 }
 
-/** One mounted replacement, with explicit acknowledged and uncertain stages. No persistence/retry framework. */
 export async function continueReplacementSession(session: ReplacementSession, deps: Dependencies) {
   const feedback = (phase: ReplacementFeedback['phase'], message: string) => {
     if (deps.active())
@@ -127,7 +126,6 @@ export async function continueReplacementSession(session: ReplacementSession, de
       const day = await deps.read();
       if (!deps.active()) return false;
       deps.observed?.(day);
-      // Absence proves removal from this captured day. It cannot prove an unknown move's destination.
       if (session.action === 'drop' && empty(day)) {
         session.disposed = true;
         session.dispositionUnknown = false;
@@ -176,7 +174,6 @@ export async function continueReplacementSession(session: ReplacementSession, de
         );
       } else {
         session.dispositionUnknown = true;
-        // A read is useful evidence, but never turns an empty source into a made-up move destination.
         try {
           const day = await deps.read();
           if (!deps.active()) return false;
@@ -198,9 +195,7 @@ export async function continueReplacementSession(session: ReplacementSession, de
             );
             return false;
           }
-        } catch {
-          /* Retry check remains available. */
-        }
+        } catch {}
         feedback(
           'disposition_unknown',
           t(

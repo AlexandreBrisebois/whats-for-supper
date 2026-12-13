@@ -38,7 +38,6 @@ export function useGrocerySourceReview({
     () => false
   );
 
-  // Only bounded, known week context may travel with original-source review.
   const sourceReturnOffset = weekOffsetFor(weekStartDate, referenceWeekStartDate);
   const sourceReturnParams =
     sourceReturnOffset !== null &&

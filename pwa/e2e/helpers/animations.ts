@@ -4,10 +4,6 @@ function isPage(target: Page | Locator): target is Page {
   return 'evaluate' in target && !('page' in target);
 }
 
-/**
- * Waits for fonts, active Web Animations (CSS transitions/animations) within the
- * target subtree, and two animation frames so computed styles reflect settled state.
- */
 export async function waitForAnimationsToSettle(target: Page | Locator): Promise<void> {
   if (isPage(target)) {
     await target.evaluate(async () => {

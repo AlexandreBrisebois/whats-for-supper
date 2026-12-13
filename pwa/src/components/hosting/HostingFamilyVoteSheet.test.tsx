@@ -169,7 +169,6 @@ describe('HostingFamilyVoteSheet', () => {
       )
     );
 
-    // Review screen with View ingredients / Hide ingredients and Done back to Overview
     await waitFor(() => expect(screen.getByText('Homemade Lasagna')).toBeInTheDocument());
     expect(screen.getByText('Roast Chicken')).toBeInTheDocument();
 

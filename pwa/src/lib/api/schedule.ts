@@ -9,7 +9,6 @@ import type {
 } from './generated/models';
 
 const configuration = (reference?: string) => ({
-  // A lost response requires an authoritative read before any replay.
   options: [new RetryHandlerOptions({ maxRetries: 0 })],
   queryParameters: reference ? { referenceWeekStartDate: DateOnly.parse(reference)! } : undefined,
 });

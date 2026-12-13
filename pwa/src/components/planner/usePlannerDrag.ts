@@ -16,7 +16,6 @@ type DragPreview = {
   width: number;
 };
 
-// The pointer session outlives content swaps; no reordered row or recipe id owns it.
 export function usePlannerDrag(
   weekOffset: number,
   activeTab: string,
@@ -81,7 +80,6 @@ export function usePlannerDrag(
         const targetDay = snapshot[index];
         if (!targetDay) return false;
         const targetPlan = targetDay.plan ?? emptyPlan();
-        // Hosting days are never drop targets for ordinary meals OR other hosting occasions.
         if (targetPlan.kind === 'hosting') return false;
         if (isSourceHosting && today && targetDay.date && targetDay.date < today) return false;
         return true;

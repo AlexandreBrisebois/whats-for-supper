@@ -22,9 +22,6 @@ function quantity(value: RecipeIngredientLineInput['amount']) {
   throw new Error('Structured edit quantity has no exact wire representation.');
 }
 
-// The generated nullable quantity union serializes both scalar and range, writing
-// kind twice. Untyped rows use Kiota's existing writer/adapter while preserving
-// only the declared editable wire fields and exact string operands.
 export function structuredIngredientLinesForTransport(
   lines: UpdateRecipeDto['ingredientLines']
 ): UpdateRecipeDto['ingredientLines'] {

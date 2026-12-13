@@ -71,7 +71,6 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-// Group 5 behavior regressions; actual layout/material measurements belong to browser review.
 const id = '550e8400-e29b-41d4-a716-446655440111';
 const recipe: Recipe = {
   id,
@@ -182,7 +181,6 @@ describe('canonical original ingredient editing — sections and save recovery',
     render(<RecipeDetailSheet {...props} />);
     expect(await screen.findByTestId('recipe-edit-amount-0')).toHaveValue('250');
     expect(mockUpdateRecipe).toHaveBeenCalledTimes(1);
-    // The reload reconciles against the changed revision without replaying the write.
     await waitFor(() => expect(screen.getByTestId('recipe-save-edits')).toBeEnabled());
     expect(mockUpdateRecipe).toHaveBeenCalledTimes(1);
   });
@@ -223,7 +221,6 @@ describe('canonical original ingredient editing — sections and save recovery',
     await screen.findByTestId('recipe-detail-name');
     await screen.findByTestId('recipe-ingredient-projection');
     fireEvent.change(await edit(), { target: { value: '250' } });
-    // The automatic reread observes the committed content.
     mockGetRecipe.mockResolvedValue({
       ...canonical,
       contentRevision: 'committed-current',

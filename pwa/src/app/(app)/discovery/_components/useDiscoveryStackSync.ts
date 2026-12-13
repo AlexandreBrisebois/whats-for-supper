@@ -20,10 +20,6 @@ interface UseDiscoveryStackSyncOptions {
   onMemberSwitchReset: () => void;
 }
 
-/**
- * Synchronizes the discovery recipe stack with the server on mount, member switches,
- * fill-the-gap invalidations, and manual refreshes while guarding against stale fetches.
- */
 export function useDiscoveryStackSync({
   selectedFamilyMemberId,
   hasHydrated,

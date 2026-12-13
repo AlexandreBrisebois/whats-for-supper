@@ -14,7 +14,6 @@ export function groceryPresentation(version: unknown, epoch: unknown) {
   return { version: BigInt(version), epoch: epoch.toLowerCase() };
 }
 
-/** Keep only presentation from a matching saved row when demand advances first. */
 export function retainGroceryPresentation(
   incoming: GroceryLineItemDto[],
   current: GroceryLineItemDto[]

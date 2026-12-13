@@ -116,8 +116,6 @@ export function useCooksModeNavigation(
     if (failedMode) void saveCookingView(failedMode);
   };
 
-  // Restore only when entering the list. Reading-position updates must not remount
-  // the list, scroll it again, or replace an in-progress editor.
   useLayoutEffect(() => {
     if (isResumingSteps && instructionScrollRef.current) {
       instructionScrollRef.current.scrollTop = 0;
@@ -150,7 +148,6 @@ export function useCooksModeNavigation(
         readingStep = Number(row.dataset.cookingStep);
       }
     });
-    // The last short instruction may never reach the top of the viewport.
     if (
       surface.scrollTop > 0 &&
       surface.scrollTop + surface.clientHeight >= surface.scrollHeight - 2

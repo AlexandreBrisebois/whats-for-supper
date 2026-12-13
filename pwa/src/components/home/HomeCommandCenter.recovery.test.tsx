@@ -916,7 +916,6 @@ describe('atomic Tomorrow disposition', () => {
       const planned = { id: 'recipe-1', name: 'Pasta', image: '/img/pasta' };
       mocks.plan = mealPlan(planned);
 
-      // 1. Tomorrow (atomic move with sourceNonCooking)
       const view = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
       fireEvent.click(screen.getByTestId('skip-btn'));
       fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
@@ -935,7 +934,6 @@ describe('atomic Tomorrow disposition', () => {
       view.unmount();
       vi.clearAllMocks();
 
-      // 2. Save for Next Week (atomic defer with sourceNonCooking)
       const view2 = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
       fireEvent.click(screen.getByTestId('skip-btn'));
       fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));
@@ -959,7 +957,6 @@ describe('atomic Tomorrow disposition', () => {
       view2.unmount();
       vi.clearAllMocks();
 
-      // 3. Drop (atomic replaceRecipe validate without DELETE)
       const view3 = render(<HomeCommandCenter todaysRecipe={planned} todayStatus={0} />);
       fireEvent.click(screen.getByTestId('skip-btn'));
       fireEvent.click(screen.getByTestId(`recovery-action-${triggerId}`));

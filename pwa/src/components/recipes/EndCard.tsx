@@ -74,7 +74,6 @@ export const EndCard: React.FC<EndCardProps> = ({
       whileTap={{ scale: 0.98 }}
     >
       <div className="h-full w-full overflow-hidden rounded-[2.5rem] bg-cream shadow-card border border-chrome-line flex flex-col items-center justify-center px-8 py-12 gap-6">
-        {/* Icon container */}
         <div
           className={`flex items-center justify-center w-20 h-20 rounded-full border-2 ${isEmpty ? 'bg-ochre-100 border-sunlight-line' : 'bg-sage-50 border-garden-line'}`}
         >
@@ -85,19 +84,16 @@ export const EndCard: React.FC<EndCardProps> = ({
           )}
         </div>
 
-        {/* Heading */}
         <h2 className="text-3xl font-bold tracking-tight font-heading text-center text-ink-body leading-none">
           {isEmpty ? 'Your Library is Empty' : "What's for Supper?"}
         </h2>
 
-        {/* Supporting message */}
         <p className="text-base text-ink-muted text-center leading-snug max-w-xs font-medium">
           {isEmpty
             ? 'Start your collection by adding a favorite family recipe or capturing one from the web.'
             : "You've flipped through your whole library. Did you find what you were looking for tonight?"}
         </p>
 
-        {/* CTA button */}
         <Link
           href={onAddRecipe ? '#' : ROUTES.CAPTURE}
           data-testid={isEmpty ? 'browse-all-empty-capture-cta' : 'end-card-capture-cta'}

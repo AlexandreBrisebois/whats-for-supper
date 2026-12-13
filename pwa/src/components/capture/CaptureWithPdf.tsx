@@ -7,7 +7,7 @@ import { usePdfCaptureStore } from '@/store/pdfCaptureStore';
 import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 
-const resetPhotos = () => {}; // MinimalCapture resets its own photo draft when a PDF is selected.
+const resetPhotos = () => {};
 export default function CaptureWithPdf(props: ComponentProps<typeof MinimalCapture>) {
   return <CaptureInputs {...props} />;
 }

@@ -197,7 +197,6 @@ describe('HostingSetupSheet', () => {
     expect(screen.getByText('Keep the name under 80 characters')).toBeInTheDocument();
     expect(mocks.createHostingOccasion).not.toHaveBeenCalled();
 
-    // 80 emoji (astral code points) must be accepted as 80 scalars!
     fireEvent.change(nameInput, { target: { value: '🍲'.repeat(80) } });
     fireEvent.change(nameInput, { target: { value: '   ' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
@@ -359,7 +358,6 @@ describe('HostingSetupSheet', () => {
       'From Christmas Eve'
     );
 
-    // Empty member dietary input is collapsed behind an inline trigger until tapped
     expect(screen.queryByTestId('hosting-dietary-member-fam-1')).toBeNull();
     fireEvent.click(screen.getByTestId('hosting-dietary-toggle-member-fam-1'));
     const alexField = screen.getByTestId('hosting-dietary-member-fam-1');
@@ -368,7 +366,6 @@ describe('HostingSetupSheet', () => {
     fireEvent.change(screen.getByPlaceholderText('Guest name'), { target: { value: 'Grandma' } });
     fireEvent.click(screen.getByRole('button', { name: /^Add$/i }));
 
-    // Newly added guest dietary input is collapsed until tapped
     expect(screen.queryByTestId(/^hosting-dietary-guest-/)).toBeNull();
     fireEvent.click(screen.getByTestId(/^hosting-dietary-toggle-guest-/));
     const grandmaDietary = screen.getByTestId(/^hosting-dietary-guest-/);
@@ -479,7 +476,6 @@ describe('HostingSetupSheet', () => {
 
     await waitFor(() => expect(screen.getByDisplayValue("Grandma's Birthday")).toBeInTheDocument());
 
-    // Toggle family member out
     fireEvent.click(screen.getByTestId('hosting-setup-member-fam-1'));
     await waitFor(() => {
       expect(mocks.patchHostingOccasion).toHaveBeenCalledWith('occ-edit', {
@@ -488,7 +484,6 @@ describe('HostingSetupSheet', () => {
       });
     });
 
-    // Update dietary note on guest
     const guestDietary = screen.getByTestId('hosting-dietary-guest-p-guest-1');
     fireEvent.change(guestDietary, { target: { value: 'gluten-free' } });
     fireEvent.blur(guestDietary);
@@ -500,7 +495,6 @@ describe('HostingSetupSheet', () => {
       );
     });
 
-    // Server 409 duplicate error on add guest
     mocks.addHostingParticipant.mockRejectedValueOnce({
       responseStatusCode: 409,
       messageEscaped: 'Uncle Sam is already on the list',
@@ -511,7 +505,6 @@ describe('HostingSetupSheet', () => {
       expect(screen.getByText('Uncle Sam is already on the list')).toBeInTheDocument();
     });
 
-    // Add valid guest
     fireEvent.change(screen.getByPlaceholderText('Guest name'), { target: { value: 'Grandpa' } });
     fireEvent.click(screen.getByRole('button', { name: /^Add$/i }));
     await waitFor(() => {
@@ -521,13 +514,11 @@ describe('HostingSetupSheet', () => {
       });
     });
 
-    // Remove guest
     fireEvent.click(screen.getByRole('button', { name: 'Remove Grandma' }));
     await waitFor(() => {
       expect(mocks.removeHostingParticipant).toHaveBeenCalledWith('occ-edit', 'p-guest-1');
     });
 
-    // Update title & Done
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sunday Feast' } });
     fireEvent.click(screen.getByTestId('hosting-setup-done'));
     await waitFor(() => {
@@ -595,17 +586,14 @@ describe('HostingSetupSheet', () => {
 
     await waitFor(() => expect(screen.getByText('Lemon Berry Tart')).toBeInTheDocument());
 
-    // Plural votes confirmation
     fireEvent.click(screen.getByRole('button', { name: 'Remove Lemon Berry Tart' }));
     expect(screen.getByText('Remove Lemon Berry Tart?')).toBeInTheDocument();
     expect(screen.getByText('3 votes on it will be cleared.')).toBeInTheDocument();
     expect(mocks.removeHostingCandidate).not.toHaveBeenCalled();
 
-    // Keep it cancels
     fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(screen.queryByText('Remove Lemon Berry Tart?')).toBeNull();
 
-    // Singular vote confirmation
     fireEvent.click(screen.getByRole('button', { name: 'Remove Tomato Soup' }));
     expect(screen.getByText('1 vote on it will be cleared.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Remove dish' }));
@@ -613,7 +601,6 @@ describe('HostingSetupSheet', () => {
       expect(mocks.removeHostingCandidate).toHaveBeenCalledWith('occ-dishes', 'rec-soup');
     });
 
-    // Zero votes removes directly
     fireEvent.click(screen.getByRole('button', { name: 'Remove Caesar Salad' }));
     await waitFor(() => {
       expect(mocks.removeHostingCandidate).toHaveBeenCalledWith('occ-dishes', 'rec-salad');
@@ -656,7 +643,6 @@ describe('HostingSetupSheet', () => {
     expect(screen.getByText('Grandma')).toBeInTheDocument();
     expect(screen.getByText('no peanuts')).toBeInTheDocument();
 
-    // Untick Uncle Sam
     fireEvent.click(screen.getByRole('checkbox', { name: /Uncle Sam/i }));
     fireEvent.click(screen.getByRole('button', { name: /Add 1 guest/i }));
 
@@ -747,7 +733,6 @@ describe('HostingSetupSheet', () => {
 
     await waitFor(() => expect(screen.getByDisplayValue("Grandma's Birthday")).toBeInTheDocument());
 
-    // Rejects >200 dietary characters (after expanding empty dietary note trigger)
     expect(screen.queryByTestId('hosting-dietary-member-fam-1')).toBeNull();
     fireEvent.click(screen.getByTestId('hosting-dietary-toggle-member-fam-1'));
     const memberDietary = screen.getByTestId('hosting-dietary-member-fam-1');
@@ -755,7 +740,6 @@ describe('HostingSetupSheet', () => {
     expect(screen.getByText('Keep dietary restrictions under 200 characters')).toBeInTheDocument();
     fireEvent.change(memberDietary, { target: { value: '' } });
 
-    // Open Bring back past guests -> Alex is omitted, Grandma is added via POST /participants
     fireEvent.click(screen.getByRole('button', { name: /Bring back past guests/i }));
     await waitFor(() => expect(screen.getByText('Christmas Eve')).toBeInTheDocument());
     expect(mocks.getPastHostingGuests).toHaveBeenCalledWith({
@@ -1095,18 +1079,15 @@ describe('HostingSetupSheet', () => {
 
     await waitFor(() => expect(screen.getByDisplayValue("Grandma's Birthday")).toBeInTheDocument());
 
-    // Edit mode renders Done (never Save) + status region
     expect(screen.queryByTestId('hosting-setup-save')).toBeNull();
     expect(screen.getByTestId('hosting-setup-done')).toHaveTextContent('Done');
     expect(screen.getByTestId('hosting-setup-status')).toHaveAttribute('aria-live', 'polite');
 
-    // Immediate reversible edit updates status to "Changes saved"
     fireEvent.click(screen.getByTestId('hosting-setup-member-fam-1'));
     await waitFor(() => {
       expect(screen.getByTestId('hosting-setup-status')).toHaveTextContent('Changes saved');
     });
 
-    // Title blur failure surfaces inline titleError honestly instead of swallowing
     const nameInput = screen.getByTestId('hosting-setup-name');
     fireEvent.change(nameInput, { target: { value: 'Sunday Feast' } });
     fireEvent.blur(nameInput);
@@ -1114,7 +1095,6 @@ describe('HostingSetupSheet', () => {
       expect(screen.getByText('Network down')).toBeInTheDocument();
     });
 
-    // Pressing Enter retries and saves title immediately
     fireEvent.keyDown(nameInput, { key: 'Enter' });
     await waitFor(() => {
       expect(mocks.patchHostingOccasion).toHaveBeenLastCalledWith('occ-voted-edit', {
@@ -1123,7 +1103,6 @@ describe('HostingSetupSheet', () => {
     });
     expect(screen.getByTestId('hosting-setup-status')).toHaveTextContent('Changes saved');
 
-    // Removing a guest who has voted requires inline confirmation
     fireEvent.click(screen.getByRole('button', { name: 'Remove Uncle Sam' }));
     const confirmBox = screen.getByTestId('hosting-setup-remove-guest-confirm-p-guest-voted');
     expect(confirmBox).toHaveTextContent('Remove Uncle Sam?');
@@ -1132,11 +1111,9 @@ describe('HostingSetupSheet', () => {
     );
     expect(mocks.removeHostingParticipant).not.toHaveBeenCalled();
 
-    // Cancel keeps the guest
     fireEvent.click(screen.getByRole('button', { name: 'Keep guest' }));
     expect(screen.queryByTestId('hosting-setup-remove-guest-confirm-p-guest-voted')).toBeNull();
 
-    // Confirm removes the guest
     fireEvent.click(screen.getByRole('button', { name: 'Remove Uncle Sam' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove guest' }));
     await waitFor(() => {

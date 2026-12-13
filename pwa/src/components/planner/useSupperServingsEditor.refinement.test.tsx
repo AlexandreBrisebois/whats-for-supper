@@ -738,7 +738,6 @@ describe('Planner Portions Meals-parity layout, photo-only past rows, and quiet 
           '8 portions'
         );
 
-        // Past hosting row renders quiet read-only hosting title with no stepper or portions count
         const pastRow = screen.getByTestId(`portion-row-${monday}`);
         expect(within(pastRow).getByTestId(`portion-hosting-status-${monday}`)).toHaveTextContent(
           `${expectedPrefix} Past Dinner`

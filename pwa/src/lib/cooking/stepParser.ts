@@ -20,7 +20,6 @@ interface HowToSection {
   itemListElement?: HowToStep[];
 }
 
-// Generic section names that don't add value as a step title prefix
 const GENERIC_SECTION_NAMES = new Set([
   'preparation',
   'instructions',
@@ -52,7 +51,6 @@ export function parseRecipeSteps(recipeInstructions?: unknown): CookingStep[] {
 
     const firstItem = instructions[0];
 
-    // ── Branch 1: string array ["Step 1...", "Step 2..."] ───────────────────
     if (typeof firstItem === 'string') {
       const steps: CookingStep[] = [];
       instructions.forEach((value, sourceIndex) => {
@@ -71,7 +69,6 @@ export function parseRecipeSteps(recipeInstructions?: unknown): CookingStep[] {
 
     if (typeof firstItem !== 'object' || firstItem === null) return [];
 
-    // ── Branch 2: HowToSection array [{@type:"HowToSection", itemListElement:[...]}]
     if (isHowToSection(firstItem)) {
       const steps: CookingStep[] = [];
       let globalIndex = 1;
@@ -86,7 +83,6 @@ export function parseRecipeSteps(recipeInstructions?: unknown): CookingStep[] {
           const text = step.text?.trim() || step.name?.trim() || '';
           if (!text) continue;
 
-          // Prefix with section name only when it adds context
           const instruction = !isGeneric && sectionName ? `${sectionName}: ${text}` : text;
 
           steps.push({
@@ -103,7 +99,6 @@ export function parseRecipeSteps(recipeInstructions?: unknown): CookingStep[] {
       return steps;
     }
 
-    // ── Branch 3: flat HowToStep array [{name:"...", text:"..."}] ───────────
     const flatSteps: CookingStep[] = [];
     (instructions as HowToStep[]).forEach((step, sourceIndex) => {
       if (typeof step !== 'object' || step === null) return;

@@ -83,7 +83,6 @@ beforeEach(() => {
       version: 'saved-version',
     })
   );
-  // Deliberately different from the authoritative family count: the UI must not derive four.
   useFamilyStore.setState({
     familyMembers: [{ id: 'cached-member', name: 'Alex' }],
     selectedFamilyMemberId: 'cached-member',

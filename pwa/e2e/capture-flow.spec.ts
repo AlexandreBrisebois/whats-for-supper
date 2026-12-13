@@ -23,7 +23,6 @@ test.describe('Capture Flow', () => {
 
     await setupCommonRoutes(page);
 
-    // Capture endpoint — override setupCommonRoutes default to return a proper data-wrapped recipe
     await page.route('**/api/recipes', async (route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({
@@ -42,7 +41,6 @@ test.describe('Capture Flow', () => {
       }
     });
 
-    // GOTO mock — default: empty list
     await page.route('**/api/goto', async (route) => {
       if (route.request().method() === 'GET') {
         await route.fulfill({
@@ -55,7 +53,6 @@ test.describe('Capture Flow', () => {
       }
     });
 
-    // Active GOTO mock — default: 404
     await page.route('**/api/goto/active', async (route) => {
       await route.fulfill({
         status: 404,
@@ -163,32 +160,23 @@ test.describe('Capture Flow', () => {
     ).toBeVisible();
   });
 
-  // -------------------------------------------------------------------------
-  // URL Capture — Share Target / Link Ingestion
-  // -------------------------------------------------------------------------
-
   test('navigating with url param allows reviewing and manual saving', async ({ page }) => {
     const testUrl = 'https://www.seriouseats.com/recipes/2012/02/the-best-lasagna-recipe.html';
 
-    // Navigate to capture with URL (simulates Share Target)
     await page.goto(`/capture?url=${encodeURIComponent(testUrl)}`);
 
-    // 1. Verify URL is displayed in the review form
     await expect(page.getByTestId('capture-url-input')).toHaveValue(testUrl);
     await expect(page.getByTestId('capture-url-save-btn')).toBeVisible();
 
-    // 2. Fill in some details
     await page.getByTestId('capture-rating-3').click();
     await page.getByPlaceholder(/any tweaks/i).fill('Added from Serious Eats');
 
-    // 3. Track the API call and click Save
     const captureRequest = page.waitForRequest(
       (req) => req.url().includes('/api/recipes/capture-url') && req.method() === 'POST'
     );
 
     await page.getByTestId('capture-url-save-btn').click();
 
-    // 4. Verify API call payload
     const req = await captureRequest;
     const body = req.postDataJSON();
     expect(body.url).toBe(testUrl);
@@ -205,13 +193,10 @@ test.describe('Capture Flow', () => {
     const testUrl = 'https://www.seriouseats.com/recipes/2012/02/the-best-lasagna-recipe.html';
     const sharedText = `Check out this recipe: ${testUrl}`;
 
-    // Navigate to capture with text (simulates some Android share behaviors)
     await page.goto(`/capture?text=${encodeURIComponent(sharedText)}`);
 
-    // EXPECTATION: The app should recognize the URL in the text and show the review form
     await expect(page.getByTestId('capture-url-review-heading')).toBeVisible({ timeout: 5000 });
 
-    // Check the URL input specifically
     const urlTextarea = page.getByPlaceholder(/paste a recipe link/i);
     await expect(urlTextarea).toHaveValue(testUrl);
   });
@@ -219,7 +204,6 @@ test.describe('Capture Flow', () => {
   test('failed URL capture shows error message', async ({ page }) => {
     const testUrl = 'https://invalid-recipe.com';
 
-    // Mock failure for this specific test
     await page.route('**/api/recipes/capture-url', async (route) => {
       await route.fulfill({
         status: 500,
@@ -230,17 +214,14 @@ test.describe('Capture Flow', () => {
 
     await page.goto(`/capture?url=${encodeURIComponent(testUrl)}`);
 
-    // Click Save to trigger the failed call
     await page.getByTestId('capture-url-save-btn').click();
 
-    // Should show error message (the default one if extraction fails)
     await expect(page.getByTestId('capture-url-error')).toBeVisible({ timeout: 10_000 });
   });
 
   test('malformed 202 with missing recipe id shows error message', async ({ page }) => {
     const testUrl = 'https://example.com/recipe';
 
-    // Mock a 202 response with no data.id (malformed but non-throwing from the API client)
     await page.route('**/api/recipes/capture-url', async (route) => {
       await route.fulfill({
         status: 202,
@@ -256,10 +237,6 @@ test.describe('Capture Flow', () => {
     await expect(page.getByTestId('capture-url-error')).toBeVisible({ timeout: 10_000 });
   });
 });
-
-// ---------------------------------------------------------------------------
-// capture-describe-entry — structural / interaction / validation tests
-// ---------------------------------------------------------------------------
 
 test.describe('Capture — initial state rendering', () => {
   test.beforeEach(async ({ page }) => {
@@ -282,28 +259,21 @@ test.describe('Capture — initial state rendering', () => {
     });
   });
 
-  // 5.2 — Initial state: tab switcher absent, camera/gallery/describe-link visible, form not present
   test('tab switcher is absent and capture controls are visible on load', async ({ page }) => {
     await page.goto('/capture');
 
-    // Tab switcher (old pill bar) must not be present — verified via absence of capture area tabs
     await expect(page.getByTestId('capture-tab-camera')).not.toBeVisible();
     await expect(page.getByTestId('capture-tab-gallery')).not.toBeVisible();
     await expect(page.getByTestId('capture-tab-describe')).not.toBeVisible();
 
-    // Camera_Button is visible
     await expect(page.getByTestId('capture-take-photo-btn')).toBeVisible();
 
-    // Gallery_Link is visible
     await expect(page.getByTestId('capture-pick-gallery-btn')).toBeVisible();
 
-    // Describe_Link is visible
     await expect(page.getByTestId('capture-secondary-action-describe')).toBeVisible();
 
-    // Describe_Form (recipe name input) is NOT present
     await expect(page.getByPlaceholder(/our family spaghetti/i)).not.toBeVisible();
 
-    // Link entry is visible
     await expect(page.getByTestId('capture-secondary-action-link')).toBeVisible();
   });
 
@@ -359,19 +329,15 @@ test.describe('Capture — describe link interaction', () => {
     });
   });
 
-  // 5.3 — Clicking "Or Describe It Instead" reveals form, hides link, hides camera box
   test('clicking Describe_Link reveals the form and hides the link', async ({ page }) => {
     await page.goto('/capture');
 
-    // Form is not visible before clicking
     await expect(page.getByPlaceholder(/our family spaghetti/i)).not.toBeVisible();
 
     await page.getByTestId('capture-secondary-action-describe').click();
 
-    // Describe_Form is now visible
     await expect(page.getByPlaceholder(/our family spaghetti/i)).toBeVisible();
 
-    // Describe_Link is no longer visible (hidden by !showDescribe guard)
     await expect(page.getByTestId('capture-secondary-action-describe')).not.toBeVisible();
   });
 });
@@ -398,10 +364,6 @@ test.describe('Capture — describe form validation', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Phase 13 — GOTO intent tests (F4, F8)
-// ---------------------------------------------------------------------------
-
 test.describe('Capture — GOTO intent', () => {
   test.beforeEach(async ({ page }) => {
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -414,7 +376,6 @@ test.describe('Capture — GOTO intent', () => {
 
     await setupCommonRoutes(page);
 
-    // GOTO — writable in-memory store
     let gotoStore = { items: [] as any[] };
     await page.route('**/api/goto', async (route) => {
       if (route.request().method() === 'GET') {
@@ -434,7 +395,6 @@ test.describe('Capture — GOTO intent', () => {
       }
     });
 
-    // Active GOTO — default: 404
     await page.route('**/api/goto/active', async (route) => {
       await route.fulfill({
         status: 404,
@@ -443,7 +403,6 @@ test.describe('Capture — GOTO intent', () => {
       });
     });
 
-    // POST /api/recipes/describe
     await page.route('**/api/recipes/describe', async (route) => {
       if (route.request().method() === 'POST') {
         const body = route.request().postDataJSON() as { name?: string };
@@ -463,7 +422,6 @@ test.describe('Capture — GOTO intent', () => {
       }
     });
 
-    // POST /api/recipes (photo capture)
     await page.route('**/api/recipes', async (route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({
@@ -483,7 +441,6 @@ test.describe('Capture — GOTO intent', () => {
     });
   });
 
-  // F4 — Describe it creates a pending GOTO
   test('fresh legacy Go-To capture uses ordinary description capture without membership writes', async ({
     page,
   }) => {
@@ -503,7 +460,6 @@ test.describe('Capture — GOTO intent', () => {
     expect(writes).toEqual([]);
   });
 
-  // F8 — Capture path sets GOTO pending
   test('legacy photo capture retains ordinary capture without automatic Go-To registration', async ({
     page,
   }) => {

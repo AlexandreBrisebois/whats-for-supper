@@ -121,7 +121,6 @@ test('early preview survives initial target resolution, schedule hints and resum
   await page.getByTestId('planning-day-3').click();
   await expect(page.getByTestId('action-add-to-day')).toContainText('May 7');
   await expect(page.getByTestId('recipe-ingredient-projection')).toContainText('200 g pasta');
-  // The new confirmed default is two; its pressed control is not temporary intent.
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('recipe-ingredient-preview')).toHaveCount(0);
   await expect(page.getByTestId('recipe-original-yield')).toHaveCount(0);

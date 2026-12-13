@@ -13,7 +13,6 @@ export async function getRecipe(id: string): Promise<Recipe> {
 }
 
 export async function createRecipe(formData: FormData): Promise<{ id: string }> {
-  // Use native fetch for multipart FormData to avoid Kiota serialization issues
   const familyMemberId = useFamilyStore.getState().selectedFamilyMemberId;
 
   const response = await demoFetch(`${requestAdapter.baseUrl}/api/recipes`, {
@@ -87,7 +86,6 @@ export async function updateRecipe(
   return result?.recipe ? mapToRecipe(result.recipe) : undefined;
 }
 
-/** Dedicated PDF multipart seam; identity is captured at Save, never re-read after awaiting. */
 export async function createPdfRecipe(
   file: File,
   rating: number,

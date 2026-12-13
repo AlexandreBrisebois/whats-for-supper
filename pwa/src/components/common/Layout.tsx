@@ -8,25 +8,15 @@ import { BackgroundBlobs } from '../ui/BackgroundBlobs';
 
 interface LayoutProps {
   children: ReactNode;
-  /** Page title shown in the Header */
   title?: string;
-  /** Optional action element rendered on the left of the Header */
   leftAction?: ReactNode;
-  /** Optional action element rendered on the right of the Header */
   rightAction?: ReactNode;
-  /** Whether to hide the bottom navigation (e.g. for modal screens) */
   hideNavigation?: boolean;
-  /** Whether to hide the top header */
   hideHeader?: boolean;
-  /** Whether the main content should be full-width without default padding/max-width */
   isFluid?: boolean;
-  /** Additional classes for the main element */
   mainClassName?: string;
-  /** Additional classes for the root container */
   className?: string;
-  /** Whether to show animated background blobs */
   showBackgroundBlobs?: boolean;
-  /** Whether to lock the root container to 100dvh with overflow-hidden for inner-scroll views */
   lockViewportHeight?: boolean;
 }
 
@@ -54,7 +44,6 @@ export function Layout({
       {hideHeader && (
         <IdentityHint appShell className="right-1 top-[calc(env(safe-area-inset-top)+1px)] z-30" />
       )}
-      {/* Header */}
       {!hideHeader && <Header title={title} leftAction={leftAction} rightAction={rightAction} />}
 
       <main
@@ -71,7 +60,6 @@ export function Layout({
         </div>
       </main>
 
-      {/* Mobile & Tablet Navigation */}
       {!hideNavigation && <Navigation className={hideHeader ? '' : 'md:hidden'} />}
     </div>
   );

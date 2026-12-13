@@ -22,7 +22,6 @@ export async function setupHomeRecipeBeforeEach(page: Page) {
   await setupCommonRoutes(page);
 }
 
-// Synthetic Home schedules and dated projection reads share one stateful owner.
 export async function setupHomeProjection(
   page: Page,
   schedule: ReturnType<typeof builders.scheduleDays>
@@ -43,7 +42,6 @@ export async function setupHomeProjection(
   });
 }
 
-/** Use the existing browser schedule/SSE seams, leaving Home SSR reconciliation intact. */
 export async function prepareAdaptiveTonight(page: Page, name: string) {
   const source = `/api/recipes/${MOCK_IDS.RECIPE_LASAGNA}/hero`;
   await page.route(
@@ -70,7 +68,6 @@ export async function prepareAdaptiveTonight(page: Page, name: string) {
       else await route.fallback();
     }
   );
-  // Closed/unowned session is the ordinary settled fixture, without intervening notices.
   await page.route('**/api/discovery/session', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({

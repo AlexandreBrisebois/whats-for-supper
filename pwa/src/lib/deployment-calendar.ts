@@ -19,7 +19,6 @@ export interface CalendarTime {
   elapsed: () => number;
 }
 
-// Browser composition boundary. Meal dates always come from the server.
 export const calendarTime: CalendarTime = {
   instant: () => Date.now(),
   elapsed: () => performance.now(),

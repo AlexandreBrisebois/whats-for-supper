@@ -74,8 +74,6 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-// Each independent test begins in a fresh browser tab. Individual recovery
-// scenarios deliberately remount within their test to retain session storage.
 beforeEach(() => {
   sessionStorage.clear();
   vi.clearAllMocks();
@@ -207,7 +205,6 @@ describe('loaded detail presentation', () => {
           <RecipeDetailSheet {...props} />
         </StrictMode>
       );
-      // A field update remains within the same loaded entry.
       fireEvent.click(screen.getByTestId('action-gear-menu'));
       fireEvent.click(screen.getByTestId('action-edit-recipe'));
     } finally {

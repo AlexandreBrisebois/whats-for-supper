@@ -15,7 +15,6 @@ interface TonightPivotCardProps {
   gotoDescription: string | null;
   gotoRecipeId: string | null;
   gotoImageUrl?: string | null;
-  /** "ready" once synthesis is complete; "pending" while in progress; null/undefined = no GOTO set */
   gotoStatus?: string | null;
   hasCheckedActive?: boolean;
   onConfirmGoto: () => void;
@@ -51,8 +50,6 @@ export function TonightPivotCard({
   const isMystery = plan?.kind === 'mystery';
   const planLabel = isMystery ? nonCookingLabel(plan) : null;
 
-  // A GOTO is only actionable when it exists AND is ready.
-  // Saved Mystery context does not change the existing GOTO eligibility rules.
   const hasGoto = gotoRecipeId != null;
   const showGotoHelper = hasCheckedActive && !hasGoto && !isMystery;
   const gotoReady = hasGoto && gotoStatus === 'ready';
@@ -61,8 +58,6 @@ export function TonightPivotCard({
   const mysteryWithoutProposal = isMystery && !gotoReady;
   const mysteryProposal = isMystery && gotoReady;
 
-  // If we have an explicit image URL, use it.
-  // Otherwise, if the recipe is ready, use the standard hero endpoint.
   const imageUrl = gotoReady ? gotoImageUrl || `/api/recipes/${gotoRecipeId}/hero` : null;
 
   return (
@@ -72,7 +67,6 @@ export function TonightPivotCard({
       aria-busy={actionPending}
     >
       <TonightCardBase className="flex flex-col p-6">
-        {/* Header */}
         <div className="flex flex-wrap justify-between items-center gap-2 mb-5 px-1">
           <h2
             data-testid="pivot-card-header"
@@ -127,7 +121,6 @@ export function TonightPivotCard({
           )}
         </div>
 
-        {/* Body */}
         <div className="flex flex-col gap-2 px-1 mb-5">
           {mysteryWithoutProposal && (
             <h3
@@ -167,7 +160,6 @@ export function TonightPivotCard({
           ) : null}
         </div>
 
-        {/* Footer actions — layout depends on whether a ready GOTO exists */}
         <div className="flex flex-col gap-2 mt-auto">
           {gotoReady && (
             <button

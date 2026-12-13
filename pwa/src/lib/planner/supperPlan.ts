@@ -131,7 +131,6 @@ export function removeDishOptimistically(dishes: SupperDish[], recipeId: string)
   return sortRemainingDishesByCourse(remaining);
 }
 
-// Kiota's nullable object reader can produce an empty object for JSON null.
 export function normalizeDishPreparation(
   preparation: DishPreparationDto | null | undefined
 ): DishPreparationDto | null {
@@ -234,7 +233,6 @@ export function planFromNonCooking(
   return notCookingPlan(nc);
 }
 
-/** The write shape `saveNonCookingDay` and the non-cooking editor take, or null for a meal day. */
 export function toNonCookingPlanDto(plan?: SupperPlan | null): NonCookingPlanDto | null {
   if (plan?.kind === 'mystery') return { kind: 'mystery', customLabel: null };
   if (plan?.kind !== 'notCooking') return null;
@@ -248,10 +246,6 @@ export function planDishes(plan?: SupperPlan | null): SupperDish[] | null {
   return null;
 }
 
-/**
- * Returns the headline (first) dish of any dish-bearing SupperPlan, or null otherwise.
- * This is the single place in the PWA allowed to index `dishes[0]`.
- */
 export function headlineDish(plan?: SupperPlan | SupperPlanDto | null): SupperDish | null {
   if (!plan || !('dishes' in plan) || !Array.isArray(plan.dishes)) return null;
   const first = plan.dishes[0];
@@ -315,7 +309,6 @@ export function normalizeSupperPlan(plan: unknown): SupperPlan {
   return emptyPlan();
 }
 
-/** The day's plan as the API sent it. A day with no plan is empty. */
 export function resolveDayPlan(day: { plan?: unknown }): SupperPlan {
   return day.plan ? normalizeSupperPlan(day.plan) : emptyPlan();
 }

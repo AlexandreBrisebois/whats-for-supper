@@ -10,7 +10,6 @@ export default function PlannerPage() {
 
   return (
     <div className="flex flex-col cookbook-bg pb-6">
-      {/* Background Blobs */}
       <div className="blob blob-terracotta -top-20 -left-20" />
       <div className="blob blob-sage top-1/2 -right-40" />
       <div className="blob blob-ochre -bottom-20 left-1/4" />

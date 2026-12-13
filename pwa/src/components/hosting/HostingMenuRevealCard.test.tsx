@@ -96,13 +96,11 @@ describe('HostingMenuRevealCard', () => {
     expect(screen.queryByTestId('hosting-date-changed-badge')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hosting-menu-reveal-other-dishes')).not.toBeInTheDocument();
 
-    // No cook time / Ready in, no voting controls
     expect(screen.queryByText(/ready in/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /like/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /pass/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /review/i })).not.toBeInTheDocument();
 
-    // Ingredients disclosure starts collapsed
     const toggle = screen.getByRole('button', { name: 'View ingredients' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Wheat lasagna noodles, beef, tomato')).not.toBeInTheDocument();
@@ -169,7 +167,6 @@ describe('HostingMenuRevealCard', () => {
     const input = screen.getByLabelText('Any dietary restrictions?');
     expect(input).toHaveValue('no peanuts');
 
-    // Over 200 scalars is rejected inline
     fireEvent.change(input, { target: { value: 'a'.repeat(201) } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -177,7 +174,6 @@ describe('HostingMenuRevealCard', () => {
     expect(screen.getByText('Keep dietary restrictions under 200 characters')).toBeInTheDocument();
     expect(onSaveDietaryRestrictions).not.toHaveBeenCalled();
 
-    // Update and fail once -> retains text and shows Try again
     fireEvent.change(input, { target: { value: 'no shellfish' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -203,7 +199,6 @@ describe('HostingMenuRevealCard', () => {
     );
     expect(screen.getByText('Dietary restrictions: no shellfish')).toBeInTheDocument();
 
-    // Clear dietary restrictions
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.change(screen.getByLabelText('Any dietary restrictions?'), {
       target: { value: '   ' },
@@ -241,7 +236,6 @@ describe('HostingMenuRevealCard', () => {
     });
     expect(onSaveDietaryRestrictions).toHaveBeenCalledWith('vegetarian');
 
-    // Also test Cancel returns to Add dietary restrictions
     fireEvent.click(screen.getByRole('button', { name: 'View ingredients' }));
     expect(screen.getByText('No ingredients listed.')).toBeInTheDocument();
   });
@@ -291,10 +285,8 @@ describe('HostingMenuRevealCard', () => {
     expect(otherDishes).toHaveTextContent('Also on the menu');
     expect(otherDishes).toHaveTextContent('Caesar Salad');
     expect(otherDishes).toHaveTextContent('Tiramisu');
-    // Headline dish is shown once in the hero header, not repeated in Also on the menu
     expect(otherDishes).not.toHaveTextContent('Homemade Lasagna');
 
-    // Thumbnail falls back cleanly on image error without removing the dish row
     const saladThumb = otherDishes.querySelector('img');
     expect(saladThumb).not.toBeNull();
     fireEvent.error(saladThumb!);
@@ -304,7 +296,6 @@ describe('HostingMenuRevealCard', () => {
       )
     ).toBeInTheDocument();
 
-    // Accompanying dish disclosures work independently without expanding headline or sibling
     const saladToggle = screen.getByTestId(
       'hosting-menu-reveal-dish-ingredients-toggle-22222222-2222-4222-8222-222222222222'
     );

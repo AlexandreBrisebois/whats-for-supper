@@ -10,7 +10,6 @@ import {
   type ContextMode,
 } from '@/store/demoContextStore';
 
-/** Manual login presentation never mounts Home's entry/interaction observers. */
 export function WelcomeDemoContext() {
   const { demo, channel } = useInstallIdentity();
   const mode = demo ? 'demo' : channel === 'beta' ? 'beta' : null;

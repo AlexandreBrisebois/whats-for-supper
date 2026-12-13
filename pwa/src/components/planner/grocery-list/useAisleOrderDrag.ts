@@ -16,10 +16,6 @@ interface SlotBound {
   mid: number;
 }
 
-/**
- * Moves an aisle from `fromIndex` to `toIndex`, sliding intermediate items up or down
- * rather than swapping the two endpoints.
- */
 export function reorderAisleList(
   list: readonly GrocerySection[],
   fromIndex: number,

@@ -16,7 +16,6 @@ export type IngredientDraft = {
   unit: string;
   shoppingName: string;
   fixed: boolean;
-  // Optional so drafts retained by the previous editor still reopen losslessly.
   packageEnabled?: boolean;
   packageCountUnit?: string;
   packageCapacityAmount?: string;
@@ -116,10 +115,6 @@ export function isStandardIngredientUnit(unit: string): unit is StandardIngredie
   return (STANDARD_INGREDIENT_UNITS as readonly string[]).includes(unit);
 }
 
-/**
- * Returns standardized unit select options, keeping any non-empty legacy
- * unit temporarily selectable until the user chooses a standard unit or saves.
- */
 export function ingredientUnitOptions(currentUnit?: string | null): string[] {
   const value = currentUnit ?? '';
   if (!value.trim() || isStandardIngredientUnit(value)) {

@@ -191,13 +191,10 @@ describe('HostingFindDateSheet', () => {
     expect(grid).toBeInTheDocument();
     expect(screen.queryByTestId('hosting-find-date-week-list')).toBeNull();
 
-    // Past date disabled
     expect(screen.getByTestId('hosting-find-date-day-2026-12-15')).toBeDisabled();
-    // Other occasion disabled with hosting marker
     const otherHostingDay = screen.getByTestId('hosting-find-date-day-2026-12-18');
     expect(otherHostingDay).toBeDisabled();
     expect(otherHostingDay).toHaveAttribute('data-plan-kind', 'hosting');
-    // Meal & no-cook markers
     await waitFor(() => {
       expect(screen.getByTestId('hosting-find-date-day-2026-12-17')).toHaveAttribute(
         'data-plan-kind',
@@ -262,12 +259,10 @@ describe('HostingFindDateSheet', () => {
     const freeDay = await screen.findByTestId('hosting-find-date-day-2026-12-26');
     fireEvent.click(freeDay);
 
-    // Cancel changes nothing
     fireEvent.click(screen.getByTestId('hosting-find-date-cancel'));
     expect(mocks.moveHostingDate).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    // Select again and confirm
     fireEvent.click(freeDay);
     const confirmBtn = screen.getByTestId('hosting-find-date-confirm');
     expect(confirmBtn).toHaveTextContent(/Move to Sat, Dec 26/i);
@@ -305,7 +300,6 @@ describe('HostingFindDateSheet', () => {
       />
     );
 
-    // Select meal date (Tacos)
     await waitFor(() => {
       expect(screen.getByTestId('hosting-find-date-day-2026-12-17')).toHaveAttribute(
         'data-plan-kind',
@@ -320,7 +314,6 @@ describe('HostingFindDateSheet', () => {
     expect(screen.getByTestId('hosting-find-date-displaced-drop')).toBeInTheDocument();
     expect(mocks.moveHostingDate).not.toHaveBeenCalled();
 
-    // Select Cooked meal date (Beef Chili) and choose Save for next week -> Preserve cooked
     fireEvent.click(screen.getByTestId('hosting-find-date-day-2026-12-21'));
     expect(screen.getByTestId('hosting-find-date-displaced')).toHaveTextContent('Beef Chili');
     fireEvent.click(screen.getByTestId('hosting-find-date-displaced-next-week'));
@@ -364,7 +357,6 @@ describe('HostingFindDateSheet', () => {
     const freeDay = await screen.findByTestId('hosting-find-date-day-2026-12-26');
     fireEvent.click(freeDay);
 
-    // Server updates Dec 26 to have a meal right before submit
     mocks.getSchedule.mockImplementation(async (weekOffset: number) =>
       makeWeekResponse(weekOffset, {
         '2026-12-26': {

@@ -38,7 +38,6 @@ export function createCalendarActions(
   | 'syncToday'
 > {
   return {
-    // ── Shared Calendar Actions ──────────────────────────────────────────────
     calendarIsFresh: () => get().calendar !== null && calendarAnchorIsFresh(get().calendarAnchor),
 
     invalidateCalendar() {
@@ -90,12 +89,9 @@ export function createCalendarActions(
       try {
         await get().ensureCalendar();
         set({ calendarError: null });
-      } catch {
-        // Error notice stays visible
-      }
+      } catch {}
     },
 
-    // ── Bootstrap & Demo Reset ────────────────────────────────────────────────
     hydrateFromBootstrap(week, calendarStarted, calendarReceived) {
       const context = readCalendar(week.calendar);
       const started = calendarStarted ?? calendarTime.elapsed();
@@ -139,7 +135,6 @@ export function createCalendarActions(
       });
     },
 
-    // ── init ──────────────────────────────────────────────────────────────────
     async init(weekOffset, referenceWeekStartDate) {
       const expectedPresentationEpoch = get().groceryPresentationEpoch;
       const frame = coord.nextLoadingFrame();
@@ -227,13 +222,11 @@ export function createCalendarActions(
         });
         get().applyGrocerySnapshot(scheduleData, { expectedPresentationEpoch });
       } catch {
-        // Existing initialization failure leaves the current schedule available.
       } finally {
         if (coord.isLoadingFrame(frame) && get().weekOffset === weekOffset)
           set({ isLoading: false });
       }
     },
-    // ── sync (displayed week) ─────────────────────────────────────────────────
     async sync() {
       const expectedPresentationEpoch = get().groceryPresentationEpoch;
       const { weekOffset, calendar, weekStartDate } = get();
@@ -330,13 +323,11 @@ export function createCalendarActions(
           });
         }
       } catch {
-        // silent
       } finally {
         set({ isLoading: false });
       }
     },
 
-    // ── syncToday (reconciles week 0 / pinnedCurrentWeek without shifting Planner offset) ─
     async syncToday(options) {
       const silent = options?.silent === true;
       if (get().weekOffset === 0 && !silent) {
@@ -398,7 +389,6 @@ export function createCalendarActions(
           }));
         }
       } catch {
-        // silent
       } finally {
         if (!silent) {
           set({ isLoading: false });

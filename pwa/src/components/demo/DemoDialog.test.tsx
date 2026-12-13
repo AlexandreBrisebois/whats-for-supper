@@ -100,10 +100,10 @@ it('ignores a delayed native close event after the same dialog successfully reop
     </DemoDialog>
   );
   const view = render(dialogView({ current: null }));
-  view.rerender(dialogView({ current: null })); // effect cleanup closes then reopens natively
+  view.rerender(dialogView({ current: null }));
   const dialog = screen.getByRole('dialog');
   expect(dialog).toHaveAttribute('open');
-  fireEvent(dialog, new Event('close')); // delayed event from the previous native close
+  fireEvent(dialog, new Event('close'));
   expect(dialog).toHaveAttribute('open');
 
   view.unmount();
@@ -128,7 +128,6 @@ it('retains concurrent dialog cancellation and reopening across effect replay', 
 
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
     expect(onClose).toHaveBeenCalledOnce();
-    // Cancel is prevented until the existing consumer actually dismisses its dialog.
 
     second.unmount();
     await act(async () => {});

@@ -30,7 +30,6 @@ export default function InvitePage() {
       try {
         const isValid = await validateHearthSecret(secret);
         if (isValid) {
-          // The 'secret' parameter in the URL is actually the signed token
           await setHearthCookie(secret);
 
           if (memberId) {

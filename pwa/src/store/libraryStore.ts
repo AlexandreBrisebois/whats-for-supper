@@ -15,17 +15,8 @@ export interface LibraryNotification {
 interface LibraryState {
   notifications: LibraryNotification[];
 
-  /**
-   * Adds a notification to the queue.
-   * Called by `useScheduleStream` when a `recipe_ready` or `recipe_failed`
-   * event arrives for a recipe that was in `captureStore.pendingRecipes`.
-   */
   pushNotification: (n: LibraryNotification) => void;
 
-  /**
-   * Removes the notification for the given recipeId from the queue.
-   * Called when the user dismisses a toast or banner.
-   */
   dismissNotification: (recipeId: string) => void;
 }
 
