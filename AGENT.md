@@ -20,24 +20,24 @@ OpenSpec owns specification planning, review, artifact formats, and task applica
 
 Read [context loading](.agents/core/context-loading.md) on entry, then load conditionally. Do not recursively read every link.
 
-| Owner                                                      | Responsibility                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------------- |
-| This document                                              | Authority, trust boundaries, and mode meanings                |
-| [Mission](.agents/core/mission.md)                         | Product intent and engineering posture                        |
-| [Contract/testing](.agents/core/contract-testing.md)       | Contract-first, test-first, zero-drift, and evidence policy   |
-| [Execution harness](.agents/core/execution-harness.md)     | Preparation, verification, and command interface              |
+| Owner | Responsibility |
+| --- | --- |
+| This document | Authority, trust boundaries, and mode meanings |
+| [Mission](.agents/core/mission.md) | Product intent and engineering posture |
+| [Contract/testing](.agents/core/contract-testing.md) | Contract-first, test-first, zero-drift, and evidence policy |
+| [Execution harness](.agents/core/execution-harness.md) | Preparation, verification, and command interface |
 | [Dependency upgrades](.agents/core/dependency-upgrades.md) | Package resolution, generated-client, and validation workflow |
-| [Context loading](.agents/core/context-loading.md)         | Conditional loading, bounded scope, and delegation            |
-| [Ontology](.agents/core/ontology.md)                       | Shared domain and harness meanings; no new runtime types      |
+| [Context loading](.agents/core/context-loading.md) | Conditional loading, bounded scope, and delegation |
+| [Ontology](.agents/core/ontology.md) | Shared domain and harness meanings; no new runtime types |
 
 ## Native routes
 
 Load only the adapter for the active host. A model name does not select a host.
 
-| Host                     | Native entrypoint                                          | Mechanics                                      |
-| ------------------------ | ---------------------------------------------------------- | ---------------------------------------------- |
-| Codex                    | [AGENTS.md](AGENTS.md)                                     | [Codex adapter](.agents/adapters/codex.md)     |
-| Gemini CLI / Antigravity | [GEMINI.md](GEMINI.md)                                     | [Gemini adapter](.agents/adapters/gemini.md)   |
-| Claude Code              | [CLAUDE.md](CLAUDE.md)                                     | [Claude adapter](.agents/adapters/claude.md)   |
-| GitHub Copilot           | [Repository instructions](.github/copilot-instructions.md) | [Copilot adapter](.agents/adapters/copilot.md) |
-| Kiro                     | [Steering](.kiro/steering.md)                              | Mechanics in the steering shim                 |
+| Host | Native entrypoint | Mechanics |
+| --- | --- | --- |
+| Codex | [AGENTS.md](AGENTS.md) | [Codex adapter](.agents/adapters/codex.md) |
+| Gemini CLI / Antigravity | [GEMINI.md](GEMINI.md) | [Gemini adapter](.agents/adapters/gemini.md) |
+| Claude Code | [CLAUDE.md](CLAUDE.md) | [Claude adapter](.agents/adapters/claude.md) |
+| GitHub Copilot | [Repository instructions](.github/copilot-instructions.md) | [Copilot adapter](.agents/adapters/copilot.md) |
+| Kiro | [Steering](.kiro/steering.md) | Mechanics in the steering shim |
