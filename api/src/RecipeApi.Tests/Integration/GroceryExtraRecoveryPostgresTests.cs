@@ -78,7 +78,7 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         admin = null!;
     }
 
-    [LinuxPostgresFact]
+    [Fact]
     public async Task ExactSnapshotRestoresMembershipIdentityLineageTombstoneAndVersion()
     {
         using var scope = app.Services.CreateScope();
@@ -113,7 +113,7 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         Assert.NotNull(restored[1].RemovedAt);
     }
 
-    [LinuxPostgresFact]
+    [Fact]
     public async Task MissingGroceryExtraTableArtifactFailsPreflightWithoutReplacingLiveRows()
     {
         using var scope = app.Services.CreateScope();
@@ -236,7 +236,7 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         Assert.Equal("Coffee beans", (await db.GroceryExtraOccurrences.SingleAsync(row => row.Id == successor.Id)).Name);
     }
 
-    [LinuxPostgresTheory]
+    [Theory]
     [InlineData("cross-lineage")]
     [InlineData("nonconsecutive")]
     [InlineData("multiple-roots")]
@@ -291,27 +291,5 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         file["length"] = bytes.LongLength;
         file["sha256"] = Convert.ToHexString(SHA256.HashData(bytes));
         await File.WriteAllTextAsync(manifestPath, manifest.ToJsonString());
-    }
-
-    private sealed class LinuxPostgresFactAttribute : FactAttribute
-    {
-        public LinuxPostgresFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to run isolated PostgreSQL recovery verification.";
-            else if (!OperatingSystem.IsLinux())
-                Skip = "Exact recovery publication requires the supported Linux fsync host.";
-        }
-    }
-
-    private sealed class LinuxPostgresTheoryAttribute : TheoryAttribute
-    {
-        public LinuxPostgresTheoryAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to run isolated PostgreSQL recovery verification.";
-            else if (!OperatingSystem.IsLinux())
-                Skip = "Exact recovery publication requires the supported Linux fsync host.";
-        }
     }
 }

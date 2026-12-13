@@ -15,6 +15,19 @@ import database_tests
 # (see `task test:database`), so a server started here is offered to the fixture only.
 FIXTURE = 'WFS_TEST_FIXTURE_CONNECTION'
 CONNECTION = 'WFS_TEST_POSTGRES_CONNECTION'
+EXCLUDE = 'FullyQualifiedName!~PostgresTests'
+
+
+def without_postgres(extra):
+    args = list(extra)
+    if '--filter' in args:
+        index = args.index('--filter') + 1
+        if 'PostgresTests' in args[index]:
+            sys.exit('PostgreSQL tests run with `task test:database -- --filter <expr>`.')
+        args[index] = f'({args[index]})&({EXCLUDE})'
+    else:
+        args += ['--filter', EXCLUDE]
+    return [*args, '--', 'RunConfiguration.TreatNoTestsAsError=true']
 
 
 def await_published_port(connection):
@@ -33,6 +46,8 @@ def await_published_port(connection):
 
 
 def run(extra):
+    if not os.environ.get(CONNECTION, '').strip():
+        extra = without_postgres(extra)
     command = ['dotnet', 'test', 'api/src/RecipeApi.Tests/RecipeApi.Tests.csproj', *extra]
     if os.environ.get(CONNECTION, '').strip() or os.environ.get(FIXTURE, '').strip():
         return subprocess.call(command, cwd=database_tests.ROOT)

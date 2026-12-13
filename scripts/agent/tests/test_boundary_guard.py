@@ -12,6 +12,7 @@ class BoundaryGuardTests(unittest.TestCase):
     def test_live_repository_passes_all_ratcheted_boundaries(self):
         results = boundary_guard.run_checks(boundary_guard.ROOT)
         self.assertEqual(results, {
+            "debt": [],
             "controller_dbcontext": [],
             "optional_service_ctors": [],
             "pwa_boundaries": [],

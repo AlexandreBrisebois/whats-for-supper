@@ -10,6 +10,9 @@ import posixpath
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import debt_guard
+
 ROOT = Path(__file__).resolve().parents[2]
 
 # Ratcheted legacy allowlists: counts may shrink toward zero, never grow.
@@ -382,7 +385,9 @@ def check_deep_module_boundaries(
 
 
 def run_checks(root: Path) -> dict[str, list[str]]:
+    caps = debt_guard.load_caps()
     return {
+        "debt": debt_guard.check_debt(root, caps),
         "controller_dbcontext": check_controller_dbcontext(root),
         "optional_service_ctors": check_optional_service_ctors(root),
         "pwa_boundaries": check_pwa_boundaries(root),
@@ -406,7 +411,7 @@ def main(argv: list[str] | None = None) -> int:
         for v in all_violations:
             print(f"  - {v}", file=sys.stderr)
     else:
-        print("✓ Architectural boundaries clean (controller DbContext, ctor '= null' ratchet, PWA route/client isolation)")
+        print("✓ Architectural boundaries clean (controller DbContext, ctor '= null' ratchet, PWA route/client isolation, no new comments or skipped tests)")
     return 1 if all_violations else 0
 
 

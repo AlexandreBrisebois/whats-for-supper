@@ -98,4 +98,6 @@ comparison do not establish live PostgreSQL parity. Record unavailable DB checks
 as blocked. Select PostgreSQL feedback through the shared
 [database runner guidance](../../core/execution-harness.md#effects-blockers-and-supporting-commands),
 including `task test:database`; its prerequisites, effects and completion checks
-remain owned there. Reading a fixture or a static assertion is not a passing run.
+remain owned there. Any database change, including a query in a service, requires
+a passing `task test:database` run before it is done; `task test:api` leaves
+`PostgresTests` out unless `WFS_TEST_POSTGRES_CONNECTION` is set. Reading a fixture or a static assertion is not a passing run.

@@ -8,7 +8,7 @@ Before overlapping test or service runs, assign distinct task-owned ports, datab
 
 - **Preview impact**: `task verify:plan -- <paths>` prints JSON selection, `e2e_impact`, and excluded scope without running checks or writing evidence. Recompute after edits.
 - **Focused red/green feedback**:
-  - `task test:api -- --filter <expr>` (C# unit/integration)
+  - `task test:api -- --filter <expr>` (C# unit/integration; `PostgresTests` only when `WFS_TEST_POSTGRES_CONNECTION` is set)
   - `task test:database -- --filter <expr>` (PostgreSQL integration; omit `--filter` for full suite)
   - `task test:unit -- <file-rel-to-pwa>` (Vitest)
   - `task test:e2e -- <spec-rel-to-pwa>` (Playwright)
@@ -34,6 +34,7 @@ Before overlapping test or service runs, assign distinct task-owned ports, datab
 | Structural Rule | Mechanical Enforcer |
 | --- | --- |
 | No controller `RecipeDbContext`; no new `= null` service ctors; PWA `_components` / `'use client'` / `e2e` isolation | `task agent:boundaries` ([boundary_guard.py](../../scripts/agent/boundary_guard.py)) |
+| No new code comments or skipped tests; per-file caps only shrink | `task agent:boundaries` ([debt_guard.py](../../scripts/agent/debt_guard.py)) |
 | OpenAPI ↔ C# DTO ↔ Kiota ↔ `mock-api` parity | `task check:contracts` / `task verify` (`review:contracts`) |
 | Design SVG tokens, `>= 12px` floor, banned copy | `task design:check` / `task verify` (`design:check`) |
 | Generated `route-map.md` and `feature-map.md` sync | `task agent:map -- --check` / `task agent:features -- --check` (`agent:guards`) |

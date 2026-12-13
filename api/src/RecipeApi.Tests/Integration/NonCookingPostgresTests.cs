@@ -170,13 +170,4 @@ public class NonCookingPostgresTests
             return result;
         }
     }
-
-    public sealed class PostgresTheoryAttribute : TheoryAttribute
-    {
-        public PostgresTheoryAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")))
-                Skip = "Set WFS_TEST_POSTGRES_CONNECTION to an isolated PostgreSQL test admin connection.";
-        }
-    }
 }

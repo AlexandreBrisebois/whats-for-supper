@@ -183,7 +183,7 @@ def checks_for(paths):
         selected.add('spec:check')
     if classes & {'harness', 'unknown'}:
         selected.add('test:agent')
-        if any(p in {'scripts/agent/boundary_guard.py', 'scripts/agent/route_map.py', 'scripts/agent/feature_map.py'} for p in paths):
+        if any(p in {'scripts/agent/boundary_guard.py', 'scripts/agent/debt_guard.py', 'scripts/agent/debt_caps.json', 'scripts/agent/route_map.py', 'scripts/agent/feature_map.py'} for p in paths):
             selected.add('agent:guards')
     if classes & {'pwa', 'contract', 'unknown'}:
         selected.update(('lint:pwa', 'format:check:pwa', 'typecheck', 'test:unit', 'agent:test:impact', 'agent:guards'))
@@ -191,7 +191,8 @@ def checks_for(paths):
         selected.update(('lint:api', 'test:api', 'agent:test:impact', 'agent:guards'))
     if needs_contract_review(paths, classes):
         selected.add('review:contracts')
-    if classes & {'contract', 'unknown'}:
+    if classes & {'contract', 'unknown'} or any(
+            path.startswith('api/src/RecipeApi.Tests/') and 'Postgres' in path for path in paths):
         selected.add('database-behavior')
     return [check for check in CHECKS if check in selected]
 
