@@ -23,7 +23,7 @@ import frRecipes from './fr/recipes.json';
 
 export type { Locale };
 
-const LOCALE_KEY = 'locale';
+export const LOCALE_KEY = 'locale';
 
 function mergeTranslations(...tables: Array<Record<string, unknown>>): Record<string, unknown> {
   return tables.reduce<Record<string, unknown>>((merged, table) => {
@@ -92,8 +92,17 @@ export function getLocale(): Locale {
   return DEFAULT_LOCALE;
 }
 
+export function parseLocale(value: string | undefined): Locale {
+  return value === 'fr' ? 'fr' : DEFAULT_LOCALE;
+}
+
+export function shareLocaleWithServer(locale: Locale): void {
+  document.cookie = `${LOCALE_KEY}=${locale}; path=/; max-age=31536000; samesite=lax`;
+}
+
 export function setLocale(locale: Locale): void {
   if (typeof window === 'undefined') return;
+  shareLocaleWithServer(locale);
   try {
     localStorage.setItem(LOCALE_KEY, locale);
   } catch {
