@@ -50,7 +50,6 @@ public partial class RecipeLexicalSearchPostgresTests
         Assert.Equal(["name-match"], Assert.Single(response.Results).Reasons.Select(reason => reason.Source));
     }
 
-    // Current limit, not a requirement: typo tolerance awaits a product decision.
     [PostgresFact]
     public async Task SearchAsync_TransposedLetters_FindsNothing()
     {
@@ -62,8 +61,6 @@ public partial class RecipeLexicalSearchPostgresTests
         Assert.Empty(response.Results);
     }
 
-    // Specified behaviour (recipe-search, "Semantic zero match"): documents that an
-    // unindexed library returns nothing for a concept-only search.
     [PostgresFact]
     public async Task SearchAsync_ConceptOnlyWithNoEmbeddings_StaysEmpty()
     {

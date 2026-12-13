@@ -2,8 +2,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-// Retained independently of report resolution and later attempts. No cascading
-// relationship may silently discard the originally accepted command/evidence.
 [Table("recipe_repair_intents")]
 public sealed class RecipeRepairIntent
 {

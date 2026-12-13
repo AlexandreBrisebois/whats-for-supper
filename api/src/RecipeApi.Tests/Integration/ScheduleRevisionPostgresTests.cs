@@ -56,17 +56,14 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
 
             var seen = new List<long> { await ReadRevisionAsync() };
 
-            // 1. Assign
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-05",
                 new { weekOffset = 0, dayIndex = 0, recipeId })).StatusCode);
             seen.Add(await ReadRevisionAsync());
 
-            // 2. Tomorrow move
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-05",
                 new { weekOffset = 0, fromIndex = 0, toIndex = 1, recipeId, intent = "tomorrow" })).StatusCode);
             seen.Add(await ReadRevisionAsync());
 
-            // 3. Grocery item check mutation
             using (var scope = factory.Services.CreateScope())
             {
                 var scheduleSvc = scope.ServiceProvider.GetRequiredService<ScheduleReadService>();
@@ -78,7 +75,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
             }
             seen.Add(await ReadRevisionAsync());
 
-            // 4. GroceryExtra create/update/delete
             var extraId = Guid.NewGuid();
             Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/grocery-extras",
                 new { clientId = extraId, weekStartDate = "2026-10-05", name = "Olive Oil" })).StatusCode);
@@ -92,7 +88,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 $"/api/grocery-extras/{extraId}?weekStartDate=2026-10-05&expectedVersion=2")).StatusCode);
             seen.Add(await ReadRevisionAsync());
 
-            // 5. SupperServings save
             var servingsResp = await client.GetAsync("/api/schedule/servings?weekOffset=0&referenceWeekStartDate=2026-10-05");
             Assert.Equal(HttpStatusCode.OK, servingsResp.StatusCode);
             using var servingsDoc = JsonDocument.Parse(await servingsResp.Content.ReadAsStringAsync());
@@ -106,7 +101,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
             })).StatusCode);
             seen.Add(await ReadRevisionAsync());
 
-            // 6. Validate day (slot_updated)
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/schedule/day/2026-10-07/validate",
                 new { status = 3, nonCooking = new { kind = "order_in" } })).StatusCode);
             seen.Add(await ReadRevisionAsync());
@@ -160,7 +154,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 await schedule.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeA), referenceWeekStartDate: new DateOnly(2026, 10, 5));
             }
 
-            // Run concurrent Planner mutations (assign/swap/servings) + Grocery item/extra mutations across independent scopes
             var tasks = new List<Task>();
             for (var i = 0; i < 6; i++)
             {
@@ -227,7 +220,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 db.Recipes.Add(recipe);
                 await db.SaveChangesAsync();
 
-                // Advance revision to 15 before capturing snapshot
                 await using (var conn = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await conn.OpenAsync();
@@ -239,7 +231,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 var capture = await recovery.CaptureAsync(default);
                 snapshotId = capture.SnapshotId!.Value;
 
-                // Simulate current live revision lower than restored snapshot (5 < 15) -> expect GREATEST(5+1, 15+1) = 16
                 await using (var conn = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await conn.OpenAsync();
@@ -251,7 +242,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 Assert.Equal("completed", restored.State);
                 Assert.Equal(16L, (await db.ScheduleRevisionStates.AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1))?.Revision ?? 0L);
 
-                // Now advance current live revision higher than restored snapshot (25 > 15) -> expect GREATEST(25+1, 15+1) = 26
                 await using (var conn = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await conn.OpenAsync();

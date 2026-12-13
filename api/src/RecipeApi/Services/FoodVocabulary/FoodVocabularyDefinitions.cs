@@ -33,7 +33,6 @@ public sealed record FoodVocabularyDocument(int Version, string Revision, string
     CurrentRecoveryUnit[] Units, CurrentRecoveryDictionaryRelease[] Releases);
 public sealed record FoodVocabularyMatch(string DictionaryRevision, CurrentRecoveryFood Food);
 
-// Raw operation authority is owned, never an alias to provider/storage buffers.
 public sealed class FoodVocabularyCapture
 {
     private readonly byte[] bytes;
@@ -100,8 +99,6 @@ public sealed class FoodVocabularyAuthority
     }
 }
 
-// The live version1 codec reuses recovery's definition records. Historical
-// archive/V1/V3 validators retain their original policy and wire derivation.
 public sealed class FoodVocabularyDefinitions
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -280,7 +277,7 @@ public sealed class FoodVocabularyDefinitions
         FoodVocabularyMatch match, Guid foodId) where TKey : notnull
     {
         if (!index.TryGetValue(key, out var existing)) index.Add(key, match);
-        else if (existing?.Food.Id != foodId) index[key] = null; // Ambiguity never selects an arbitrary food.
+        else if (existing?.Food.Id != foodId) index[key] = null;
     }
 
     private static CurrentRecoveryFood CloneFood(CurrentRecoveryFood food) => new(

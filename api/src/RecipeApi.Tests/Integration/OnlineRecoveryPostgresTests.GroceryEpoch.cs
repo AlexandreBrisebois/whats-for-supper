@@ -80,8 +80,6 @@ public partial class OnlineRecoveryPostgresTests
         try
         {
             await checkpoint.Entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            // This is an actual sent HTTP request. PostgreSQL must show it waiting
-            // behind the restore's exclusive publication lease before we proceed.
             waiting = client.PatchAsJsonAsync(route, replay ? acceptedBody : Body(Guid.NewGuid(), Guid.Empty, false, "2"));
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             while (true)
@@ -119,8 +117,6 @@ public partial class OnlineRecoveryPostgresTests
         Assert.Equal(Guid.ParseExact(generation, "N"), newEpoch);
         Assert.NotEqual(Guid.Empty, newEpoch);
 
-        // A new explicit action uses the freshly observed generation and the
-        // restored row/list version; the refused intention is never replayed.
         using var fresh = await client.PatchAsJsonAsync(route, Body(Guid.NewGuid(), newEpoch, false, "2"));
         Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
         db.ChangeTracker.Clear();

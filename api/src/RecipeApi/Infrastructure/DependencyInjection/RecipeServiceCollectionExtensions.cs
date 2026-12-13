@@ -7,9 +7,6 @@ using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
-/// <summary>
-/// Registers recipe, vocabulary, import, family, and settings domain services.
-/// </summary>
 public static class RecipeServiceCollectionExtensions
 {
     public static IServiceCollection AddRecipeServices(this IServiceCollection services, IConfiguration configuration)

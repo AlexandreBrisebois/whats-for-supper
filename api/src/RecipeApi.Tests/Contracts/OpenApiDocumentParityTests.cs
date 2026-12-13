@@ -11,12 +11,6 @@ using YamlDotNet.RepresentationModel;
 
 namespace RecipeApi.Tests.Contracts;
 
-/// <summary>
-/// Complements <c>OpenApiEndpointParityTests</c> by verifying ASP.NET Core's
-/// <see cref="EndpointDataSource"/> route templates, path parameter names/order,
-/// and <see cref="ProducesResponseTypeAttribute"/> / OpenAPI transformer status-code
-/// metadata against <c>specs/openapi.yaml</c> in-process.
-/// </summary>
 public class OpenApiDocumentParityTests
 {
     private static readonly HashSet<string> HttpVerbs = new(StringComparer.OrdinalIgnoreCase)
@@ -133,7 +127,6 @@ public class OpenApiDocumentParityTests
             }
         }
 
-        // Verify custom OpenApiOperationTransformer (PdfCaptureOpenApi) response codes stay aligned with specs/openapi.yaml.
         var pdfKey = ("POST", "/api/recipes/capture-pdf");
         Assert.True(generatedOperations.TryGetValue(pdfKey, out var pdfGenerated));
         foreach (var transformedCode in pdfGenerated!.ResponseCodes.OrderBy(static c => c, StringComparer.Ordinal))

@@ -48,11 +48,9 @@ internal static class CookingStepTextProjector
             var count = CookingStepBindingValidator.CountProof(content, binding)!.Value.Row.Amount;
             var canScale = target is null || (content.Servings is > 0 &&
                 QuantityMath.Scale(count, target.Value, content.Servings.Value) is not null);
-            return (canScale, null); // Fixed dose and per-item prose remain byte-for-byte original.
+            return (canScale, null);
         }
 
-        // A fixed use owns its original amount and wording independently of the
-        // ingredient row policy and serving basis. It never adds demand.
         if (binding.Role == "fixed") return (true, null);
 
         var amount = binding.Role == "remainder"
@@ -62,8 +60,6 @@ internal static class CookingStepTextProjector
             : content.Servings is > 0 ? QuantityMath.Scale(amount, target.Value, content.Servings.Value) : null;
         if (scaled is null) return (false, null);
 
-        // Relative wording is already the correct instruction at every target.
-        // Replace an existing proved numeric annotation only; never invent one.
         if (binding.Role == "fraction")
         {
             if (ReadAnnotation(binding) is not { } annotation) return (true, null);
@@ -78,9 +74,6 @@ internal static class CookingStepTextProjector
         return (true, (binding.Span.Start, binding.Span.End, replacementText));
     }
 
-    // Annotated halves preserve exact arithmetic. Prefer a finite decimal only
-    // when division terminates within the supported source-token bound; otherwise
-    // retain the existing rational rendering without rounding.
     private static string? AnnotationAmount(GroceryQuantity quantity)
     {
         if (quantity is not { Kind: "scalar", Value: { } value }) return null;

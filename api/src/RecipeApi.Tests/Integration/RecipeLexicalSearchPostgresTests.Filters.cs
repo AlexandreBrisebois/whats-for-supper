@@ -27,7 +27,6 @@ public partial class RecipeLexicalSearchPostgresTests
         Assert.Equal([vegetarian.Id], candidateIds);
     }
 
-    // SFD-1 reconciliation coverage, implemented by SFD-5.
     [PostgresTheory]
     [InlineData("lexical", "cuisine")]
     [InlineData("lexical", "meal")]
@@ -56,7 +55,6 @@ public partial class RecipeLexicalSearchPostgresTests
             : (await new RecipeSemanticSearchRepository(_db, new RecipeApi.Services.SystemClock()).SearchAsync(UnitVector(0), filters, SearchOptions(limit).Semantic, null)).Select(x => x.RecipeId).ToArray();
 
         Assert.Equal(expected.Order(), (await Retrieve(50)).Order());
-        // A post-limit filter can underfill when an ineligible row sorts first.
         Assert.Equal(expected.Order(), (await Retrieve(expected.Count)).Order());
     }
 
@@ -112,7 +110,6 @@ public partial class RecipeLexicalSearchPostgresTests
     [PostgresFact]
     public async Task Sfd1_ConceptOnly_SemanticSuccessWithNoVectors_StaysEmpty()
     {
-        // A lexical match exists, but no compatible vector does: zero-match is not failure.
         await SeedReadyDocumentAsync("fish", "[]");
         var provider = new ConceptEmbeddingProvider();
         var response = await CreateFilterService(provider).SearchAsync(new()

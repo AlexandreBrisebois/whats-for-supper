@@ -4,13 +4,8 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Pure repair planning for photo-ingredient and instruction-step repairs while preserving human-protected facts.
-/// </summary>
 internal static class StructuredRecipeRepairPlanner
 {
-    // Preserves human-protected and unknown ingredient facts while allowing source-owned
-    // rows to be renamed, reordered, added, or removed during guided repair.
     internal static StructuredRecipeExport PreparePhotoIngredientRepair(RecipePublicationFields captured, string raw, string revision)
     {
         var current = StructuredRecipeContentStore.Read(new Recipe { Id = captured.Id, StructuredContent = captured.StructuredContent })
@@ -110,9 +105,6 @@ internal static class StructuredRecipeRepairPlanner
             lines = [.. slots.OfType<RecipeIngredientLineDto>(), .. retainedProtected];
         }
 
-        // This operation selects ingredient repair only. The current declared
-        // basis (when human-protected rows exist), instruction IDs/text/bindings
-        // and human fields remain owned by their existing editor.
         var merged = current with
         {
             ContentRevision = revision,
@@ -133,8 +125,6 @@ internal static class StructuredRecipeRepairPlanner
         var content = prepared.Content;
         if (reasons.Contains("steps") && originalSteps is not null && SameOriginalSteps(current, originalSteps))
         {
-            // A complete source-owned sequence may be replaced. Partial/reordered
-            // human sequences have no proven correspondence and remain untouched.
             var sections = new Queue<Guid>(recorded?.InstructionSections.Select(x => x.Id) ?? []);
             var stepIds = new Queue<Guid>(recorded?.InstructionSections.SelectMany(x => x.Steps).Select(x => x.Id) ?? []);
             var revisions = new Queue<string>(recorded?.InstructionSections.SelectMany(x => x.Steps).Select(x => x.TextRevision) ?? []);

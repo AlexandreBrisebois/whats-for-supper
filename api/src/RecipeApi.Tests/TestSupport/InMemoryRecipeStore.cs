@@ -5,9 +5,6 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Tests.TestSupport;
 
-/// <summary>
-/// Thread-safe in-memory implementation of <see cref="IRecipeStore"/> for testing.
-/// </summary>
 public sealed class InMemoryRecipeStore : IRecipeStore
 {
     private readonly ConcurrentDictionary<Guid, RecipeInfo> _info = new();
@@ -17,7 +14,6 @@ public sealed class InMemoryRecipeStore : IRecipeStore
 
     private static string ImageKey(Guid id, string slot) => $"{id}/{slot}";
 
-    // ── recipe.info ──────────────────────────────────────────────────────────
 
     public Task<RecipeInfo?> ReadInfoAsync(Guid recipeId, CancellationToken ct = default)
         => Task.FromResult(_info.TryGetValue(recipeId, out var info) ? info : null);
@@ -31,7 +27,6 @@ public sealed class InMemoryRecipeStore : IRecipeStore
     public Task<bool> InfoExistsAsync(Guid recipeId, CancellationToken ct = default)
         => Task.FromResult(_info.ContainsKey(recipeId));
 
-    // ── recipe.json ──────────────────────────────────────────────────────────
 
     public Task<string?> ReadRecipeJsonAsync(Guid recipeId, CancellationToken ct = default)
         => Task.FromResult(_json.TryGetValue(recipeId, out var json) ? json : null);
@@ -45,7 +40,6 @@ public sealed class InMemoryRecipeStore : IRecipeStore
     public Task<bool> RecipeJsonExistsAsync(Guid recipeId, CancellationToken ct = default)
         => Task.FromResult(_json.ContainsKey(recipeId));
 
-    // ── images ───────────────────────────────────────────────────────────────
 
     private static readonly Dictionary<string, string> MimeToExt = new()
     {
@@ -117,7 +111,6 @@ public sealed class InMemoryRecipeStore : IRecipeStore
             await SaveOriginalImageAsync(recipeId, i, "image/png", new MemoryStream(pages[i]), ct);
     }
 
-    // ── lifecycle ────────────────────────────────────────────────────────────
 
     public Task DeleteAsync(Guid recipeId, CancellationToken ct = default)
     {

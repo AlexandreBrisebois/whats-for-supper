@@ -32,8 +32,6 @@ public sealed partial class CookingStepRelationshipProducerTests
         return JsonSerializer.SerializeToElement(node);
     }
 
-    // Deliberately hand-supplied graph for validating hostile submissions. Producer
-    // acceptance below always starts with empty bindings, never with this helper.
     private static StructuredRecipeContent PerItemSubmission(StructuredRecipeContent content)
     {
         var step = PerItemStep(content);

@@ -4,7 +4,6 @@ using RecipeApi.Data;
 
 namespace RecipeApi.Services;
 
-/// <summary>Serializes normal grocery-map writes on this application instance.</summary>
 public sealed class GroceryCheckCoordinator(IServiceScopeFactory scopes) : IDisposable
 {
     private readonly SemaphoreSlim gate = new(1, 1);

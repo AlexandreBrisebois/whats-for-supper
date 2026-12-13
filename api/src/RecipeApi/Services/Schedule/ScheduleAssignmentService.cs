@@ -10,9 +10,6 @@ namespace RecipeApi.Services;
 public sealed class AssignmentConflictException(string message) : Exception(message);
 public sealed class RemovalConflictException(string message) : Exception(message);
 
-/// <summary>
-/// Handles recipe assignment, Sunday displacement, and expected-token removal on the supper calendar.
-/// </summary>
 public sealed class ScheduleAssignmentService(
     RecipeDbContext dbContext,
     ILogger<ScheduleAssignmentService> logger,
@@ -111,8 +108,6 @@ public sealed class ScheduleAssignmentService(
                 foreach (var dish in existingEvent.Dishes.Where(d => d.PreparedAtUtc is not null || existingEvent.Status == CalendarEventStatus.Cooked))
                     lostPreparedRecipes.Add(dish.RecipeId);
                 ScheduleHelpers.ClearPreparation(existingEvent);
-                // Sunday (dayIndex 6) displacement: carry the evicted supper (all dishes) forward to next week Monday
-                // (skipping any Monday hosting day) rather than silently dropping it.
                 var existingHeadline = SupperDishes.Order(existingEvent.Dishes).FirstOrDefault();
                 if (existingHeadline is not null && dto.DayIndex == 6)
                 {
@@ -235,8 +230,6 @@ public sealed class ScheduleAssignmentService(
                 throw new RemovalConflictException("That supper plan changed. Refresh it before removing it.");
             if (await ScheduleHelpers.IsActiveHostingEntryAsync(dbContext, entry.Id))
                 throw new RemovalConflictException("Hosting occasions cannot be removed from the planner directly; cancel the hosting occasion instead.");
-            // A scoped service may already track an older read. Compare persisted fields,
-            // then replace only that tracked instance before deleting the matching entry.
             var tracked = dbContext.CalendarEvents.Local.FirstOrDefault(e => e.Id == entry.Id);
             if (tracked is not null) dbContext.Entry(tracked).State = EntityState.Detached;
             foreach (var trackedDish in dbContext.SupperDishes.Local.Where(d => d.OccurrenceId == entry.Id).ToArray())

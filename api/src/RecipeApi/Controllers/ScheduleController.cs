@@ -157,7 +157,6 @@ public class ScheduleController(ScheduleGapFillService scheduleGapFill, Schedule
     [HttpDelete("day/{date}/remove")]
     public async Task<IActionResult> RemoveRecipe(string date, [FromQuery] string? expectedPlanToken = null)
     {
-        // Distinguish omission (legacy) from an explicitly supplied empty value.
         if (Request.Query.ContainsKey("expectedPlanToken") && !ScheduleHelpers.IsRemovalToken(expectedPlanToken))
             return BadRequest(new { message = "expectedPlanToken must be a valid captured removal token." });
         if (!DateOnly.TryParse(date, out var d))

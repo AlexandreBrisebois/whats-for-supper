@@ -6,7 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>Server-owned acknowledgement, retained until an actual uncheck.</summary>
 internal sealed record GroceryCheckedDemand(GroceryQuantity? Quantity, bool? QuantityComplete,
     string? Unit, string DemandIdentity, string AcknowledgedAtRowVersion, string? InputFingerprint = null)
 {
@@ -46,9 +45,6 @@ internal sealed record GroceryCheckedDemand(GroceryQuantity? Quantity, bool? Qua
             || !GroceryRowState.IsVersion(persistedRowVersion)
             || ulong.Parse(AcknowledgedAtRowVersion, CultureInfo.InvariantCulture) > ulong.Parse(persistedRowVersion, CultureInfo.InvariantCulture)
             || Quantity is null || current.ExactQuantity is null) return false;
-        // Unchanged original operands cannot prove increased demand merely because
-        // a projection now retains a source fraction more precisely. The baseline
-        // stays exactly as acknowledged, so real later amount/portion edits compare.
         if (InputFingerprint is not null && InputFingerprint == inputFingerprint) return false;
         var priorUnit = GroceryUnit.Read(Unit);
         var currentUnit = GroceryUnit.Read(current.UnitText);

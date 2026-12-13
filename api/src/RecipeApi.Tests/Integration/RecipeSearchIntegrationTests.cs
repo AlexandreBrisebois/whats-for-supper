@@ -303,7 +303,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Browse_Rediscovery_Uses_DeploymentCalendar_Toronto_Today_Across_UtcMidnight()
     {
-        // 2026-09-21T01:30:00Z is Monday Sep 21 in UTC, but still Sunday evening Sep 20 in America/Toronto.
         var utcMondayMorning = new DateTimeOffset(2026, 9, 21, 1, 30, 0, TimeSpan.Zero);
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(
             new FixedClock(utcMondayMorning),
@@ -363,7 +362,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             var cookedEventId = Guid.NewGuid();
             var plannedEventId = Guid.NewGuid();
             db.CalendarEvents.AddRange(
-                // Same deployment week as Sunday 2026-09-20 (Mon 2026-09-14..Sun 2026-09-20), previous week in UTC
                 new CalendarEvent
                 {
                     Id = cookedEventId,
@@ -372,7 +370,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
                     MealSlot = 0,
                     Dishes = [new SupperDish { OccurrenceId = cookedEventId, RecipeId = cookedThisTorontoWeek.Id, Role = "main", Position = 0 }]
                 },
-                // Today in Toronto (2026-09-20), already past in UTC (2026-09-21)
                 new CalendarEvent
                 {
                     Id = plannedEventId,
@@ -682,7 +679,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
 
         var lovedRecipe = CreateRecipe("Chicken Pasta Supreme", "Bright lemon chicken pasta", "30 min");
         lovedRecipe.Rating = RecipeRating.Love;
-        // Equal retrieval scores fall back to newest first. Make the unrated recipe newer, so only a rating boost could move the other ahead.
         neutralRecipe.CreatedAt = TestNow;
         lovedRecipe.CreatedAt = TestNow.AddMinutes(-1);
 
@@ -759,7 +755,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
     {
         var neutralRecipe = CreateRecipe("Chicken Rice Bowl", "Fresh bowl for busy nights", "30 min");
         var votedRecipe = CreateRecipe("Chicken Rice Bowl Plus", "Fresh bowl for busy nights", "30 min");
-        // Equal retrieval scores fall back to newest first. Make the unvoted recipe newer, so only a vote boost could move the other ahead.
         neutralRecipe.CreatedAt = TestNow;
         votedRecipe.CreatedAt = TestNow.AddMinutes(-1);
 
@@ -790,7 +785,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         await SeedLikeVotesAsync(cappedRecipe.Id, 10);
         await SeedLikeVotesAsync(baselineRecipe.Id, 3);
 
-        // Use creation time as the meaningful deterministic tie-break for equal retrieval scores.
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -925,7 +919,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
         reported.StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("chicken", null, null), ("garlic", null, null), ("spinach", null, null)]);
         var ready = CreateRecipe("Ready Chicken", "Chicken dinner", "30 min");
         var ordinary = CreateRecipe("Ordinary Chicken", "Chicken dinner", "30 min");
-        // Equal retrieval scores fall back to newest first.
         ordinary.CreatedAt = TestNow;
         ready.CreatedAt = TestNow.AddMinutes(-1);
         reported.CreatedAt = TestNow.AddMinutes(-2);
@@ -1198,7 +1191,6 @@ public class RecipeSearchIntegrationTests : IAsyncLifetime
             ? 1
             : recipe.ImageCount;
 
-        // If not explicitly set, default to true so existing tests pass
         if (!recipe.IsReady && recipe.Name != null && recipe.Name != "Captured Recipe")
         {
             recipe.IsReady = true;

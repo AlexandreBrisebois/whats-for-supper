@@ -19,7 +19,6 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-// Explicit qualification only: never calls a paid provider in ordinary test runs.
 public class RecipeServingsProviderQualificationTests(ITestOutputHelper output)
 {
     [ProviderFact]

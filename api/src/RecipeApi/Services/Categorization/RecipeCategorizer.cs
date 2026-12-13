@@ -12,9 +12,6 @@ public sealed record RecipeCategorizationResult(
     bool? IsVegetarian,
     DateTimeOffset CategorizedAt);
 
-/// <summary>
-/// Categorizes a recipe's cuisine, meal types, and vegetarian status via LLM + sides heuristic.
-/// </summary>
 public sealed class RecipeCategorizer
 {
     private readonly IChatClient _chatClient;

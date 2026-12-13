@@ -34,7 +34,6 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // Test 1: Purge removes the recipe row from DB
     [Fact]
     public async Task Purge_RemovesRecipeRow_FromDatabase()
     {
@@ -50,7 +49,6 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         Assert.Null(found);
     }
 
-    // Test 2: Purge returns HTTP 200 with { purged: true }
     [Fact]
     public async Task Purge_Returns200_WithPurgedTrue()
     {
@@ -65,7 +63,6 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         Assert.True(purged);
     }
 
-    // Test 3: Purge returns HTTP 409 if recipe is NOT soft-deleted
     [Fact]
     public async Task Purge_Returns409_WhenRecipeIsNotInTrash()
     {
@@ -76,7 +73,6 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
-    // Test 4: Purge returns HTTP 403 if X-Elevated-Pin header is missing
     [Fact]
     public async Task Purge_Returns403_WhenPinHeaderMissing()
     {
@@ -88,7 +84,6 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    // Test 5: Purge returns HTTP 403 if X-Elevated-Pin header value is incorrect
     [Fact]
     public async Task Purge_Returns403_WhenPinIsWrong()
     {
@@ -109,11 +104,9 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        // Restore for cleanup
         Environment.SetEnvironmentVariable("ELEVATED_ACTIONS_PIN", ValidPin);
     }
 
-    // Test 6: Purge returns HTTP 503 if ELEVATED_ACTIONS_PIN is not configured
     [Fact]
     public async Task Purge_Returns503_WhenPinEnvVarNotConfigured()
     {
@@ -126,11 +119,9 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         var json = await response.Content.ReadAsStringAsync();
         Assert.Contains("PIN_NOT_CONFIGURED", json);
 
-        // Restore for cleanup
         Environment.SetEnvironmentVariable("ELEVATED_ACTIONS_PIN", ValidPin);
     }
 
-    // Test 7: Purge removes recipe_search_documents row
     [Fact]
     public async Task Purge_RemovesSearchDocument_FromDatabase()
     {
@@ -148,7 +139,6 @@ public class RecipePurgeIntegrationTests : IAsyncLifetime
         Assert.Null(doc);
     }
 
-    // Test 8: Purge cancels pending workflow instances for the recipe
     [Fact]
     public async Task Purge_CancelsPendingWorkflowInstances_ForRecipe()
     {

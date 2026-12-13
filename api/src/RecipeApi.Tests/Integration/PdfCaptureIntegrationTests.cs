@@ -23,7 +23,7 @@ public class PdfCaptureIntegrationTests
         bool multipleFiles = false)
     {
         using var form = new MultipartFormDataContent();
-        using var file = emptyForm ? null : new ByteArrayContent(new byte[size]); // Deliberately corrupt: document parsing belongs to the workflow.
+        using var file = emptyForm ? null : new ByteArrayContent(new byte[size]);
         if (file is not null)
         {
             file.Headers.ContentType = new MediaTypeHeaderValue(type);

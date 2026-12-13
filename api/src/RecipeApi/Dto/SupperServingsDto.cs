@@ -24,6 +24,5 @@ public record SupperServingsDto
 }
 
 public record SupperServingChangeDto(DateOnly Date, JsonElement Servings);
-// JsonElement intentionally preserves undefined versus explicit null at this sparse boundary.
 public record SupperServingsSaveDto(DateOnly ReferenceWeekStartDate, int WeekOffset, string ExpectedVersion, List<SupperServingChangeDto>? Days, JsonElement DefaultServings);
 public record SupperServingsRefreshDto(List<DateOnly>? WeekStartDates);

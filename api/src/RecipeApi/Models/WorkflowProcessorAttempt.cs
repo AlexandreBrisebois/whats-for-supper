@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-// Independent observations, not execution authority or a downstream delivery receipt.
 [Table("workflow_processor_attempts")]
 public sealed class WorkflowProcessorAttempt
 {

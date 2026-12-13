@@ -37,7 +37,6 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
             var unchanged = await Read();
             Assert.Equal((before.Name, before.StructuredContent, before.FoodMappingEvidence), (unchanged.Name, unchanged.StructuredContent, unchanged.FoodMappingEvidence));
         }
-        // A complete old-client request cannot partially change an unrelated field.
         await Reject(new { name = "must not leak", ingredientLines = Edit(content, "999").IngredientLines }, HttpStatusCode.Conflict);
         await Reject(new { name = "must not leak", expectedContentRevision = "foreign", ingredientLines = Edit(content, "999").IngredientLines }, HttpStatusCode.Conflict);
         var shopping = content.IngredientLines[0].Shopping;

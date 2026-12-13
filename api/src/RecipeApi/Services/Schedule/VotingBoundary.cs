@@ -7,7 +7,6 @@ namespace RecipeApi.Services;
 
 public sealed class VotingConflictException(string message) : Exception(message);
 
-/// <summary>Serializes household round writes and snapshots, including legacy SQL vote writers.</summary>
 internal static class VotingBoundary
 {
     public static async Task<IDbContextTransaction?> BeginAsync(RecipeDbContext db, CancellationToken ct = default)

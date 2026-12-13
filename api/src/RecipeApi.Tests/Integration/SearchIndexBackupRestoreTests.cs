@@ -9,9 +9,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for Task 10: Backup/restore-compatible index persistence.
-/// </summary>
 public class SearchIndexBackupRestoreTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -75,7 +72,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await _db.SaveChangesAsync();
     }
 
-    // ── Backup ────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task BackupAsync_Writes_SearchIndexJson_For_ReadyRecipe()
@@ -156,7 +152,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("exportedAt").GetString()));
     }
 
-    // ── Restore ───────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task RestoreAsync_WithCompatibleSidecar_Upserts_SearchDocumentAsReady()
@@ -165,7 +160,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await SeedReadyDocumentAsync(recipe);
         await _management.BackupAsync();
 
-        // Clear the document to simulate a fresh restore
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         _db.RecipeSearchDocuments.Remove(doc!);
         await _db.SaveChangesAsync();
@@ -216,13 +210,11 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();
 
-        // Write recipe.info so restore picks it up
         await WriteRecipeInfoAsync(recipe);
 
         await _management.RestoreAsync();
 
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
-        // Missing sidecar → should be pending
         if (doc is not null)
             Assert.Equal("pending", doc.IndexStatus);
     }
@@ -234,7 +226,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await SeedReadyDocumentAsync(recipe);
         await _management.BackupAsync();
 
-        // Tamper with the sidecar to have wrong schemaVersion
         var sidecarPath = GetSidecarPath(recipe.Id);
         var json = await File.ReadAllTextAsync(sidecarPath);
         using var doc = JsonDocument.Parse(json);
@@ -242,7 +233,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         obj["schemaVersion"] = JsonDocument.Parse("99").RootElement;
         await File.WriteAllTextAsync(sidecarPath, JsonSerializer.Serialize(obj));
 
-        // Clear the document
         var existingDoc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         _db.RecipeSearchDocuments.Remove(existingDoc!);
         await _db.SaveChangesAsync();
@@ -261,14 +251,12 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await SeedReadyDocumentAsync(recipe);
         await _management.BackupAsync();
 
-        // Tamper with the sidecar to have wrong embeddingModel
         var sidecarPath = GetSidecarPath(recipe.Id);
         var json = await File.ReadAllTextAsync(sidecarPath);
         var obj = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
         obj["embeddingModel"] = JsonDocument.Parse(@"""completely-different-model-xyz""").RootElement;
         await File.WriteAllTextAsync(sidecarPath, JsonSerializer.Serialize(obj));
 
-        // Clear the document
         var existingDoc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         _db.RecipeSearchDocuments.Remove(existingDoc!);
         await _db.SaveChangesAsync();
@@ -290,7 +278,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await SeedReadyDocumentAsync(recipe);
         await _management.BackupAsync();
 
-        // Clear and restore
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         _db.RecipeSearchDocuments.Remove(doc!);
         await _db.SaveChangesAsync();
@@ -300,7 +287,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Assert.NotNull(restored);
         Assert.Equal("ready", restored.IndexStatus);
 
-        // Simulate a stale job arriving with wrong fingerprint — should NOT overwrite
         var staleFingerprint = "0000000000000000000000000000000000000000000000000000000000000000";
         var task = new WorkflowTask 
         { 
@@ -312,7 +298,6 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Assert.Equal("ready", afterStaleJob!.IndexStatus);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private string GetSidecarPath(Guid recipeId)
     {

@@ -7,9 +7,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Read-only weekly schedule projection, hosting-day join, and smart defaults reader.
-/// </summary>
 public sealed class ScheduleReadService(
     RecipeDbContext dbContext,
     IClock clock,
@@ -29,8 +26,6 @@ public sealed class ScheduleReadService(
         if (monday == context.CurrentWeekStartDate && groceryExtraRollover is not null)
             await groceryExtraRollover.ReconcileAsync(context.CurrentWeekStartDate);
 
-        // Rollover commits first. The returned calendar, check map and derived freshness
-        // then come from one snapshot, independent of entities tracked by a prior write.
         await using var transaction = dbContext.Database.CurrentTransaction is null
             ? await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead) : null;
         var events = await dbContext.CalendarEvents.AsNoTracking()

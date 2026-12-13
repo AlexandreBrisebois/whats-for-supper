@@ -55,7 +55,6 @@ public class FamilyServiceTests
         }
     }
 
-    // ── CreateFamilyMember ────────────────────────────────────────────────────
 
     [Fact]
     public async Task CreateFamilyMember_Creates_With_Unique_Id()
@@ -132,7 +131,6 @@ public class FamilyServiceTests
     public async Task CreateFamilyMember_Stored_Whitespace_Variant_Throws_DuplicateFamilyMemberException()
     {
         await using var ctx = TestDbContextFactory.Create();
-        // Insert a member with stored untrimmed whitespace directly
         ctx.FamilyMembers.Add(new RecipeApi.Models.FamilyMember { Name = " Alex " });
         await ctx.SaveChangesAsync();
 
@@ -152,7 +150,6 @@ public class FamilyServiceTests
         Assert.Equal("aLeX", member.Name);
     }
 
-    // ── GetAllFamilyMembers ────────────────────────────────────────────────────
 
     [Fact]
     public async Task GetAllFamilyMembers_Returns_All_Members()
@@ -173,7 +170,6 @@ public class FamilyServiceTests
         Assert.Contains(members, m => m.Name == "Eve");
     }
 
-    // ── UpdateFamilyMember ────────────────────────────────────────────────────
     
     [Fact]
     public async Task UpdateFamilyMember_Updates_Name_And_UpdatedAt()
@@ -185,7 +181,6 @@ public class FamilyServiceTests
         var member = await service.CreateFamilyMember("Old Name");
         var originalUpdatedAt = member.UpdatedAt;
 
-        // Ensure a tiny delay so UtcNow changes
         await Task.Delay(10);
 
         var updated = await service.UpdateFamilyMember(member.Id, "New Name");
@@ -193,7 +188,6 @@ public class FamilyServiceTests
         Assert.Equal("New Name", updated.Name);
         Assert.True(updated.UpdatedAt > originalUpdatedAt);
         
-        // Re-fetch from DB to be sure
         var reFetched = await ctx.FamilyMembers.FindAsync(member.Id);
         Assert.Equal("New Name", reFetched!.Name);
     }
@@ -400,7 +394,6 @@ public class FamilyServiceTests
         Assert.Equal("smart", member.BrowseSortMode);
     }
 
-    // ── DeleteFamilyMember ────────────────────────────────────────────────────
 
     [Fact]
     public async Task DeleteFamilyMember_Removes_Member()

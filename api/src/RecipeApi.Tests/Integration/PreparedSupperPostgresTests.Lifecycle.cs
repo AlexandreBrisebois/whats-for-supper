@@ -28,7 +28,6 @@ public partial class PreparedSupperPostgresTests
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
             foreach (var operation in new[] { "replace", "defer", "swap", "sunday" }) {
                 await using var app = await Factory(settings.ConnectionString);
-                // Each scenario owns its rows; keep a separate captured Friday/Tuesday fixture.
                 using (var clean = app.Services.CreateScope()) {
                     var db = clean.ServiceProvider.GetRequiredService<RecipeDbContext>();
                     db.CalendarEvents.RemoveRange(db.CalendarEvents); db.SupperServings.RemoveRange(db.SupperServings);
@@ -54,7 +53,6 @@ public partial class PreparedSupperPostgresTests
         else if (operation == "swap")
             response = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-12", new { weekOffset = 0, fromIndex = 4, toIndex = 1, recipeId = recipe });
         else if (operation == "sunday") {
-            // Exercise both the replaced Sunday receipt and a different prepared Monday target.
             entry.Date = Friday.AddDays(2);
             var target = new CalendarEvent { Id = Guid.NewGuid(), Date = Friday.AddDays(3), Dishes = SupperDishTestHelpers.SingleDish(otherRecipeId, preparedOn: entry.PreparedOn, preparedAtUtc: entry.PreparedAtUtc), Status = CalendarEventStatus.Cooked,
                 PreparedOn = entry.PreparedOn, PreparedAtUtc = entry.PreparedAtUtc, PreparedServings = 3, PreparedOriginalServings = 1,

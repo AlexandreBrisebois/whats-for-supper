@@ -4,7 +4,6 @@ using RecipeApi.Dto;
 
 namespace RecipeApi.Services;
 
-/// <summary>Bounded, process-local continuation state for recipe search.</summary>
 public sealed class RecipeSearchContinuationStore(IClock clock)
 {
     private const int Capacity = 1_000;
@@ -45,7 +44,6 @@ public sealed class RecipeSearchContinuationStore(IClock clock)
     public abstract record SearchContinuation(string Fingerprint, RecipeSearchResponseDto Response, DateTimeOffset ExpiresAt);
     public sealed record RankedContinuation(string Fingerprint, IReadOnlyList<RecipeSearchResultDto> Results, RecipeSearchResponseDto Response, DateTimeOffset ExpiresAt)
         : SearchContinuation(Fingerprint, Response, ExpiresAt);
-    /// <summary>Ids still to serve; their content is read when the page is requested.</summary>
     public sealed record PagedContinuation(string Fingerprint, IReadOnlyList<PagedRecipe> Remaining, RecipeSearchResponseDto Response, DateTimeOffset ExpiresAt)
         : SearchContinuation(Fingerprint, Response, ExpiresAt);
     public sealed record PagedRecipe(Guid Id, bool IsPromotionEligible);

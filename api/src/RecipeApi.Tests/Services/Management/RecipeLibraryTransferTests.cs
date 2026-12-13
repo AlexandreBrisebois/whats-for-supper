@@ -161,7 +161,6 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
 
         await _exportService.ExportAsync("soup-export", includeEmbeddings: false, includeNotes: true, CancellationToken.None);
 
-        // Clear DB and live recipe dir to simulate target household import
         _db.Recipes.RemoveRange(_db.Recipes);
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -190,7 +189,6 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
 
         Assert.True(File.Exists(Path.Combine(liveRecipeDir, "recipe.json")));
 
-        // Modify locally and test conflictPolicy = "skip"
         imported.Name = "Local Override";
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -200,7 +198,6 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
         Assert.Equal(0, skipResult.RecipesOverwritten);
         Assert.Equal("Local Override", (await _db.Recipes.SingleAsync(r => r.Id == recipeId)).Name);
 
-        // Test conflictPolicy = "overwrite"
         var overwriteResult = await _importService.ImportAsync("soup-export", conflictPolicy: "overwrite", ct: CancellationToken.None);
         Assert.Equal(0, overwriteResult.RecipesSkipped);
         Assert.Equal(1, overwriteResult.RecipesOverwritten);
@@ -220,7 +217,6 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             _importService.ImportAsync("nonexistent-export", ct: CancellationToken.None));
 
-        // Create export with unsupported manifest schema version
         var badDir = RecipeLibraryExportService.ResolveExportDirectory(_dataRoot, "bad-schema");
         Directory.CreateDirectory(Path.Combine(badDir, "recipes"));
         await ManagementSharedHelpers.WriteJsonAsync(
@@ -231,7 +227,6 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             _importService.ImportAsync("bad-schema", ct: CancellationToken.None));
 
-        // Valid manifest but non-existent attributedMemberId
         var validDir = RecipeLibraryExportService.ResolveExportDirectory(_dataRoot, "valid-empty");
         Directory.CreateDirectory(Path.Combine(validDir, "recipes"));
         await ManagementSharedHelpers.WriteJsonAsync(

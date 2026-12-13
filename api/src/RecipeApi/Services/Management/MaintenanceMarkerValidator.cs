@@ -6,10 +6,6 @@ using System.Text.RegularExpressions;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Pure non-transactional validation for maintenance operator markers, hex identifiers,
-/// and executing assembly digests.
-/// </summary>
 internal static class MaintenanceMarkerValidator
 {
     private static readonly ConcurrentDictionary<string, string> AssemblySha256Cache = new(StringComparer.Ordinal);

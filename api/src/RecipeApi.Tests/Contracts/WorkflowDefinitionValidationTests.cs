@@ -10,11 +10,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Contracts;
 
-/// <summary>
-/// Validates every YAML workflow definition in <c>api/src/RecipeApi/Workflows/</c>
-/// using the production <see cref="WorkflowOrchestrator"/> deserializer, topological
-/// DAG validation, and registered <see cref="IWorkflowProcessor"/> implementations.
-/// </summary>
 public class WorkflowDefinitionValidationTests
 {
     private static readonly string[] ParameterizedManagementProcessorNames =

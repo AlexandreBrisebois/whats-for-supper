@@ -3,11 +3,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure;
 
-/// <summary>
-/// Scoped wrapper around the singleton <see cref="SseConnectionManager"/>.
-/// Translates domain events into SSE broadcasts with the correct event type
-/// strings and serialised payloads.
-/// </summary>
 public class SseEventPublisher : IScheduleEventPublisher
 {
     private readonly SseConnectionManager _manager;

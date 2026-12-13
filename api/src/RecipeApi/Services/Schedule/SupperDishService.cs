@@ -7,9 +7,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Owns multi-dish supper mutations (adding, promoting, and removing dishes) and hosting side-dish sync.
-/// </summary>
 public sealed class SupperDishService(
     RecipeDbContext dbContext,
     ILogger<SupperDishService> logger,

@@ -50,7 +50,6 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             try
             {
                 await entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-                // This third context proves commit preceded the blocked publication attempt.
                 var committed = await ReadChecks(factory);
                 Assert.Equal(attempts[0].OrderBy(p => p.Key), committed.OrderBy(p => p.Key));
                 later = recomputeFirst

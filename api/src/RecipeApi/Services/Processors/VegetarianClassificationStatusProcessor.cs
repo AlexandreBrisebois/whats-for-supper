@@ -4,7 +4,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-/// <summary>Returns live migration counts through the existing workflow-instance result surface.</summary>
 public sealed class VegetarianClassificationStatusProcessor(RecipeDbContext db) : IWorkflowProcessor
 {
     public string ProcessorName => "VegetarianClassificationStatus";

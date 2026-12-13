@@ -5,9 +5,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.ImportReports;
 
-/// <summary>
-/// Maps recipe import reports to public DTOs, failure summaries, and workflow parameters.
-/// </summary>
 public static class RecipeImportReportMapper
 {
     private const int MaxErrorLength = 2000;

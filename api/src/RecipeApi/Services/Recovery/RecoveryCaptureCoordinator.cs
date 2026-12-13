@@ -7,10 +7,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Captures consistent, durable recovery snapshots (and demo baselines) into a staged directory
-/// before atomically publishing them.
-/// </summary>
 internal static class RecoveryCaptureCoordinator
 {
     internal static async Task<RecoveryResult> CaptureToAsync(
@@ -31,10 +27,6 @@ internal static class RecoveryCaptureCoordinator
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Snapshot, ct);
         using var binding = boundary.BindLease(lease);
 
-        // Snapshot metadata is regenerated from authoritative rows. Until file
-        // delivery has finished, those regenerated files are neither its captured
-        // baseline nor its exact candidate. Require reconciliation first rather
-        // than publish a snapshot with an obligation it cannot faithfully resume.
         if (await db.RecipePhysicalDeletions.AsNoTracking().AnyAsync(x => x.CompletedAt == null, ct))
             throw new RecoveryBusyException("Complete or reconcile pending recipe physical retirement before taking a snapshot.");
         if (await db.RecipeFilePublications.AsNoTracking().AnyAsync(x => !x.Delivered, ct))
@@ -145,7 +137,6 @@ internal static class RecoveryCaptureCoordinator
             if (matches.Length != 1) throw new InvalidDataException($"Recipe {id}: original/page {index} is missing or ambiguous.");
         }
 
-        // Actual originals, PDF and hero bytes are authoritative; stale metadata/search sidecars are not.
         if (Directory.Exists(source))
         {
             foreach (var path in RecoverySnapshotService.SafeFiles(source))
@@ -160,7 +151,6 @@ internal static class RecoveryCaptureCoordinator
             }
         }
 
-        // Preserve all database content without accidentally trusting an old export envelope.
         await File.WriteAllTextAsync(Path.Combine(destination, "recovery-row.json"), row.GetRawText(), ct);
     }
 }

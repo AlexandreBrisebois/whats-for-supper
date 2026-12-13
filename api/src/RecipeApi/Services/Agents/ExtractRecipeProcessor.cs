@@ -10,9 +10,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Agents;
 
-/// <summary>
-/// Extracts structured Schema.org recipe content from captured HTML and images.
-/// </summary>
 public sealed class ExtractRecipeProcessor(
     IChatClient chatClient,
     IPromptRepository promptRepository,
@@ -182,7 +179,6 @@ RULES:
         var authority = vocabulary is not null ? await vocabulary.CaptureAuthorityAsync(null, ct) : null;
         var effectiveClock = clock ?? new SystemClock();
 
-        // Check for guided import-report repair on an already-structured recipe so human-protected fields survive.
         if (db is not null)
         {
             var existingSnapshot = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct);

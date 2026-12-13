@@ -74,7 +74,6 @@ public sealed class RecipeReportRepairIntentTests
         var retained = await fixture.Db.RecipeRepairIntents.AsNoTracking().SingleAsync();
         Assert.Equal(original.Payload, retained.Payload);
         Assert.Equal(original.InputHash, retained.InputHash);
-        // Changed feedback is a new request, allowed to capture a new command.
         Assert.True((await fixture.Submit("Changed feedback")).ReimportStarted);
         Assert.Equal(2, await fixture.Db.RecipeRepairIntents.CountAsync());
     }

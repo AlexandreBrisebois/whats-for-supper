@@ -28,7 +28,6 @@ public sealed record HistoricalInterestSnapshot(string Generation, int Weeks, IR
 {
     public double Signal(Guid id) => Counts.GetValueOrDefault(id) / (double)Weeks;
 
-    // Express the captured input as SQL predicates so ranking precedes pagination.
     public Expression<Func<T, int>> OrderKey<T>()
     {
         var item = Expression.Parameter(typeof(T), "recipe");

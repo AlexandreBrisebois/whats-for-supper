@@ -131,7 +131,6 @@ public sealed class WorkflowLaunchIntentTests
             var intent = await db.WorkflowLaunchIntents.AsNoTracking().SingleAsync();
             prepared = Assert.IsType<string>(intent.Prepared);
             Assert.Null(intent.AcceptedAt);
-            // Failed tracked writes cannot leak through a subsequent unrelated save.
             recipe.SourceUrl = "https://example.invalid/new";
             await db.SaveChangesAsync();
             Assert.Empty(await db.WorkflowInstances.AsNoTracking().ToListAsync());

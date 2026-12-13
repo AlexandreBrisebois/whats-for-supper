@@ -1,7 +1,5 @@
 namespace RecipeApi.Services;
 
-// Thin static facade delegating to cohesive FoodVocabulary domain modules.
-// No database, storage, identity allocation or current-head lookup belongs here.
 public static class FoodVocabularyInventoryQualification
 {
     internal static IReadOnlyList<FoodVocabularyReferenceOrigin> ContextReferences(FoodVocabularyContextFacts context) =>

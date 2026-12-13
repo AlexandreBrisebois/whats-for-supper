@@ -27,7 +27,6 @@ public class ManagementControllerTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── GET /api/management/status ──────────────────────────────────────────
 
     [Fact]
     public async Task GetStatus_Returns_NotFound_When_No_Workflows_Run()
@@ -89,7 +88,6 @@ public class ManagementControllerTests : IAsyncLifetime
         });
         using var client = factory.CreateClient();
 
-        // Persist server-owned work; demo visitors cannot manually trigger a reset.
         using (var scope = factory.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<IWorkflowOrchestrator>().TriggerAsync("demo-restore", []);
 
@@ -112,7 +110,6 @@ public class ManagementControllerTests : IAsyncLifetime
         });
         using var client = factory.CreateClient();
 
-        // Persist server-owned work; demo visitors cannot manually trigger a reset.
         using (var scope = factory.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<IWorkflowOrchestrator>().TriggerAsync("demo-restore", []);
 

@@ -9,10 +9,6 @@ using System.Threading.Tasks;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
-/// <summary>
-/// Domain-specific repository for managing recipe files, ported and adapted from the agent-framework experiment.
-/// Uses <see cref="IStorageProvider"/> for the underlying persistence.
-/// </summary>
 public class RecipeRepository(IStorageProvider storage)
 {
     public IStorageProvider StorageProvider => storage;
@@ -38,8 +34,6 @@ public class RecipeRepository(IStorageProvider storage)
             if (info.Id != id || info.ImageCount is < 0 or > 20) throw new InvalidDataException("Recipe media membership is invalid.");
         }
         else if (!allowMissingInfo) throw new FileNotFoundException("Recipe info is missing.");
-        // Include absent extension alternatives: adding a preferred image must
-        // conflict too, rather than silently changing the evidence selected.
         for (var index = 0; index < 20; index++)
             foreach (var extension in new[] { ".jpg", ".jpeg", ".png", ".webp" })
             {
@@ -86,7 +80,6 @@ public class RecipeRepository(IStorageProvider storage)
 
     public async Task<byte[]> GetOriginalImageAsync(Guid recipeId, int index, CancellationToken ct)
     {
-        // Supporting common extensions as per ImageService logic
         var extensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
         foreach (var ext in extensions)
         {
@@ -108,9 +101,6 @@ public class RecipeRepository(IStorageProvider storage)
         await storage.SaveAsync(Partition, $"{recipeId}/original/{index}{ext}", data);
     }
 
-    /// <summary>
-    /// Persists the raw HTML of a recipe webpage to original/content.html using UTF-8 encoding (no BOM).
-    /// </summary>
     public async Task SaveContentHtmlAsync(Guid recipeId, string html, CancellationToken ct)
     {
         var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
@@ -118,9 +108,6 @@ public class RecipeRepository(IStorageProvider storage)
         await storage.SaveAsync(Partition, $"{recipeId}/original/content.html", bytes);
     }
 
-    /// <summary>
-    /// Returns the HTML string from original/content.html, or null if the file does not exist.
-    /// </summary>
     public async Task<string?> GetContentHtmlAsync(Guid recipeId, CancellationToken ct)
     {
         var data = await storage.LoadAsync(Partition, $"{recipeId}/original/content.html");

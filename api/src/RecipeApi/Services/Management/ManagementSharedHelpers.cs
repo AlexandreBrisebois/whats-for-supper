@@ -96,10 +96,6 @@ internal static class ManagementSharedHelpers
         return recipe.ToJsonString(CycleIgnoreOptions);
     }
 
-    /// <summary>
-    /// Escapes a CSV field value. If the value contains a comma, double-quote, or newline,
-    /// it is wrapped in double-quotes with any internal double-quotes doubled.
-    /// </summary>
     internal static string EscapeCsvField(string value)
     {
         if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
@@ -123,7 +119,6 @@ internal static class ManagementSharedHelpers
             try { records.Add(parser.ReadFields() ?? []); }
             catch (Microsoft.VisualBasic.FileIO.MalformedLineException)
             {
-                // Preserve the existing merge policy: report/skip a malformed record.
                 records.Add([parser.ErrorLine]);
             }
         }

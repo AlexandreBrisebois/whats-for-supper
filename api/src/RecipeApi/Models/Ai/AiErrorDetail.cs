@@ -1,9 +1,5 @@
 namespace RecipeApi.Models.Ai;
 
-/// <summary>
-/// Structured diagnostic information for AI-related failures.
-/// This is persisted as part of the task error message to aid debugging.
-/// </summary>
 public class AiErrorDetail
 {
     public string Provider { get; set; } = "Unknown";

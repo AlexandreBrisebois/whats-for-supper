@@ -3,8 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-// One database is one household. Recovery binds these rows to its captured
-// manifest household identity; no synthetic global household UUID is stored.
 [Table("household_food_overrides")]
 public sealed class HouseholdFoodOverride
 {

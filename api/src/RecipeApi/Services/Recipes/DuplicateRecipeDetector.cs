@@ -6,10 +6,6 @@ namespace RecipeApi.Services;
 
 public sealed record DuplicateRecipeMatch(Guid RecipeId, string MatchKind, double Score);
 
-/// <summary>
-/// Deterministic, model-free duplicate detector over ready non-deleted household recipes.
-/// Evaluates normalized SourceUrl equality and normalized title + ingredient Jaccard overlap.
-/// </summary>
 public sealed class DuplicateRecipeDetector
 {
     private const double UrlMatchScore = 1.0;

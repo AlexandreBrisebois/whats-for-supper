@@ -2,7 +2,7 @@ namespace RecipeApi.Services;
 
 public class ValidationService : IValidationService
 {
-    private const long MaxImageSizeBytes = 20 * 1024 * 1024; // 20 MB
+    private const long MaxImageSizeBytes = 20 * 1024 * 1024;
     private const int MaxImageCount = 20;
 
     private static readonly HashSet<string> AllowedMimeTypes =
@@ -12,7 +12,6 @@ public class ValidationService : IValidationService
         "image/webp"
     ];
 
-    /// <summary>Validates a single uploaded image file. Throws ArgumentException on failure.</summary>
     public void ValidateImage(IFormFile file)
     {
         if (file.Length == 0)
@@ -28,7 +27,6 @@ public class ValidationService : IValidationService
                 $"Unsupported image type '{file.ContentType}'. Allowed: jpeg, png, webp.");
     }
 
-    /// <summary>Validates that the uploaded file count is within bounds. Throws ArgumentException on failure.</summary>
     public void ValidateImageCount(int count)
     {
         if (count < 1)
@@ -38,14 +36,12 @@ public class ValidationService : IValidationService
             throw new ArgumentException($"A maximum of {MaxImageCount} images may be uploaded per recipe.");
     }
 
-    /// <summary>Validates rating is 0–3. Throws ArgumentException on failure.</summary>
     public void ValidateRating(int rating)
     {
         if (rating < 0 || rating > 3)
             throw new ArgumentException($"Rating must be 0, 1, 2, or 3. Received: {rating}.");
     }
 
-    /// <summary>Validates finishedDishImageIndex is -1 or a valid 0-based index. Throws ArgumentException on failure.</summary>
     public void ValidateFinishedDishImageIndex(int index, int imageCount)
     {
         if (index < -1 || index >= imageCount)

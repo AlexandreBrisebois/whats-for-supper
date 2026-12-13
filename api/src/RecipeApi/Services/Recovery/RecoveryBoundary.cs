@@ -8,14 +8,11 @@ namespace RecipeApi.Services;
 public enum RecoveryAccess { Read, Write, Snapshot, Publish }
 public sealed class RecoveryBusyException(string message) : Exception(message);
 
-/// <summary>Cross-process leases. Order is always publication, then writes; never upgrade a held lease.</summary>
 public sealed partial class RecoveryBoundary(RecipeDbContext db, IConfiguration configuration, RecipesRootResolver recipes, DemoModeOptions? demoMode = null)
 {
     private readonly DemoModeOptions _demoPolicy = demoMode ?? new DemoModeOptions(configuration);
     private readonly AsyncLocal<LeaseState?> ambientLease = new();
 
-    // Bind synchronously in the caller's execution context, after acquiring the
-    // real lease. Only its retained ownership can authorize nested work.
     internal IDisposable BindLease(IAsyncDisposable acquired)
     {
         if (acquired is not Lease lease || !ReferenceEquals(lease.State.Owner, this) || lease.Disposed
@@ -25,9 +22,6 @@ public sealed partial class RecoveryBoundary(RecipeDbContext db, IConfiguration 
         ambientLease.Value = lease.State;
         return new Binding(ambientLease, previous);
     }
-    // Operator-owned intent survives application/session loss. Creation drains the
-    // existing publication lease first; removal requires stopped-app read-back.
-    // Any entry (even malformed or unreadable) is a hold, never an automatic reopen.
     private bool MaintenanceHeld
     {
         get

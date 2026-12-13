@@ -7,9 +7,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Handles calendar meal movement operations: swap, tomorrow cascade, and multi-week defer.
-/// </summary>
 public sealed class ScheduleMovementService(
     RecipeDbContext dbContext,
     ILogger<ScheduleMovementService> logger,
@@ -58,15 +55,12 @@ public sealed class ScheduleMovementService(
         if (await ScheduleHelpers.HasActiveHostingOnDateAsync(dbContext, toDate, ct))
             throw new TomorrowMoveConflictException("Hosting occasions can only move via Find a new date.");
 
-        // Prefer the explicit source slot when the client knows it. This avoids moving the wrong
-        // event when the same recipe appears multiple times in a week.
         var fromEvent = fromDate is { } explicitFromDate
             ? await dbContext.CalendarEvents
                 .Include(e => e.Dishes)
                 .FirstOrDefaultAsync(e => e.Date == explicitFromDate, ct)
             : null;
 
-        // Fallback to recipeId for older clients that do not send fromIndex.
         fromEvent ??= await dbContext.CalendarEvents
             .Include(e => e.Dishes)
             .FirstOrDefaultAsync(
@@ -179,7 +173,6 @@ public sealed class ScheduleMovementService(
             }
             sourceLandingDate = resolvedSourceLanding!.Value;
             var finalLandingDate = moves.Count > 0 ? moves[^1].LandingDate : sourceLandingDate;
-            // Validate the final week range before any write, including DateOnly's upper boundary.
             context.WeekStart(GetWeekOffset(ScheduleHelpers.GetMonday(finalLandingDate), context)).AddDays(6);
             affected.Add(ScheduleHelpers.GetMonday(sourceLandingDate));
             foreach (var (entry, landingDate) in moves)
@@ -188,7 +181,6 @@ public sealed class ScheduleMovementService(
                 affected.Add(ScheduleHelpers.GetMonday(landingDate));
             }
             foreach (var monday in affected) await ScheduleHelpers.EnsureWeekPlanExistsAsync(dbContext, clock, logger, monday);
-            // Flush from the empty end so PostgreSQL's immediate date/slot uniqueness remains true.
             for (var i = moves.Count - 1; i >= 0; i--)
             {
                 ct.ThrowIfCancellationRequested();
@@ -225,7 +217,6 @@ public sealed class ScheduleMovementService(
             dbContext.ChangeTracker.Clear();
             throw new TomorrowMoveConflictException("Your plan changed during this move. Refresh it before trying again.");
         }
-        // Follow-ups cannot undo a committed movement. Dispose the transaction before starting them.
         if (transaction is not null) await transaction.DisposeAsync();
         var complete = true;
         foreach (var monday in affected)
@@ -296,7 +287,6 @@ public sealed class ScheduleMovementService(
             sourceMonday = ScheduleHelpers.GetMonday(source.Date);
             destinationDate = await FindFirstAvailableDateAsync(nextWeekStart, ct);
             destinationMonday = ScheduleHelpers.GetMonday(destinationDate);
-            // Validate destination week range before any write.
             context.WeekStart(GetWeekOffset(destinationMonday, context)).AddDays(6);
 
             var voteCount = source.VoteCount;
@@ -385,7 +375,6 @@ public sealed class ScheduleMovementService(
             if (transaction is not null) await transaction.CommitAsync(ct);
         }
 
-        // Follow-ups cannot undo a committed deferral. Run them independently after transaction disposal.
         var complete = true;
         foreach (var monday in mondays)
             complete &= await RefreshCommittedWeekAsync(monday, context, excludeConnectionId);

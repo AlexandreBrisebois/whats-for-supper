@@ -99,7 +99,6 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
                 Assert.True(GroceryTestRows.Checked(beforeWorker,"pasta"));
                 output.WriteLine("Portions acknowledged and durable pending work exists while groceries remain at 200 g; host stops before execution.");
             }
-            // A new application scope/host resumes the committed task rather than replaying PUT.
             await using var resumed = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var resumedScope = resumed.Services.CreateScope();
             var stored = resumedScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -120,7 +119,6 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             Assert.Equal(2, original.Servings); Assert.Equal("[\"200 g pasta\"]", original.Ingredients);
             var occurrence = await stored.CalendarEvents.SingleAsync(x=>x.MealSlot==0);
             Assert.Equal(Wednesday, occurrence.Date); Assert.Equal(7, occurrence.VoteCount);
-            // A later shopper check must survive an unchanged retry of the task.
             await GroceryTestRows.CheckAsync(reader,new(2026,10,12));
             await processor.ExecuteAsync(task, default);
             stored.ChangeTracker.Clear();
@@ -180,8 +178,6 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(new DeploymentCalendarIntegrationTests.CalendarClock(),
                 new() { ["Calendar:TimeZone"] = "America/Toronto", ["Tests:PostgresConnectionString"] = settings.ConnectionString },
                 configureServices: services => services.AddDbContext<RecipeDbContext>(options => options.AddInterceptors(race)));
-            // Different counts need a real supper contribution to create distinct derived inputs.
-            // Empty-week count edits deliberately share the same effective grocery identity.
             using (var setup = factory.Services.CreateScope()) {
                 var seeded = setup.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var recipe = CorrectionRecipe(); seeded.Recipes.Add(recipe);

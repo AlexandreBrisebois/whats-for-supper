@@ -5,10 +5,6 @@ using System.Text;
 using System.Threading.Tasks;
 using RecipeApi.Infrastructure;
 
-/// <summary>
-/// Repository for loading YAML workflow definitions.
-/// Decouples the WorkflowOrchestrator from the file system.
-/// </summary>
 public class WorkflowRepository(IStorageProvider storage)
 {
     private const string Partition = "workflows";

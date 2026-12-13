@@ -31,8 +31,6 @@ public sealed partial class WorkflowWorkerAuthorityTests
         try
         {
             await barrier.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            // First pickup has read Pending but not committed Processing. A second
-            // pickup must finish without dispatching the same original command.
             await fixture.Worker.ProcessPendingTasksAsync(default).WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Empty(fixture.Executed);
         }
@@ -89,7 +87,6 @@ public sealed partial class WorkflowWorkerAuthorityTests
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
-            // A stale tracked row must also be refreshed after the execution wait.
             await resetDb.WorkflowTasks.SingleAsync(x => x.TaskId == task.TaskId);
             var controller = new WorkflowController(fixture.Clock, Mock.Of<IWorkflowOrchestrator>(), resetDb,
                 new DemoModeOptions(new ConfigurationBuilder().Build()));
@@ -184,8 +181,6 @@ public sealed partial class WorkflowWorkerAuthorityTests
             Assert.Equal(0, saved.RetryCount);
             Assert.Empty(fixture.Executed);
         }
-        // Closing the owning session releases its lock. Only a now-unowned stale
-        // attempt is reclaimable, with its saved command/result/child intact.
         if (abandoned)
         {
             await ReapAsync(fixture.Worker);

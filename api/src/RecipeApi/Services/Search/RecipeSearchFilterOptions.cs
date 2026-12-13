@@ -1,7 +1,6 @@
 
 namespace RecipeApi.Services;
 
-/// <summary>Configuration-owned Main vocabulary and Search rediscovery interval.</summary>
 public sealed class RecipeSearchFilterOptions
 {
     public const string SectionName = "RecipeSearchFilters";

@@ -72,9 +72,6 @@ internal static class StructuredRecipeOperationHistory
         LastCookedDate = value.LastCookedDate
     };
 
-    // Pure qualification of original request/baseline and the saved result. This
-    // never consults today's recipe, dictionaries, providers or files. Missing
-    // old authority remains absent and retains its original wire representation.
     internal static bool ValidateOriginalOperation(StructuredRecipeOperation operation)
     {
         if (operation.OriginalRequest is null) return false;
@@ -88,7 +85,6 @@ internal static class StructuredRecipeOperationHistory
                 && request.OperationId != Guid.Empty && request.Baseline is not null
                 && request.Baseline.Id == request.RecipeId && request.BaselineHash == StructuredRecipeFormatting.Hash(request.Baseline));
             var recipe = RestoreObservation(request.Baseline);
-            // Check embedded original JSON before any permissive legacy parser.
             foreach (var raw in new[] { recipe.Ingredients, recipe.RawMetadata, recipe.StructuredContent })
                 if (raw is not null) ReadOriginal<JsonElement>(raw);
             RequireOriginal(StructuredRecipeFormatting.InspectContentRevision(recipe) == request.ExpectedContentRevision
@@ -127,9 +123,6 @@ internal static class StructuredRecipeOperationHistory
                 RequireOriginal(request.Input is not null && current is not null);
                 var raw = ReadOriginal<JsonElement>(request.Input!);
                 var input = raw.Deserialize<UpdateRecipeDto>(OriginalJson) ?? throw new InvalidDataException("Original edit is absent.");
-                // The original DTO serializer writes null even when servings was
-                // omitted. Preserve that presence bit separately, without treating
-                // the null as a request to clear a known basis.
                 if (!request.HasServings)
                 {
                     RequireOriginal(input.Servings is null);
@@ -140,7 +133,6 @@ internal static class StructuredRecipeOperationHistory
                 StructuredRecipeEditPlanner.ValidateEditInput(input);
                 RequireOriginal(input.ExpectedContentRevision == request.ExpectedContentRevision);
                 var expectedSourceRevision = request.ExpectedSourceRevision;
-                // Hash the validated original wire element so adding optional properties to UpdateRecipeDto does not alter historical hashes.
                 inputHash = StructuredRecipeFormatting.Hash(new { Kind = "edit", expectedSourceRevision, Input = raw });
                 var oldIds = current!.IngredientLines.Select(x => x.Id).Concat(current.InstructionSections.Select(x => x.Id))
                     .Concat(current.InstructionSections.SelectMany(x => x.Steps).Select(x => x.Id)).ToHashSet();

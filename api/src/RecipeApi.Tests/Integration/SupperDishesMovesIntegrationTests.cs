@@ -15,7 +15,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-14T12:00:00Z"); // Wednesday 2026-10-14
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-14T12:00:00Z");
     private static readonly DateOnly Monday = new(2026, 10, 12);
     private static readonly DateOnly Wednesday = new(2026, 10, 14);
     private static readonly DateOnly Thursday = new(2026, 10, 15);
@@ -112,7 +112,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         await SeedThreeDishSupperAsync(Thursday, lasagna, caesar, tiramisu);
         var expected = new[] { (lasagna.Id, "main"), (caesar.Id, "side"), (tiramisu.Id, "dessert") };
 
-        // 1. Swap onto empty Friday (3 -> 4)
         var swapEmpty = await _client.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
         {
             recipeId = lasagna.Id,
@@ -125,7 +124,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         Assert.Equal(expected, ReadDishes(await GetDayAsync(0, Friday)));
         Assert.Equal("empty", (await GetDayAsync(0, Thursday)).GetProperty("plan").GetProperty("kind").GetString());
 
-        // 2. Seed Tacos on Saturday and swap Friday <-> Saturday (4 -> 5)
         var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         await schedule.AssignRecipeAsync(new AssignScheduleDto(0, 5, tacos.Id), referenceWeekStartDate: Monday);
 
@@ -141,7 +139,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         Assert.Equal(expected, ReadDishes(await GetDayAsync(0, Saturday)));
         Assert.Equal(new[] { (tacos.Id, "main") }, ReadDishes(await GetDayAsync(0, Friday)));
 
-        // 3. Seed Order In on Sunday and swap Saturday <-> Sunday (5 -> 6)
         var orderInResp = await _client.PostAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/validate", new
         {
             status = 3,
@@ -162,7 +159,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         var satAfter = await GetDayAsync(0, Saturday);
         Assert.Equal("notCooking", satAfter.GetProperty("plan").GetProperty("kind").GetString());
 
-        // Verify zero orphaned supper_dishes on Saturday's Order In row in DB
         _db.ChangeTracker.Clear();
         var satEvent = await _db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == Saturday);
         Assert.Empty(satEvent.Dishes);
@@ -178,7 +174,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
 
         await SeedThreeDishSupperAsync(Wednesday, lasagna, caesar, tiramisu);
 
-        // 1. In-place Move to Tomorrow (Wednesday -> Thursday)
         var moveInPlace = await _client.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
         {
             recipeId = lasagna.Id,
@@ -191,7 +186,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         Assert.Equal(expected, ReadDishes(await GetDayAsync(0, Thursday)));
         Assert.Equal("empty", (await GetDayAsync(0, Wednesday)).GetProperty("plan").GetProperty("kind").GetString());
 
-        // 2. Move to Tomorrow leaving Order In behind (Thursday -> Friday)
         var moveOrderIn = await _client.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
         {
             recipeId = lasagna.Id,
@@ -218,7 +212,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         var tiramisu = await SeedRecipeAsync("Tiramisu", ["Dessert"]);
         var expected = new[] { (lasagna.Id, "main"), (caesar.Id, "side"), (tiramisu.Id, "dessert") };
 
-        // 1. In-place defer from Thursday -> NextMonday
         await SeedThreeDishSupperAsync(Thursday, lasagna, caesar, tiramisu);
         var deferInPlace = await _client.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
         {
@@ -234,7 +227,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         Assert.Equal(expected, ReadDishes(await GetDayAsync(1, NextMonday)));
         Assert.Equal("empty", (await GetDayAsync(0, Thursday)).GetProperty("plan").GetProperty("kind").GetString());
 
-        // 2. Defer leaving Order In behind from Friday -> NextTuesday
         var pasta = await SeedRecipeAsync("Pesto Pasta", ["Supper"]);
         var garlicBread = await SeedRecipeAsync("Garlic Bread", ["Sides"]);
         var gelato = await SeedRecipeAsync("Gelato", ["Dessert"]);
@@ -271,7 +263,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
 
         await SeedThreeDishSupperAsync(Sunday, lasagna, caesar, tiramisu);
 
-        // Replace Sunday with Roast Chicken -> carries all 3 dishes to NextMonday
         var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
         var displaced = await schedule.AssignRecipeAsync(new AssignScheduleDto(0, 6, roast.Id), referenceWeekStartDate: Monday);
         Assert.NotNull(displaced);
@@ -282,7 +273,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
             new[] { (lasagna.Id, "main"), (caesar.Id, "side"), (tiramisu.Id, "dessert") },
             ReadDishes(await GetDayAsync(1, NextMonday)));
 
-        // Mark Tiramisu prepared on NextMonday and replace NextMonday with Order In via ValidateDayAsync (replaceRecipe: true)
         _db.ChangeTracker.Clear();
         var nextMonEvt = await _db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == NextMonday);
         var tiramisuDish = nextMonEvt.Dishes.Single(d => d.RecipeId == tiramisu.Id);
@@ -315,7 +305,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         var tiramisu = await SeedRecipeAsync("Tiramisu", ["Dessert"]);
         var preparedUtc = DateTimeOffset.Parse("2026-10-16T18:00:00Z");
 
-        // Case 1: Preserve keeps Tiramisu prepared on Saturday -> NextMonday
         var satOccId = await AssignSingleAndAddDessertAsync(Saturday, lasagna, tiramisu, preparedUtc);
 
         var deferPreserve = await _client.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
@@ -337,7 +326,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
         _db.ChangeTracker.Clear();
         Assert.Equal(preparedUtc, (await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == tiramisu.Id)).LastCookedDate);
 
-        // Case 2: Reset clears Tiramisu's preparation and recalculates LastCookedDate
         var deferReset = await _client.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Monday:yyyy-MM-dd}", new
         {
             recipeId = lasagna.Id,

@@ -19,7 +19,7 @@ public class WorkflowInstance
     public WorkflowStatus Status { get; set; }
 
     [Column("parameters")]
-    public string? Parameters { get; set; } // Store as JSONB in DB
+    public string? Parameters { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     [Column("recipe_publication_capture", TypeName = "jsonb")]

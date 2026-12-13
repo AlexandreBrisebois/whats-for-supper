@@ -6,14 +6,6 @@ using RecipeApi.Data;
 
 namespace RecipeApi.Controllers;
 
-/// <summary>
-/// Handles the persistent SSE connection for real-time schedule push events.
-///
-/// Auth note (BS-4): EventSource cannot send custom request headers, so
-/// X-Family-Member-Id cannot be used here. The family member ID is read from
-/// Request.Cookies["x-family-member-id"] instead. Session auth continues to
-/// use the h_access cookie validated by HearthAuthenticationHandler.
-/// </summary>
 [ApiController]
 [Route("api/stream")]
 [SkipWrapping]
@@ -25,7 +17,6 @@ public class StreamController(SseConnectionManager manager, ScheduleReadService 
     [HttpGet]
     public async Task Stream(CancellationToken cancellationToken)
     {
-        // BS-4: EventSource cannot send custom headers — read member ID from cookie.
         if (!Request.Cookies.TryGetValue("x-family-member-id", out var memberIdStr)
             || !Guid.TryParse(memberIdStr, out _))
         {
@@ -43,7 +34,6 @@ public class StreamController(SseConnectionManager manager, ScheduleReadService 
 
         try
         {
-            // Send connected event with current schedule snapshot for weekOffset=0.
             RecipeApi.Dto.ScheduleDays schedule;
             Guid? demoGeneration;
             await using (var lease = recovery is null ? null : await recovery.EnterAsync(RecoveryAccess.Read, cancellationToken))
@@ -58,8 +48,6 @@ public class StreamController(SseConnectionManager manager, ScheduleReadService 
             await Response.WriteAsync(connectedMessage, cancellationToken);
             await Response.Body.FlushAsync(cancellationToken);
 
-            // Heartbeat loop — keeps the connection alive through proxies that
-            // would otherwise close idle persistent connections.
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -76,7 +64,6 @@ public class StreamController(SseConnectionManager manager, ScheduleReadService 
         }
         catch (OperationCanceledException)
         {
-            // Client disconnected — normal teardown path.
         }
         finally
         {

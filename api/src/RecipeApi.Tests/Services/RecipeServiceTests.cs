@@ -8,10 +8,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-/// <summary>
-/// Integration tests for the recipe services via the RecipeController HTTP layer.
-/// Focuses on areas with known fragility: ingredients JSON format resilience.
-/// </summary>
 public class RecipeServiceTests : IAsyncLifetime, IDisposable
 {
     private TestWebApplicationFactory _factory = null!;
@@ -48,7 +44,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         }
     }
 
-    // ── GET /api/recipes — ingredients deserialization resilience ─────────────
 
     [Fact]
     public async Task Photo_acceptance_starts_import_without_indexing_unextracted_content()
@@ -74,7 +69,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task GetRecipes_WithNullIngredients_Returns_EmptyList()
     {
-        // Arrange: seed a recipe with null ingredients
         using (var seedScope = _factory.Services.CreateScope())
         {
             var db = seedScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -98,7 +92,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         var recipes = doc.RootElement.GetProperty("recipes");
-        // Find the one we added and verify ingredients is an empty array
         var recipe = recipes.EnumerateArray().First(r => r.GetProperty("name").GetString() == "No Ingredients Recipe");
         Assert.Equal(JsonValueKind.Array, recipe.GetProperty("ingredients").ValueKind);
         Assert.Equal(0, recipe.GetProperty("ingredients").GetArrayLength());
@@ -107,7 +100,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task GetRecipes_WithStringArrayIngredients_Returns_Correctly()
     {
-        // Arrange: seed a recipe with ingredients as a JSON string array
         using (var seedScope = _factory.Services.CreateScope())
         {
             var seedDb = seedScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -141,8 +133,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task GetRecipes_WithObjectArrayIngredients_DoesNotCrash()
     {
-        // Arrange: seed a recipe with ingredients as JSON objects (legacy/agent format)
-        // This is the format that was previously causing 500 errors.
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -160,7 +150,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
             await db.SaveChangesAsync();
         }
 
-        // Previously threw 500 — must now return 200
         using var response = await _client.GetAsync("/api/recipes?page=1&limit=100");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -169,7 +158,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         using var doc = JsonDocument.Parse(json);
         var recipes = doc.RootElement.GetProperty("recipes");
         var recipe = recipes.EnumerateArray().First(r => r.GetProperty("name").GetString() == "Object Ingredients Recipe");
-        // Should have 2 ingredients (serialized as raw JSON strings of the objects)
         var ingredients = recipe.GetProperty("ingredients");
         Assert.Equal(JsonValueKind.Array, ingredients.ValueKind);
         Assert.Equal(2, ingredients.GetArrayLength());
@@ -395,7 +383,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal(2, recipe.GetProperty("finishedDishIndex").GetInt32());
     }
 
-    // ── Export/Import Share Bundle duplicate prevention tests ───────────────
 
     [Fact]
     public async Task ExportRecipeShareBundle_PopulatesRecipeId()
@@ -415,7 +402,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow
             });
-            // We need to write a fake hero image because recipeService.ExportRecipeShareBundle expects a hero image
             var store = _factory.Services.GetRequiredService<IRecipeStore>();
             using var heroStream = new MemoryStream([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10]);
             await store.SaveHeroImageAsync(recipeId, heroStream);
@@ -526,7 +512,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
             {
                 exportedAtUtc = DateTimeOffset.UtcNow.ToString("o"),
                 bundleSource = "wfs-share",
-                recipeId = existingRecipeId.ToString() // same ID!
+                recipeId = existingRecipeId.ToString()
             },
             originals = new object[] { }
         };

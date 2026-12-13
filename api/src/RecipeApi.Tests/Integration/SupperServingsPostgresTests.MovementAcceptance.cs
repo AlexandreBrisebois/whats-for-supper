@@ -80,7 +80,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(lunch.Date, (await db.CalendarEvents.SingleAsync(x => x.Id == lunch.Id)).Date);
             Assert.Equal(legacySkipped.Date, (await db.CalendarEvents.SingleAsync(x => x.Id == legacySkipped.Id)).Date);
             Assert.Equal(17, await db.CalendarEvents.CountAsync());
-            var expected = new[] { 0d, 3000d, 2600d, 900d }; // Other-meal and legacy Skipped occurrences each retain original 200 g.
+            var expected = new[] { 0d, 3000d, 2600d, 900d };
             for (var offset = 0; offset < expected.Length; offset++) {
                 var current = await AcceptanceSchedule(client, offset);
                 Assert.Equal(expected[offset], AcceptancePasta(current)); Assert.Equal("current", current.GetProperty("groceryRefresh").GetProperty("status").GetString());

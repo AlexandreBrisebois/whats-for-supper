@@ -8,10 +8,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for Phase 12 — Settings persistence (Phase B).
-/// Covers GET/POST round-trips, upsert behaviour, and the SynthesizeRecipeAsync stub.
-/// </summary>
 public class SettingsIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -34,7 +30,6 @@ public class SettingsIntegrationTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── GET unknown key returns null ──────────────────────────────────────────
 
     [Fact]
     public async Task GetSettingAsync_UnknownKey_ReturnsNull()
@@ -43,7 +38,6 @@ public class SettingsIntegrationTests : IAsyncLifetime
         Assert.Null(result);
     }
 
-    // ── POST then GET round-trips the value ───────────────────────────────────
 
     [Fact]
     public async Task UpsertThenGet_RoundTripsValue()
@@ -60,7 +54,6 @@ public class SettingsIntegrationTests : IAsyncLifetime
         Assert.Equal("660e8400-e29b-41d4-a716-446655440010", retrieved.Value.GetProperty("recipeId").GetString());
     }
 
-    // ── Second POST with same key updates (upsert), does not duplicate ────────
 
     [Fact]
     public async Task UpsertSettingAsync_SameKey_UpdatesNotDuplicates()
@@ -78,7 +71,6 @@ public class SettingsIntegrationTests : IAsyncLifetime
         Assert.Equal("Tacos", retrieved!.Value.GetProperty("description").GetString());
     }
 
-    // ── aisle_order round-trips and updates in place ──────────────────────────
 
     [Fact]
     public async Task AisleOrderKey_UpsertThenGet_RoundTripsAndUpdatesInPlace()
@@ -143,7 +135,6 @@ public class SettingsIntegrationTests : IAsyncLifetime
             updatedDoc.RootElement.GetProperty("data").GetProperty("value").GetProperty("sections").EnumerateArray().Select(e => e.GetString()!).ToArray());
     }
 
-    // ── SynthesizeRecipeAsync stub returns a non-null placeholder ─────────────
 
     [Fact]
     public async Task SynthesizeRecipeAsync_Stub_ReturnsNonNullPlaceholder()

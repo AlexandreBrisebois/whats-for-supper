@@ -16,7 +16,7 @@ namespace RecipeApi.Tests.Integration;
 
 public class HostingSlice2Tests
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z"); // Monday 2026-10-05
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z");
     private static readonly DateOnly Today = new(2026, 10, 5);
 
     private sealed class TestClock(DateTimeOffset utcNow) : IClock
@@ -119,7 +119,6 @@ public class HostingSlice2Tests
         var readActive = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{samToken}"));
         Assert.Equal("voting", readActive.GetProperty("state").GetString());
 
-        // Toggle Sam out -> immediately deactivates link (notActive on read, 410 on write) & updates headcount/portions to 1
         var toggleOutResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
             toggleFamilyMemberId = sam.Id,
@@ -144,7 +143,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.Gone, writeOut.StatusCode);
 
-        // Re-include Sam -> same link works again and headcount/portions return to 2
         var toggleInResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
             toggleFamilyMemberId = sam.Id,
@@ -165,7 +163,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.OK, voteBack.StatusCode);
 
-        // Create a new household member Leo -> NOT auto-added to existing occasion
         var createLeoResp = await hostClient.PostAsJsonAsync("/api/family", new { name = "Leo" });
         Assert.Equal(HttpStatusCode.Created, createLeoResp.StatusCode);
         var leoData = await ReadDataAsync(createLeoResp);
@@ -177,7 +174,6 @@ public class HostingSlice2Tests
         Assert.DoesNotContain(afterLeo.GetProperty("participants").EnumerateArray(),
             p => p.GetProperty("familyMemberId").ValueKind == JsonValueKind.String && p.GetProperty("familyMemberId").GetGuid() == leoId);
 
-        // Including Leo explicitly in Setup via PATCH adds Leo & bumps headcount to 3
         var includeLeoResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
             toggleFamilyMemberId = leoId,
@@ -201,7 +197,6 @@ public class HostingSlice2Tests
 
         var (occasionId, _) = await CreateOccasionAsync(hostClient, Today.AddDays(5), "Initial Title");
 
-        // > 80 Unicode scalars -> 400
         var tooLong = string.Concat(Enumerable.Repeat("🎂", 81));
         var badTitleResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
@@ -210,7 +205,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.BadRequest, badTitleResp.StatusCode);
 
-        // Valid 80 Unicode scalars
         var eighty = string.Concat(Enumerable.Repeat("🎂", 80));
         var okResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
@@ -220,7 +214,6 @@ public class HostingSlice2Tests
         Assert.Equal(HttpStatusCode.OK, okResp.StatusCode);
         Assert.Equal(eighty, (await ReadDataAsync(okResp)).GetProperty("title").GetString());
 
-        // Blank falls back to "We're hosting"
         var blankResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
             title = "   ",
@@ -229,7 +222,6 @@ public class HostingSlice2Tests
         Assert.Equal(HttpStatusCode.OK, blankResp.StatusCode);
         Assert.Equal("We're hosting", (await ReadDataAsync(blankResp)).GetProperty("title").GetString());
 
-        // Empty patch -> 400
         var emptyPatch = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
             mutationId = Guid.NewGuid(),
@@ -257,7 +249,6 @@ public class HostingSlice2Tests
             .GetProperty("id").GetGuid();
         var grandmaToken = await IssueLinkAsync(hostClient, occasionId, grandmaPid);
 
-        // Blank name -> 400
         var blankResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
         {
             name = "   ",
@@ -265,7 +256,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.BadRequest, blankResp.StatusCode);
 
-        // > 60 Unicode scalars -> 400
         var longNameResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
         {
             name = string.Concat(Enumerable.Repeat("🧑", 61)),
@@ -273,7 +263,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.BadRequest, longNameResp.StatusCode);
 
-        // > 200 scalar dietary -> 400
         var longDietaryResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
         {
             name = "Grandpa",
@@ -282,7 +271,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.BadRequest, longDietaryResp.StatusCode);
 
-        // Case-insensitive duplicate active guest -> 409
         var dupResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
         {
             name = "  grandma ",
@@ -292,7 +280,6 @@ public class HostingSlice2Tests
         var dupErr = JsonDocument.Parse(await dupResp.Content.ReadAsStringAsync()).RootElement;
         Assert.Contains("Grandma is already on the list", dupErr.GetProperty("message").GetString());
 
-        // Concurrently add host guest "Uncle Sam" and guest plus-one "Cousin Alex" -> both survive!
         using var guestClient = factory.CreateClient();
         var addHostGuest = hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
         {
@@ -311,7 +298,7 @@ public class HostingSlice2Tests
         Assert.Equal(HttpStatusCode.Created, responses[1].StatusCode);
 
         var afterOverview = await ReadDataAsync(await hostClient.GetAsync($"/api/hosting/{occasionId}"));
-        Assert.Equal(4, afterOverview.GetProperty("headcount").GetInt32()); // 1 member + Grandma + Uncle Sam + Cousin Alex
+        Assert.Equal(4, afterOverview.GetProperty("headcount").GetInt32());
         Assert.Equal(4, afterOverview.GetProperty("portions").GetInt32());
         var names = afterOverview.GetProperty("participants").EnumerateArray().Select(p => p.GetProperty("displayName").GetString()).ToList();
         Assert.Contains("Uncle Sam", names);
@@ -351,11 +338,9 @@ public class HostingSlice2Tests
         Assert.Equal(HttpStatusCode.OK, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{r1.Id}", new { vote = "like", mutationId = Guid.NewGuid() })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{uncleSamToken}/votes/{r1.Id}", new { vote = "like", mutationId = Guid.NewGuid() })).StatusCode);
 
-        // Removing a household member via DELETE -> 409
         var deleteMemberResp = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/participants/{memberPid}");
         Assert.Equal(HttpStatusCode.Conflict, deleteMemberResp.StatusCode);
 
-        // Delete Uncle Sam
         var deleteResp = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/participants/{uncleSamPid}");
         Assert.Equal(HttpStatusCode.OK, deleteResp.StatusCode);
         var afterDelete = await ReadDataAsync(deleteResp);
@@ -363,15 +348,12 @@ public class HostingSlice2Tests
         Assert.Equal(2, afterDelete.GetProperty("portions").GetInt32());
         Assert.DoesNotContain(afterDelete.GetProperty("participants").EnumerateArray(), p => p.GetProperty("id").GetGuid() == uncleSamPid);
 
-        // Tally drops Uncle Sam's vote (only Grandma's Like remains)
         var tallyR1 = afterDelete.GetProperty("tally").EnumerateArray().Single(t => t.GetProperty("recipeId").GetGuid() == r1.Id);
         Assert.Equal(1, tallyR1.GetProperty("likes").GetInt32());
 
-        // Token row deleted from hosting_guest_tokens
         db.ChangeTracker.Clear();
         Assert.False(await db.HostingGuestTokens.AnyAsync(t => t.ParticipantId == uncleSamPid));
 
-        // Scoped link read returns expired / notActive; writes return 410
         var readRemoved = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{uncleSamToken}"));
         Assert.Equal("expired", readRemoved.GetProperty("state").GetString());
         Assert.Equal("notActive", readRemoved.GetProperty("expiredReason").GetString());
@@ -382,7 +364,6 @@ public class HostingSlice2Tests
         var dietaryRemoved = await guestClient.PutAsJsonAsync($"/api/hosting/guest/{uncleSamToken}/dietary-restrictions", new { dietaryRestrictions = "new", mutationId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.Gone, dietaryRemoved.StatusCode);
 
-        // Re-adding "Uncle Sam" succeeds with a fresh participant ID and no old dietary restrictions/votes
         var reAddResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
         {
             name = "Uncle Sam",
@@ -421,46 +402,37 @@ public class HostingSlice2Tests
         var grandpaToken = await IssueLinkAsync(hostClient, occasionId, grandpaPid);
 
         using var guestClient = factory.CreateClient();
-        // Grandma votes on r1 and r2 (mid-voting: NOT r3)
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{r1.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{r2.Id}", new { vote = "pass", mutationId = Guid.NewGuid() });
 
-        // Grandpa votes on all 3 (r1, r2, r3) -> completes once
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandpaToken}/votes/{r1.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandpaToken}/votes/{r2.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
         var grandpaFinish = await ReadDataAsync(await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandpaToken}/votes/{r3.Id}", new { vote = "pass", mutationId = Guid.NewGuid() }));
         Assert.True(grandpaFinish.GetProperty("hasCompletedOnce").GetBoolean());
 
-        // Host removes r2
         clock.UtcNow = clock.UtcNow.AddSeconds(5);
         var delCandidateResp = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{r2.Id}");
         Assert.Equal(HttpStatusCode.OK, delCandidateResp.StatusCode);
         var afterDel = await ReadDataAsync(delCandidateResp);
         Assert.Equal(2, afterDel.GetProperty("shortlist").GetArrayLength());
         Assert.DoesNotContain(afterDel.GetProperty("shortlist").EnumerateArray(), s => s.GetProperty("recipeId").GetGuid() == r2.Id);
-        // r1 and r3 votes remain intact
         var tallyR1 = afterDel.GetProperty("tally").EnumerateArray().Single(t => t.GetProperty("recipeId").GetGuid() == r1.Id);
         Assert.Equal(2, tallyR1.GetProperty("likes").GetInt32());
 
-        // Host adds r4 after Grandpa finished
         clock.UtcNow = clock.UtcNow.AddSeconds(5);
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = r4.Id, mutationId = Guid.NewGuid() });
 
-        // Grandma is mid-voting -> hasCompletedOnce = false, newDishIds = []
         var grandmaView = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.False(grandmaView.GetProperty("me").GetProperty("hasCompletedOnce").GetBoolean());
         Assert.Empty(grandmaView.GetProperty("newDishIds").EnumerateArray());
 
-        // Grandpa completed once -> hasCompletedOnce = true, newDishIds = [r4]
         var grandpaView = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandpaToken}"));
         Assert.True(grandpaView.GetProperty("me").GetProperty("hasCompletedOnce").GetBoolean());
         var newDishIds = grandpaView.GetProperty("newDishIds").EnumerateArray().Select(x => x.GetGuid()).ToList();
         Assert.Equal([r4.Id], newDishIds);
 
-        // Deleting non-existent dish -> 404
         Assert.Equal(HttpStatusCode.NotFound, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{r2.Id}")).StatusCode);
 
-        // Deleting candidate on a cancelled occasion -> 409
         db.ChangeTracker.Clear();
         var occ = await db.HostingOccasions.SingleAsync(o => o.Id == occasionId);
         occ.Status = "cancelled";
@@ -477,7 +449,6 @@ public class HostingSlice2Tests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var (r1, _, _, _) = await SeedRecipesAsync(db);
 
-        // Seed 52 past occasions + 1 cancelled future occasion + 2 active future occasions
         var occasions = new List<HostingOccasion>();
         for (var i = 1; i <= 52; i++)
         {
@@ -512,7 +483,6 @@ public class HostingSlice2Tests
             });
         }
 
-        // Cancelled occasion with: regular unvoted guest "Aunt Bea", unvoted plus-one "Cousin Alex", voted plus-one "Cousin Pat"
         var ownerPid = Guid.NewGuid();
         var beaPid = Guid.NewGuid();
         var unvotedPlusOnePid = Guid.NewGuid();
@@ -521,7 +491,7 @@ public class HostingSlice2Tests
         var cancelledDocJson = JsonSerializer.Serialize(new
         {
             schemaVersion = 1,
-            title = "", // blank -> "We're hosting"
+            title = "",
             shortlist = Array.Empty<object>(),
             participants = new object[]
             {
@@ -545,7 +515,6 @@ public class HostingSlice2Tests
             UpdatedAt = FixedUtc,
         });
 
-        // Future open and chosen occasions (must NOT appear in past-guests)
         occasions.Add(new HostingOccasion
         {
             Id = Guid.NewGuid(),
@@ -570,7 +539,6 @@ public class HostingSlice2Tests
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        // Default list: capped at 50, newest first (cancelled future date first, then Today - 1, Today - 2...)
         var listData = await ReadDataAsync(await hostClient.GetAsync("/api/hosting/past-guests"));
         var items = listData.GetProperty("occasions").EnumerateArray().ToList();
         Assert.Equal(50, items.Count);
@@ -581,16 +549,14 @@ public class HostingSlice2Tests
         Assert.Contains("Grandma", cancelledNames);
         Assert.Contains("Aunt Bea", cancelledNames);
         Assert.Contains("Cousin Pat", cancelledNames);
-        Assert.DoesNotContain("Cousin Alex", cancelledNames); // unvoted plus-one omitted
+        Assert.DoesNotContain("Cousin Alex", cancelledNames);
 
-        // Filter q=christmas matches Past Supper #5 even though #52 wouldn't be in top 50, and case-insensitively
         var searchData = await ReadDataAsync(await hostClient.GetAsync("/api/hosting/past-guests?q=CHRISTMAS"));
         var searchItems = searchData.GetProperty("occasions").EnumerateArray().ToList();
         Assert.Single(searchItems);
         Assert.Equal("Christmas Eve", searchItems[0].GetProperty("title").GetString());
         Assert.Equal("no dairy", searchItems[0].GetProperty("guests")[0].GetProperty("dietaryRestrictions").GetString());
 
-        // excludeOccasionId excludes the cancelled occasion
         var exclData = await ReadDataAsync(await hostClient.GetAsync($"/api/hosting/past-guests?excludeOccasionId={cancelledId}"));
         var exclItems = exclData.GetProperty("occasions").EnumerateArray().ToList();
         Assert.Equal(50, exclItems.Count);
@@ -619,20 +585,17 @@ public class HostingSlice2Tests
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        // Past occasion where Sam had "no dairy"
         var (pastId, _) = await CreateOccasionAsync(
             hostClient,
             Today.AddDays(1),
             title: "Christmas Eve",
             memberDietaryRestrictions: [new { familyMemberId = sam.Id, dietaryRestrictions = "no dairy" }]);
 
-        // setup-defaults prefills Sam's dietary restrictions + From Christmas Eve
         var defaults = await ReadDataAsync(await hostClient.GetAsync("/api/hosting/setup-defaults"));
         var samDefault = defaults.GetProperty("members").EnumerateArray().Single(m => m.GetProperty("familyMemberId").GetGuid() == sam.Id);
         Assert.Equal("no dairy", samDefault.GetProperty("dietaryRestrictions").GetString());
         Assert.Equal("Christmas Eve", samDefault.GetProperty("dietaryRestrictionsFrom").GetString());
 
-        // Create second occasion with Grandma and Grandpa
         var (occasionId, created) = await CreateOccasionAsync(
             hostClient,
             Today.AddDays(5),
@@ -648,7 +611,6 @@ public class HostingSlice2Tests
         var grandmaToken = await IssueLinkAsync(hostClient, occasionId, grandmaPid);
         var grandpaToken = await IssueLinkAsync(hostClient, occasionId, grandpaPid);
 
-        // > 200 scalars -> 400 (host & guest)
         var tooLong = new string('a', 201);
         Assert.Equal(HttpStatusCode.BadRequest, (await hostClient.PutAsJsonAsync(
             $"/api/hosting/{occasionId}/participants/{grandmaPid}/dietary-restrictions",
@@ -659,27 +621,22 @@ public class HostingSlice2Tests
             $"/api/hosting/guest/{grandmaToken}/dietary-restrictions",
             new { dietaryRestrictions = tooLong, mutationId = Guid.NewGuid() })).StatusCode);
 
-        // Clear SSE buffer before dietary save
         sseBody.SetLength(0);
 
-        // Guest saves dietary restrictions -> replaces, returns { dietaryRestrictions }
         var saveGuestResp = await guestClient.PutAsJsonAsync(
             $"/api/hosting/guest/{grandmaToken}/dietary-restrictions",
             new { dietaryRestrictions = "  no peanuts  ", mutationId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.OK, saveGuestResp.StatusCode);
         Assert.Equal("no peanuts", (await ReadDataAsync(saveGuestResp)).GetProperty("dietaryRestrictions").GetString());
 
-        // Emits hosting_updated with revision: null and NO week_updated!
         var sseText = Encoding.UTF8.GetString(sseBody.ToArray());
         Assert.Contains("event: hosting_updated", sseText);
         Assert.Contains("\"revision\":null", sseText);
         Assert.DoesNotContain("event: week_updated", sseText);
 
-        // Another guest's GET response does NOT contain "no peanuts"
         var grandpaRaw = await (await guestClient.GetAsync($"/api/hosting/guest/{grandpaToken}")).Content.ReadAsStringAsync();
         Assert.DoesNotContain("no peanuts", grandpaRaw, StringComparison.Ordinal);
 
-        // Host replaces via PUT /participants/{pid}/dietary-restrictions (blank clears to null)
         sseBody.SetLength(0);
         var hostUpdateResp = await hostClient.PutAsJsonAsync(
             $"/api/hosting/{occasionId}/participants/{grandmaPid}/dietary-restrictions",
@@ -731,21 +688,17 @@ public class HostingSlice2Tests
 
         using var guestClient = factory.CreateClient();
 
-        // Uncle Sam votes on all dishes -> Voted
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{uncleSamToken}/votes/{r1.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{uncleSamToken}/votes/{r2.Id}", new { vote = "pass", mutationId = Guid.NewGuid() });
 
-        // Handoff to household member -> 409
         Assert.Equal(HttpStatusCode.Conflict, (await guestClient.PostAsJsonAsync(
             $"/api/hosting/guest/{grandmaToken}/handoff",
             new { participantId = memberPid, mutationId = Guid.NewGuid() })).StatusCode);
 
-        // Handoff to Voted guest -> 409
         Assert.Equal(HttpStatusCode.Conflict, (await guestClient.PostAsJsonAsync(
             $"/api/hosting/guest/{grandmaToken}/handoff",
             new { participantId = uncleSamPid, mutationId = Guid.NewGuid() })).StatusCode);
 
-        // Handoff to Aunt May (already has dietary restrictions -> hasDietaryRestrictions=true, text NOT exposed)
         var mayHandoffResp = await guestClient.PostAsJsonAsync(
             $"/api/hosting/guest/{grandmaToken}/handoff",
             new { participantId = auntMayPid, mutationId = Guid.NewGuid() });
@@ -757,7 +710,6 @@ public class HostingSlice2Tests
         Assert.StartsWith("h_", mayGrant);
         Assert.True(mayGrantDto.GetProperty("hasDietaryRestrictions").GetBoolean());
 
-        // Grant for Aunt May CANNOT overwrite her dietary restrictions -> 409
         using var mayDietaryReq = new HttpRequestMessage(HttpMethod.Put, $"/api/hosting/guest/{grandmaToken}/dietary-restrictions")
         {
             Content = JsonContent.Create(new { dietaryRestrictions = "override", mutationId = Guid.NewGuid() }),
@@ -765,7 +717,6 @@ public class HostingSlice2Tests
         mayDietaryReq.Headers.Add("X-Hosting-Grant", mayGrant);
         Assert.Equal(HttpStatusCode.Conflict, (await guestClient.SendAsync(mayDietaryReq)).StatusCode);
 
-        // Handoff to Grandpa (no dietary restrictions)
         var grandpaHandoffResp = await guestClient.PostAsJsonAsync(
             $"/api/hosting/guest/{grandmaToken}/handoff",
             new { participantId = grandpaPid, mutationId = Guid.NewGuid() });
@@ -775,7 +726,6 @@ public class HostingSlice2Tests
         Assert.False(grandpaGrantDto.GetProperty("hasDietaryRestrictions").GetBoolean());
         Assert.Equal(2, grandpaGrantDto.GetProperty("unvotedRecipeIds").GetArrayLength());
 
-        // Grant CANNOT call GET, POST /handoff, or POST /plus-ones -> 403
         using (var req = new HttpRequestMessage(HttpMethod.Get, $"/api/hosting/guest/{grandmaToken}"))
         {
             req.Headers.Add("X-Hosting-Grant", grandpaGrant);
@@ -798,7 +748,6 @@ public class HostingSlice2Tests
             Assert.Equal(HttpStatusCode.Forbidden, (await guestClient.SendAsync(req)).StatusCode);
         }
 
-        // Grant CAN cast vote for Grandpa (not Grandma)
         using (var req = new HttpRequestMessage(HttpMethod.Put, $"/api/hosting/guest/{grandmaToken}/votes/{r1.Id}")
         {
             Content = JsonContent.Create(new { vote = "like", mutationId = Guid.NewGuid() }),
@@ -808,13 +757,11 @@ public class HostingSlice2Tests
             Assert.Equal(HttpStatusCode.OK, (await guestClient.SendAsync(req)).StatusCode);
         }
 
-        // Verify vote belongs to Grandpa and Grandma still hasVoted = false
         var grandmaCheck = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.False(grandmaCheck.GetProperty("me").GetProperty("hasVoted").GetBoolean());
         var grandpaOther = grandmaCheck.GetProperty("otherGuests").EnumerateArray().Single(g => g.GetProperty("participantId").GetGuid() == grandpaPid);
-        Assert.False(grandpaOther.GetProperty("voted").GetBoolean()); // voted 1 of 2
+        Assert.False(grandpaOther.GetProperty("voted").GetBoolean());
 
-        // Grant CAN set dietary restrictions when Grandpa has none -> 200; second time -> 409
         using (var req = new HttpRequestMessage(HttpMethod.Put, $"/api/hosting/guest/{grandmaToken}/dietary-restrictions")
         {
             Content = JsonContent.Create(new { dietaryRestrictions = "gluten free", mutationId = Guid.NewGuid() }),
@@ -832,7 +779,6 @@ public class HostingSlice2Tests
             Assert.Equal(HttpStatusCode.Conflict, (await guestClient.SendAsync(req)).StatusCode);
         }
 
-        // Tampered grant -> 403
         using (var req = new HttpRequestMessage(HttpMethod.Put, $"/api/hosting/guest/{grandmaToken}/votes/{r2.Id}")
         {
             Content = JsonContent.Create(new { vote = "pass", mutationId = Guid.NewGuid() }),
@@ -842,7 +788,6 @@ public class HostingSlice2Tests
             Assert.Equal(HttpStatusCode.Forbidden, (await guestClient.SendAsync(req)).StatusCode);
         }
 
-        // 30-minute expiry -> 403
         clock.UtcNow = clock.UtcNow.AddMinutes(30);
         using (var req = new HttpRequestMessage(HttpMethod.Put, $"/api/hosting/guest/{grandmaToken}/votes/{r2.Id}")
         {
@@ -853,7 +798,6 @@ public class HostingSlice2Tests
             Assert.Equal(HttpStatusCode.Forbidden, (await guestClient.SendAsync(req)).StatusCode);
         }
 
-        // Rewind clock, issue fresh grant, remove Grandpa -> 410 on grant vote
         clock.UtcNow = FixedUtc;
         var freshGrant = (await ReadDataAsync(await guestClient.PostAsJsonAsync(
             $"/api/hosting/guest/{grandmaToken}/handoff",
@@ -870,7 +814,6 @@ public class HostingSlice2Tests
             Assert.True(goneResp.StatusCode is HttpStatusCode.Gone or HttpStatusCode.Forbidden);
         }
 
-        // Bump Aunt May's tokenVersion -> mayGrant rejected (403)
         db.ChangeTracker.Clear();
         var occRow = await db.HostingOccasions.SingleAsync(o => o.Id == occasionId);
         var occNode = JsonNode.Parse(occRow.Document)!.AsObject();
@@ -919,7 +862,6 @@ public class HostingSlice2Tests
 
         using var guestClient = factory.CreateClient();
 
-        // Duplicate name -> 409 (must not count toward throttle)
         var dup = await guestClient.PostAsJsonAsync($"/api/hosting/guest/{grandmaToken}/plus-ones", new
         {
             name = "grandpa",
@@ -927,7 +869,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.Conflict, dup.StatusCode);
 
-        // First plus-one with replay -> only counts ONCE!
         var replayMutation = Guid.NewGuid();
         var firstResp = await guestClient.PostAsJsonAsync($"/api/hosting/guest/{grandmaToken}/plus-ones", new
         {
@@ -952,7 +893,6 @@ public class HostingSlice2Tests
             Assert.Equal(firstGrant.GetProperty("targetParticipantId").GetGuid(), (await ReadDataAsync(replayResp)).GetProperty("targetParticipantId").GetGuid());
         }
 
-        // Remaining 11 plus-ones in the same minute succeed (total 12)
         for (var i = 2; i <= 12; i++)
         {
             var ok = await guestClient.PostAsJsonAsync($"/api/hosting/guest/{grandmaToken}/plus-ones", new
@@ -963,7 +903,6 @@ public class HostingSlice2Tests
             Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
         }
 
-        // 13th plus-one within 1 minute -> 429 with Retry-After header
         var throttled = await guestClient.PostAsJsonAsync($"/api/hosting/guest/{grandmaToken}/plus-ones", new
         {
             name = "Plus 13",
@@ -973,7 +912,6 @@ public class HostingSlice2Tests
         Assert.True(throttled.Headers.TryGetValues("Retry-After", out var retryValues));
         Assert.True(int.Parse(Assert.Single(retryValues)) >= 1);
 
-        // Different root guest (Grandpa) has separate bucket and still succeeds!
         var grandpaPlusOne = await guestClient.PostAsJsonAsync($"/api/hosting/guest/{grandpaToken}/plus-ones", new
         {
             name = "Grandpa Plus 1",
@@ -981,7 +919,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.Created, grandpaPlusOne.StatusCode);
 
-        // Advance clock by 61 seconds -> expired entries evicted, Grandma can add again
         clock.UtcNow = clock.UtcNow.AddSeconds(61);
         var afterExpiry = await guestClient.PostAsJsonAsync($"/api/hosting/guest/{grandmaToken}/plus-ones", new
         {
@@ -990,7 +927,6 @@ public class HostingSlice2Tests
         });
         Assert.Equal(HttpStatusCode.Created, afterExpiry.StatusCode);
 
-        // Verify headcount and portions synced (1 member + Grandma + Grandpa + 14 plus-ones = 17)
         var overview = await ReadDataAsync(await hostClient.GetAsync($"/api/hosting/{occasionId}"));
         Assert.Equal(17, overview.GetProperty("headcount").GetInt32());
         Assert.Equal(17, overview.GetProperty("portions").GetInt32());
@@ -1019,7 +955,6 @@ public class HostingSlice2Tests
         Assert.Equal(3, satServings.GetProperty("servings").GetInt32());
         Assert.False(satServings.GetProperty("editable").GetBoolean());
 
-        // Attempting PUT /api/schedule/servings on the hosting date is rejected
         var putResp = await hostClient.PutAsJsonAsync("/api/schedule/servings", new
         {
             referenceWeekStartDate = Today.ToString("yyyy-MM-dd"),

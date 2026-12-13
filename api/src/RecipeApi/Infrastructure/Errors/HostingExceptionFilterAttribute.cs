@@ -6,7 +6,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure.Errors;
 
-/// <summary>Maps hosting domain exceptions to <see cref="HostingErrorDto"/> responses.</summary>
 public sealed class HostingExceptionFilterAttribute : ExceptionFilterAttribute
 {
     public override void OnException(ExceptionContext context)

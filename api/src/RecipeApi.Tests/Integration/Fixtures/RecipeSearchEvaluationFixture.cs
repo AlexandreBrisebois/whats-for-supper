@@ -3,10 +3,6 @@ using System.Text;
 
 namespace RecipeApi.Tests.Integration.Fixtures;
 
-/// <summary>
-/// Versioned, synthetic relevance judgments for offline search evaluation.
-/// This fixture contains no household or production data and has no runtime dependencies.
-/// </summary>
 public sealed record RecipeSearchEvaluationFixture(
     string Version,
     string CorpusIdentity,
@@ -218,7 +214,6 @@ public sealed record RecipeSearchEvaluationReport(
     RecipeSearchEvaluationMetrics Macro,
     IReadOnlyDictionary<string, RecipeSearchEvaluationMetrics> Slices);
 
-/// <summary>A side-effect-free scorer over precomputed ranked recipe identities.</summary>
 public static class RecipeSearchEvaluationScorer
 {
     public static RecipeSearchEvaluationReport Score(

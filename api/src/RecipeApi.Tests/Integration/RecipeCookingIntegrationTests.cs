@@ -40,7 +40,6 @@ public class RecipeCookingIntegrationTests
         Assert.Equal(matchesSupper ? CalendarEventStatus.Cooked : CalendarEventStatus.Planned,
             db.CalendarEvents.Single(e => e.Date == date).Status);
 
-        // The same persisted timestamp drives library filtering and rotation order.
         var summary = await client.GetFromJsonAsync<JsonElement>("/api/recipes/library-summary");
         Assert.Equal(1, summary.GetProperty("data").GetProperty("neverCooked").GetInt32());
         var list = await client.GetFromJsonAsync<RecipeListResponseDto>("/api/recipes?order=explore");

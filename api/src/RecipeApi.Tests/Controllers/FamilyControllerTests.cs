@@ -22,7 +22,6 @@ public class FamilyControllerTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── GET /api/family ───────────────────────────────────────────────────────
 
     [Fact]
     public async Task GetAll_Returns_Ok_With_Array()
@@ -36,7 +35,6 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal(JsonValueKind.Array, doc.RootElement.GetProperty("data").ValueKind);
     }
 
-    // ── POST /api/family ──────────────────────────────────────────────────────
 
     [Fact]
     public async Task Create_Returns_Created_With_Member()
@@ -111,7 +109,6 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal(409, doc.RootElement.GetProperty("status").GetInt32());
         Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("message").GetString()));
 
-        // Verify existing list count is unchanged
         var listResponse = await _client.GetAsync("/api/family");
         using var listDoc = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
         var matches = listDoc.RootElement.GetProperty("data").EnumerateArray()
@@ -141,21 +138,17 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
 
-    // ── PUT /api/family/{id} ──────────────────────────────────────────────────
     
     [Fact]
     public async Task Update_Returns_Ok_With_Updated_Name()
     {
-        // Arrange
         var createResponse = await _client.PostAsJsonAsync("/api/family", new { name = "Initial Name" });
         var createJson = await createResponse.Content.ReadAsStringAsync();
         using var createDoc = JsonDocument.Parse(createJson);
         var id = createDoc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
 
-        // Act
         var updateResponse = await _client.PutAsJsonAsync($"/api/family/{id}", new { name = "Updated Name" });
 
-        // Assert
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         var updateJson = await updateResponse.Content.ReadAsStringAsync();
         using var updateDoc = JsonDocument.Parse(updateJson);
@@ -182,7 +175,6 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ── PUT /api/family/{id}/preferences ─────────────────────────────────────
 
     [Theory]
     [InlineData("stack")]
@@ -389,7 +381,6 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal("high", data.GetProperty("contrastMode").GetString());
         Assert.Equal(memberName, data.GetProperty("name").GetString());
 
-        // Partial update omitting browseSortMode preserves existing value
         var partialResponse = await _client.PutAsJsonAsync(
             $"/api/family/{id}/preferences",
             new { preferredLanguage = "en" });
@@ -424,21 +415,17 @@ public class FamilyControllerTests : IAsyncLifetime
         Assert.Equal("smart", meDoc.RootElement.GetProperty("data").GetProperty("browseSortMode").GetString());
     }
 
-    // ── DELETE /api/family/{id} ───────────────────────────────────────────────
 
     [Fact]
     public async Task Delete_Returns_NoContent_And_Member_Is_Gone()
     {
-        // Arrange: create a member to delete
         var createResponse = await _client.PostAsJsonAsync("/api/family", new { name = "ToDelete" });
         var createJson = await createResponse.Content.ReadAsStringAsync();
         using var createDoc = JsonDocument.Parse(createJson);
         var id = createDoc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
 
-        // Act
         var deleteResponse = await _client.DeleteAsync($"/api/family/{id}");
 
-        // Assert
         Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
 
         var listResponse = await _client.GetAsync("/api/family");

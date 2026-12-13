@@ -6,7 +6,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-/// <summary>Quiet, ingredient-only classifier used by the migration backfill.</summary>
 public sealed class ClassifyRecipeVegetarianProcessor(
     RecipeDbContext db,
     IChatClient chatClient,
@@ -73,9 +72,6 @@ public sealed class ClassifyRecipeVegetarianProcessor(
             _ => false
         };
         if (!valid) throw new InvalidDataException("Original vegetarian classification outcome is inconsistent.");
-        // The returned boolean/outcome is an original receipt, not independent
-        // proof of ingredient, policy, provider or committed mutation authority.
-        // Unknown result extensions remain retained and unqualified.
         return recipeId;
     }
 

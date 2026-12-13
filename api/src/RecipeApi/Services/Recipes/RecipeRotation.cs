@@ -10,8 +10,6 @@ internal static class RecipeRotation
     public static bool Suitable(Recipe recipe) => recipe.SupperSuitable ??
         (recipe.MealTypes?.Contains("Supper") == true);
 
-    // Lock before reading: automatic writes cannot replay a stale human or restored state.
-    // A row transaction bounds each Dreaming item; completed items survive a later failure.
     public static async Task<IDbContextTransaction?> LockAsync(RecipeDbContext db, Guid id, CancellationToken ct = default, bool lockSupperInputs = false)
     {
         var transaction = lockSupperInputs
@@ -25,7 +23,6 @@ internal static class RecipeRotation
         }
         catch { if (transaction is not null) await transaction.DisposeAsync(); throw; }
     }
-    // Enlist in an existing transaction after its supper-input locks, before reading recipe state.
     internal static async Task LockRowAsync(RecipeDbContext db, Guid id, CancellationToken ct)
     {
         if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("Recipe row locking requires a transaction.");

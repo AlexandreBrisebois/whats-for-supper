@@ -128,7 +128,6 @@ internal sealed partial class RecipeLibraryExportService(
                 var destRecipeDir = Path.Combine(pendingRecipesDir, recipe.Id.ToString());
                 Directory.CreateDirectory(destRecipeDir);
 
-                // Copy retained media files from live recipe directory without touching live files
                 var sourceRecipeDir = Path.Combine(recipesRoot.Root, recipe.Id.ToString());
                 if (Directory.Exists(sourceRecipeDir))
                     CopyRecipeMedia(sourceRecipeDir, destRecipeDir);
@@ -192,7 +191,7 @@ internal sealed partial class RecipeLibraryExportService(
             if (Directory.Exists(pendingDir))
             {
                 try { Directory.Delete(pendingDir, recursive: true); }
-                catch { /* best effort cleanup of staging dir */ }
+                catch { }
             }
             throw;
         }

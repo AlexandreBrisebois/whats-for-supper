@@ -3,9 +3,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
-/// <summary>
-/// Registers recipe search, filter materialization, indexing, and search telemetry services.
-/// </summary>
 public static class SearchServiceCollectionExtensions
 {
     public static IServiceCollection AddSearchServices(

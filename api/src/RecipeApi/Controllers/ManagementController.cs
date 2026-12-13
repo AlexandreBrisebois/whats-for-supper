@@ -18,9 +18,6 @@ public class ManagementController(
     RecoverySnapshotService recovery,
     CronScheduleCalculator scheduleCalculator) : ControllerBase
 {
-    /// <summary>
-    /// POST /api/management/sync/to-disk — trigger an asynchronous operational sync to disk.
-    /// </summary>
     [HttpPost("sync/to-disk")]
     public async Task<IActionResult> SyncToDisk()
     {
@@ -28,9 +25,6 @@ public class ManagementController(
         return Accepted(new { message = "Sync to disk task enqueued.", taskId = instance.Id });
     }
 
-    /// <summary>
-    /// POST /api/management/sync/from-disk — trigger an asynchronous operational sync from disk.
-    /// </summary>
     [HttpPost("sync/from-disk")]
     [DemoManagementAction]
     public async Task<IActionResult> SyncFromDisk()
@@ -39,9 +33,6 @@ public class ManagementController(
         return Accepted(new { message = "Sync from disk task enqueued.", taskId = instance.Id });
     }
 
-    /// <summary>
-    /// POST /api/management/recipes/export — enqueue a disconnected, scrubbed recipe export.
-    /// </summary>
     [HttpPost("recipes/export")]
     public async Task<IActionResult> ExportRecipes()
     {
@@ -90,9 +81,6 @@ public class ManagementController(
         return Accepted(new { message = "Recipe export task enqueued.", taskId = instance.Id, exportId });
     }
 
-    /// <summary>
-    /// POST /api/management/recipes/import — enqueue an import from a disconnected recipe export.
-    /// </summary>
     [HttpPost("recipes/import")]
     [DemoManagementAction]
     public async Task<IActionResult> ImportRecipes()
@@ -136,9 +124,6 @@ public class ManagementController(
         return Accepted(new { message = "Recipe import task enqueued.", taskId = instance.Id });
     }
 
-    /// <summary>
-    /// POST /api/management/demo-capture — capture the Demo Mode master snapshot.
-    /// </summary>
     [HttpPost("demo-capture")]
     [DemoManagementAction]
     public async Task<IActionResult> DemoCapture()
@@ -147,9 +132,6 @@ public class ManagementController(
         return Accepted(new { message = "Demo capture task enqueued.", taskId = instance.Id });
     }
 
-    /// <summary>
-    /// POST /api/management/demo-restore — restore the Demo Mode master snapshot.
-    /// </summary>
     [HttpPost("demo-restore")]
     [DemoManagementAction]
     public async Task<IActionResult> DemoRestore()
@@ -158,9 +140,6 @@ public class ManagementController(
         return Accepted(new { message = "Demo restore task enqueued.", taskId = instance.Id });
     }
 
-    /// <summary>
-    /// GET /api/management/search-status — return search index health counts across ready recipes.
-    /// </summary>
     [HttpGet("search-status")]
     public async Task<IActionResult> GetSearchStatus(CancellationToken ct)
     {
@@ -176,9 +155,6 @@ public class ManagementController(
         });
     }
 
-    /// <summary>
-    /// GET /api/management/discovery-status — return persisted Discovery and cooked cooldown counts across ready recipes.
-    /// </summary>
     [HttpGet("discovery-status")]
     public async Task<IActionResult> GetDiscoveryStatus(CancellationToken ct)
     {
@@ -191,9 +167,6 @@ public class ManagementController(
         });
     }
 
-    /// <summary>
-    /// POST /api/management/backfill-search — trigger a search index backfill.
-    /// </summary>
     [HttpPost("backfill-search")]
     public async Task<IActionResult> BackfillSearch()
     {
@@ -220,7 +193,6 @@ public class ManagementController(
             ? new Dictionary<string, string> { ["force"] = "true" }
             : new Dictionary<string, string>();
 
-        // Persist acceptance while the request still owns its mutation lease.
         await orchestrator.TriggerAsync("search-reconciliation", parameters);
         return Accepted(new { message = "Search index backfill triggered in the background." });
     }
@@ -234,9 +206,6 @@ public class ManagementController(
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record ImportRecipesRequest(string? ExportId = null, Guid? AttributedMemberId = null, bool? RecomputeEmbeddings = null, string? ConflictPolicy = null);
 
-    /// <summary>
-    /// GET /api/management/status — get the status of the most recent management workflow.
-    /// </summary>
     [HttpGet("status")]
     public async Task<IActionResult> GetStatus()
     {

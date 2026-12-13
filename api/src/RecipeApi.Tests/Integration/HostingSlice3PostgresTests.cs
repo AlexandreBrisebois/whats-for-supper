@@ -137,7 +137,6 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
 
             using var hostClient = factory.CreateAuthenticatedClient();
 
-            // Set explicit usual portions = 5
             var servingsSnap = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule/servings?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync("/api/schedule/servings", new
             {
@@ -178,7 +177,6 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
                 return await ScheduleRevisionClock.ReadAsync(revScope.ServiceProvider.GetRequiredService<RecipeDbContext>());
             }
 
-            // 1. Household in-app vote -> FOR UPDATE -> BumpAsync -> COMMIT (NO LOCK TABLE)
             var revBeforeVote = await ReadRevisionAsync();
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new
@@ -196,7 +194,6 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             Assert.True(voteCommit > voteForUpdate);
             Assert.Equal(revBeforeVote + 1, await ReadRevisionAsync());
 
-            // 2. Choose -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             var revBeforeChoose = await ReadRevisionAsync();
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
@@ -208,14 +205,12 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             AssertScheduleLockOrder(interceptor.Events.ToList());
             Assert.Equal(revBeforeChoose + 1, await ReadRevisionAsync());
 
-            // 3. FamilyService.DeleteFamilyMember (with explicit usual portions!) -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             var revBeforeDeleteMember = await ReadRevisionAsync();
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.NoContent, (await hostClient.DeleteAsync($"/api/family/{samId}")).StatusCode);
             AssertScheduleLockOrder(interceptor.Events.ToList());
             Assert.Equal(revBeforeDeleteMember + 1, await ReadRevisionAsync());
 
-            // 4. Change dish -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             var revBeforeDish = await ReadRevisionAsync();
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync($"/api/hosting/{occasionId}/dish", new
@@ -226,7 +221,6 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             AssertScheduleLockOrder(interceptor.Events.ToList());
             Assert.Equal(revBeforeDish + 1, await ReadRevisionAsync());
 
-            // 5. Cancel -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             var revBeforeCancel = await ReadRevisionAsync();
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/cancel", new
@@ -270,12 +264,11 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             {
                 supperDate = saturday.ToString("yyyy-MM-dd"),
                 title = "Postgres Groceries & Sides",
-                guests = new[] { new { name = "Grandma" }, new { name = "Grandpa" } }, // headcount = 3
+                guests = new[] { new { name = "Grandma" }, new { name = "Grandpa" } },
                 mutationId = Guid.NewGuid(),
             });
             var occasionId = (await ReadDataAsync(createResp)).GetProperty("id").GetGuid();
 
-            // Choose Pasta (base 2 -> scaled to 3 = 300g pasta)
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
             {
                 recipeId = pasta.Id,
@@ -290,13 +283,11 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
                 Assert.Contains("300", plan.GroceryItems);
             }
 
-            // Add Salad and Tart as sides
             var sched = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
             var occId = sched.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd")).GetProperty("occurrenceId").GetGuid();
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{salad.Id}", new { occurrenceId = occId })).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{dessert.Id}", new { occurrenceId = occId })).StatusCode);
 
-            // Change dish promoting existing side Salad -> no PK violation, Pasta replaced, Tart preserved, groceries updated
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync($"/api/hosting/{occasionId}/dish", new
             {
                 recipeId = salad.Id,
@@ -310,10 +301,9 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
                 Assert.Equal([salad.Id, dessert.Id], dishes.Select(d => d.RecipeId).ToList());
                 var plan = await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Today);
                 Assert.DoesNotContain("pasta", plan.GroceryItems, StringComparison.OrdinalIgnoreCase);
-                Assert.Contains("150", plan.GroceryItems); // 100g * 3/2 = 150g lettuce
+                Assert.Contains("150", plan.GroceryItems);
             }
 
-            // Cancel keep -> portions return to household default (1), groceries rescale from 3 -> 1!
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/cancel", new
             {
                 expectedStatus = "chosen",
@@ -325,7 +315,7 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             {
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var plan = await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Today);
-                Assert.Contains("50", plan.GroceryItems); // 100g * 1/2 = 50g lettuce
+                Assert.Contains("50", plan.GroceryItems);
             }
         });
     }
@@ -355,7 +345,6 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             using var host1 = factory.CreateAuthenticatedClient();
             using var host2 = factory.CreateAuthenticatedClient();
 
-            // 1. Race choose vs cancel
             var occ1 = (await ReadDataAsync(await host1.PostAsJsonAsync("/api/hosting", new
             {
                 supperDate = Today.AddDays(4).ToString("yyyy-MM-dd"),
@@ -378,7 +367,6 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
             Assert.Contains(race1, r => r.StatusCode == HttpStatusCode.OK);
             Assert.Contains(race1, r => r.StatusCode == HttpStatusCode.Conflict);
 
-            // 2. Race choose vs soft-delete
             var occ2 = (await ReadDataAsync(await host1.PostAsJsonAsync("/api/hosting", new
             {
                 supperDate = Today.AddDays(5).ToString("yyyy-MM-dd"),

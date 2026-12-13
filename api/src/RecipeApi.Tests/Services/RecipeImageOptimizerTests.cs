@@ -57,15 +57,6 @@ public class RecipeImageOptimizerTests
     [Fact]
     public void Optimize_BakesExifOrientation6RightTop_AndStripsMetadata()
     {
-        // Stored raw pixels: 400w x 200h (landscape), with EXIF Orientation 6 (90° CW -> upright 200w x 400h portrait)
-        // Stored quadrants:
-        //   TL = Red, TR = Green
-        //   BL = Blue, BR = Yellow
-        // After 90° CW rotation:
-        //   Upright TL = stored BL (Blue)
-        //   Upright TR = stored TL (Red)
-        //   Upright BR = stored TR (Green)
-        //   Upright BL = stored BR (Yellow)
         var rawJpeg = CreateFourQuadrantJpeg(400, 200);
         var withExif = InjectExifOrientationAndCameraMake(rawJpeg, orientation: 6, cameraMake: "TestCam");
 
@@ -92,12 +83,6 @@ public class RecipeImageOptimizerTests
     [Fact]
     public void Optimize_BakesExifOrientation8LeftBottom()
     {
-        // Stored raw pixels: 400w x 200h, with EXIF Orientation 8 (270° CW / 90° CCW -> upright 200w x 400h portrait)
-        // After 90° CCW rotation:
-        //   Upright TL = stored TR (Green)
-        //   Upright TR = stored BR (Yellow)
-        //   Upright BR = stored BL (Blue)
-        //   Upright BL = stored TL (Red)
         var rawJpeg = CreateFourQuadrantJpeg(400, 200);
         var withExif = InjectExifOrientationAndCameraMake(rawJpeg, orientation: 8, cameraMake: "TestCam");
 
@@ -115,12 +100,6 @@ public class RecipeImageOptimizerTests
     [Fact]
     public void Optimize_BakesExifOrientation3BottomRight()
     {
-        // Stored raw pixels: 400w x 200h, with EXIF Orientation 3 (180° -> upright 400w x 200h)
-        // After 180° rotation:
-        //   Upright TL = stored BR (Yellow)
-        //   Upright TR = stored BL (Blue)
-        //   Upright BR = stored TL (Red)
-        //   Upright BL = stored TR (Green)
         var rawJpeg = CreateFourQuadrantJpeg(400, 200);
         var withExif = InjectExifOrientationAndCameraMake(rawJpeg, orientation: 3, cameraMake: "TestCam");
 
@@ -171,7 +150,6 @@ public class RecipeImageOptimizerTests
         Assert.Throws<ArgumentException>(() => _sut.Optimize(invalidBytes));
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static SKBitmap AssertDecodedWebp(byte[] bytes, int expectedWidth, int expectedHeight)
     {
@@ -262,20 +240,16 @@ public class RecipeImageOptimizerTests
     {
         Assert.True(jpegBytes.Length >= 2 && jpegBytes[0] == 0xFF && jpegBytes[1] == 0xD8);
         var makeBytes = Encoding.ASCII.GetBytes(cameraMake + "\0");
-        // TIFF header (8) + IFD count (2) + 2 entries (24) + next IFD (4) = 38 (0x26)
         const uint makeOffset = 38;
         using var tiff = new MemoryStream();
         using var bw = new BinaryWriter(tiff);
-        // Little-endian TIFF header
         bw.Write((byte)'I');
         bw.Write((byte)'I');
         bw.Write((ushort)42);
         bw.Write((uint)8);
-        // IFD0 count = 2 (tags must be in ascending order: 0x010F, 0x0112)
         bw.Write((ushort)2);
-        // Tag 0x010F (Make)
         bw.Write((ushort)0x010F);
-        bw.Write((ushort)2); // ASCII
+        bw.Write((ushort)2);
         bw.Write((uint)makeBytes.Length);
         if (makeBytes.Length <= 4)
         {
@@ -287,13 +261,11 @@ public class RecipeImageOptimizerTests
         {
             bw.Write(makeOffset);
         }
-        // Tag 0x0112 (Orientation)
         bw.Write((ushort)0x0112);
-        bw.Write((ushort)3); // SHORT
+        bw.Write((ushort)3);
         bw.Write((uint)1);
         bw.Write(orientation);
         bw.Write((ushort)0);
-        // Next IFD = 0
         bw.Write((uint)0);
         if (makeBytes.Length > 4)
         {
@@ -305,9 +277,9 @@ public class RecipeImageOptimizerTests
         var segmentLength = checked((ushort)(2 + exifHeader.Length + tiffBytes.Length));
 
         using var output = new MemoryStream();
-        output.Write(jpegBytes, 0, 2); // SOI
+        output.Write(jpegBytes, 0, 2);
         output.WriteByte(0xFF);
-        output.WriteByte(0xE1); // APP1
+        output.WriteByte(0xE1);
         output.WriteByte((byte)(segmentLength >> 8));
         output.WriteByte((byte)(segmentLength & 0xFF));
         output.Write(exifHeader, 0, exifHeader.Length);

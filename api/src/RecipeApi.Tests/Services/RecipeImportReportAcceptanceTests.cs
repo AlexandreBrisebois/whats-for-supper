@@ -26,8 +26,6 @@ public sealed class RecipeImportReportAcceptanceTests
                 It.IsAny<Dictionary<string, string>>()))
             .Returns(async () =>
             {
-                // A separate manual-import acceptance can associate a report
-                // while this request is waiting on definition/storage work.
                 db.WorkflowInstances.Add(new WorkflowInstance { Id = acceptedElsewhere, WorkflowId = "url-import" });
                 var report = await db.RecipeImportReports.SingleAsync();
                 report.Status = RecipeImportReportStatus.Reimporting;

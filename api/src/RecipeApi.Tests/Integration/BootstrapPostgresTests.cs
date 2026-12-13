@@ -105,7 +105,6 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
             db.Recipes.AddRange(supperRecipe, lunchRecipe);
             await db.SaveChangesAsync();
 
-            // Alex votes on the Supper recipe (and leaves Lunch unvoted); Maya votes on neither.
             db.RecipeVotes.Add(new RecipeVote
             {
                 RecipeId = supperRecipe.Id,
@@ -252,7 +251,6 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
 
             var compatibilitySql = await File.ReadAllTextAsync(Path.Combine(FindDatabaseDir(), "compatibility.sql"));
             await PostgresScript.ExecuteAsync(conn, compatibilitySql);
-            // Must remain idempotent when re-run after category has been dropped.
             await PostgresScript.ExecuteAsync(conn, compatibilitySql);
 
             await using (var colCheck = new NpgsqlCommand("""

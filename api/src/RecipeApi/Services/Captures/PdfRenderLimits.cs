@@ -1,9 +1,7 @@
 namespace RecipeApi.Services;
 
-/// <summary>Code-owned production profile selected from measured Ubuntu amd64 qualification.</summary>
 public sealed record PdfRenderLimits(int Dpi, int MaxDimension, long MaxPixels, long MaxOutputBytes, long MaxResidentBytes, int TimeoutSeconds)
 {
-    // Operators do not tune PDF rendering. Keep the measured profile in one immutable value.
     public static PdfRenderLimits Default { get; } = new(
         Dpi: 200,
         MaxDimension: 4096,

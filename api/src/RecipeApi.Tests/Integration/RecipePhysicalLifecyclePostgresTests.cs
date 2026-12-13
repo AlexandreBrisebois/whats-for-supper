@@ -110,7 +110,6 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             await Assert.ThrowsAsync<InvalidDataException>(() => service.DeleteRecipe(recipe.Id));
             Assert.Equal("must survive", await File.ReadAllTextAsync(Path.Combine(directory, "new-human-file.txt")));
             Assert.Null((await db.RecipePhysicalDeletions.AsNoTracking().SingleAsync()).CompletedAt);
-            // Only this test's introduced file is removed to exercise a valid absent retry.
             File.Delete(Path.Combine(directory, "new-human-file.txt")); Directory.Delete(directory);
             await service.DeleteRecipe(recipe.Id);
             db.ChangeTracker.Clear();
@@ -169,7 +168,6 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
             await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(settings.ConnectionString).AddInterceptors(lost).Options);
             var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Disposable protected history", DeletedAt = DateTimeOffset.UtcNow };
             db.Recipes.Add(recipe); await db.SaveChangesAsync();
-            // Seed independently so arming the acknowledgement loss covers only the retirement transaction.
             await using (var seed = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(settings.ConnectionString).Options))
             {
                 seed.RecipeImportReports.Add(new RecipeImportReport { RecipeId = recipe.Id, Reasons = ["steps"], Note = "original", CreatedAt = DateTimeOffset.UtcNow });
@@ -185,8 +183,6 @@ public sealed class RecipePhysicalLifecyclePostgresTests(ITestOutputHelper outpu
                 await Assert.ThrowsAsync<IOException>(() => service.PurgeAsync(recipe.Id, "physical-test"));
                 var original = await db.RecipePhysicalDeletions.AsNoTracking().SingleAsync();
                 var report = await db.RecipeImportReports.SingleAsync(); report.Note = "new human report"; await db.SaveChangesAsync();
-                // A concurrent test's process-wide PIN change returns before history
-                // validation. Prove that path separately on the same pending intent.
                 Environment.SetEnvironmentVariable("ELEVATED_ACTIONS_PIN", "pdf-qualification-pin");
                 var denied = await service.PurgeAsync(recipe.Id, "physical-test");
                 Assert.Equal(PurgeResult.Forbidden, denied);

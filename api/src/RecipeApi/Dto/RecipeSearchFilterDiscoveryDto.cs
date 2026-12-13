@@ -3,7 +3,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Dto;
 
-/// <summary>Materialized vocabulary served to the Search filter sheet.</summary>
 public sealed class RecipeSearchFilterDiscoveryDto
 {
     public static readonly string[] FixedMealTypes =
@@ -25,7 +24,6 @@ public sealed class RecipeSearchFilterDiscoveryDto
     [JsonPropertyName("cuisines")]
     public required RecipeSearchCuisineOptionsDto Cuisines { get; init; }
 
-    /// <summary>Safe response when Dreaming has not produced cuisine state.</summary>
     public static RecipeSearchFilterDiscoveryDto CreateFallback(RecipeSearchFilterOptions options) => new()
     {
         GeneratedAt = null,
@@ -48,7 +46,6 @@ public sealed class RecipeSearchMainDefinitionDto
     [JsonPropertyName("concept")]
     public required string Concept { get; init; }
 
-    /// <summary>Only custom Main IDs carry a configured display label.</summary>
     [JsonPropertyName("label")]
     public string? Label { get; init; }
 }

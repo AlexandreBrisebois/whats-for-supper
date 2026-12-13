@@ -13,7 +13,6 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Internal persistence qualification; public write activation stays fenced.</summary>
 public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper output)
 {
     private static readonly Guid Id = TomorrowPushPostgresTests.Selected;

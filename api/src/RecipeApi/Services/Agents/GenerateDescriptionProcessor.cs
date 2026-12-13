@@ -7,9 +7,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Agents;
 
-/// <summary>
-/// Generates a concise food-writer description for an extracted recipe.
-/// </summary>
 public sealed class GenerateDescriptionProcessor(
     IChatClient chatClient,
     IPromptRepository promptRepository,

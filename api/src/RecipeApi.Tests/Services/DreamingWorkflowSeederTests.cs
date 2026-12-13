@@ -23,14 +23,11 @@ public class DreamingWorkflowSeederTests : IDisposable
     [Fact]
     public async Task SeedAsync_WhenNoDreamingIsActive_SchedulesFirstDreamingInstance()
     {
-        // Arrange
         await SaveDreamingWorkflowAsync();
         var seeder = CreateSeeder();
 
-        // Act
         await seeder.SeedAsync(CancellationToken.None);
 
-        // Assert
         var instance = Assert.Single(_db.WorkflowInstances.Where(i => i.WorkflowId == "dreaming"));
         var task = Assert.Single(_db.WorkflowTasks.Where(t => t.InstanceId == instance.Id));
         Assert.Equal(TaskStatus.Pending, task.Status);
@@ -40,7 +37,6 @@ public class DreamingWorkflowSeederTests : IDisposable
     [Fact]
     public async Task SeedAsync_WhenDreamingIsAlreadyPending_DoesNotCreateDuplicate()
     {
-        // Arrange
         _db.WorkflowInstances.Add(new WorkflowInstance
         {
             Id = Guid.NewGuid(),
@@ -53,10 +49,8 @@ public class DreamingWorkflowSeederTests : IDisposable
         await SaveDreamingWorkflowAsync();
         var seeder = CreateSeeder();
 
-        // Act
         await seeder.SeedAsync(CancellationToken.None);
 
-        // Assert
         Assert.Single(_db.WorkflowInstances.Where(i => i.WorkflowId == "dreaming"));
     }
 

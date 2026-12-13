@@ -5,10 +5,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Reconciles aggregated weekly grocery groups against persisted <see cref="WeeklyPlan"/>
-/// rows, lineage continuations, checked-demand baselines, and saves the updated plan.
-/// </summary>
 public sealed class GroceryWeekPlanReconciler(
     GroceryWeekSupplyCollector supplyCollector,
     IClock clock,
@@ -21,7 +17,6 @@ public sealed class GroceryWeekPlanReconciler(
         var inputs = snapshot.Inputs;
         var grouped = snapshot.Grouped;
 
-        // Persist demand and retained acknowledgements at the same coordinated position.
         var plan = await db.WeeklyPlans.FirstOrDefaultAsync(p => p.WeekStartDate == monday, ct);
         var initialized = plan is null;
         if (plan == null)
@@ -44,8 +39,6 @@ public sealed class GroceryWeekPlanReconciler(
         var baselines = GroceryCheckedDemand.Read(plan, logger);
         var previousEvidence = GroceryDemandEvidence.Read(plan, logger);
         var nextEvidence = new Dictionary<string, GroceryDemandEvidence>(StringComparer.Ordinal);
-        // Keep the exact pre-package JSON bytes when no package is declared.
-        // A serialized null member would change existing acknowledgement identity.
         var identities = grouped.Select(group => group.Line.FoodId is { } foodId
             ? group.Package is null
                 ? JsonSerializer.Serialize(new { foodId, bucket = group.BucketUnit })
@@ -53,17 +46,12 @@ public sealed class GroceryWeekPlanReconciler(
             : group.Package is null
             ? JsonSerializer.Serialize(new { fallback = group.Line.NormalizedKey, bucket = group.BucketUnit })
             : JsonSerializer.Serialize(new { fallback = group.Line.NormalizedKey, bucket = group.BucketUnit, package = group.Package })).ToArray();
-        // Exact identity continues unless observed membership demonstrates a split
-        // or merge. Legacy Members remain negative-only. A cross-bucket continuation
-        // additionally needs exact saved contributor/purchase proof with unique edges.
         var edges = grouped.Select((group, index) => previousItems.Where(row =>
             row.DemandIdentity == identities[index] ||
             (row.NormalizedKey == group.Line.NormalizedKey
                 && (!identities.Contains(row.DemandIdentity, StringComparer.Ordinal) || !previousItems.Any(prior => prior.DemandIdentity == identities[index]))
                 && previousEvidence.TryGetValue(row.RowId, out var evidence)
                 && evidence.Members.Intersect(group.Evidence.Members, StringComparer.Ordinal).Any()
-                // Same-name package lines can share a legacy Member while their
-                // saved occurrence/recipe/line contributors prove they are disjoint.
                 && !(evidence.HasLineage && group.Evidence.HasLineage
                     && !evidence.SharesSavedContributor(group.Evidence)
                     && GroceryLineAggregator.IsKnownPackageTransition(row.DemandIdentity, group.Package)))
@@ -118,7 +106,6 @@ public sealed class GroceryWeekPlanReconciler(
         using var nextRowsJson = JsonDocument.Parse(nextItems);
         using var previousChecksJson = JsonDocument.Parse(plan.GroceryState);
         using var nextChecksJson = JsonDocument.Parse(nextChecks);
-        // PostgreSQL jsonb reorders object properties. Storage spelling is not a demand change.
         var changedState = !JsonElement.DeepEquals(previousRowsJson.RootElement, nextRowsJson.RootElement)
             || !JsonElement.DeepEquals(previousChecksJson.RootElement, nextChecksJson.RootElement);
         if (changedState && !initialized) plan.GroceryListVersion = GroceryRowState.Next(plan.GroceryListVersion);

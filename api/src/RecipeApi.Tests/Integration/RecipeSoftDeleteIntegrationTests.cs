@@ -26,7 +26,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // Test 1: DELETE /api/recipes/{id} sets deleted_at IS NOT NULL
     [Fact]
     public async Task Delete_SetsDeletedAt_On_Recipe_Row()
     {
@@ -42,7 +41,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.NotNull(updated?.DeletedAt);
     }
 
-    // Test 2: DELETE /api/recipes/{id} returns HTTP 200 with updated recipe body
     [Fact]
     public async Task Delete_Returns200_With_SoftDeleted_RecipeBody()
     {
@@ -58,7 +56,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(data.GetProperty("deletedAt").GetString()));
     }
 
-    // Test 3: After soft delete, GET /api/recipes does NOT include the deleted recipe
     [Fact]
     public async Task Delete_Removes_Recipe_From_Active_Library()
     {
@@ -86,7 +83,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, detailResponse.StatusCode);
     }
 
-    // Test 4: After soft delete, POST /api/recipes/search does NOT return deleted recipe
     [Fact]
     public async Task Delete_Removes_Recipe_From_Search_Results()
     {
@@ -117,7 +113,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.Null(doc);
     }
 
-    // Test 5: After soft delete, GET /api/recipes/trash DOES include the deleted recipe
     [Fact]
     public async Task Delete_Includes_Recipe_In_Trash()
     {
@@ -133,7 +128,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.Contains(items.EnumerateArray(), item => item.GetProperty("id").GetString() == recipe.Id.ToString());
     }
 
-    // Test 6: DELETE returns HTTP 409 when recipe is assigned to an active/future planner slot
     [Fact]
     public async Task Delete_Returns409_When_Recipe_Is_Assigned_To_Planner()
     {
@@ -149,7 +143,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.Contains("assignedDays", json);
     }
 
-    // Test 7: GET /api/recipes/trash returns RecipeTrashListResponse with all soft-deleted recipes
     [Fact]
     public async Task GetTrash_Returns_All_SoftDeleted_Recipes()
     {
@@ -169,7 +162,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.Contains(recipe2.Id.ToString(), ids);
     }
 
-    // Test 8: POST /api/recipes/{id}/restore clears deleted_at and returns the recipe
     [Fact]
     public async Task Restore_Clears_DeletedAt_And_Returns_Recipe()
     {
@@ -188,21 +180,18 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
             string.IsNullOrEmpty(data.TryGetProperty("deletedAt", out var da) ? da.GetString() : null)
         );
 
-        // Confirm DB row is cleared
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var restored = await db.Recipes.IgnoreQueryFilters().FirstAsync(r => r.Id == recipe.Id);
         Assert.Null(restored?.DeletedAt);
     }
 
-    // Test 9: Restored recipe appears in GET /api/recipes and POST /api/recipes/search
     [Fact]
     public async Task Restore_ReIncludes_Recipe_In_Active_Surfaces()
     {
         var recipe = await SeedRecipeAsync("Restored Chickpea Stew");
         await _client.DeleteAsync($"/api/recipes/{recipe.Id}");
         await _client.PostAsync($"/api/recipes/{recipe.Id}/restore", null);
-        // Deletion drops the search document and indexing republishes it in the background.
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -221,7 +210,6 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
         Assert.Contains(recipe.Id.ToString(), searchJson);
     }
 
-    // Test 10: Restored recipe does NOT appear in GET /api/recipes/trash
     [Fact]
     public async Task Restore_Removes_Recipe_From_Trash()
     {

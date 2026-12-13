@@ -6,7 +6,6 @@ using RecipeApi.Utils;
 
 namespace RecipeApi.Services;
 
-/// <summary>Decorates response copies. Saved demand and immutable outcomes remain undecorated.</summary>
 public sealed class GroceryPresentationService(RecipeDbContext db, FoodVocabularyStore vocabulary, IClock clock,
     DeploymentCalendar calendar, ILogger<GroceryPresentationService> logger)
 {

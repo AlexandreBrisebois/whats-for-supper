@@ -4,9 +4,6 @@ using RecipeApi.Models.Ai;
 
 namespace RecipeApi.Services.Ai;
 
-/// <summary>
-/// Reusable utility for mapping complex AI exceptions to structured diagnostic data.
-/// </summary>
 public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger)
 {
     public AiErrorDetail MapException(Exception ex, string? modelId = null, string? endpoint = null)
@@ -26,7 +23,6 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
 
             try
             {
-                // Attempt to extract response body if available
                 var response = cre.GetRawResponse();
                 if (response != null)
                 {
@@ -35,10 +31,8 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
             }
             catch
             {
-                // Ignore failures in reading raw response
             }
 
-            // Attempt to parse structured error if it's JSON
             if (!string.IsNullOrEmpty(detail.ResponseBody))
             {
                 try
@@ -54,7 +48,6 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
                 }
                 catch
                 {
-                    // Fallback to raw response
                 }
             }
         }
@@ -100,7 +93,6 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
     {
         if (ex is ClientResultException cre)
         {
-            // 429 (Rate Limit) and 503 (Service Unavailable) are transient
             return cre.Status == 429 || cre.Status == 503;
         }
 
@@ -119,14 +111,11 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
 
         if (ex is TaskCanceledException tce)
         {
-            // If it's a timeout, it's transient. 
-            // In .NET HttpClient, timeouts often manifest as TaskCanceledException with an inner TimeoutException or specific message.
             return tce.InnerException is TimeoutException ||
                    tce.Message.Contains("timeout", StringComparison.OrdinalIgnoreCase) ||
                    tce.Message.Contains("canceled", StringComparison.OrdinalIgnoreCase);
         }
 
-        // Handle cases where the AI might return an HTML error page (e.g. from a proxy)
         if (ex.Message.Contains("<!DOCTYPE html>", StringComparison.OrdinalIgnoreCase))
         {
             return true;

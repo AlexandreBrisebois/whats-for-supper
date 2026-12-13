@@ -10,7 +10,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Isolated PostgreSQL coverage for Task 3 database lexical retrieval.</summary>
 public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";

@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 
 namespace RecipeApi.Services;
 
-/// <summary>Clean exact rational arithmetic and parsing for grocery and portion quantities.</summary>
 public static class QuantityMath
 {
     public static GroceryQuantity? Scale(GroceryQuantity? value, int target, int basis)
@@ -42,8 +41,6 @@ public static class QuantityMath
         return min is null || max is null ? null : new("range", Min: min, Max: max);
     }
 
-    // Subtract a known scalar from a scalar or a proven correlated range.
-    // Callers must establish the relationship; independent ranges are unsupported.
     public static GroceryQuantity? SubtractScalar(GroceryQuantity? value, GroceryQuantity? scalar)
     {
         if (!IsCanonical(value) || !IsCanonical(scalar) || scalar!.Kind != "scalar") return null;
@@ -82,9 +79,6 @@ public static class QuantityMath
 
     private static bool IsCanonicalRational(GroceryRational value)
     {
-        // Persisted operands are canonical ASCII integer strings, not human amount
-        // notation. Validate their bounded spelling before parsing; malformed
-        // acknowledgements must remain unprovable rather than abort recompute.
         static bool Digits(string? text) => text is { Length: > 0 and <= 38 }
             && (text.Length == 1 || text[0] != '0') && text.All(c => c is >= '0' and <= '9');
         return Digits(value.N) && Digits(value.D) && value.D != "0"
@@ -96,7 +90,6 @@ public static class QuantityMath
 
     private static GroceryRational? HumanScalar(string text)
     {
-        // Explicit amount grammar only; never scan numbers embedded in prose.
         var fractions = new Dictionary<char, string>
         {
             ['¼'] = "1/4",

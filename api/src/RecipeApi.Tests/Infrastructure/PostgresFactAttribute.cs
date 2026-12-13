@@ -2,13 +2,11 @@ using Xunit;
 
 namespace RecipeApi.Tests.Infrastructure;
 
-/// <summary>Runs only when an isolated PostgreSQL admin connection is configured.</summary>
 public class PostgresFactAttribute : FactAttribute
 {
     public PostgresFactAttribute() => Skip = PostgresRequirement.SkipReason;
 }
 
-/// <summary>Theory form of <see cref="PostgresFactAttribute"/>.</summary>
 public sealed class PostgresTheoryAttribute : TheoryAttribute
 {
     public PostgresTheoryAttribute() => Skip = PostgresRequirement.SkipReason;

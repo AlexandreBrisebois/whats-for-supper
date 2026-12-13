@@ -15,12 +15,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for Phase 13 Phase C — workflow plumbing.
-///   1. POST /api/recipes/describe triggers the goto-synthesis workflow.
-///   2. RecipeReadyProcessor ensures image_count=1 (so GET /status returns ready).
-///   3. RecipeReadyProcessor does NOT touch family_settings.
-/// </summary>
 public class GotoSynthesisIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -43,14 +37,10 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── POST /api/recipes/describe triggers goto-synthesis workflow ───────────
 
     [Fact]
     public async Task Describe_TriggersGotoSynthesisWorkflow()
     {
-        // The TestWebApplicationFactory mocks IWorkflowOrchestrator.
-        // We verify the endpoint returns 200 (which means TriggerAsync was called
-        // without throwing — the mock is set up to succeed for any workflow id).
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "Our family spaghetti", description = "Homemade tomato sauce with meatballs" })
@@ -64,7 +54,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         var id = body.GetProperty("data").GetProperty("id").GetString();
         Assert.True(Guid.TryParse(id, out _));
 
-        // The recipe row must exist in the DB with ImageCount=0 (pending)
         var recipeId = Guid.Parse(id!);
         var recipe = await _db.Recipes.FindAsync(recipeId);
         Assert.NotNull(recipe);
@@ -72,12 +61,10 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         Assert.Equal("Our family spaghetti", recipe.Name);
     }
 
-    // ── RecipeReadyProcessor — happy path ──────────────────────────────────
 
     [Fact]
     public async Task RecipeReady_PhotoUploadRecipe_DoesNotChangeImageCount()
     {
-        // Arrange: a photo-upload recipe already has ImageCount > 0 before RecipeReady runs
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe
         {
@@ -106,7 +93,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert: ImageCount is unchanged — processor never mutates it
         var recipe = await _db.Recipes.FindAsync(recipeId);
         Assert.Equal(3, recipe!.ImageCount);
     }
@@ -114,7 +100,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RecipeReady_DoesNotBumpImageCount_ForSynthesizedRecipe()
     {
-        // Arrange: a synthesized recipe has ImageCount=0 and IsSynthesized=true
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe
         {
@@ -144,12 +129,10 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert: ImageCount stays 0 and IsSynthesized stays true
         var recipe = await _db.Recipes.FindAsync(recipeId);
         Assert.Equal(0, recipe!.ImageCount);
         Assert.True(recipe.IsSynthesized);
 
-        // Assert: GET /status returns "ready" for a synthesized recipe with no images
         var statusResponse = await _client.GetAsync($"/api/recipes/{recipeId}/status");
         Assert.Equal(System.Net.HttpStatusCode.OK, statusResponse.StatusCode);
         var statusBody = await statusResponse.Content.ReadFromJsonAsync<JsonElement>();
@@ -159,7 +142,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RecipeReady_DoesNotTouchFamilySettings()
     {
-        // Arrange: create a recipe and a family_goto setting
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe
         {
@@ -181,7 +163,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act
         var task = new WorkflowTask
         {
             TaskId = Guid.NewGuid(),
@@ -198,7 +179,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert: family_goto setting remains UNCHANGED (it still has the "status" field we are migrating away from)
         var setting = _db.FamilySettings.First(s => s.Key == "family_goto");
         Assert.Equal("pending", setting.Value.GetProperty("status").GetString());
     }
@@ -236,7 +216,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
         var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, new Mock<IScheduleEventPublisher>().Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Recipe image_count must remain 5 and UpdatedAt must remain unchanged
         var recipe = await _db.Recipes.FindAsync(recipeId);
         Assert.Equal(5, recipe!.ImageCount);
         Assert.Equal(originalUpdatedAt, recipe.UpdatedAt);
@@ -252,7 +231,6 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
     [InlineData("Beef steak dip", "Steak with cheese dip", "Dinner", false)]
     public async Task CategorizeRecipe_SidesHeuristic_WorksAsExpected(string name, string description, string? llmPrimaryMealType, bool expectedSides)
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe
         {
@@ -298,10 +276,8 @@ public class GotoSynthesisIntegrationTests : IAsyncLifetime
             Payload = JsonSerializer.Serialize(new { recipeId = recipeId.ToString() }),
         };
 
-        // Act
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert
         var updatedRecipe = await _db.Recipes.FindAsync(recipeId);
         Assert.NotNull(updatedRecipe);
 

@@ -31,7 +31,6 @@ public sealed class FoodVocabularySeederTests
             }
         }
 
-        // Verify EN/FR household staple unification without AI or translation calls.
         var pairs = new[]
         {
             ("onion", "oignon"),
@@ -63,7 +62,6 @@ public sealed class FoodVocabularySeederTests
             Assert.Equal(enMatch.Food.Id, frMatch.Food.Id);
         }
 
-        // Distinct culinary forms/preparations must NOT collapse to the same FoodId.
         var distinctPairs = new[]
         {
             ("graines de sésame", "graines de sésame grillées"),
@@ -114,7 +112,6 @@ public sealed class FoodVocabularySeederTests
         var inspection = FoodVocabularyStore.InspectMembership(membershipRaw);
         Assert.Equal(FoodVocabularySeeder.ComputeDeterministicOperationId(expectedBytes).ToString("D"), inspection.PresentationEpoch);
 
-        // Repeat invocation is a no-op and preserves membership.
         var second = await seeder.EnsureSeededAsync();
         Assert.Null(second);
         var membershipAfter = (await db.FamilySettings.AsNoTracking().SingleAsync(x => x.Key == "food_vocabulary_publication")).Value.GetRawText();

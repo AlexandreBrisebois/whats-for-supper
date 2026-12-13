@@ -85,8 +85,6 @@ public sealed class SupperProjectionVersionPackageTests
             "basis" => package with { Basis = "drained" },
             _ => null
         };
-        // Presentation remains deliberately fixed: semantic purchase operands
-        // must be recorded directly, never reconstructed from a derived caption.
         var changed = lines.Select(line => line with { GroceryPackage = next }).ToArray();
         var after = Versions(recipe, changed, occurrence);
         Assert.NotEqual(before.Preview, after.Preview);

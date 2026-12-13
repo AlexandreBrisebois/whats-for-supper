@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace RecipeApi.Services;
 
-/// <summary>Conservative projection of raw serving yield; never scales ingredients.</summary>
 public static partial class RecipeServings
 {
     public static int? FromMetadata(string? metadata)

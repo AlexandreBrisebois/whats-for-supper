@@ -4,14 +4,11 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>Enlists effective ingredient changes in the existing durable supper-grocery refresh lifecycle.</summary>
 public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock clock, DeploymentCalendar calendar)
 {
     internal DeploymentCalendar Calendar => calendar;
-    // Awaited by Program before the host starts accepting requests or running workers.
     public async Task ReconcileActivationAsync(RecoveryBoundary boundary, RecoverySnapshotService recovery, CancellationToken ct)
     {
-        // Publication must finish before acquiring the shared write lease: never upgrade leases.
         await recovery.ResumeIfInterruptedAsync(ct);
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Write, ct);
         await using var transaction = await SupperServingsService.BeginAsync(db, ct);
@@ -19,7 +16,6 @@ public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock cloc
         if (transaction is not null) await transaction.CommitAsync(ct);
     }
 
-    // Caller already owns the household transaction (including exact recovery publication).
     internal async Task AuditSavedWeeksAsync(bool restartPending, CancellationToken ct)
     {
         var plans = await db.WeeklyPlans.ToListAsync(ct);
@@ -27,7 +23,6 @@ public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock cloc
         var usual = await SupperServingsService.ReadUsualAsync(db, ct);
         await SupperServingsService.MaterializeInheritedAsync(db, clock, calendar, usual.Count, ct);
         var changed = await EnlistWeeksAsync(weeks, ct);
-        // Exact restore fenced pre-restore workers. Pending equal-version work needs a new owner.
         if (restartPending)
             foreach (var plan in plans.Where(x => !changed.Contains(x.WeekStartDate)
                 && x.ServingInputVersion is not null && x.ServingAppliedVersion != x.ServingInputVersion))
@@ -35,7 +30,6 @@ public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock cloc
         await db.SaveChangesAsync(ct);
     }
 
-    // Caller owns the leading supper-input locks and the recipe write transaction.
     public async Task<IReadOnlyList<DateOnly>> EnlistRecipeAsync(Guid recipeId, CancellationToken ct)
     {
         var now = clock.UtcNow;
@@ -59,7 +53,6 @@ public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock cloc
         return dates.Select(DeploymentCalendar.Monday).Distinct().Order().ToArray();
     }
 
-    // The same transaction-aware week owner is reusable by calendar/portions writers.
     public async Task<IReadOnlyList<DateOnly>> EnlistWeeksAsync(IEnumerable<DateOnly> weeks, CancellationToken ct)
     {
         var now = clock.UtcNow;
@@ -81,7 +74,6 @@ public sealed class SupperProjectionInvalidation(RecipeDbContext db, IClock cloc
     internal async Task MarkFailedAsync(DateOnly monday, Guid workflowId, CancellationToken ct)
     {
         await db.Database.ExecuteSqlAsync($"UPDATE weekly_plans SET serving_refresh_status = 'failed' WHERE week_start_date = {monday} AND serving_refresh_workflow_id = {workflowId} AND serving_applied_version IS DISTINCT FROM serving_input_version", ct);
-        // A prior read may be tracked in the calendar writer's context.
         foreach (var entry in db.ChangeTracker.Entries<WeeklyPlan>().Where(x => x.Entity.WeekStartDate == monday).ToArray())
             await entry.ReloadAsync(ct);
     }

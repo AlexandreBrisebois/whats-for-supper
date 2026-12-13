@@ -61,10 +61,6 @@ public static class RecipeMapper
     public static bool CanReimport(Recipe recipe) =>
         !string.IsNullOrEmpty(recipe.SourceUrl) || recipe.ImageCount > 0;
 
-    /// <summary>
-    /// Deserializes the ingredients JSON column, tolerating both string arrays
-    /// (["flour", "eggs"]) and object arrays ([{"name":"flour",...}]) from legacy data.
-    /// </summary>
     public static List<string> DeserializeIngredients(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return [];
@@ -72,7 +68,6 @@ public static class RecipeMapper
         var trimmed = json.Trim();
         if (!trimmed.StartsWith('[') || !trimmed.EndsWith(']'))
         {
-            // Not an array? Return as single element if not empty, or empty list
             return string.IsNullOrEmpty(trimmed) ? [] : [trimmed];
         }
 
@@ -84,8 +79,6 @@ public static class RecipeMapper
         {
             try
             {
-                // Fallback: ingredients stored as objects — serialize each element back to a string
-                // This handles the "StartObject" error when the list contains objects instead of strings
                 var elements = JsonSerializer.Deserialize<List<JsonElement>>(json) ?? [];
                 return elements.Select(e =>
                 {
@@ -101,7 +94,7 @@ public static class RecipeMapper
             }
             catch
             {
-                return [json]; // Total failure? Return raw JSON as single string
+                return [json];
             }
         }
     }
@@ -154,7 +147,6 @@ public static class RecipeMapper
         }
         catch
         {
-            // Silently return null if parsing fails
         }
 
         return null;

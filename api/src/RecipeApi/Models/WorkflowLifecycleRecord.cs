@@ -2,8 +2,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-// Independent, nonexecuting history. Removing a workflow must not cascade away
-// its original command, selected occurrence or final observed task facts.
 [Table("workflow_lifecycle_records")]
 public sealed class WorkflowLifecycleRecord
 {

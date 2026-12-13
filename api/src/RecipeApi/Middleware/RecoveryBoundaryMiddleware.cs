@@ -4,7 +4,6 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 namespace RecipeApi.Middleware;
 
-/// <summary>Lease covers controller execution and streamed file response completion.</summary>
 public sealed class RecoveryBoundaryMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context, RecoveryBoundary boundary, RecipeDbContext db, DemoModeOptions demoMode)

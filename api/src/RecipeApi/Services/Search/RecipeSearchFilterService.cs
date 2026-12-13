@@ -6,9 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Serves configured and materialized search filter discovery metadata.
-/// </summary>
 public sealed class RecipeSearchFilterService(
     RecipeDbContext db,
     RecipeSearchFilterOptions filterOptions)

@@ -1,9 +1,5 @@
 namespace RecipeApi.Infrastructure;
 
-/// <summary>
-/// Lightweight CLI health probe for chiseled container images (no curl/wget/shell required).
-/// Invoked via <c>dotnet RecipeApi.dll --healthcheck</c>; does not start the web host or open DB connections.
-/// </summary>
 public static class HealthCheckCli
 {
     public const int DefaultPort = 9001;

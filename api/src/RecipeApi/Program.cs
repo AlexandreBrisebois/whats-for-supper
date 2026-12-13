@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Extensions.Options;
 
-// Isolated native worker entrypoint: no web host, database, credentials or workflow bootstrap.
 if (args.Length > 0 && args[0] == "--render-pdf")
 {
     return PdfNativeWorker.Run(args);
@@ -24,7 +23,6 @@ if (args.Length > 0 && args[0] == "--healthcheck")
     return await HealthCheckCli.RunAsync(args);
 }
 
-// Bootstrap logger for startup errors before full Serilog is configured.
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .CreateBootstrapLogger();
@@ -32,19 +30,16 @@ Log.Logger = new LoggerConfiguration()
 try
 {
     var builder = WebApplication.CreateBuilder(args);
-    // ── Serilog ──────────────────────────────────────────────────────────────
     builder.Host.UseSerilog((ctx, services, config) =>
         config.ReadFrom.Configuration(ctx.Configuration)
               .ReadFrom.Services(services)
               .Enrich.FromLogContext());
 
-    // ── Controllers / JSON ───────────────────────────────────────────────────
     builder.Services.AddControllers(options =>
         {
             options.Filters.Add<SuccessWrappingFilter>();
             options.ModelBinderProviders.Insert(0, new FamilyMemberIdModelBinderProvider());
 
-            // Enforce HearthSecret authentication globally
             var policy = new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .Build();
@@ -66,7 +61,6 @@ try
         client.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
     });
 
-    // ── Application services ─────────────────────────────────────────────────
     builder.Services
         .AddRecoveryAndStorageServices()
         .AddRecipeServices(builder.Configuration)
@@ -75,9 +69,6 @@ try
         .AddWorkflowServices(builder.Configuration)
         .AddAiServices(builder.Configuration);
 
-    // ── Database ─────────────────────────────────────────────────────────────
-    // Resolve the connection string lazily (at first DbContext creation) so that
-    // integration-test factories can replace this registration before it is used.
     builder.Services.AddDbContext<RecipeDbContext>((serviceProvider, options) =>
     {
         var configuration = serviceProvider.GetRequiredService<IConfiguration>();
@@ -99,13 +90,10 @@ try
         var masked = ConnectionStringHelper.MaskPassword(raw);
         Log.Information("Using database connection: {ConnectionString}", masked);
 
-        // Npgsql requires ADO.NET keyword=value format; convert postgres:// URI if needed.
         var connectionString = ConnectionStringHelper.NormalizeForNpgsql(raw);
         options.UseNpgsql(connectionString);
     });
 
-    // ── CORS ─────────────────────────────────────────────────────────────────
-    // Support a single comma-separated string (CORS_ALLOWED_ORIGINS=http://a,http://b)
     var rawAllowedOrigins = builder.Configuration["Cors:AllowedOrigins"] ?? "";
     var allowedOrigins = rawAllowedOrigins.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -123,7 +111,6 @@ try
             }
         }));
 
-    // ── Authentication ───────────────────────────────────────────────────────
     var hearthSecret = builder.Configuration["HEARTH_SECRET"];
     if (string.IsNullOrWhiteSpace(hearthSecret))
     {
@@ -140,16 +127,13 @@ try
 
     builder.Services.AddAuthorization();
 
-    // ── Forwarded Headers ─────────────────────────────────────────────────────
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        // Trust all networks/proxies in containerized environment behind Traefik
         options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();
     });
 
-    // ── Build ─────────────────────────────────────────────────────────────────
     var app = builder.Build();
     _ = app.Services.GetRequiredService<IOptions<GeminiOptions>>().Value;
     _ = app.Services.GetRequiredService<DeploymentCalendar>();
@@ -160,7 +144,6 @@ try
     Log.Information("RecipesRoot: {RecipesRoot}", app.Services.GetRequiredService<RecipesRootResolver>().Root.ToString());
     Log.Information("WorkflowRoot: {WorkflowRoot}", app.Services.GetRequiredService<WorkflowRootResolver>().Root.ToString());
 
-    // ── Initialize data directories ─────────────────────────────────────────
     var recipesResolver = app.Services.GetRequiredService<RecipesRootResolver>();
     var recipesDir = recipesResolver.Root;
     Directory.CreateDirectory(recipesDir);
@@ -170,7 +153,6 @@ try
     var workflowsDir = workflowResolver.Root;
     WorkflowSeeder.SeedCoreWorkflows(workflowsDir, Log.Logger);
 
-    // ── Middleware pipeline ───────────────────────────────────────────────────
     app.UseForwardedHeaders();
 
     if (app.Environment.IsDevelopment())
@@ -190,7 +172,6 @@ try
     app.UseMiddleware<RecoveryBoundaryMiddleware>();
     app.MapControllers();
 
-    // Seed baseline vocabulary and reconcile derivation changes before HTTP traffic and hosted workers begin.
     await using (var scope = app.Services.CreateAsyncScope())
     {
         var services = scope.ServiceProvider;
@@ -213,5 +194,4 @@ finally
 
 return 0;
 
-// Exposes the compiler-generated Program class to the test assembly.
 public partial class Program { }

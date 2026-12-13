@@ -27,7 +27,6 @@ public class RecipeRestoreTests : IAsyncLifetime
     [Fact]
     public async Task RestoreRecipe_WhenMissingFingerprint_ShouldSucceedAfterFix()
     {
-        // Arrange: Seed a soft-deleted recipe
         var recipeId = Guid.NewGuid();
         using (var scope = _factory.Services.CreateScope())
         {
@@ -46,13 +45,10 @@ public class RecipeRestoreTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        // Act: Restore the recipe
         var response = await _client.PostAsync($"/api/recipes/{recipeId}/restore", null);
 
-        // Assert: It should return 200 OK
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        // Verify that the search index workflow was triggered with a fingerprint
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

@@ -12,7 +12,6 @@ public sealed class RefreshSupperGroceriesProcessor(GroceryRecomputeService groc
         try { await groceries.RecomputeForWeekAsync(monday, ct); }
         catch
         {
-            // Failure cannot roll back saved counts. A fresh read exposes the durable retry obligation.
             await invalidation.MarkFailedAsync(monday, task.InstanceId, CancellationToken.None);
             throw;
         }

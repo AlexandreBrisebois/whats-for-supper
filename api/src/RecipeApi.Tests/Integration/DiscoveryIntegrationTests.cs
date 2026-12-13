@@ -9,12 +9,6 @@ using System.Text.Json;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for Discovery cuisine filtering (Task 8).
-/// Note: These tests use HTTP calls instead of direct service calls because
-/// the JsonContains function used for cuisine filtering is PostgreSQL-specific
-/// and doesn't work with the in-memory database provider used for testing.
-/// </summary>
 public class DiscoveryIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -82,7 +76,6 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetDiscoveryStack_WithCuisineParameter_AcceptsParameter()
     {
-        // Arrange: Create a recipe (cuisine filtering will be tested in real environment)
         var recipeId = Guid.NewGuid();
         var discoveryRecipe = new DiscoveryRecipe
         {
@@ -94,11 +87,9 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
-        // Act: Call API with cuisine parameter
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
         var response = await _client.GetAsync("/api/discovery?cuisine=Italian");
 
-        // Assert: API accepts the parameter and returns 200
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
@@ -107,14 +98,12 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase 
         });
         
-        // The recipe should appear (in-memory DB doesn't filter by cuisine, but API should work)
         Assert.NotNull(recipes);
     }
 
     [Fact]
     public async Task GetDiscoveryStack_WithoutCuisineParameter_ReturnsRecipes()
     {
-        // Arrange: Create a recipe
         var recipeId = Guid.NewGuid();
         var discoveryRecipe = new DiscoveryRecipe
         {
@@ -126,11 +115,9 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
-        // Act: Call API without cuisine parameter
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
         var response = await _client.GetAsync("/api/discovery");
 
-        // Assert: API works and returns recipes
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
@@ -147,7 +134,6 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetDiscoveryStack_WithMealTypeAndCuisineParameters_AcceptsBoth()
     {
-        // Arrange: Create a recipe
         var recipeId = Guid.NewGuid();
         var discoveryRecipe = new DiscoveryRecipe
         {
@@ -159,11 +145,9 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
-        // Act: Call API with both mealType and cuisine parameters
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
         var response = await _client.GetAsync("/api/discovery?mealType=Supper&cuisine=Italian");
 
-        // Assert: API accepts both parameters and returns 200
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
@@ -178,7 +162,6 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task GetDiscoveryStack_WithNonExistentCuisine_ReturnsSuccessfully()
     {
-        // Arrange: Create a recipe
         var recipeId = Guid.NewGuid();
         var discoveryRecipe = new DiscoveryRecipe
         {
@@ -190,11 +173,9 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         _db.AddDiscoverable(discoveryRecipe);
         await _db.SaveChangesAsync();
 
-        // Act: Call API with non-existent cuisine
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
         var response = await _client.GetAsync("/api/discovery?cuisine=Martian");
 
-        // Assert: API returns successfully (no error)
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadAsStringAsync();
         var json = JsonDocument.Parse(content);
@@ -204,20 +185,15 @@ public class DiscoveryIntegrationTests : IAsyncLifetime
         });
         
         Assert.NotNull(recipes);
-        // In real PostgreSQL environment, this would return empty, but in-memory DB doesn't filter
     }
 
     [Fact]
     public async Task GetDiscoveryStack_CuisineParameterContract_MatchesOpenAPISpec()
     {
-        // This test verifies that the cuisine parameter is properly accepted by the API
-        // The actual filtering logic is tested in the real environment where PostgreSQL is available
         
-        // Act: Call API with cuisine parameter
         _client.DefaultRequestHeaders.Add("X-Family-Member-Id", _familyMemberId.ToString());
         var response = await _client.GetAsync("/api/discovery?cuisine=Italian");
 
-        // Assert: API accepts the parameter (contract test)
         response.EnsureSuccessStatusCode();
     }
 

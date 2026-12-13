@@ -5,16 +5,11 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.ImportReports;
 
-/// <summary>
-/// Transitions recipe import report lifecycle state as re-import workflows start, succeed, or fail.
-/// </summary>
 public sealed class RecipeImportReportLifecycleService(IClock clock, RecipeDbContext db)
 {
     public async Task MarkAttemptStartedAsync(Guid recipeId, Guid workflowInstanceId)
     {
         var now = clock.UtcNow;
-        // Keep the predicate and state transition atomic; the RC1 provider cannot
-        // translate primitive-array membership inside ExecuteUpdate.
         await db.Database.ExecuteSqlAsync($"""
             UPDATE recipe_import_reports
             SET status = 'reimporting', last_workflow_instance_id = {workflowInstanceId},
@@ -39,8 +34,6 @@ public sealed class RecipeImportReportLifecycleService(IClock clock, RecipeDbCon
 
     internal static void AssociateManualImport(RecipeImportReport report, Guid instanceId, DateTimeOffset now)
     {
-        // Ordinary reimport has always associated content reports, including
-        // blank notes and mixed duplicate/content feedback. It creates no report.
         if (report.Reasons.Contains("ingredients") || report.Reasons.Contains("steps"))
             RecordAttemptStarted(report, instanceId, now);
     }
@@ -96,7 +89,6 @@ public sealed class RecipeImportReportLifecycleService(IClock clock, RecipeDbCon
         await recipeLock.WaitAsync();
         try
         {
-            // Existing feedback retains its original authorship and repair owner.
             if (await db.RecipeImportReports.AnyAsync(report => report.RecipeId == recipeId)) return false;
             var workflow = await db.WorkflowInstances.AsNoTracking().SingleOrDefaultAsync(instance => instance.Id == workflowInstanceId);
             if (workflow is null || workflow.Status is not (WorkflowStatus.Failed or WorkflowStatus.Paused) ||

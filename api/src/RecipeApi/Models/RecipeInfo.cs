@@ -1,9 +1,5 @@
 namespace RecipeApi.Models;
 
-/// <summary>
-/// Metadata file stored alongside recipe images at {recipesRoot}/{id}/recipe.info.
-/// Contains data that supplements the DB record (e.g. which image shows the finished dish).
-/// </summary>
 public class RecipeInfo
 {
     public Guid Id { get; set; }
@@ -25,7 +21,6 @@ public class RecipeInfo
     public string RotationSource { get; set; } = "Unknown";
     public bool CookedSuppressed { get; set; }
     public bool? SupperSuitable { get; set; }
-    // PDF recovery must distinguish extracted metadata from workflow completion.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? IsReady { get; set; }
     public bool? IsVegetarian { get; set; }

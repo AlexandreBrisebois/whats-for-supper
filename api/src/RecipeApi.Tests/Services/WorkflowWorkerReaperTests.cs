@@ -21,7 +21,6 @@ public class WorkflowWorkerReaperTests
     [InlineData(1, false)]
     public async Task ZombieReaper_ShouldReclaimOnlyStrictlyStaleTasks(int cutoffTicks, bool reclaimed)
     {
-        // Arrange
         var services = new ServiceCollection();
         var dbName = $"ZombieReaperTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts => opts.UseTestDatabase(dbName));
@@ -64,10 +63,8 @@ public class WorkflowWorkerReaperTests
         db.WorkflowTasks.Add(task);
         await db.SaveChangesAsync();
 
-        // Act - Trigger the reaper directly
         await reaper.ReapStaleTasksAsync(CancellationToken.None);
 
-        // Assert
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var updatedTask = await queryDb.WorkflowTasks.FirstAsync(t => t.TaskId == task.TaskId);

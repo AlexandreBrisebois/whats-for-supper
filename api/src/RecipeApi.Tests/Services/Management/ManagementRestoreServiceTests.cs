@@ -76,7 +76,7 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
             }, JsonDefaults.CamelCase));
 
         var eventId = Guid.NewGuid();
-        var eventDate = new DateOnly(2026, 12, 9); // Wednesday -> Monday 2026-12-07
+        var eventDate = new DateOnly(2026, 12, 9);
         var calendarEvent = new CalendarEvent { Id = eventId, Date = eventDate, MealSlot = 0 };
         await File.WriteAllTextAsync(
             Path.Combine(_dataRoot, "calendar-events.json"),
@@ -102,10 +102,8 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         var dishes = await _db.SupperDishes.Where(d => d.OccurrenceId == eventId).ToListAsync();
         var dish = Assert.Single(dishes);
         Assert.Equal(recipeId, dish.RecipeId);
-        // Promoted to position 0 since position 0 dish was missing
         Assert.Equal((short)0, dish.Position);
 
-        // Forward-compatibility weekly plan initialized for 2026-12-07
         var expectedMonday = new DateOnly(2026, 12, 7);
         var autoPlan = await _db.WeeklyPlans.FirstOrDefaultAsync(p => p.WeekStartDate == expectedMonday);
         Assert.NotNull(autoPlan);
@@ -132,7 +130,6 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
                 preparedEvent
             }, JsonDefaults.CamelCase));
 
-        // Empty supper-dishes array -> prepared event has no dishes
         await File.WriteAllTextAsync(Path.Combine(_dataRoot, "supper-dishes.json"), "[]");
 
         var result = await RunRestoreAsync();
@@ -149,7 +146,6 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         var missingEntryId = Guid.NewGuid();
         var participantId = Guid.NewGuid();
 
-        // A token can only outlive its occasion's schedule entry, so the occasion row already exists.
         _db.HostingOccasions.Add(new HostingOccasion { Id = occasionId, SupperDate = new DateOnly(2026, 12, 10) });
         _db.HostingGuestTokens.Add(new HostingGuestToken
         {

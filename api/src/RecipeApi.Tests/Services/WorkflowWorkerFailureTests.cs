@@ -23,7 +23,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
     [Fact]
     public async Task Worker_ArgumentException_StillFails()
     {
-        // Arrange
         var services = new ServiceCollection();
 
         var config = new ConfigurationBuilder()
@@ -44,7 +43,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         services.AddDbContext<RecipeDbContext>(opts =>
             opts.UseTestDatabase(dbName));
 
-        // Message deliberately contains no "429" or "high demand" text
         var argEx = new ArgumentException("bad input");
         services.AddScoped<IWorkflowProcessor>(sp =>
             new ThrowingWorkflowProcessor("ExtractRecipe", argEx));
@@ -102,30 +100,22 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         var taskId = task.TaskId;
         var instanceId = instance.Id;
 
-        // Act
         using var cts = new CancellationTokenSource();
         await testWorker.ProcessPendingTasksAsync(cts.Token);
 
-        // Assert: task is Failed immediately, instance is Paused — no retry
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
 
         var updatedTask = await queryDb.WorkflowTasks.FirstAsync(t => t.TaskId == taskId);
         Assert.Equal(TaskStatus.Failed, updatedTask.Status);
-        Assert.Equal(0, updatedTask.RetryCount); // RetryCount must NOT be incremented
+        Assert.Equal(0, updatedTask.RetryCount);
         Assert.NotNull(updatedTask.ErrorMessage);
         Assert.Contains("bad input", updatedTask.ErrorMessage);
 
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Paused, updatedInstance.Status);
 
-        // Cleanup handled by using declarations.
     }
-    /// <summary>
-    /// Fatal import failures publish recipe_failed and remain retryable in Settings.
-    /// An independent indexing failure retains its failed state without reporting
-    /// that the recipe import failed or changing its import report.
-    /// </summary>
     [Theory]
     [InlineData("recipe-import", "ExtractRecipe", "extract_recipe", true, true, false)]
     [InlineData("url-import", "ExtractRecipe", "extract_recipe", true, true, false)]
@@ -136,7 +126,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
     public async Task WorkflowFatalFailure_IndexingDoesNotReportAnImportFailure(
         string workflowId, string processorName, string taskName, bool importFailed, bool existingReport, bool contentReview)
     {
-        // Arrange
         var services = new ServiceCollection();
 
         var config = new ConfigurationBuilder()
@@ -159,11 +148,9 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         services.AddScoped<RecipeImportReportService>();
         services.AddSingleton<IClock>(_clock);
 
-        // Fatal exception — not transient, not 429 — exhausts retries immediately
         services.AddScoped<IWorkflowProcessor>(sp =>
             new ThrowingWorkflowProcessor(processorName, contentReview ? new RecipeContentReviewException("AI pipeline exploded", ["steps"]) : new InvalidOperationException("AI pipeline exploded")));
 
-        // Capture published events via a mock publisher
         var publishedEvents = new List<(Guid RecipeId, string ErrorMessage, string FailedStep, object? PartialData)>();
         var mockPublisher = new CapturingEventPublisher(publishedEvents);
         services.AddScoped<IScheduleEventPublisher>(_ => mockPublisher);
@@ -185,7 +172,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        // Initialize throttles
         using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
         await Task.Delay(200);
@@ -195,7 +181,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         var now = _clock.UtcNow;
         var recipeId = Guid.NewGuid();
 
-        // Seed a Recipe row so partialData can be populated
         var recipe = new Recipe
         {
             Id = recipeId,
@@ -206,7 +191,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             UpdatedAt = now
         };
         db.Recipes.Add(recipe);
-        // Instance with Parameters containing the recipeId (matches production TriggerAsync pattern)
         var instance = new WorkflowInstance
         {
             Id = Guid.NewGuid(),
@@ -230,7 +214,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             LastAttemptAt = now
         });
 
-        // Task with RetryCount already at max — next failure is fatal
         var task = new WorkflowTask
         {
             TaskId = Guid.NewGuid(),
@@ -239,7 +222,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             ProcessorName = processorName,
             Status = TaskStatus.Pending,
             ScheduledAt = now.AddSeconds(-1),
-            RetryCount = 10, // = _maxRetries — budget exhausted
+            RetryCount = 10,
             Instance = instance,
             CreatedAt = now,
             UpdatedAt = now
@@ -247,11 +230,9 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         db.WorkflowTasks.Add(task);
         await AcceptLaunchAsync(db);
 
-        // Act
         using var cts = new CancellationTokenSource();
         await testWorker.ProcessPendingTasksAsync(cts.Token);
 
-        // Assert: instance is Paused (fatal path in ProcessTaskAsync sets Paused)
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var failedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instance.Id);
@@ -289,7 +270,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         }
         Assert.Single(failures);
 
-        // Assert: recipe_failed SSE event was published
         Assert.Single(publishedEvents);
         var evt = publishedEvents[0];
         Assert.Equal(recipeId, evt.RecipeId);
@@ -301,18 +281,11 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         Assert.Contains(taskName, report.LastError);
         Assert.Contains("AI pipeline exploded", report.LastError);
 
-        // Cleanup handled by using declarations.
     }
 
-    /// <summary>
-    /// Validates: Task 25 — WorkflowTransientFailure_DoesNotPublishRecipeFailedEvent
-    /// When a task fails transiently (retries remaining), the worker MUST NOT publish
-    /// a recipe_failed SSE event. The event is only for fatal instance-level failure.
-    /// </summary>
     [Fact]
     public async Task WorkflowTransientFailure_DoesNotPublishRecipeFailedEvent()
     {
-        // Arrange
         var services = new ServiceCollection();
 
         var config = new ConfigurationBuilder()
@@ -333,12 +306,10 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         services.AddDbContext<RecipeDbContext>(opts =>
             opts.UseTestDatabase(dbName));
 
-        // Transient exception — retries remaining (RetryCount=0 < MaxRetries=3)
         services.AddScoped<IWorkflowProcessor>(sp =>
             new ThrowingWorkflowProcessor("ExtractRecipe",
                 new TransientWorkflowException("Temporary network blip")));
 
-        // Capture published events — should remain empty
         var publishedEvents = new List<(Guid RecipeId, string ErrorMessage, string FailedStep, object? PartialData)>();
         var mockPublisher = new CapturingEventPublisher(publishedEvents);
         services.AddScoped<IScheduleEventPublisher>(_ => mockPublisher);
@@ -391,7 +362,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             ProcessorName = "ExtractRecipe",
             Status = TaskStatus.Pending,
             ScheduledAt = now.AddSeconds(-1),
-            RetryCount = 0, // retries remaining — transient path
+            RetryCount = 0,
             Instance = instance,
             CreatedAt = now,
             UpdatedAt = now
@@ -399,32 +370,22 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         db.WorkflowTasks.Add(task);
         await AcceptLaunchAsync(db);
 
-        // Act
         using var cts = new CancellationTokenSource();
         await testWorker.ProcessPendingTasksAsync(cts.Token);
 
-        // Assert: task rescheduled as Pending (transient retry path)
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var rescheduledTask = await queryDb.WorkflowTasks.FirstAsync(t => t.TaskId == task.TaskId);
         Assert.Equal(TaskStatus.Pending, rescheduledTask.Status);
         Assert.Equal(1, rescheduledTask.RetryCount);
 
-        // Assert: NO recipe_failed SSE event published
         Assert.Empty(publishedEvents);
 
-        // Cleanup handled by using declarations.
     }
 
-    /// <summary>
-    /// Validates: Requirements 2.3
-    /// When RetryCount is already at MaxRetries, the next failure must permanently fail
-    /// the task (status=Failed) and pause the workflow instance (status=Paused).
-    /// </summary>
     [Fact]
     public async Task Worker_ExhaustedRetries_MarksTaskFailed()
     {
-        // Arrange
         var services = new ServiceCollection();
 
         var config = new ConfigurationBuilder()
@@ -484,7 +445,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         };
         db.WorkflowInstances.Add(instance);
 
-        // RetryCount = MaxRetries = 10 — budget is exhausted
         var task = new WorkflowTask
         {
             TaskId = Guid.NewGuid(),
@@ -493,7 +453,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             ProcessorName = "ExtractRecipe",
             Status = TaskStatus.Pending,
             ScheduledAt = now.AddSeconds(-1),
-            RetryCount = 10, // = MaxRetries
+            RetryCount = 10,
             Instance = instance,
             CreatedAt = now,
             UpdatedAt = now
@@ -504,11 +464,9 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         var taskId = task.TaskId;
         var instanceId = instance.Id;
 
-        // Act
         using var cts = new CancellationTokenSource();
         await testWorker.ProcessPendingTasksAsync(cts.Token);
 
-        // Assert: task is Failed, instance is Paused
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
 
@@ -520,7 +478,6 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
         var updatedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Paused, updatedInstance.Status);
 
-        // Cleanup handled by using declarations.
     }
 
     [Fact]

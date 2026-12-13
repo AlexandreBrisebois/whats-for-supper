@@ -65,7 +65,6 @@ public sealed class ScheduleRevisionTests
             await db.SaveChangesAsync();
         }
 
-        // Capture SSE frames emitted during mutations
         var manager = factory.Services.GetRequiredService<SseConnectionManager>();
         var sseContext = new DefaultHttpContext();
         using var sseBody = new MemoryStream();
@@ -82,9 +81,8 @@ public sealed class ScheduleRevisionTests
                 return doc.RootElement.GetProperty("data").GetProperty("revision").GetInt64();
             }
 
-            revisions.Add(await ReadRevisionAsync()); // 0
+            revisions.Add(await ReadRevisionAsync());
 
-            // 1. Assign
             var assignResp = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-05", new
             {
                 weekOffset = 0,
@@ -95,7 +93,6 @@ public sealed class ScheduleRevisionTests
             Assert.True(assignResp.StatusCode == HttpStatusCode.OK, $"Assign failed ({(int)assignResp.StatusCode}): {assignBody}");
             revisions.Add(await ReadRevisionAsync());
 
-            // 2. Swap move
             var moveResp = await client.PostAsJsonAsync("/api/schedule/move?referenceWeekStartDate=2026-10-05", new
             {
                 weekOffset = 0,
@@ -107,7 +104,6 @@ public sealed class ScheduleRevisionTests
             Assert.Equal(HttpStatusCode.OK, moveResp.StatusCode);
             revisions.Add(await ReadRevisionAsync());
 
-            // 3. Validate day (slot_updated)
             var validateResp = await client.PostAsJsonAsync("/api/schedule/day/2026-10-06/validate", new
             {
                 status = 2,
@@ -116,35 +112,29 @@ public sealed class ScheduleRevisionTests
             Assert.Equal(HttpStatusCode.OK, validateResp.StatusCode);
             revisions.Add(await ReadRevisionAsync());
 
-            // 4. Open voting
             var openResp = await client.PostAsync("/api/schedule/voting/open?weekOffset=0&referenceWeekStartDate=2026-10-05", null);
             Assert.Equal(HttpStatusCode.OK, openResp.StatusCode);
             revisions.Add(await ReadRevisionAsync());
 
-            // 5. Lock schedule
             var lockResp = await client.PostAsync("/api/schedule/lock?weekOffset=0&referenceWeekStartDate=2026-10-05", null);
             Assert.Equal(HttpStatusCode.OK, lockResp.StatusCode);
             revisions.Add(await ReadRevisionAsync());
 
-            // 6. Remove recipe
             var removeResp = await client.DeleteAsync("/api/schedule/day/2026-10-06/remove");
             Assert.Equal(HttpStatusCode.NoContent, removeResp.StatusCode);
             revisions.Add(await ReadRevisionAsync());
 
-            // Verify strictly monotonic increase across all mutations
             for (var i = 1; i < revisions.Count; i++)
             {
                 Assert.True(revisions[i] > revisions[i - 1],
                     $"Expected revision[{i}] ({revisions[i]}) > revision[{i - 1}] ({revisions[i - 1]})");
             }
 
-            // Verify /api/bootstrap matches latest revision
             var bootstrapResp = await client.GetAsync("/api/bootstrap");
             Assert.Equal(HttpStatusCode.OK, bootstrapResp.StatusCode);
             using var bootstrapDoc = JsonDocument.Parse(await bootstrapResp.Content.ReadAsStringAsync());
             Assert.Equal(revisions[^1], bootstrapDoc.RootElement.GetProperty("data").GetProperty("currentWeek").GetProperty("revision").GetInt64());
 
-            // Verify SSE connected carries latest revision
             using var streamReq = new HttpRequestMessage(HttpMethod.Get, "/api/stream");
             streamReq.Headers.Add("Cookie", $"x-family-member-id={factory.DefaultFamilyMemberId}");
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -156,7 +146,6 @@ public sealed class ScheduleRevisionTests
             using var connectedDoc = JsonDocument.Parse(connectedData!["data: ".Length..]);
             Assert.Equal(revisions[^1], connectedDoc.RootElement.GetProperty("schedule").GetProperty("revision").GetInt64());
 
-            // Verify SSE week_updated & slot_updated carried monotonic revisions
             var frames = ParseSseFrames(Encoding.UTF8.GetString(sseBody.ToArray()));
             var slotFrame = Assert.Single(frames, f => f.EventType == "slot_updated");
             Assert.True(slotFrame.Data.TryGetProperty("revision", out var slotRev) && slotRev.GetInt64() > 0);

@@ -13,7 +13,6 @@ public sealed record RecoveryResult(string State, string Message, Guid? Snapshot
 public sealed record RecoveryFile(string Path, long Length, string Sha256);
 public sealed record RecoveryManifest(int Version, Guid Id, DateTimeOffset CapturedAt, string Schema, string[] Tables, RecoveryFile[] Files);
 
-/// <summary>Versioned independent recovery artifacts. All paths are server-owned.</summary>
 public class RecoverySnapshotService(RecipeDbContext db, RecipesRootResolver recipes,
     DataRootResolver data, IConfiguration configuration, IClock clock, RecoveryBoundary boundary, FoodVocabularyStore vocabulary, HouseholdFoodOverrideStore foodOverrides, IRecoveryCheckpoint checkpoint, DemoModeOptions demoMode)
 {

@@ -8,7 +8,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Wire validation before activation must neither ignore input nor apply unrelated fields.</summary>
 public class CanonicalIngredientInputTests
 {
     public static IEnumerable<object[]> InvalidLines()

@@ -4,10 +4,6 @@ using RecipeApi.Data;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Resolves which weekly plans are affected by an ingredient reclassification
-/// or canonical food update.
-/// </summary>
 internal static class GroceryAffectedWeekFinder
 {
     internal static async Task<List<DateOnly>> FindWeeksForIngredientAsync(

@@ -79,8 +79,6 @@ public sealed class GroceryExtraService(RecipeDbContext db, IClock clock, Deploy
         try
         {
             var current = calendar.Capture(clock.UtcNow).CurrentWeekStartDate;
-            // NormalizedKey is the grouping key, so filtering on it before grouping never splits a lineage group:
-            // latest-row, removal and outstanding-this-week checks below see every row for each matching key.
             var rows = await db.GroceryExtraOccurrences.AsNoTracking()
                 .Where(x => x.NormalizedKey.Contains(normalizedQuery))
                 .ToListAsync(ct);

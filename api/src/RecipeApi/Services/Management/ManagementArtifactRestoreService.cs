@@ -109,7 +109,6 @@ internal sealed class ManagementArtifactRestoreService(
 
         var lines = await ManagementSharedHelpers.ReadCsvRecordsAsync(categoriesPath, ct);
         int categoriesUpserted = 0;
-        // Skip header row (index 0)
         for (int i = 1; i < lines.Count; i++)
         {
             if (ct.IsCancellationRequested) break;

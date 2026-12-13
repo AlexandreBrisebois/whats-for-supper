@@ -57,7 +57,6 @@ public class RecipeLibraryImportTests
     [Fact]
     public async Task ImportRecipesProcessor_RoundTripIntoCleanDb_HydratesRecipesWithoutGhostMembersAndHandlesEmbeddings()
     {
-        // 1. Source household exports a clean disconnected bundle
         await using var sourceFactory = await TestWebApplicationFactory.CreateAsync();
         string exportDir;
         Guid recipeId = Guid.NewGuid();
@@ -140,7 +139,6 @@ public class RecipeLibraryImportTests
             exportDir = Path.Combine(dataRoot, "exports", exportId);
             Assert.True(Directory.Exists(exportDir));
 
-            // 2. Destination household (brand-new clean DB, zero family members)
             await using var destFactory = await TestWebApplicationFactory.CreateAsync();
             destFactory.WorkflowOrchestratorMock
                 .Setup(o => o.TriggerAsync("search-reconciliation", It.IsAny<Dictionary<string, string>>(), It.IsAny<DateTimeOffset?>()))
@@ -160,7 +158,6 @@ public class RecipeLibraryImportTests
 
             var initialMembersCount = await destDb.FamilyMembers.CountAsync();
 
-            // 2a. Import with compatible embeddings -> 0 AI calls, no search-reconciliation queued
             await importProcessor.ExecuteAsync(new WorkflowTask
             {
                 TaskId = Guid.NewGuid(),
@@ -187,7 +184,6 @@ public class RecipeLibraryImportTests
                 o => o.TriggerAsync("search-reconciliation", It.IsAny<Dictionary<string, string>>(), It.IsAny<DateTimeOffset?>()),
                 Times.Never);
 
-            // 2b. Re-import with conflictPolicy = skip leaves local edit intact
             var tracked = await destDb.Recipes.SingleAsync(r => r.Id == recipeId);
             tracked.Notes = "New household note";
             await destDb.SaveChangesAsync();
@@ -204,7 +200,6 @@ public class RecipeLibraryImportTests
 
             Assert.Equal("New household note", (await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId)).Notes);
 
-            // 2c. Re-import with conflictPolicy = overwrite & recomputeEmbeddings = true marks pending and enqueues search-reconciliation
             await importProcessor.ExecuteAsync(new WorkflowTask
             {
                 TaskId = Guid.NewGuid(),

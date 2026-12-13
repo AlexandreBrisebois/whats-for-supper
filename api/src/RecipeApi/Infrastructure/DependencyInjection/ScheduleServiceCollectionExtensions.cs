@@ -5,9 +5,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
-/// <summary>
-/// Registers schedule, hosting, voting, grocery, and supper projection services.
-/// </summary>
 public static class ScheduleServiceCollectionExtensions
 {
     public static IServiceCollection AddScheduleAndGroceryServices(this IServiceCollection services)

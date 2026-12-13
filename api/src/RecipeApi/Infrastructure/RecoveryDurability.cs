@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace RecipeApi.Infrastructure;
 
-/// <summary>Flush publication metadata as well as file bytes on the supported Linux storage host.</summary>
 internal static class RecoveryDurability
 {
     public static void Flush(string path)

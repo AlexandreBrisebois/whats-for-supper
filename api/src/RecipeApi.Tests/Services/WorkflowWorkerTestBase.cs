@@ -34,7 +34,6 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
 
         var services = new ServiceCollection();
 
-        // Add configuration with WorkflowThrottle and WorkflowRetry settings
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -51,12 +50,9 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
             .Build();
         services.AddSingleton<IConfiguration>(config);
 
-        // In-memory database for testing — use a constant name so all DbContext instances
-        // created from this service provider use the SAME shared in-memory database store
         services.AddDbContext<RecipeDbContext>(opts =>
             opts.UseTestDatabase(_dbName));
 
-        // Register mock processors
         services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("ExtractRecipe", _executedProcessorNames));
         services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("GenerateHero", _executedProcessorNames));
         services.AddScoped<IWorkflowProcessor>(sp => new MockWorkflowProcessor("SyncRecipe", _executedProcessorNames));
@@ -126,8 +122,6 @@ public abstract class WorkflowWorkerTestBase : IAsyncLifetime, IDisposable
         }
     }
 
-    // Synthetic processor tests still accept their complete command before dispatch.
-    // This helper seeds only disposable fixture recipes; no capture is made by Worker.
     protected async Task AcceptLaunchAsync(RecipeDbContext db)
     {
         var instances = db.ChangeTracker.Entries<WorkflowInstance>()
@@ -155,16 +149,12 @@ public class MockWorkflowProcessor(string processorName, List<string> executedNa
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
-        // Simulate processing delay
         await Task.Delay(100, ct);
         executedNames.Add(processorName);
         return new { Message = $"Executed {processorName}" };
     }
 }
 
-/// <summary>
-/// Throwing processor for testing error handling.
-/// </summary>
 public class ThrowingWorkflowProcessor(string processorName, Exception toThrow, int delayMs = 0) : IWorkflowProcessor
 {
     public string ProcessorName => processorName;
@@ -176,10 +166,6 @@ public class ThrowingWorkflowProcessor(string processorName, Exception toThrow, 
     }
 }
 
-/// <summary>
-/// Captures <see cref="IScheduleEventPublisher.PublishRecipeFailedAsync"/> calls for assertion in tests.
-/// All other publisher methods are no-ops.
-/// </summary>
 public class CapturingEventPublisher(
     List<(Guid RecipeId, string ErrorMessage, string FailedStep, object? PartialData)> captured)
     : IScheduleEventPublisher

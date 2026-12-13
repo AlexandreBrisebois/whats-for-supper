@@ -6,9 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Owns voting-round lifecycle: opening voting, locking/closing a round, and expiring stale rounds.
-/// </summary>
 public sealed class ScheduleVotingService(
     RecipeDbContext dbContext,
     IScheduleEventPublisher publisher,
@@ -29,8 +26,6 @@ public sealed class ScheduleVotingService(
             if (state.WeekStartDate is null && legacyOpen.Count > 1 && legacyOpen.All(p => p.VotingRoundId is null) &&
                 legacyOpen.Any(p => p.WeekStartDate == monday))
             {
-                // An explicit open chooses the owner of an ambiguous pre-upgrade round.
-                // Keep every vote and calendar entry; do not invent a historical close.
                 foreach (var legacy in legacyOpen)
                 {
                     legacy.Status = legacy.WeekStartDate == monday ? WeeklyPlanStatus.VotingOpen : WeeklyPlanStatus.Draft;
@@ -90,7 +85,6 @@ public sealed class ScheduleVotingService(
         {
             var state = await VotingBoundary.StateAsync(dbContext);
             var plan = await dbContext.WeeklyPlans.FirstOrDefaultAsync(p => p.WeekStartDate == monday);
-            // A receipt is checked before current-round ownership: replay never mutates a newer round.
             var replay = plan?.LastClosedRoundId is { } receipt &&
                 (votingRoundId == receipt || (votingRoundId is null && plan.Status == WeeklyPlanStatus.Locked));
             if (!replay)
@@ -147,8 +141,6 @@ public sealed class ScheduleVotingService(
             row.CloseId = state.RoundId;
         }
         var counts = votes.Where(v => v.Vote == VoteType.Like).GroupBy(v => v.RecipeId).ToDictionary(g => g.Key, g => g.Count());
-        // Retire the materialized live contribution with the round. Preserve cooked
-        // affinity; legacy facts lack a decomposition, so rebuild that component.
         var facts = await dbContext.RecipeSearchAffinityFacts.ToListAsync(ct);
         var cookedCounts = await dbContext.SupperDishes
             .Where(d => d.Occurrence != null && (d.Occurrence.Status == CalendarEventStatus.Cooked || d.PreparedOn != null))

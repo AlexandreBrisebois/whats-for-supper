@@ -16,12 +16,10 @@ internal static class FoodVocabularyPresentationCoordinator
         IStorageProvider storage, RecipesRootResolver recipes, RecoveryBoundary boundary,
         IEnumerable<string?> evidence, CancellationToken ct = default)
     {
-        // Keep current-head/absence/prepared-publication policy with the existing
-        // owner. The outer shared lease fixes membership across the entire capture.
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Read, ct);
         await using var presentationLock = await EnterPresentationLockAsync(db, write: false, ct);
         await using var readConnection = await DatabaseReadConnection.RetainAsync(db, ct);
-        _ = recipes.Root; // Validate the actual selected generation while publication is excluded.
+        _ = recipes.Root;
         var generation = recipes.Generation;
         var active = await FoodVocabularyObservationReader.CaptureActiveAsync(db, storage, recipes, boundary, ct);
         var membership = await db.FamilySettings.AsNoTracking()
@@ -51,8 +49,6 @@ internal static class FoodVocabularyPresentationCoordinator
         return new(authority, version, epoch, Array.AsReadOnly(overrides));
     }
 
-    // Acquire after the recovery publication lease, before recipe/week locks.
-    // A separate connection keeps the snapshot lock across ordinary read queries.
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope",
         Justification = "Ownership transfers to the returned PresentationLease; failure paths dispose asynchronously in finally.")]
     internal static async Task<IAsyncDisposable> EnterPresentationLockAsync(RecipeDbContext db, bool write, CancellationToken ct)

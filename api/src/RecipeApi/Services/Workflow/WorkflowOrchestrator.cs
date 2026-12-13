@@ -130,8 +130,6 @@ public class WorkflowOrchestrator(IClock clock, WorkflowRepository workflowRepos
             }
             if (reportRecipeId is { } recipeId)
             {
-                // Link the exact persisted feedback before the child can become
-                // visible to a worker. Reload after the lock, never a stale tracked report.
                 await _dbContext.Database.ExecuteSqlAsync($"SELECT recipe_id FROM recipe_import_reports WHERE recipe_id = {recipeId} FOR UPDATE");
                 var report = await _dbContext.RecipeImportReports.SingleOrDefaultAsync(x => x.RecipeId == recipeId);
                 if (report is not null) await _dbContext.Entry(report).ReloadAsync();
@@ -149,7 +147,6 @@ public class WorkflowOrchestrator(IClock clock, WorkflowRepository workflowRepos
         }
         catch
         {
-            // Dispose before independent readback, including a lost commit reply.
             await transaction.DisposeAsync();
             if (launch is not null)
             {

@@ -16,7 +16,6 @@ public enum RecipeReindexStatus
     Queued,
 }
 
-/// <summary>Bounded, keyset-paginated repair for derived search sidecars.</summary>
 public sealed class SearchReconciliationWorkflow(
     RecipeDbContext db,
     IWorkflowOrchestrator orchestrator,

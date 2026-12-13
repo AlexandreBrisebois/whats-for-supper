@@ -129,8 +129,6 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 await barrier.FirstRead.Task.WaitAsync(TimeSpan.FromSeconds(15));
                 var two = b.PatchAsJsonAsync("/api/schedule/0/grocery/item", new { rowId = LettuceRow, weekStartDate = "2026-10-05", expectedRowVersion = "1", @checked = true, clientMutationId = Guid.NewGuid() });
                 await secondEntered.Task.WaitAsync(TimeSpan.FromSeconds(15));
-                // The providers have distinct coordinators. This observes database
-                // contention while the first provider is held before its save.
                 await using var connection = new Npgsql.NpgsqlConnection(settings.ConnectionString);
                 await connection.OpenAsync();
                 var waiting = false;

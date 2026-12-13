@@ -3,10 +3,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Infrastructure;
 
-/// <summary>
-/// Disk-backed implementation of <see cref="IRecipeStore"/>.
-/// Root is resolved via <see cref="RecipesRootResolver"/>.
-/// </summary>
 public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<LocalRecipeStore> logger) : IRecipeStore
 {
     private static readonly Dictionary<string, string> MimeToExt = new()
@@ -26,7 +22,6 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
     private string OriginalDir(Guid id) => Path.Combine(RecipeDir(id), "original");
     private string HeroPath(Guid id) => Path.Combine(RecipeDir(id), "hero.webp");
 
-    // ── recipe.info ──────────────────────────────────────────────────────────
 
     public async Task<RecipeInfo?> ReadInfoAsync(Guid recipeId, CancellationToken ct = default)
     {
@@ -48,7 +43,6 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
     public Task<bool> InfoExistsAsync(Guid recipeId, CancellationToken ct = default)
         => Task.FromResult(File.Exists(InfoPath(recipeId)));
 
-    // ── recipe.json ──────────────────────────────────────────────────────────
 
     public async Task<string?> ReadRecipeJsonAsync(Guid recipeId, CancellationToken ct = default)
     {
@@ -67,7 +61,6 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
     public Task<bool> RecipeJsonExistsAsync(Guid recipeId, CancellationToken ct = default)
         => Task.FromResult(File.Exists(JsonPath(recipeId)));
 
-    // ── images ───────────────────────────────────────────────────────────────
 
     public async Task SaveOriginalImageAsync(Guid recipeId, int index, string contentType, Stream source, CancellationToken ct = default)
     {
@@ -143,7 +136,6 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
         var original = OriginalDir(recipeId);
         if (!File.Exists(Path.Combine(original, "source.pdf")))
             throw new InvalidOperationException("PDF source is missing.");
-        // Attempt-owned sibling directory. No accepted source/other recipe is ever cleaned.
         var attempt = Path.Combine(RecipeDir(recipeId), ".pdf-pages-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(attempt);
         try
@@ -151,8 +143,6 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
             for (var i = 0; i < pages.Count; i++)
                 await File.WriteAllBytesAsync(Path.Combine(attempt, i + ".png"), pages[i], ct);
             ct.ThrowIfCancellationRequested();
-            // Publication is followed by the metadata barrier in ConvertPdf. Retries overwrite
-            // numbered output; they cannot append duplicate pages or publish stale counts.
             foreach (var path in Directory.GetFiles(original))
                 if (int.TryParse(Path.GetFileNameWithoutExtension(path), out _)
                     && KnownImageExts.Contains(Path.GetExtension(path).ToLowerInvariant()))
@@ -163,7 +153,6 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
         finally { Directory.Delete(attempt, recursive: true); }
     }
 
-    // ── lifecycle ────────────────────────────────────────────────────────────
 
     public Task DeleteAsync(Guid recipeId, CancellationToken ct = default)
     {
@@ -173,14 +162,11 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
         return Task.CompletedTask;
     }
 
-    // Shared physical primitive. The lifecycle owner captures/coordinates authority;
-    // a returned call alone is not its durable database delivery receipt.
     internal static bool DeleteDirectory(string root, Guid recipeId)
     {
         var directory = Path.Combine(root, recipeId.ToString());
         var existed = Directory.Exists(directory);
         if (existed) Directory.Delete(directory, recursive: true);
-        // Flush even on absent retries after a possible lost unlink acknowledgement.
         if (OperatingSystem.IsLinux() && Directory.Exists(root)) RecoveryDurability.Flush(root);
         return existed;
     }

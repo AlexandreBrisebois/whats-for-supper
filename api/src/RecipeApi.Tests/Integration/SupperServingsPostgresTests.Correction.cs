@@ -100,7 +100,6 @@ public partial class SupperServingsPostgresTests
                 Assert.Equal(2,await db.WorkflowTasks.CountAsync(x=>x.ProcessorName=="RefreshSupperGroceries"));
                 Assert.Contains("event: week_updated",System.Text.Encoding.UTF8.GetString(events.ToArray()));
             }
-            // New host resumes committed obligations: no repeated recipe PATCH or count save.
             await using var resumed=await TomorrowPushPostgresTests.CreateFactory(settings);
             using var resumedScope=resumed.Services.CreateScope(); var stored=resumedScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var processor=resumedScope.ServiceProvider.GetServices<IWorkflowProcessor>().Single(x=>x.ProcessorName=="RefreshSupperGroceries");

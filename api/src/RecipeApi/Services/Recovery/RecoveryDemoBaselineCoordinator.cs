@@ -71,7 +71,6 @@ internal static class RecoveryDemoBaselineCoordinator
     {
         demoPolicy.EnsureManagementAvailable();
         var root = ResolveDemoBaselineRoot(data, recipes);
-        // Persist coordination before taking the first capture lease, including private preparation mode.
         Directory.CreateDirectory(recipes.BaseRoot);
         var marker = Path.Combine(recipes.BaseRoot, ".demo-coordination");
         if (!File.Exists(marker)) await File.WriteAllTextAsync(marker, "2", ct);

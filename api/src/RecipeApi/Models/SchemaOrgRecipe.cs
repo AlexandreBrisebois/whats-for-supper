@@ -3,9 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace RecipeApi.Models;
 
-/// <summary>
-/// Represents a Schema.org/Recipe object.
-/// </summary>
 public class SchemaOrgRecipe
 {
     [JsonPropertyName("@context")]

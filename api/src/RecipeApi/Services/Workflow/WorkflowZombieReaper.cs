@@ -4,9 +4,6 @@ using TaskStatus = RecipeApi.Models.TaskStatus;
 
 namespace RecipeApi.Services.Workflow;
 
-/// <summary>
-/// Reclaims workflow tasks stuck in Processing beyond the stale timeout.
-/// </summary>
 public sealed class WorkflowZombieReaper(
     IClock clock,
     IServiceScopeFactory scopeFactory,
@@ -34,8 +31,6 @@ public sealed class WorkflowZombieReaper(
             {
                 foreach (var task in staleTasks)
                 {
-                    // A slow live processor is not a zombie. Claim the same lease
-                    // as dispatch/reset, then reread after any competing completion.
                     await using var executionLease = await WorkflowExecutionLease.EnterAsync(db, task.TaskId, wait: false, ct);
                     if (executionLease is null) continue;
                     await db.Entry(task).ReloadAsync(ct);

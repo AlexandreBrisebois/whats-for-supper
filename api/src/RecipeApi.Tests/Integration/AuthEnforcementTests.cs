@@ -4,14 +4,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Verifies that the HearthSecret authentication scheme is wired up correctly
-/// and enforced globally on protected endpoints.
-///
-/// These tests use <see cref="TestWebApplicationFactory.CreateWithAuthAsync"/> so
-/// the full auth stack (handler + global AuthorizeFilter) is active. Business-logic
-/// tests use the default factory (no auth) and are not affected.
-/// </summary>
 public class AuthEnforcementTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -71,8 +63,6 @@ public class AuthEnforcementTests : IAsyncLifetime
     [Fact]
     public async Task AllowAnonymousEndpoint_PassesWithoutCredentials()
     {
-        // GET /health is decorated [AllowAnonymous] — must remain accessible
-        // without credentials even when auth enforcement is enabled.
         using var client = _factory.CreateClient();
         var response = await client.GetAsync("/api/health");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

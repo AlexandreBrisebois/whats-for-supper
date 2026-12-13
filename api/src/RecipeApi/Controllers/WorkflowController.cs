@@ -16,12 +16,6 @@ public class WorkflowController(
     RecipeDbContext db,
     DemoModeOptions demoMode) : ControllerBase
 {
-    /// <summary>
-    /// POST /api/workflows/{workflowId}/trigger — trigger a workflow execution.
-    /// </summary>
-    /// <param name="workflowId">The workflow ID to trigger.</param>
-    /// <param name="request">The trigger request with parameters.</param>
-    /// <returns>202 Accepted with the newly created instance ID.</returns>
     [HttpPost("{workflowId}/trigger")]
     [ProducesResponseType(typeof(DemoManagementUnavailableError), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Trigger(string workflowId, [FromBody] WorkflowTriggerRequestDto request)
@@ -39,11 +33,6 @@ public class WorkflowController(
         }
     }
 
-    /// <summary>
-    /// GET /api/workflows/instances/{instanceId} — get a workflow instance with all tasks.
-    /// </summary>
-    /// <param name="instanceId">The instance ID.</param>
-    /// <returns>200 OK with the instance metadata and tasks.</returns>
     [HttpGet("instances/{instanceId:guid}")]
     public async Task<IActionResult> GetInstance(Guid instanceId)
     {
@@ -60,10 +49,6 @@ public class WorkflowController(
         return Ok(detail);
     }
 
-    /// <summary>
-    /// GET /api/workflows/active — get all Processing or Paused workflow instances.
-    /// </summary>
-    /// <returns>200 OK with the list of active instances.</returns>
     [HttpGet("active")]
     public async Task<IActionResult> GetActive()
     {
@@ -76,11 +61,6 @@ public class WorkflowController(
         return Ok(summaries);
     }
 
-    /// <summary>
-    /// GET /api/workflows/tasks/{taskId}/diagnostics — get internal failure diagnostics for one task.
-    /// </summary>
-    /// <param name="taskId">The task ID from the workflow instance's task list.</param>
-    /// <returns>200 OK with the stored error and stack trace.</returns>
     [HttpGet("tasks/{taskId:guid}/diagnostics")]
     public async Task<IActionResult> GetTaskDiagnostics(Guid taskId)
     {
@@ -95,18 +75,10 @@ public class WorkflowController(
         return Ok(WorkflowTaskDiagnosticsDto.FromModel(task));
     }
 
-    /// <summary>
-    /// POST /api/workflows/tasks/{taskId}/reset — reset a failed task to Pending.
-    /// </summary>
-    /// <param name="taskId">The task ID to reset.</param>
-    /// <returns>200 OK on success.</returns>
     [HttpPost("tasks/{taskId:guid}/reset")]
     [ProducesResponseType(typeof(DemoManagementUnavailableError), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> ResetTask(Guid taskId)
     {
-        // Drain a live attempt before selecting its terminal occurrence. Otherwise
-        // its delayed result can overwrite the new Pending command or dispatch a
-        // child against a reset occurrence. Recovery middleware precedes this lease.
         var ct = HttpContext?.RequestAborted ?? CancellationToken.None;
         var observed = await db.WorkflowTasks.AsNoTracking().Include(t => t.Instance)
             .SingleOrDefaultAsync(t => t.TaskId == taskId, ct);
@@ -115,8 +87,6 @@ public class WorkflowController(
             || IsDemoManagementProcessor(observed.ProcessorName)
             || await DispatchesDemoManagementAsync(observed.ProcessorName, observed.Payload, [], [])))
             return StatusCode(StatusCodes.Status403Forbidden, new DemoManagementUnavailableError());
-        // These processors acquire Snapshot/Publish themselves. Waiting for them
-        // while this HTTP request holds Write would invert the recovery lock order.
         var recoveryProcessor = observed.ProcessorName is "CaptureDemoState" or "RestoreDemoState";
         await using var executionLease = await WorkflowExecutionLease.EnterAsync(db, taskId, wait: !recoveryProcessor, ct);
         if (executionLease is null)
@@ -185,7 +155,6 @@ public class WorkflowController(
         if (!document.RootElement.TryGetProperty("workflowId", out var workflow)) return true;
         var id = System.Text.RegularExpressions.Regex.Replace(workflow.GetString() ?? "", @"\{\{(.*?)\}\}",
             match => parameters.GetValueOrDefault(match.Groups[1].Value.Trim(), match.Value));
-        // Unresolved dynamic dispatch cannot grant a visitor management authority.
         if (string.IsNullOrWhiteSpace(id) || id.Contains("{{", StringComparison.Ordinal)) return true;
         var childParameters = document.RootElement.TryGetProperty("parameters", out var values)
             ? values.Deserialize<Dictionary<string, string>>() ?? [] : new Dictionary<string, string>();

@@ -5,7 +5,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Dto;
 
-/// <summary>Reads retained legacy numeric observations without inventing original fractions.</summary>
 public sealed class GroceryLineItemJsonConverter : JsonConverter<GroceryLineItemDto>
 {
     public override GroceryLineItemDto Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -46,8 +45,6 @@ public sealed class GroceryLineItemJsonConverter : JsonConverter<GroceryLineItem
     {
         var exact = value.ExactQuantity ?? (value.Quantity.HasValue ? QuantityMath.Parse(value.Quantity.Value == 0 ? "0" : value.Quantity.Value.ToString("R", CultureInfo.InvariantCulture)) : null);
         if (exact is not null && !QuantityMath.IsCanonical(exact)) throw new JsonException("Invalid exact grocery quantity.");
-        // Internal numeric projection remains a compatibility observation. The wire
-        // always carries bounded rational strings, never a rounded numeric authority.
         var fields = new Dictionary<string, object?>
         {
             ["displayName"] = value.DisplayName,

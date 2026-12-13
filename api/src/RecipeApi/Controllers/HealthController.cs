@@ -24,7 +24,6 @@ public class HealthController(
         var checks = new Dictionary<string, object>();
         var overallHealthy = true;
 
-        // DB connectivity
         try
         {
             var canConnect = await db.Database.CanConnectAsync();
@@ -37,7 +36,6 @@ public class HealthController(
             overallHealthy = false;
         }
 
-        // Schema check — verify core tables exist
         try
         {
             await db.FamilyMembers.AnyAsync();

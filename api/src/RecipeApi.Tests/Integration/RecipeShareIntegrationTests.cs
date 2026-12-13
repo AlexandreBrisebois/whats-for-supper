@@ -238,7 +238,6 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
             });
             await db.SaveChangesAsync();
             
-            // NOTE: We do NOT save a hero image here.
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipeId}/share");
@@ -391,7 +390,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                         new { name = "Instructions", itemListElement = new[] { new { text = "B" } } }
                     },
                     notes = "Restored note",
-                    rating = 3, // Love
+                    rating = 3,
                     isSynthesized = true,
                 },
                 info = new

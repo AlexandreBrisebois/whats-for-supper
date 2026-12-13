@@ -225,8 +225,6 @@ public sealed partial class CookingStepRelationshipProducerTests
         Assert.NotEqual(oldId, binding.GetProperty("id").GetGuid());
         CookingStepRelationshipProducer.ValidateFresh(result);
 
-        // Existing supported proof belongs to its existing owner until changed;
-        // recognizing its wording does not silently replace that proof.
         var foreign = JsonNode.Parse(binding.GetRawText())!;
         foreign["payload"]!.AsObject().Remove("relationshipEvidence");
         var unowned = result with { InstructionSections = [result.InstructionSections[0] with

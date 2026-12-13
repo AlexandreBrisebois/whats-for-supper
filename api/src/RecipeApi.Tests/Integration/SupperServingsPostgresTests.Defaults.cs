@@ -109,7 +109,6 @@ public partial class SupperServingsPostgresTests
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 12), default);
             using var client = factory.CreateAuthenticatedClient();
             var before = await Read(client);
-            // Cancel has no PUT: fresh independent read and persisted provenance both retain five.
             var afterCancel = await Read(client);
             Assert.Equal(before.GetProperty("version").GetString(), afterCancel.GetProperty("version").GetString());
             Assert.Equal(5, afterCancel.GetProperty("days")[2].GetProperty("overrideServings").GetInt32());

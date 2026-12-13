@@ -14,10 +14,8 @@ public class JsonUtilsTests
     [InlineData("Here is the JSON: {\n  \"key\": \"value\"\n}\nHope this helps!", "{\n  \"key\": \"value\"\n}")]
     public void SanitizeJson_ShouldExtractJson_WhenValidBracesExist(string input, string expected)
     {
-        // Act
         var result = JsonUtils.SanitizeJson(input);
 
-        // Assert
         Assert.Equal(expected, result);
     }
 
@@ -27,17 +25,14 @@ public class JsonUtilsTests
     [InlineData("no braces here", "no braces here")]
     public void SanitizeJson_ShouldReturnInput_WhenNoBracesExist(string input, string expected)
     {
-        // Act
         var result = JsonUtils.SanitizeJson(input);
 
-        // Assert
         Assert.Equal(expected, result);
     }
 
     [Fact]
     public void SanitizeJson_ShouldHandleMalformedMarkdown_FromScratchTest()
     {
-        // This test case is inspired by the user's scratch/test_json_extraction.cs
         string json = @"
 ```json
 {
@@ -58,10 +53,8 @@ public class JsonUtilsTests
     }
   ]
 }";
-        // Act
         var result = JsonUtils.SanitizeJson(json);
 
-        // Assert
         Assert.Equal(expected.Trim(), result.Trim());
     }
 }

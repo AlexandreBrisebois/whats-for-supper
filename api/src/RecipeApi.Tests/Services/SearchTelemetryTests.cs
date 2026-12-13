@@ -9,11 +9,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-/// <summary>
-/// Tests for Task 11A: Feature instrumentation.
-/// Verifies that telemetry events are emitted with correct payloads.
-/// Uses a stub ISearchTelemetry to capture emitted events.
-/// </summary>
 public class SearchTelemetryTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -56,7 +51,6 @@ public class SearchTelemetryTests : IAsyncLifetime
         UpdatedAt = DateTimeOffset.UtcNow
     };
 
-    // ── Search telemetry ──────────────────────────────────────────────────────
 
     [Fact]
     public async Task Search_Emits_RecipeSearchRequested_Event()
@@ -119,7 +113,6 @@ public class SearchTelemetryTests : IAsyncLifetime
     [Fact]
     public async Task Search_Emits_RecipeSearchEmptyResults_WhenNoMatches()
     {
-        // Don't seed any matching recipe
         var scope = _factory.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         var searchService = scope.ServiceProvider.GetRequiredService<RecipeSearchService>();
 
@@ -128,7 +121,6 @@ public class SearchTelemetryTests : IAsyncLifetime
         Assert.Contains(_telemetry.Events, e => e.Name == SearchTelemetryEvents.SearchEmptyResults);
     }
 
-    // ── Index workflow telemetry ──────────────────────────────────────────────
 
     [Fact]
     public async Task SearchIndexWorkflow_Emits_JobCompleted_OnSuccess()
@@ -193,7 +185,6 @@ public class SearchTelemetryTests : IAsyncLifetime
         Assert.Equal("fingerprint_mismatch", evt.Payload.GetValueOrDefault("reason")?.ToString());
     }
 
-    // ── Test doubles ──────────────────────────────────────────────────────────
 
     private sealed class FakeEmbeddingProvider : IEmbeddingProvider
     {

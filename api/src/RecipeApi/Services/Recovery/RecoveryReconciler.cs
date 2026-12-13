@@ -1,7 +1,6 @@
 using RecipeApi.Infrastructure;
 namespace RecipeApi.Services;
 
-/// <summary>Retries process-interruption reconciliation; normal operations remain fail-closed until it succeeds.</summary>
 public sealed class RecoveryReconciler(IServiceScopeFactory scopes, RecipesRootResolver recipes,
     IConfiguration configuration, ILogger<RecoveryReconciler> logger, DemoModeOptions? demoMode = null) : BackgroundService
 {

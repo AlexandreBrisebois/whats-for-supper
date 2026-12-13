@@ -3,10 +3,6 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services.Management;
 
-/// <summary>
-/// Coordinates workflow/maintenance command pruning, maintenance command execution,
-/// and nightly dreaming report generation.
-/// </summary>
 public sealed class ManagementMaintenanceCoordinator(
     RecipeDbContext db,
     RecipesRootResolver recipesRoot,

@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 
 namespace RecipeApi.Services;
 
-/// <summary>Bounded PostgreSQL lexical candidate query over published canonical documents.</summary>
 public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clock, GoToService? goToService = null)
 {
     public async Task<IReadOnlyList<RecipeLexicalCandidate>> SearchAsync(
@@ -71,7 +70,6 @@ public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clo
                          .Where(term => !string.Equals(term, trimmedQuery, StringComparison.OrdinalIgnoreCase)))
                 AddPattern("term" + matchPredicates.Count, term);
 
-            // ILIKE is accent-sensitive, so also match each meaningful term in any accent form.
             foreach (var term in meaningfulTerms)
             {
                 var name = "folded" + matchPredicates.Count;
@@ -82,9 +80,6 @@ public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clo
             orderBy = "word_similarity(@query, d.document_text) DESC, d.recipe_id";
         }
 
-        // Each predicate remains trigram-indexable. The whole phrase preserves exact
-        // recall while individual meaningful terms admit documents where the words are
-        // separated or reordered; multi-term hit count + word_similarity ranks candidates.
         var matchPredicate = $"({string.Join(" OR ", matchPredicates)})";
         if (filters.GotoOnly == true && gotoRecipeIds is null)
             gotoRecipeIds = await (goToService ?? new GoToService(clock, db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance)).GetConfiguredRecipeIdsAsync();

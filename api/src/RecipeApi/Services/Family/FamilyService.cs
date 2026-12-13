@@ -104,7 +104,6 @@ public class FamilyService
                 _db, _clock, _calendar, _projectionInvalidation, before);
             if (transaction is not null) await transaction.CommitAsync();
         }
-        // Both notifications observe a committed/disposed transaction. Portions publish first.
         if (automatic) await _projectionPublisher.PublishAsync(weeks);
         await _votingSession.RefreshAfterMutationAsync();
         return member;

@@ -146,7 +146,6 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
                 Assert.Contains("schedule_revision_state", trace[commitIdx - 1], StringComparison.OrdinalIgnoreCase);
             }
 
-            // 1. Toggle household member -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
             {
@@ -156,7 +155,6 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
             })).StatusCode);
             AssertScheduleLockAndBumpOrder(interceptor.Events.ToList());
 
-            // 2. Add guest -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             interceptor.Events.Clear();
             var addResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
             {
@@ -168,7 +166,6 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
                 .Single(p => p.GetProperty("displayName").GetString() == "Grandpa").GetProperty("id").GetGuid();
             AssertScheduleLockAndBumpOrder(interceptor.Events.ToList());
 
-            // 3. Plus-one -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             using var guestClient = factory.CreateClient();
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.Created, (await guestClient.PostAsJsonAsync($"/api/hosting/guest/{grandmaToken}/plus-ones", new
@@ -178,12 +175,10 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
             })).StatusCode);
             AssertScheduleLockAndBumpOrder(interceptor.Events.ToList());
 
-            // 4. Delete guest -> LOCK TABLE -> FOR UPDATE -> BumpAsync -> COMMIT
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.OK, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/participants/{grandpaPid}")).StatusCode);
             AssertScheduleLockAndBumpOrder(interceptor.Events.ToList());
 
-            // 5. Dietary restrictions (guest & host) -> NO LOCK TABLE and NO BumpAsync
             interceptor.Events.Clear();
             Assert.Equal(HttpStatusCode.OK, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/dietary-restrictions", new
             {
@@ -307,7 +302,6 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
                 await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(Today, default);
             }
 
-            // Add a guest -> headcount becomes 3, groceries refresh workflow is enqueued
             var addResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
             {
                 name = "Grandpa",
@@ -329,7 +323,6 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
                 Assert.Contains("300", plan.GroceryItems);
             }
 
-            // SupperServings marks Saturday non-editable and rejects PUT
             var servings = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule/servings?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
             var satDay = servings.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"));
             Assert.False(satDay.GetProperty("editable").GetBoolean());

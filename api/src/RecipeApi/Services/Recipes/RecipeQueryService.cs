@@ -11,7 +11,6 @@ public sealed class RecipeQueryService(
     RecipeDbContext db,
     GoToService goToService)
 {
-    /// <summary>Returns a paginated list of recipes, newest first (default) or oldest-cooked first (order=explore).</summary>
     public async Task<RecipeListResponseDto> GetRecipesList(
         int page,
         int limit,
@@ -102,11 +101,6 @@ public sealed class RecipeQueryService(
         };
     }
 
-    /// <summary>
-    /// Returns a lightweight summary of the recipe library:
-    /// total count, never-cooked count, and per-rating counts.
-    /// All counts exclude soft-deleted recipes.
-    /// </summary>
     public async Task<RecipeLibrarySummaryDto> GetLibrarySummary()
     {
         var recipes = await db.Recipes
@@ -126,7 +120,6 @@ public sealed class RecipeQueryService(
             })
             .FirstOrDefaultAsync();
 
-        // If no recipes exist, return zeroed-out summary
         return recipes ?? new RecipeLibrarySummaryDto
         {
             Total = 0,
@@ -135,7 +128,6 @@ public sealed class RecipeQueryService(
         };
     }
 
-    /// <summary>Returns the full detail for a single recipe.</summary>
     public async Task<RecipeDetailResponseDto> GetRecipeDetail(Guid id)
     {
         var recipe = await db.Recipes.FindAsync(id)

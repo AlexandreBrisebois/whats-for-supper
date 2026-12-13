@@ -12,9 +12,6 @@ using TaskStatus = RecipeApi.Models.TaskStatus;
 
 namespace RecipeApi.Tests.Services;
 
-/// <summary>
-/// Unit tests for <see cref="ManagementService"/> backup/restore behaviour.
-/// </summary>
 public class ManagementServiceTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -112,7 +109,6 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.Equal("disabled", status.State);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private string DataRoot => _scope.ServiceProvider
         .GetRequiredService<DataRootResolver>().Root;
@@ -122,15 +118,12 @@ public class ManagementServiceTests : IAsyncLifetime
     private string GroceryExtrasPath => Path.Combine(DataRoot, "grocery-extras.json");
     private string ReportsRoot => Path.Combine(DataRoot, "reports");
 
-    // ── Backup step 5 ─────────────────────────────────────────────────────────
 
     [Fact]
     public async Task BackupAsync_WithNoIngredientCategories_WritesCsvWithHeaderOnly()
     {
-        // Act
         await _service.BackupAsync();
 
-        // Assert
         Assert.True(File.Exists(CsvPath), "ingredient-categories.csv should be created even when empty");
         var lines = await File.ReadAllLinesAsync(CsvPath);
         Assert.Single(lines);
@@ -475,7 +468,6 @@ public class ManagementServiceTests : IAsyncLifetime
     [Fact]
     public async Task BackupAsync_WithIngredientCategories_ExportsAllRows()
     {
-        // Arrange
         var createdAt = new DateTimeOffset(2026, 1, 15, 10, 0, 0, TimeSpan.Zero);
         _db.IngredientCategories.AddRange(
             new IngredientCategory
@@ -499,17 +491,13 @@ public class ManagementServiceTests : IAsyncLifetime
         );
         await _db.SaveChangesAsync();
 
-        // Act
         await _service.BackupAsync();
 
-        // Assert
         Assert.True(File.Exists(CsvPath));
         var lines = await File.ReadAllLinesAsync(CsvPath);
-        // Header + 2 data rows
         Assert.Equal(3, lines.Length);
         Assert.Equal("normalized_key,grocery_section,confidence,source,created_at", lines[0]);
 
-        // Verify both rows are present (order may vary)
         var dataLines = lines.Skip(1).ToArray();
         Assert.Contains(dataLines, l => l.StartsWith("chicken breast,Meat,0.99,llm,"));
         Assert.Contains(dataLines, l => l.StartsWith("tomato sauce,Pantry,0.95,llm,"));
@@ -518,7 +506,6 @@ public class ManagementServiceTests : IAsyncLifetime
     [Fact]
     public async Task BackupAsync_CsvColumns_MatchExpectedFormat()
     {
-        // Arrange
         var createdAt = new DateTimeOffset(2026, 1, 15, 10, 0, 0, TimeSpan.Zero);
         _db.IngredientCategories.Add(new IngredientCategory
         {
@@ -531,13 +518,10 @@ public class ManagementServiceTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act
         await _service.BackupAsync();
 
-        // Assert
         var lines = await File.ReadAllLinesAsync(CsvPath);
         Assert.Equal(2, lines.Length);
-        // Columns: normalized_key,grocery_section,confidence,source,created_at
         var parts = lines[1].Split(',');
         Assert.Equal(5, parts.Length);
         Assert.Equal("salmon fillet", parts[0]);
@@ -550,7 +534,6 @@ public class ManagementServiceTests : IAsyncLifetime
     [Fact]
     public async Task BackupAsync_FieldWithComma_IsQuotedCorrectly()
     {
-        // Arrange — a normalized_key that contains a comma
         var createdAt = DateTimeOffset.UtcNow;
         _db.IngredientCategories.Add(new IngredientCategory
         {
@@ -563,20 +546,16 @@ public class ManagementServiceTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act
         await _service.BackupAsync();
 
-        // Assert
         var lines = await File.ReadAllLinesAsync(CsvPath);
         Assert.Equal(2, lines.Length);
-        // The key field should be quoted
         Assert.StartsWith("\"salt, pepper\"", lines[1]);
     }
 
     [Fact]
     public async Task BackupAsync_OverwritesPreviousCsv_OnSecondCall()
     {
-        // Arrange — first backup with one row
         var createdAt = DateTimeOffset.UtcNow;
         _db.IngredientCategories.Add(new IngredientCategory
         {
@@ -590,7 +569,6 @@ public class ManagementServiceTests : IAsyncLifetime
         await _db.SaveChangesAsync();
         await _service.BackupAsync();
 
-        // Add a second row and backup again
         _db.IngredientCategories.Add(new IngredientCategory
         {
             NormalizedKey = "butter",
@@ -602,18 +580,15 @@ public class ManagementServiceTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act
         await _service.BackupAsync();
 
-        // Assert — second backup should have both rows
         var lines = await File.ReadAllLinesAsync(CsvPath);
-        Assert.Equal(3, lines.Length); // header + 2 rows
+        Assert.Equal(3, lines.Length);
     }
 
     [Fact]
     public async Task PruneWorkflowsAsync_RemovesOnlyOldTerminalWorkflowHistory()
     {
-        // Arrange
         var now = DateTimeOffset.UtcNow;
         var oldCompleted = Workflow("old-completed", WorkflowStatus.Completed, now.AddDays(-8));
         var oldFailed = Workflow("old-failed", WorkflowStatus.Failed, now.AddDays(-9));
@@ -622,10 +597,8 @@ public class ManagementServiceTests : IAsyncLifetime
         _db.WorkflowInstances.AddRange(oldCompleted, oldFailed, recentCompleted, oldProcessing);
         await _db.SaveChangesAsync();
 
-        // Act
         var result = await _service.PruneWorkflowsAsync(7);
 
-        // Assert
         Assert.Equal(2, result.PrunedInstances);
         Assert.Equal(2, result.PrunedTasks);
 
@@ -641,7 +614,6 @@ public class ManagementServiceTests : IAsyncLifetime
     [Fact]
     public async Task GenerateDreamingReportAsync_ReportsDreamingAsStuckOnlyAfterTwentyFourHours()
     {
-        // Arrange
         var now = DateTimeOffset.UtcNow;
         _db.WorkflowInstances.Add(Workflow(
             "failed-import",
@@ -670,13 +642,11 @@ public class ManagementServiceTests : IAsyncLifetime
             now.AddMinutes(-10)));
         await _db.SaveChangesAsync();
 
-        // Act
         var result = await _service.GenerateDreamingReportAsync(
             new WorkflowPruneResult(3, 4),
             maintenancePruneResult: new MaintenanceCommandPruneResult(5, 2, now.AddDays(-30)),
             groceryExtraRolloverResult: new GroceryExtraRolloverResult(3, new DateOnly(2026, 10, 19)));
 
-        // Assert
         Assert.True(File.Exists(result.Path));
         Assert.StartsWith(ReportsRoot, result.Path);
         Assert.Equal(1, result.FailedWorkflows);
@@ -750,12 +720,10 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.DoesNotContain("Grocery-extra rollover: 0 occurrence(s) created", markdown);
     }
 
-    // ── Restore step 8 ────────────────────────────────────────────────────────
 
     [Fact]
     public async Task RestoreAsync_WithValidCsv_UpsertsRows()
     {
-        // Arrange — write a CSV with two rows
         var csv = """
             normalized_key,grocery_section,confidence,source,created_at
             chicken breast,Meat,0.99,llm,2026-01-15T10:00:00Z
@@ -763,10 +731,8 @@ public class ManagementServiceTests : IAsyncLifetime
             """;
         await File.WriteAllTextAsync(CsvPath, csv.Trim());
 
-        // Act
         await _service.RestoreAsync();
 
-        // Assert
         var categories = await _db.IngredientCategories.ToListAsync();
         Assert.Equal(2, categories.Count);
         Assert.Contains(categories, c => c.NormalizedKey == "chicken breast" && c.GrocerySection == "Meat");
@@ -807,13 +773,10 @@ public class ManagementServiceTests : IAsyncLifetime
     [Fact]
     public async Task RestoreAsync_WithAbsentCsv_DoesNotFail()
     {
-        // Arrange — ensure the CSV does not exist
         if (File.Exists(CsvPath)) File.Delete(CsvPath);
 
-        // Act — should not throw
         await _service.RestoreAsync();
 
-        // Assert — no rows added
         var categories = await _db.IngredientCategories.ToListAsync();
         Assert.Empty(categories);
     }
@@ -821,7 +784,6 @@ public class ManagementServiceTests : IAsyncLifetime
     [Fact]
     public async Task RestoreAsync_WithMalformedRow_SkipsMalformedAndUpsertsValid()
     {
-        // Arrange — one malformed row (missing fields), one valid row
         var csv = """
             normalized_key,grocery_section,confidence,source,created_at
             MALFORMED_ROW_ONLY_ONE_FIELD
@@ -829,10 +791,8 @@ public class ManagementServiceTests : IAsyncLifetime
             """;
         await File.WriteAllTextAsync(CsvPath, csv.Trim());
 
-        // Act
         await _service.RestoreAsync();
 
-        // Assert — only the valid row is upserted
         var categories = await _db.IngredientCategories.ToListAsync();
         Assert.Single(categories);
         Assert.Equal("salmon fillet", categories[0].NormalizedKey);
@@ -842,7 +802,6 @@ public class ManagementServiceTests : IAsyncLifetime
     [Fact]
     public async Task RestoreAsync_WithExistingRow_UpdatesExistingRow()
     {
-        // Arrange — seed an existing row in the DB
         var existing = new IngredientCategory
         {
             NormalizedKey = "chicken breast",
@@ -855,17 +814,14 @@ public class ManagementServiceTests : IAsyncLifetime
         _db.IngredientCategories.Add(existing);
         await _db.SaveChangesAsync();
 
-        // Write a CSV that updates the same key with new values
         var csv = """
             normalized_key,grocery_section,confidence,source,created_at
             chicken breast,Meat,0.99,llm,2026-01-15T10:00:00Z
             """;
         await File.WriteAllTextAsync(CsvPath, csv.Trim());
 
-        // Act
         await _service.RestoreAsync();
 
-        // Assert — the existing row is updated, not duplicated
         var categories = await _db.IngredientCategories.ToListAsync();
         Assert.Single(categories);
         Assert.Equal("Meat", categories[0].GrocerySection);

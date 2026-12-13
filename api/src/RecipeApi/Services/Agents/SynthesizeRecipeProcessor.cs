@@ -10,9 +10,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Agents;
 
-/// <summary>
-/// Synthesizes a structured Schema.org recipe from a user description.
-/// </summary>
 public sealed class SynthesizeRecipeProcessor(
     IChatClient chatClient,
     IPromptRepository promptRepository,

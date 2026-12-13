@@ -6,13 +6,6 @@ using RecipeApi.Data;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Persisted monotonic household schedule revision clock.
-/// Every schedule, slot, plan, servings, and grocery write transaction calls
-/// <see cref="BumpAsync"/> as its final SQL statement immediately before commit,
-/// preventing AB-BA lock-order deadlocks. Pure schedule reads call <see cref="ReadAsync"/>
-/// inside their repeatable-read snapshot without acquiring write locks.
-/// </summary>
 public static class ScheduleRevisionClock
 {
     public static async Task<long> ReadAsync(RecipeDbContext db, CancellationToken ct = default)

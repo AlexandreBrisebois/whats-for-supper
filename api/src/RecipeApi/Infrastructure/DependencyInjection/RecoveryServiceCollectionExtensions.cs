@@ -2,9 +2,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
-/// <summary>
-/// Registers recovery, storage, clock, calendar, and prompt infrastructure services.
-/// </summary>
 public static class RecoveryServiceCollectionExtensions
 {
     public static IServiceCollection AddRecoveryAndStorageServices(this IServiceCollection services)

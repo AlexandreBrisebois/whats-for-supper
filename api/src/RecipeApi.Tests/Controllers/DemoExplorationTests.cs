@@ -39,8 +39,6 @@ public class DemoExplorationTests
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
         using var content = new StringContent("malformed synthetic private upload", Encoding.UTF8);
-        // Preserve endpoint media-type selection; the resource filter must still run
-        // before a selected multipart action attempts to parse this invalid body.
         content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(
             path.EndsWith("/originals", StringComparison.Ordinal)
                 ? "multipart/form-data; boundary=synthetic"

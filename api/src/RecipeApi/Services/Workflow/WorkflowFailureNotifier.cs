@@ -5,10 +5,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Workflow;
 
-/// <summary>
-/// Publishes failure diagnostics and SSE events when a workflow task exhausts retries
-/// and reaches a fatal failure state.
-/// </summary>
 public sealed class WorkflowFailureNotifier(
     IServiceScopeFactory scopeFactory,
     ILogger<WorkflowFailureNotifier> logger)
@@ -30,8 +26,6 @@ public sealed class WorkflowFailureNotifier(
         RecipeDbContext db,
         CancellationToken ct)
     {
-        // Indexing runs independently of import. Its failure must not remove
-        // the pending capture or offer an import Retry for a saved recipe.
         if (instance.WorkflowId == "index-recipe-search") return;
 
         try
@@ -71,7 +65,6 @@ public sealed class WorkflowFailureNotifier(
         }
         catch (Exception ex)
         {
-            // Publishing failure must never crash the worker — log and continue
             logger.LogError(ex, "Failed to publish recipe_failed SSE event for workflow instance {InstanceId}", instance.Id);
         }
     }

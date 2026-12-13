@@ -135,8 +135,6 @@ public partial class GroceryRecomputeServiceTests
     {
         var id = await SeedRecipeWithSupplyAsync(TestMonday, []);
         await SetRangeAsync(id, "0.33", "cup");
-        // Retained current source already says 1/3, but an earlier projection
-        // recorded its supply decimal. Checking acknowledges these same inputs.
         var recipe = await _db.Recipes.SingleAsync(r => r.Id == id);
         recipe.Ingredients = "[\"1/3 cup pasta\"]";
         recipe.RawMetadata = "{\"recipeIngredient\":[\"1/3 cup pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":0.33,\"unitText\":\"cup\"}]}";
@@ -155,7 +153,7 @@ public partial class GroceryRecomputeServiceTests
         Assert.Equal(baseline, (await GetWeeklyPlanAsync(TestMonday)).GroceryCheckedDemandBaselines);
         Assert.Equal(new("scalar", new GroceryRational("1", "3")), Assert.Single(await GetGroceryItemsAsync(TestMonday)).ExactQuantity);
         await SetRangeAsync(id, "0.34", "cup");
-        Assert.False(await IsCheckedAsync("pasta")); // A real original-amount edit still resets.
+        Assert.False(await IsCheckedAsync("pasta"));
     }
 
     [Theory]

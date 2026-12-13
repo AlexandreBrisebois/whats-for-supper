@@ -5,15 +5,11 @@ using static RecipeApi.Services.CookingStepRelationshipModels;
 
 namespace RecipeApi.Services;
 
-// A bounded write-time inlet. Neither provider labels nor the projector establish
-// ingredient-use semantics. Unsupported language remains ordinary readable text.
 public static class CookingStepRelationshipProducer
 {
     public static StructuredRecipeContent Discover(StructuredRecipeContent content, StructuredRecipeContent? previous = null)
         => DiscoverWithIdentities(content, previous, _ => Guid.NewGuid());
 
-    // Called at the fresh-publication fence. Independently derive every expected
-    // relationship from captured facts; supplied IDs/status/evidence are not proof.
     public static void ValidateFresh(StructuredRecipeContent content)
         => CookingStepRelationshipValidator.ValidateFresh(content);
 
@@ -46,8 +42,6 @@ public static class CookingStepRelationshipProducer
                 Steps = section.Steps.Select(step =>
                 {
                     var foreign = step.Bindings.Where(x => !Owned(x)).ToArray();
-                    // Never reinterpret or overlap another role's proof, including
-                    // retained uncertain proof owned by the existing projector.
                     if (foreign.Length != 0) return step with { Bindings = foreign };
                     var perItem = CookingStepPerItemDiscovery.DiscoverPerItem(content, previous, steps, step, createIdentity);
                     if (perItem is not null) return step with { Bindings = perItem };
@@ -59,8 +53,6 @@ public static class CookingStepRelationshipProducer
                         .ToArray();
                     if (candidates.Length != 1) return step with { Bindings = [] };
                     var (row, clause) = candidates[0];
-                    // A corrected total below its explicit use is contradictory;
-                    // retain the wording without redistribution or numeric proof.
                     if (clause!.Role == "absolute" && QuantityMath.SubtractScalar(row.Amount, clause.Amount) is null)
                         return step with { Bindings = [] };
                     var prior = Carry(previous, content, step, row, clause);
@@ -96,8 +88,6 @@ public static class CookingStepRelationshipProducer
         if (oldStep is null || oldRow is null || oldStep.Text != step.Text || oldStep.TextRevision != step.TextRevision ||
             oldRow.Description != row.Description || oldRow.Unit != row.Unit || oldRow.Scaling != row.Scaling ||
             oldRow.Package != row.Package || oldRow.Shopping != row.Shopping) return null;
-        // The only authority for carrying the original proof is the previously
-        // persisted canonical snapshot passed by the guarded store, never an inlet.
         var prior = oldStep.Bindings.Select(Read).Where(binding => binding is not null &&
             Matches(binding, previous, oldStep, oldRow, clause, allocation)).ToArray();
         if (prior.Length != 1 || !step.Bindings.Select(Read).Any(binding => binding is not null && binding.Id == prior[0]!.Id &&

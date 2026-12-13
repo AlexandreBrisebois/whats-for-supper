@@ -18,7 +18,7 @@ public sealed class RecipePhysicalLifecycleTests
         await using var factory = await TestWebApplicationFactory.CreateAsync();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = false }; // Unready failed capture stub is eligible for cleanup.
+        var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = false };
         var workflow = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "url-import", Status = WorkflowStatus.Paused };
         workflow.Tasks.Add(new WorkflowTask { TaskId = Guid.NewGuid(), InstanceId = workflow.Id, TaskName = "failed", ProcessorName = "ExtractRecipe", Status = RecipeApi.Models.TaskStatus.Failed });
         var command = new MaintenanceCommand { Id = Guid.NewGuid(), CommandType = CaptureFailureService.DeleteFailedCaptureResidueCommand,
@@ -39,7 +39,7 @@ public sealed class RecipePhysicalLifecycleTests
         Assert.Equal(workflow.Id, Assert.Single(payload.RootElement.GetProperty("workflowRetirements").EnumerateArray()).GetProperty("id").GetGuid());
         Assert.Equal("completed", command.Status);
         var originalPayload = physical.Payload;
-        command.Status = "pending"; await db.SaveChangesAsync(); // Retry exactly the original command.
+        command.Status = "pending"; await db.SaveChangesAsync();
         Assert.Equal(1, (await service.ProcessMaintenanceCommandsAsync()).Completed);
         Assert.Equal(originalPayload, (await db.RecipePhysicalDeletions.SingleAsync()).Payload);
         Assert.Single(await db.WorkflowLifecycleRecords.ToArrayAsync());

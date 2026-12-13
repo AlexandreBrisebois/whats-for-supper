@@ -8,7 +8,6 @@ public static class SearchFingerprintService
 {
     private static readonly IRecipeSearchDocumentBuilder Builder = new RecipeSearchDocumentBuilder();
 
-    /// <summary>Hashes exactly the versioned canonical representation used for indexing.</summary>
     public static string ComputeSourceFingerprint(Recipe recipe) => ComputeSourceFingerprint(recipe, Builder.Build(recipe));
 
     public static string ComputeSourceFingerprint(Recipe recipe, RecipeSearchContent content)

@@ -11,7 +11,6 @@ public sealed class RecipeContentConflictException(string currentContentRevision
     public bool UpgradeRequired { get; } = upgradeRequired;
 }
 
-/// <summary>Legacy inspection token only; never a saved canonical row ID or durable content revision.</summary>
 internal static class RecipeContentRevision
 {
     public static string Legacy(Recipe recipe) => "legacy." + Convert.ToHexString(SHA256.HashData(

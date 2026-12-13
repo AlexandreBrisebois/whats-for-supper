@@ -4,10 +4,6 @@ using RecipeApi.Services.Management;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
-/// <summary>
-/// Registers household management, backup/restore, demo snapshot, library export/import,
-/// and maintenance collaborators.
-/// </summary>
 public static class ManagementServiceCollectionExtensions
 {
     public static IServiceCollection AddManagementServices(this IServiceCollection services)

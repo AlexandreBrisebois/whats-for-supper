@@ -7,10 +7,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-/// <summary>
-/// Finalizes the recipe state to mark it as ready for discovery.
-/// This processor runs as the final step in recipe import/describe workflows.
-/// </summary>
 public class RecipeReadyProcessor : IWorkflowProcessor
 {
     private readonly RecipeDbContext db;

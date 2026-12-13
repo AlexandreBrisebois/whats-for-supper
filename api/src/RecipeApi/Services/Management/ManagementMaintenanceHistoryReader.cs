@@ -15,8 +15,6 @@ internal static class ManagementMaintenanceHistoryReader
         { PropertyNameCaseInsensitive = false, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
         _ = WorkflowProcessorHistory.ReadObservation<JsonElement>(command.Payload, json);
         if (command.Result is { } result) _ = WorkflowProcessorHistory.ReadObservation<JsonElement>(result, json);
-        // The executor explicitly skips unsupported command types. Their raw
-        // observations stay inert and cannot supply reference authority.
         if (command.CommandType != CaptureFailureService.DeleteFailedCaptureResidueCommand) return (null, null);
         var payload = WorkflowProcessorHistory.ReadObservation<ManagementService.DeleteFailedCaptureResiduePayload>(command.Payload, json);
         FoodVocabularyDefinitions.Require(payload.RecipeId != Guid.Empty && payload.WorkflowInstanceId != Guid.Empty);

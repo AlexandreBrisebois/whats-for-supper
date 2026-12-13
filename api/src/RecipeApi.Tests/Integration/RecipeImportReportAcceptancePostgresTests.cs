@@ -100,7 +100,6 @@ public sealed class RecipeImportReportAcceptancePostgresTests(ITestOutputHelper 
             if (!IsLaunch(eventData.Context)) return result;
             await using var read = readContext();
             var report = await read.RecipeImportReports.AsNoTracking().SingleAsync(cancellationToken);
-            // Another connection can still see only feedback until acceptance commits.
             BeforeCommitObserved = !await read.WorkflowInstances.AnyAsync(cancellationToken)
                 && report.LastWorkflowInstanceId is null && report.Status == RecipeImportReportStatus.Reported;
             if (mode == "rollback") throw new IOException("Synthetic precommit failure");

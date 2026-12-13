@@ -4,7 +4,6 @@ using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
-/// <summary>Reads coherent original ingredient amounts before aggregation or display rounding.</summary>
 public static class SupperIngredientProjection
 {
     public static List<IngredientProjectionLineDto> Read(Recipe recipe, int? target)

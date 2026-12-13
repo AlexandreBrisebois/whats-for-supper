@@ -10,7 +10,6 @@ public class AisleMapperTests
 {
     private readonly AisleMapper _mapper = new();
 
-    // ── Unit tests ────────────────────────────────────────────────────────────
 
     [Fact]
     public void MapToSection_Lettuce_ReturnsProduce()
@@ -84,14 +83,12 @@ public class AisleMapperTests
         Assert.Equal(GrocerySection.Grocery, _mapper.MapToSection("   "));
     }
 
-    // Longest-match precedence: "chicken" (7 chars, Meat) beats "frozen" (6 chars, Frozen)
     [Fact]
     public void MapToSection_FrozenChicken_ReturnsMeat_LongestMatchWins()
     {
         Assert.Equal(GrocerySection.Meat, _mapper.MapToSection("frozen chicken"));
     }
 
-    // Longest-match precedence: "frozen peas" (11 chars, Frozen) beats "peas" alone
     [Fact]
     public void MapToSection_FrozenPeasExplicit_ReturnsFrozen_LongestMatchWins()
     {
@@ -110,18 +107,12 @@ public class AisleMapperTests
         Assert.Equal(GrocerySection.Seafood, _mapper.MapToSection("shrimp"));
     }
 
-    // ── Property-based tests (FsCheck) ────────────────────────────────────────
 
-    // Feature: grocery-section-categorization, Property 1: closed-set section assignment
-    // For any ingredient string, MapToSection SHALL return a value that is a member of the
-    // defined GrocerySection enum — never a value outside the 9-element set.
-    // Validates: Requirements 1.1, 1.4, 6.2
     [Property(MaxTest = 100)]
     public Property P1_ClosedSetSectionAssignment()
     {
         var validSections = Enum.GetValues<GrocerySection>();
 
-        // Generate arbitrary strings including empty, whitespace, and random chars
         var stringGen =
             from length in Gen.Choose(0, 30)
             from chars in Gen.Elements(
@@ -140,10 +131,6 @@ public class AisleMapperTests
         });
     }
 
-    // Feature: grocery-section-categorization, Property 2: idempotence
-    // For any ingredient string, calling MapToSection twice with the same input SHALL return
-    // the same GrocerySection — the function has no side effects and no mutable state.
-    // Validates: Requirements 6.3
     [Property(MaxTest = 100)]
     public Property P2_Idempotence()
     {
@@ -166,64 +153,48 @@ public class AisleMapperTests
         });
     }
 
-    // Feature: grocery-section-categorization, Property 10: keyword membership implies correct section
-    // For any canonical name that contains a keyword from a known section's keyword set
-    // (and no longer keyword from a competing section), AisleMapper.MapToSection SHALL return
-    // that section — keyword membership is a sufficient condition for section assignment.
-    // Validates: Requirements 4.1–4.7
     [Property(MaxTest = 100)]
     public Property P10_KeywordMembershipImpliesSection()
     {
-        // Representative unambiguous keywords per section (no competing longer keyword in another section)
         var unambiguousKeywords = new (string keyword, GrocerySection expectedSection)[]
         {
-            // Produce — keywords that don't appear in other sections
             ("lettuce", GrocerySection.Produce),
             ("carrot", GrocerySection.Produce),
             ("zucchini", GrocerySection.Produce),
             ("avocado", GrocerySection.Produce),
             ("cauliflower", GrocerySection.Produce),
-            // Meat — keywords that don't appear in other sections
             ("beef", GrocerySection.Meat),
             ("lamb", GrocerySection.Meat),
             ("turkey", GrocerySection.Meat),
             ("venison", GrocerySection.Meat),
-            // Seafood — keywords that don't appear in other sections
             ("shrimp", GrocerySection.Seafood),
             ("lobster", GrocerySection.Seafood),
             ("scallop", GrocerySection.Seafood),
             ("halibut", GrocerySection.Seafood),
-            // DairyAndEggs — keywords that don't appear in other sections
             ("yogurt", GrocerySection.DairyAndEggs),
             ("cheddar", GrocerySection.DairyAndEggs),
             ("mozzarella", GrocerySection.DairyAndEggs),
             ("kefir", GrocerySection.DairyAndEggs),
-            // Frozen — keywords that don't appear in other sections
             ("gelato", GrocerySection.Frozen),
             ("sorbet", GrocerySection.Frozen),
             ("edamame", GrocerySection.Frozen),
-            // Bakery — keywords that don't appear in other sections
             ("sourdough", GrocerySection.Bakery),
             ("focaccia", GrocerySection.Bakery),
             ("brioche", GrocerySection.Bakery),
             ("baguette", GrocerySection.Bakery),
-            // Beverages — broth/stock intentionally here, not Pantry
             ("broth", GrocerySection.Beverages),
             ("stock", GrocerySection.Beverages),
             ("cider", GrocerySection.Beverages),
             ("coffee", GrocerySection.Beverages),
-            // Deli — keywords that don't appear in other sections
             ("hummus", GrocerySection.Deli),
             ("pastrami", GrocerySection.Deli),
             ("pepperoni", GrocerySection.Deli),
             ("prosciutto", GrocerySection.Deli),
-            // Pantry — keywords that don't appear in other sections
             ("flour", GrocerySection.Pantry),
             ("vinegar", GrocerySection.Pantry),
             ("sugar", GrocerySection.Pantry),
         };
 
-        // Generate a random index into the unambiguous keyword table
         var gen =
             from idx in Gen.Choose(0, unambiguousKeywords.Length - 1)
             select unambiguousKeywords[idx];
@@ -231,7 +202,6 @@ public class AisleMapperTests
         return Prop.ForAll(gen.ToArbitrary(), pair =>
         {
             var (keyword, expectedSection) = pair;
-            // The canonical name IS the keyword — no competing longer keyword from another section
             var result = _mapper.MapToSection(keyword);
             return result == expectedSection;
         });

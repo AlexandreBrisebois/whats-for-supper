@@ -5,9 +5,6 @@ namespace RecipeApi.Services;
 
 public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger)
 {
-    /// <summary>
-    /// Saves uploaded image files for a recipe. Returns the number of files saved.
-    /// </summary>
     public async Task<int> SaveImages(Guid recipeId, IFormFileCollection files)
     {
         logger.LogInformation("Saving {Count} images for recipe {RecipeId}", files.Count, recipeId);
@@ -31,10 +28,6 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
         return files.Count;
     }
 
-    /// <summary>
-    /// Returns a stream for the requested original photo.
-    /// Throws <see cref="KeyNotFoundException"/> if the image does not exist.
-    /// </summary>
     public async Task<(Stream Stream, string ContentType)> GetImage(Guid recipeId, int photoIndex)
     {
         var result = await recipeStore.ReadOriginalImageAsync(recipeId, photoIndex);
@@ -43,10 +36,6 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
         return result.Value;
     }
 
-    /// <summary>
-    /// Returns a stream for the AI-generated hero image.
-    /// Throws <see cref="KeyNotFoundException"/> if not yet generated.
-    /// </summary>
     public async Task<(Stream Stream, string ContentType)> GetHeroImage(Guid recipeId)
     {
         var result = await recipeStore.ReadHeroImageAsync(recipeId);
@@ -58,13 +47,9 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
     public Task<bool> HasHeroImage(Guid recipeId)
         => recipeStore.HasHeroImageAsync(recipeId);
 
-    /// <summary>Writes the recipe.info metadata file for a new recipe.</summary>
     public Task CreateRecipeInfo(RecipeInfo info)
         => recipeStore.WriteInfoAsync(info);
 
-    /// <summary>
-    /// Updates user-editable fields in recipe.info, creating the file if it does not exist.
-    /// </summary>
     public async Task UpdateRecipeInfo(
         Guid recipeId,
         string? notes,
@@ -88,7 +73,6 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
         logger.LogDebug("Updated recipe.info for {RecipeId}", recipeId);
     }
 
-    /// <summary>Deletes all files for the specified recipe.</summary>
     public Task DeleteRecipeFiles(Guid recipeId)
         => recipeStore.DeleteAsync(recipeId);
 

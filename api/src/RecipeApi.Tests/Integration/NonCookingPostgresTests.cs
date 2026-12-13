@@ -15,7 +15,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-// Isolated disposable databases only; the supplied connection is used to create/drop them.
 public class NonCookingPostgresTests
 {
     [PostgresTheory]
@@ -43,14 +42,12 @@ public class NonCookingPostgresTests
             if (upgrade)
             {
                 await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
-                // Simulate an existing installation with the previous constraint that prohibited preset notes.
                 const string oldConstraint = "CONSTRAINT calendar_events_non_cooking_check CHECK ((non_cooking_kind IS NULL AND non_cooking_label IS NULL) OR (non_cooking_kind IS NOT NULL AND status = 3 AND ((non_cooking_kind IN ('order_in', 'eating_out', 'mystery') AND non_cooking_label IS NULL) OR (non_cooking_kind = 'custom' AND non_cooking_label IS NOT NULL AND char_length(btrim(non_cooking_label)) >= 1 AND char_length(btrim(non_cooking_label)) <= 80))))";
                 const string downgradeSql = "ALTER TABLE calendar_events DROP CONSTRAINT calendar_events_non_cooking_check; ALTER TABLE calendar_events ADD " + oldConstraint + "; COMMENT ON COLUMN calendar_events.non_cooking_label IS NULL";
                 await using (var downgradeCmd = new NpgsqlCommand(downgradeSql, connection))
                     await downgradeCmd.ExecuteNonQueryAsync();
                 await PostgresScript.ExecuteAsync(connection, ReadSql("compatibility.sql"));
             }
-            // Upgrade the previous marker without rebuilding an already-current constraint.
             object? markedConstraintOid;
             await using (var oidCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
                 markedConstraintOid = await oidCmd.ExecuteScalarAsync();
@@ -105,7 +102,6 @@ public class NonCookingPostgresTests
                 var noted = await db.CalendarEvents.SingleAsync(e => e.Date == monday.AddDays(5));
                 Assert.Equal(kind, noted.NonCookingKind);
                 Assert.Equal("Luigi’s", noted.NonCookingLabel);
-                // Repeated compatibility application preserves saved notes and its installed constraint.
                 object? oidBefore;
                 await using (var oidBeforeCmd = new NpgsqlCommand("SELECT oid FROM pg_constraint WHERE conname = 'calendar_events_non_cooking_check'", connection))
                     oidBefore = await oidBeforeCmd.ExecuteScalarAsync();

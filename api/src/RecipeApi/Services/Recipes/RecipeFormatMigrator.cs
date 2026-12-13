@@ -19,11 +19,6 @@ public sealed record RecipeFormatMigrationResult(
     long ElapsedMilliseconds,
     IReadOnlyList<Guid> FailedRecipeIds);
 
-/// <summary>
-/// DEPRECATED one-time upgrade of recipes left in the retired content format (no canonical content, or a
-/// <c>content_schema_version</c> other than 2). Run by the <c>recipe-format-migration</c> workflow.
-/// Delete this class, its processor and the workflow once every household has run it.
-/// </summary>
 public sealed partial class RecipeFormatMigrator(
     RecipeDbContext db,
     FoodVocabularyStore vocabulary,
@@ -74,7 +69,6 @@ public sealed partial class RecipeFormatMigrator(
 
     private async Task<MigrationScope> LoadMigrationScopeAsync(CancellationToken ct)
     {
-        // Stream the library so only the recipes that need an upgrade stay in memory.
         var staleIds = new List<Guid>();
         await foreach (var recipe in db.Recipes.IgnoreQueryFilters().AsNoTracking().AsAsyncEnumerable().WithCancellation(ct))
         {
@@ -122,7 +116,6 @@ public sealed partial class RecipeFormatMigrator(
         return upgrades.Where(x => x.Upgrade is null).Select(x => x.Recipe.Id).ToArray();
     }
 
-    // One unconvertible recipe must not hold back the rest of the library.
     private PreparedRecipeUpgrade? TryComputeRecipeUpgrade(Recipe recipe, FoodVocabularyAuthority authority)
     {
         try

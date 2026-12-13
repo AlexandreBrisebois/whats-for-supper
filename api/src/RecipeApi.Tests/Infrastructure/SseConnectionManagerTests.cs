@@ -8,14 +8,7 @@ namespace RecipeApi.Tests.Infrastructure;
 
 public class SseConnectionManagerTests
 {
-    // ---------------------------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------------------------
 
-    /// <summary>
-    /// Creates a real DefaultHttpContext whose Body is a MemoryStream so we can
-    /// inspect what was written without any network I/O.
-    /// </summary>
     private static (HttpResponse Response, MemoryStream Body) MakeResponse()
     {
         var ctx = new DefaultHttpContext();
@@ -30,14 +23,10 @@ public class SseConnectionManagerTests
         return Encoding.UTF8.GetString(body.ToArray());
     }
 
-    // ---------------------------------------------------------------------------
-    // Test 1 — Broadcast to 2 connections: both receive the event data
-    // ---------------------------------------------------------------------------
 
     [Fact]
     public async Task BroadcastAsync_WritesToAllConnections()
     {
-        // Arrange
         var manager = new SseConnectionManager();
 
         var (resp1, body1) = MakeResponse();
@@ -48,10 +37,8 @@ public class SseConnectionManagerTests
 
         var payload = new { date = "2025-01-01", recipe = "Lasagna" };
 
-        // Act
         await manager.BroadcastAsync("slot_updated", payload);
 
-        // Assert — both streams received the event
         var expected = $"event: slot_updated\ndata: {JsonSerializer.Serialize(payload)}\n\n";
 
         Assert.Equal(expected, ReadBody(body1));
@@ -59,22 +46,15 @@ public class SseConnectionManagerTests
         Assert.Equal(2, manager.ConnectionCount);
     }
 
-    // ---------------------------------------------------------------------------
-    // Test 2 — Dead connection removed immediately on broadcast
-    // ---------------------------------------------------------------------------
 
     [Fact]
     public async Task BroadcastAsync_RemovesDeadConnectionImmediately()
     {
-        // Arrange
         var manager = new SseConnectionManager();
 
-        // Healthy connection
         var (healthyResp, healthyBody) = MakeResponse();
         manager.AddConnection(healthyResp);
 
-        // Dead connection: use a stream that throws on Write to simulate a
-        // disposed / disconnected response body (BS-6).
         var deadCtx = new DefaultHttpContext();
         deadCtx.Response.Body = new ThrowingStream();
         manager.AddConnection(deadCtx.Response);
@@ -83,13 +63,10 @@ public class SseConnectionManagerTests
 
         var payload = new { message = "hello" };
 
-        // Act — broadcast should not throw; dead connection must be removed
         await manager.BroadcastAsync("test_event", payload);
 
-        // Assert — dead connection removed immediately (before BroadcastAsync returns)
         Assert.Equal(1, manager.ConnectionCount);
 
-        // Healthy connection still received the event
         var expected = $"event: test_event\ndata: {JsonSerializer.Serialize(payload)}\n\n";
         Assert.Equal(expected, ReadBody(healthyBody));
     }
@@ -149,9 +126,6 @@ public class SseConnectionManagerTests
         Assert.Contains("event: recipe_searchable", stream.CapturedText);
     }
 
-    // ---------------------------------------------------------------------------
-    // Helper: a stream that throws on every write (simulates disposed response)
-    // ---------------------------------------------------------------------------
 
     private sealed class ThrowingStream : Stream
     {

@@ -8,10 +8,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Controllers;
 
-/// <summary>
-/// Unit tests for GET /api/recipes/library-summary.
-/// Validates Requirements 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9.
-/// </summary>
 public class RecipeLibrarySummaryTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -29,7 +25,6 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private async Task SeedRecipesAsync(IEnumerable<Recipe> recipes)
     {
@@ -63,11 +58,9 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
     {
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
-        // Response is wrapped: { "data": { "total": ..., "neverCooked": ..., "ratings": { ... } } }
         return doc.RootElement.GetProperty("data").Clone();
     }
 
-    // ── GET /api/recipes/library-summary — shape ──────────────────────────────
 
     [Fact]
     public async Task LibrarySummary_Returns_200_With_Expected_Shape()
@@ -89,7 +82,6 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
     [Fact]
     public async Task LibrarySummary_EmptyLibrary_Returns_All_Zeros()
     {
-        // No recipes seeded — all counts should be zero
         var response = await _client.GetAsync("/api/recipes/library-summary");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -104,12 +96,10 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(0, ratings.GetProperty("unrated").GetInt32());
     }
 
-    // ── Requirement 7.3: total excludes soft-deleted recipes ─────────────────
 
     [Fact]
     public async Task Total_ExcludesSoftDeletedRecipes()
     {
-        // Arrange: 3 active + 2 soft-deleted
         await SeedRecipesAsync([
             MakeRecipe(),
             MakeRecipe(),
@@ -142,16 +132,15 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(0, data.GetProperty("total").GetInt32());
     }
 
-    // ── Requirement 7.4: neverCooked count ───────────────────────────────────
 
     [Fact]
     public async Task NeverCooked_CountsRecipesWithNullLastCookedDate()
     {
         var now = DateTimeOffset.UtcNow;
         await SeedRecipesAsync([
-            MakeRecipe(lastCookedDate: null),          // never cooked
-            MakeRecipe(lastCookedDate: null),          // never cooked
-            MakeRecipe(lastCookedDate: now.AddDays(-5)), // cooked
+            MakeRecipe(lastCookedDate: null),
+            MakeRecipe(lastCookedDate: null),
+            MakeRecipe(lastCookedDate: now.AddDays(-5)),
         ]);
 
         var response = await _client.GetAsync("/api/recipes/library-summary");
@@ -165,7 +154,6 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
     [Fact]
     public async Task NeverCooked_ExcludesSoftDeletedRecipes()
     {
-        // Arrange: 1 active never-cooked + 1 soft-deleted never-cooked
         await SeedRecipesAsync([
             MakeRecipe(lastCookedDate: null),
             MakeRecipe(lastCookedDate: null, deletedAt: DateTimeOffset.UtcNow),
@@ -179,7 +167,6 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(1, data.GetProperty("neverCooked").GetInt32());
     }
 
-    // ── Requirement 7.5: ratings.love (rating == 3) ───────────────────────────
 
     [Fact]
     public async Task Ratings_Love_CountsRecipesWithRatingLove()
@@ -214,7 +201,6 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(1, ratings.GetProperty("love").GetInt32());
     }
 
-    // ── Requirement 7.6: ratings.like (rating == 2) ───────────────────────────
 
     [Fact]
     public async Task Ratings_Like_CountsRecipesWithRatingLike()
@@ -250,7 +236,6 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(1, ratings.GetProperty("like").GetInt32());
     }
 
-    // ── Requirement 7.7: ratings.dislike (rating == 1) ────────────────────────
 
     [Fact]
     public async Task Ratings_Dislike_CountsRecipesWithRatingDislike()
@@ -284,7 +269,6 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(1, ratings.GetProperty("dislike").GetInt32());
     }
 
-    // ── Requirement 7.8: ratings.unrated (rating == 0) ────────────────────────
 
     [Fact]
     public async Task Ratings_Unrated_CountsRecipesWithRatingUnknown()
@@ -319,21 +303,17 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         Assert.Equal(1, ratings.GetProperty("unrated").GetInt32());
     }
 
-    // ── Requirement 7.9: all counts exclude soft-deleted (combined scenario) ──
 
     [Fact]
     public async Task AllCounts_ExcludeSoftDeletedRecipes_CombinedScenario()
     {
-        // Arrange: a mix of active and soft-deleted recipes across all rating/cooked states
         var now = DateTimeOffset.UtcNow;
         await SeedRecipesAsync([
-            // Active recipes
             MakeRecipe(rating: RecipeRating.Love,    lastCookedDate: null),
             MakeRecipe(rating: RecipeRating.Like,    lastCookedDate: now.AddDays(-3)),
             MakeRecipe(rating: RecipeRating.Dislike, lastCookedDate: null),
             MakeRecipe(rating: RecipeRating.Unknown, lastCookedDate: null),
 
-            // Soft-deleted — must not appear in any count
             MakeRecipe(rating: RecipeRating.Love,    lastCookedDate: null,           deletedAt: now),
             MakeRecipe(rating: RecipeRating.Like,    lastCookedDate: now.AddDays(-1), deletedAt: now),
             MakeRecipe(rating: RecipeRating.Dislike, lastCookedDate: null,           deletedAt: now),
@@ -348,19 +328,17 @@ public class RecipeLibrarySummaryTests : IAsyncLifetime
         var ratings = data.GetProperty("ratings");
 
         Assert.Equal(4, data.GetProperty("total").GetInt32());
-        Assert.Equal(3, data.GetProperty("neverCooked").GetInt32()); // love + dislike + unrated (active)
+        Assert.Equal(3, data.GetProperty("neverCooked").GetInt32());
         Assert.Equal(1, ratings.GetProperty("love").GetInt32());
         Assert.Equal(1, ratings.GetProperty("like").GetInt32());
         Assert.Equal(1, ratings.GetProperty("dislike").GetInt32());
         Assert.Equal(1, ratings.GetProperty("unrated").GetInt32());
     }
 
-    // ── Requirement 7.9: rating counts sum to total ───────────────────────────
 
     [Fact]
     public async Task RatingCounts_SumToTotal()
     {
-        // Arrange: one recipe of each rating type, all active
         await SeedRecipesAsync([
             MakeRecipe(rating: RecipeRating.Love),
             MakeRecipe(rating: RecipeRating.Like),

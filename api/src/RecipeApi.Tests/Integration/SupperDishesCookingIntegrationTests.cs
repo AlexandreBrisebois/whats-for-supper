@@ -121,7 +121,6 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         await AddDishAsync(Saturday, occId, caesar.Id);
         await AddDishAsync(Saturday, occId, tiramisu.Id);
 
-        // Non-headline side and dessert both resolve against supper_dishes with scaled quantities
         var caesarProj = await GetProjectionAsync(caesar.Id, Saturday, occId);
         Assert.Equal(6, caesarProj.GetProperty("targetServings").GetInt32());
         Assert.Equal(300, caesarProj.GetProperty("lines")[0].GetProperty("quantity").GetDouble());
@@ -132,7 +131,6 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         Assert.Equal(6, tiramisuProj.GetProperty("targetServings").GetInt32());
         Assert.Equal(300, tiramisuProj.GetProperty("lines")[0].GetProperty("quantity").GetDouble());
 
-        // Complete Tiramisu on Friday; re-reading projection returns dishPreparation while supper preparation stays null
         await PrepareDishAsync(Saturday, occId, tiramisu.Id, tiramisuProj);
         var tiramisuAfter = await GetProjectionAsync(tiramisu.Id, Saturday, occId);
         Assert.Equal("2026-10-16", tiramisuAfter.GetProperty("dishPreparation").GetProperty("preparedOn").GetString());
@@ -150,21 +148,17 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         await AddDishAsync(Saturday, occId, caesar.Id);
         await AddDishAsync(Saturday, occId, tiramisu.Id);
 
-        // Three cooks open their dishes simultaneously
         var lasagnaProj = await GetProjectionAsync(lasagna.Id, Saturday, occId);
         var caesarProj = await GetProjectionAsync(caesar.Id, Saturday, occId);
         var tiramisuProj = await GetProjectionAsync(tiramisu.Id, Saturday, occId);
 
-        // Cook 2 completes Caesar Salad first
         var caesarRes = await PrepareDishAsync(Saturday, occId, caesar.Id, caesarProj);
         Assert.False(caesarRes.GetProperty("alreadyPrepared").GetBoolean());
         Assert.Equal("2026-10-16", caesarRes.GetProperty("dishPreparation").GetProperty("preparedOn").GetString());
         Assert.Equal(JsonValueKind.Null, caesarRes.GetProperty("preparation").ValueKind);
 
-        // Someone adds Garlic Bread mid-bake (changes whole-meal PlanToken)
         await AddDishAsync(Saturday, occId, garlicBread.Id);
 
-        // Cook 1 (Lasagna) and Cook 3 (Tiramisu) still complete using their originally captured tokens without 409
         var lasagnaRes = await PrepareDishAsync(Saturday, occId, lasagna.Id, lasagnaProj);
         Assert.False(lasagnaRes.GetProperty("alreadyPrepared").GetBoolean());
         Assert.Equal(JsonValueKind.Null, lasagnaRes.GetProperty("preparation").ValueKind);
@@ -173,7 +167,6 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         Assert.False(tiramisuRes.GetProperty("alreadyPrepared").GetBoolean());
         Assert.Equal(JsonValueKind.Null, tiramisuRes.GetProperty("preparation").ValueKind);
 
-        // Completing the final added dish (Garlic Bread) completes the whole supper
         var garlicProj = await GetProjectionAsync(garlicBread.Id, Saturday, occId);
         var garlicRes = await PrepareDishAsync(Saturday, occId, garlicBread.Id, garlicProj);
         Assert.False(garlicRes.GetProperty("alreadyPrepared").GetBoolean());
@@ -189,7 +182,6 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         var occId = await AssignDayAsync(Saturday, lasagna.Id);
         await AddDishAsync(Saturday, occId, tiramisu.Id);
 
-        // Friday: prepare Tiramisu ahead
         _clock.UtcNow = FridayNoonUtc;
         var tiramisuProj = await GetProjectionAsync(tiramisu.Id, Saturday, occId);
         var tiramisuRes = await PrepareDishAsync(Saturday, occId, tiramisu.Id, tiramisuProj);
@@ -202,7 +194,6 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         Assert.Null((await _db.Recipes.FindAsync(lasagna.Id))!.LastCookedDate);
         Assert.Equal(CalendarEventStatus.Planned, (await _db.CalendarEvents.SingleAsync(e => e.Id == occId)).Status);
 
-        // Second completion of Tiramisu returns alreadyPrepared = true without writing
         var revBefore = await ScheduleRevisionClock.ReadAsync(_db, CancellationToken.None);
         var tiramisuRetry = await PrepareDishAsync(Saturday, occId, tiramisu.Id, tiramisuProj);
         var revAfter = await ScheduleRevisionClock.ReadAsync(_db, CancellationToken.None);
@@ -211,7 +202,6 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, tiramisuRetry.GetProperty("preparation").ValueKind);
         Assert.Equal(revBefore, revAfter);
 
-        // Saturday: complete Lasagna (the last unprepared dish) -> supper becomes Cooked with SupperPreparation
         _clock.UtcNow = SaturdayNoonUtc;
         var lasagnaProj = await GetProjectionAsync(lasagna.Id, Saturday, occId);
         var lasagnaRes = await PrepareDishAsync(Saturday, occId, lasagna.Id, lasagnaProj);
@@ -237,12 +227,10 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         await AddDishAsync(Saturday, occId, caesar.Id);
         await AddDishAsync(Saturday, occId, tiramisu.Id);
 
-        // Prepare Tiramisu on Friday; leave Lasagna and Caesar Salad unmarked
         _clock.UtcNow = FridayNoonUtc;
         var tiramisuProj = await GetProjectionAsync(tiramisu.Id, Saturday, occId);
         await PrepareDishAsync(Saturday, occId, tiramisu.Id, tiramisuProj);
 
-        // Advance to Sunday morning and run FinalizeOverdueMealsAsync
         _clock.UtcNow = SundayMorningUtc;
         var schedule = _scope.ServiceProvider.GetRequiredService<ScheduleLifecycleService>();
         await schedule.FinalizeOverdueMealsAsync();
@@ -265,7 +253,6 @@ public sealed class SupperDishesCookingIntegrationTests : IAsyncLifetime
         Assert.Equal(saturdayMidnightUtc, (await _db.Recipes.FindAsync(caesar.Id))!.LastCookedDate);
         Assert.Equal(FridayNoonUtc, (await _db.Recipes.FindAsync(tiramisu.Id))!.LastCookedDate);
 
-        // Run ReconcileRecipeRotationProcessor -> cooldown applies to sides and mains alike
         var calendar = _scope.ServiceProvider.GetRequiredService<DeploymentCalendar>();
         var processor = new ReconcileRecipeRotationProcessor(
             _db, _clock, calendar,

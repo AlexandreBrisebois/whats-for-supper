@@ -53,11 +53,6 @@ internal static class TestHostServiceRegistration
 
     public static Mock<IWorkflowOrchestrator> ConfigureServices(WebApplicationBuilder builder, TestHostOptions options)
     {
-        // Auth is omitted by default so business-logic tests are not coupled to
-        // credential plumbing. Pass enableAuth: true (via CreateWithAuthAsync) to
-        // get the full HearthSecret stack for auth contract tests.
-        // AddApplicationPart is required because WebApplication.CreateBuilder()
-        // in the test assembly only scans RecipeApi.Tests.dll by default.
         if (options.EnableAuth)
         {
             builder.Services
@@ -103,8 +98,6 @@ internal static class TestHostServiceRegistration
             .ReturnsAsync(new float[1536]);
         builder.Services.AddSingleton<IEmbeddingProvider>(mockEmbedding.Object);
 
-        // The stub embedding is meaningless, so search is keyword-only unless a test brings its own
-        // database and vectors or asks for semantic retrieval.
         builder.Services.AddSingleton(new RecipeSearchRolloutOptions
         {
             Semantic = new RecipeSemanticSearchOptions
@@ -114,7 +107,6 @@ internal static class TestHostServiceRegistration
             }
         });
 
-        // The default stub inspects prompts and returns shape-correct payloads for each test path.
         if (options.ChatClient is not null)
         {
             builder.Services.AddSingleton(options.ChatClient);
@@ -182,10 +174,8 @@ internal static class TestHostServiceRegistration
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        // Cloned databases already carry schema.sql; suites that bring an empty database still need the model.
         await db.Database.EnsureCreatedAsync();
 
-        // Seed with the same supplied clock as application creation owners.
         var seededAt = scope.ServiceProvider.GetRequiredService<IClock>().UtcNow;
         var member = await db.FamilyMembers.FirstOrDefaultAsync(m => m.Name == "CI Test User");
         if (member is null)

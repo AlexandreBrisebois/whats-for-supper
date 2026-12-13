@@ -3,19 +3,12 @@ namespace RecipeApi.Utils;
 
 public static class JsonUtils
 {
-    /// <summary>
-    /// Extracts the first JSON object or array from a string.
-    /// This is useful for cleaning up AI responses that may contain markdown or preamble.
-    /// </summary>
-    /// <param name="json">The potentially messy JSON string.</param>
-    /// <returns>The extracted JSON string, or the original string if no braces are found.</returns>
     public static string SanitizeJson(string json)
     {
         if (string.IsNullOrWhiteSpace(json)) return json;
 
         var sanitized = json.Trim();
 
-        // Handle possible markdown code blocks
         if (sanitized.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
         {
             sanitized = sanitized.Substring(7);
@@ -78,10 +71,6 @@ public static class JsonUtils
                 }
             }
 
-            // If we didn't find the closing brace but we have a start,
-            // we might be truncated. Returning the whole thing from start
-            // is better than nothing, but let's at least try to find the last
-            // close brace as a fallback.
             int lastClose = sanitized.LastIndexOf(closeChar);
             if (lastClose > start)
             {

@@ -62,7 +62,6 @@ public class ExtractRecipeProcessorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_ValidPayload_ExtractsRecipe()
     {
-        // Arrange
         var info = new RecipeInfo { Id = _recipeId, ImageCount = 1 };
         await _storage.SaveAsync("recipes", $"{_recipeId}/recipe.info", System.Text.Json.JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
         await _storage.SaveAsync("recipes", $"{_recipeId}/original/0.jpg", "dummy image data");
@@ -90,10 +89,8 @@ public class ExtractRecipeProcessorTests : IDisposable
             It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, jsonResponse)));
 
-        // Act
         await _agent.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert
         var exists = await _storage.LoadAsync("recipes", $"{_recipeId}/recipe.json");
         Assert.NotNull(exists);
         var savedJson = System.Text.Encoding.UTF8.GetString(exists);
@@ -109,22 +106,18 @@ public class ExtractRecipeProcessorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_MissingRecipeInfo_ThrowsFileNotFoundException()
     {
-        // Arrange
-        // recipe.info is missing
 
         var task = new WorkflowTask
         {
             Payload = $"{{\"recipeId\": \"{_recipeId}\"}}"
         };
 
-        // Act & Assert
         await Assert.ThrowsAsync<FileNotFoundException>(() => _agent.ExecuteAsync(task, CancellationToken.None));
     }
 
     [Fact]
     public async Task ExecuteAsync_PersistsTotalTimeAndAppendsSwapNotesWithoutOverwritingUserNotes()
     {
-        // Arrange
         var info = new RecipeInfo { Id = _recipeId, ImageCount = 2, Notes = "Kids loved this." };
         await _storage.SaveAsync("recipes", $"{_recipeId}/recipe.info", System.Text.Json.JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
         await _storage.SaveAsync("recipes", $"{_recipeId}/original/0.jpg", "front image");
@@ -156,10 +149,8 @@ public class ExtractRecipeProcessorTests : IDisposable
             It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, jsonResponse)));
 
-        // Act
         await _agent.ExecuteAsync(new WorkflowTask { Payload = $"{{\"recipeId\": \"{_recipeId}\"}}" }, CancellationToken.None);
 
-        // Assert
         var updatedRecipe = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == _recipeId);
         Assert.Equal("PT35M", updatedRecipe.TotalTime);
         Assert.Equal("Kids loved this.\n\nSwap suggestion: Substitute chicken thighs (270 g) or organic chicken breasts (2).", updatedRecipe.Notes);
@@ -172,7 +163,6 @@ public class ExtractRecipeProcessorTests : IDisposable
     [Fact]
     public async Task ExecuteAsync_GuidedRepair_MergesCustomizationNotesWithoutOverwritingUserNotes()
     {
-        // Arrange: an already-structured recipe undergoing a guided repair
         var info = new RecipeInfo { Id = _recipeId, ImageCount = 2, Name = "Parmesan Pan-Fried Gnocchi", Notes = "Family favorite." };
         await _storage.SaveAsync("recipes", $"{_recipeId}/recipe.info", System.Text.Json.JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
         await _storage.SaveAsync("recipes", $"{_recipeId}/original/0.jpg", "front image");
@@ -234,10 +224,8 @@ public class ExtractRecipeProcessorTests : IDisposable
             It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, repairedJsonResponse)));
 
-        // Act
         await _agent.ExecuteAsync(new WorkflowTask { Payload = $"{{\"recipeId\": \"{_recipeId}\"}}" }, CancellationToken.None);
 
-        // Assert
         var updatedRecipe = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == _recipeId);
         Assert.Equal(
             "Family favorite.\n\nOptional add-on: Add shrimp (285 g); drain, rinse, pat dry, season with salt and pepper, cook in 1/2 tbsp oil for 2-3 min, and top bowls with shrimp.",

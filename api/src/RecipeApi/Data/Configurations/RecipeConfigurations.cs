@@ -33,7 +33,6 @@ public sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
 
         builder.HasQueryFilter(e => e.DeletedAt == null);
 
-        // Indexes
         builder.HasIndex(e => e.CreatedAt)
             .IsDescending(true)
             .HasDatabaseName("idx_recipes_created_at_desc");

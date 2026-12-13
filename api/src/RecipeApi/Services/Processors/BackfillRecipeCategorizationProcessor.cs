@@ -6,7 +6,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-/// <summary>Keyset-paginated categorization backfill coordinator; queues categorize-recipe per uncategorized ready recipe.</summary>
 public sealed class BackfillRecipeCategorizationProcessor(
     RecipeDbContext db,
     IWorkflowOrchestrator orchestrator) : IWorkflowProcessor

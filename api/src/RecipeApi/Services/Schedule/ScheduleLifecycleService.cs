@@ -60,8 +60,6 @@ public class ScheduleLifecycleService(
                 throw new ArgumentException("Choose a valid non-cooking plan; messages must contain at most 80 characters and custom messages are required.");
             plan = ScheduleHelpers.NormalizeNonCookingPlan(plan, allowMystery: dto.ReplaceRecipe != true);
         }
-        // Ordinary legacy writes must inspect preparation under the same calendar lock as
-        // guarded preparation. Keep typed non-cooking validation's existing Serializable policy.
         await using var transaction = dto.NonCooking is null
             ? await SupperServingsService.BeginAsync(dbContext, CancellationToken.None)
             : await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -107,7 +105,6 @@ public class ScheduleLifecycleService(
         {
             var cookedRecipe = await dbContext.Recipes.FirstOrDefaultAsync(r => r.Id == cookedRecipeId && r.DeletedAt == null)
                 ?? throw new KeyNotFoundException("Recipe not found");
-            // Cooking an unscheduled recipe must not complete another recipe's meal.
             var matchesScheduledDish = @event is not null && @event.Dishes.Any(d => d.RecipeId == cookedRecipeId);
             if (!matchesScheduledDish)
             {
@@ -122,7 +119,7 @@ public class ScheduleLifecycleService(
 
         if (@event == null)
         {
-            if (dto.Status == 3) // Ordered In / Skipped — no recipe required
+            if (dto.Status == 3)
             {
                 var newEvent = new CalendarEvent
                 {
@@ -180,7 +177,6 @@ public class ScheduleLifecycleService(
             @event.NonCookingLabel = null;
         }
 
-        // Consensus Purge (Global Purge #2)
         if (oldStatus == CalendarEventStatus.AwaitingConsensus && @event.Status == CalendarEventStatus.Locked)
         {
             var consensusHeadlineId = SupperDishes.Order(@event.Dishes).FirstOrDefault()?.RecipeId;
@@ -192,7 +188,7 @@ public class ScheduleLifecycleService(
             }
         }
 
-        if (dto.Status == 2) // 2 = Cooked
+        if (dto.Status == 2)
         {
             var cookedDishIds = @event.Dishes.Select(d => d.RecipeId).Distinct().ToList();
             foreach (var cookedDishId in cookedDishIds)

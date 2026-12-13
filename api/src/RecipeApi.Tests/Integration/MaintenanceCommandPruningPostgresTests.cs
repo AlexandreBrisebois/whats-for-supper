@@ -123,7 +123,6 @@ public sealed class MaintenanceCommandPruningPostgresTests : IAsyncLifetime, IDi
         await Assert.ThrowsAsync<DbUpdateException>(() => service.PruneMaintenanceCommandsAsync(30, 500));
 
         await db.Database.ExecuteSqlRawAsync("DROP TRIGGER reject_maintenance_delete ON maintenance_commands");
-        // A later unrelated save must not reapply a rolled-back deletion or timestamp.
         db.FamilySettings.Add(new FamilySetting { Key = "unrelated-after-prune-rollback", Value = JsonSerializer.SerializeToElement(true) });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();

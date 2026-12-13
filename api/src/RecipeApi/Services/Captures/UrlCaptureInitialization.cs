@@ -45,7 +45,6 @@ internal static class UrlCaptureInitialization
 
     public static async Task<WorkflowInstance?> LoadLockedAsync(RecipeDbContext db, Guid id, CancellationToken ct)
     {
-        // Reread after acquiring the database lock, including after an uncertain prior commit.
         foreach (var entry in db.ChangeTracker.Entries<WorkflowTask>().Where(e => e.Entity.InstanceId == id).ToList())
             entry.State = EntityState.Detached;
         foreach (var entry in db.ChangeTracker.Entries<WorkflowInstance>().Where(e => e.Entity.Id == id).ToList())

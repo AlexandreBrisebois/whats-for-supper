@@ -181,7 +181,6 @@ public class RecipeLibraryExportTests
         }
         await db.SaveChangesAsync();
 
-        // Write media in live recipe store
         using (var hero = new MemoryStream("fake-webp"u8.ToArray()))
             await store.SaveHeroImageAsync(readyId, hero);
         using (var orig = new MemoryStream("fake-jpg"u8.ToArray()))
@@ -217,10 +216,8 @@ public class RecipeLibraryExportTests
         Assert.False(Directory.Exists(Path.Combine(exportDir, "recipes", deletedId.ToString())));
         Assert.False(Directory.Exists(Path.Combine(exportDir, "recipes", unreadyId.ToString())));
 
-        // Media copied
         Assert.True(File.Exists(Path.Combine(exportDir, "recipes", readyId.ToString(), "hero.webp")));
 
-        // Scrubbed metadata verified
         var exportedInfo = JsonSerializer.Deserialize<RecipeInfo>(
             await File.ReadAllTextAsync(Path.Combine(exportDir, "recipes", readyId.ToString(), "recipe.info")),
             JsonDefaults.CamelCase)!;
@@ -235,7 +232,6 @@ public class RecipeLibraryExportTests
         Assert.Equal("Italian", exportedInfo.CuisineType);
         Assert.True(exportedInfo.IsVegetarian);
 
-        // Embeddings: readyNoNotesId has unchanged fingerprint -> ready; readyId had notes scrubbed -> pending
         var noNotesSidecar = JsonDocument.Parse(
             await File.ReadAllTextAsync(Path.Combine(exportDir, "recipes", readyNoNotesId.ToString(), "search.index.json")));
         Assert.Equal("ready", noNotesSidecar.RootElement.GetProperty("embeddingStatus").GetString());
@@ -244,7 +240,6 @@ public class RecipeLibraryExportTests
             await File.ReadAllTextAsync(Path.Combine(exportDir, "recipes", readyId.ToString(), "search.index.json")));
         Assert.Equal("pending", scrubbedNotesSidecar.RootElement.GetProperty("embeddingStatus").GetString());
 
-        // Second export with includeEmbeddings = false omits search.index.json
         var dropExportId = "test-export-drop-emb";
         var dropTask = new WorkflowTask
         {

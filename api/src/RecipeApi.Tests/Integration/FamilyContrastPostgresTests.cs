@@ -7,7 +7,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-// Isolated disposable databases only; the supplied connection is used to create/drop them.
 public class FamilyContrastPostgresTests
 {
     [PostgresTheory]
@@ -44,7 +43,6 @@ public class FamilyContrastPostgresTests
             {
                 var compatibility = ReadSql("compatibility.sql");
                 await PostgresScript.ExecuteAsync(connection, compatibility);
-                // Idempotent second run must succeed cleanly without altering constraint.
                 await PostgresScript.ExecuteAsync(connection, compatibility);
             }
 

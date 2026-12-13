@@ -8,11 +8,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for Phase 13 Phase B:
-///   POST /api/recipes/describe  — stub creation
-///   GET  /api/recipes/{id}/status — synthesis status
-/// </summary>
 public class RecipeDescribeIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -35,7 +30,6 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── POST /api/recipes/describe ────────────────────────────────────────────
 
     [Fact]
     public async Task Describe_ValidBody_Returns200WithRecipeId()
@@ -72,7 +66,6 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Describe_MissingDescription_Returns200()
     {
-        // Per spec, `description` is optional (nullable) — omitting it is valid.
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "No description provided" })
@@ -84,12 +77,10 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    // ── GET /api/recipes/{id}/status ──────────────────────────────────────────
 
     [Fact]
     public async Task GetStatus_StubRecipe_ReturnsPending()
     {
-        // First create a stub recipe
         using var createRequest = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/describe")
         {
             Content = JsonContent.Create(new { name = "Pending GOTO recipe", description = "A recipe that has not been synthesised yet" })
@@ -102,7 +93,6 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
         var recipeId = createBody.GetProperty("data").GetProperty("id").GetString();
         Assert.NotNull(recipeId);
 
-        // Now check its status — must be "pending" (ImageCount = 0)
         var statusResponse = await _client.GetAsync($"/api/recipes/{recipeId}/status");
         Assert.Equal(HttpStatusCode.OK, statusResponse.StatusCode);
 
@@ -123,7 +113,6 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ── addedBy and recipe.info persistence ──────────────────────────────────
 
     [Fact]
     public async Task Describe_WithFamilyMemberHeader_PopulatesAddedByAndWritesRecipeInfo()
@@ -141,13 +130,11 @@ public class RecipeDescribeIntegrationTests : IAsyncLifetime
         var idStr = body.GetProperty("data").GetProperty("id").GetString();
         Assert.True(Guid.TryParse(idStr, out var recipeId));
 
-        // DB row has AddedBy populated
         var recipe = await _db.Recipes.FindAsync(recipeId);
         Assert.NotNull(recipe);
         Assert.Equal(_factory.DefaultFamilyMemberId, recipe.AddedBy);
         Assert.NotEqual(default, recipe.CreatedAt);
 
-        // recipe.info written to store with correct values
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         Assert.True(await store.InfoExistsAsync(recipeId), $"recipe.info not found in store for {recipeId}");
         var info = await store.ReadInfoAsync(recipeId);

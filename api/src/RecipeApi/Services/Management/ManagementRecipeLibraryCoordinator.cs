@@ -1,8 +1,5 @@
 namespace RecipeApi.Services.Management;
 
-/// <summary>
-/// Coordinates disconnected recipe library export and import operations.
-/// </summary>
 public sealed class ManagementRecipeLibraryCoordinator
 {
     private readonly RecipeLibraryExportService _recipeExport;

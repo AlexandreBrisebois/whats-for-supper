@@ -18,7 +18,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class HostingSlice4PostgresTests(ITestOutputHelper output)
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z"); // Monday 2026-10-05
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z");
     private static readonly DateOnly Today = new(2026, 10, 5);
 
     private sealed class TestClock(DateTimeOffset utcNow) : IClock
@@ -128,10 +128,10 @@ public sealed class HostingSlice4PostgresTests(ITestOutputHelper output)
             }
 
             using var hostClient = factory.CreateAuthenticatedClient();
-            var friday = Today.AddDays(4);      // Oct 9 (week 0)
-            var saturday = Today.AddDays(5);    // Oct 10 (week 0) - Order In
-            var sunday = Today.AddDays(6);      // Oct 11 (week 0) - Cooked Chosen hosting
-            var nextMonday = Today.AddDays(7);  // Oct 12 (week 1) - no WeeklyPlan row yet!
+            var friday = Today.AddDays(4);
+            var saturday = Today.AddDays(5);
+            var sunday = Today.AddDays(6);
+            var nextMonday = Today.AddDays(7);
 
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new
             {
@@ -243,7 +243,6 @@ public sealed class HostingSlice4PostgresTests(ITestOutputHelper output)
             var fri = Today.AddDays(4);
             var sat = Today.AddDays(5);
 
-            // Thu: Tacos, Sat: Chosen Hosting (Lasagna)
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new
             {
                 weekOffset = 0,

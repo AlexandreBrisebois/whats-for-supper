@@ -12,7 +12,6 @@ public sealed record IngredientOverlapScore(
     bool IsStrongNameMatch,
     double Boost);
 
-/// <summary>Deterministic multi-term ingredient-overlap normalization and scoring for explicit typed queries.</summary>
 public static partial class IngredientOverlapScorer
 {
     public const double OverlapWeight = 2.0;

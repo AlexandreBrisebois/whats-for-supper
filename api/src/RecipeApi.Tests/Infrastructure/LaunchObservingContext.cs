@@ -6,10 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Tests.Infrastructure;
 
-/// <summary>
-/// Runs <see cref="AfterLaunchSave"/> once the save that added a workflow instance is durable:
-/// immediately when there is no explicit transaction, otherwise after it commits.
-/// </summary>
 internal sealed class LaunchObservingContext(DbContextOptions<RecipeDbContext> options) : RecipeDbContext(options)
 {
     private Func<Task>? _awaitingCommit;

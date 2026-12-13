@@ -157,7 +157,6 @@ public class RecipeDetailPlanningPostgresTests(ITestOutputHelper output)
                 source = await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == TomorrowPushPostgresTests.Sunday && e.MealSlot == 0);
                 token = await RemovalToken(client);
             }
-            // Recreating identical content must still invalidate the old occurrence token.
             var recreatedDishes = source.Dishes.Select(d => new SupperDish { RecipeId = d.RecipeId, Role = d.Role, Position = d.Position }).ToList();
             db.CalendarEvents.Remove(source);
             await db.SaveChangesAsync();

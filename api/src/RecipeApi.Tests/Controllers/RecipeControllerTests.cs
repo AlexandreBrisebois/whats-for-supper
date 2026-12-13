@@ -18,7 +18,6 @@ public class RecipeControllerTests : IAsyncLifetime
     private TestWebApplicationFactory _factory = null!;
     private HttpClient _client = null!;
 
-    // A minimal valid JPEG image (generated with SkiaSharp).
     private static readonly byte[] MinimalJpeg = CreateSolidJpeg(16, 16);
 
     public async Task InitializeAsync()
@@ -33,7 +32,6 @@ public class RecipeControllerTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── POST /api/recipes — validation failures ───────────────────────────────
 
     [Fact]
     public async Task CreateRecipe_Without_Images_Returns_BadRequest()
@@ -46,7 +44,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task CreateRecipe_With_Invalid_Rating_Returns_BadRequest()
     {
-        // Rating=99 is outside [0,3] — fails [Range] model validation before reaching service.
         using var response = await SendRecipeFormAsync(rating: 99, cookedIndex: -1, includeImage: true, familyMemberId: _factory.DefaultFamilyMemberId);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -60,7 +57,6 @@ public class RecipeControllerTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    // ── POST /api/recipes — happy path ────────────────────────────────────────
 
     [Fact]
     public async Task CreateRecipe_With_Valid_Data_Returns_Accepted_With_RecipeId()
@@ -76,7 +72,6 @@ public class RecipeControllerTests : IAsyncLifetime
         var recipeId = idProp.GetGuid();
         Assert.NotEqual(Guid.Empty, recipeId);
 
-        // Verify that a 'recipe-import' workflow instance was queued
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -89,7 +84,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task CreateRecipe_WithOversizedRotatedJpeg_StoresUprightOptimizedWebpUnder1MB()
     {
-        // 2600x1800 raw pixels with EXIF Orientation 6 (90° CW -> upright 1800x2600 -> downscaled to 1523x2200)
         var raw = CreateSolidJpeg(2600, 1800);
         var rotated = InjectExifOrientation(raw, orientation: 6);
 
@@ -150,7 +144,6 @@ public class RecipeControllerTests : IAsyncLifetime
         Assert.Empty(await db.Recipes.AsNoTracking().ToListAsync());
     }
 
-    // ── GET /api/recipes?order=explore ───────────────────────────────────────
 
     [Fact]
     public async Task GetRecipes_WithOrderExplore_Returns_Paginated_List()
@@ -225,7 +218,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task GetRecipes_WithOrderExplore_NeverCookedRecipes_AppearFirst()
     {
-        // Arrange: seed one recipe with a lastCookedDate and one without
         Guid neverCookedId;
         Guid cookedId;
 
@@ -264,7 +256,6 @@ public class RecipeControllerTests : IAsyncLifetime
             cookedId = cooked.Id;
         }
 
-        // Act
         var response = await _client.GetAsync("/api/recipes?order=explore&page=1&limit=20");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -273,7 +264,6 @@ public class RecipeControllerTests : IAsyncLifetime
         using var doc = JsonDocument.Parse(json);
         var recipes = doc.RootElement.GetProperty("recipes").EnumerateArray().ToList();
 
-        // Find positions of our two seeded recipes
         var neverCookedIndex = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == neverCookedId);
         var cookedIndex       = recipes.FindIndex(r => r.GetProperty("id").GetGuid() == cookedId);
 
@@ -286,7 +276,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task GetRecipes_WithOrderExplore_ExcludesSoftDeletedRecipes()
     {
-        // Arrange: seed one active and one soft-deleted recipe
         Guid activeId;
         Guid deletedId;
 
@@ -324,7 +313,6 @@ public class RecipeControllerTests : IAsyncLifetime
             deletedId = deleted.Id;
         }
 
-        // Act
         var response = await _client.GetAsync("/api/recipes?order=explore&page=1&limit=100");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -341,7 +329,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task GetRecipes_WithOrderExplore_OldestCookedAppearsBeforeRecentlyCooked()
     {
-        // Arrange: two cooked recipes — one cooked long ago, one recently
         Guid oldCookedId;
         Guid recentCookedId;
 
@@ -380,7 +367,6 @@ public class RecipeControllerTests : IAsyncLifetime
             recentCookedId = recentCooked.Id;
         }
 
-        // Act
         var response = await _client.GetAsync("/api/recipes?order=explore&page=1&limit=100");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -401,7 +387,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task GetRecipes_WithoutOrderParam_UsesDefaultOrdering()
     {
-        // Absent order param should still return 200 with the standard list shape
         var response = await _client.GetAsync("/api/recipes?page=1&limit=10");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -412,7 +397,6 @@ public class RecipeControllerTests : IAsyncLifetime
         Assert.True(doc.RootElement.TryGetProperty("pagination", out _), "missing 'pagination'");
     }
 
-    // ── GET /api/recipes ──────────────────────────────────────────────────────
 
     [Fact]
     public async Task GetRecipes_Returns_Paginated_List()
@@ -500,12 +484,10 @@ public class RecipeControllerTests : IAsyncLifetime
         Assert.DoesNotContain(pendingUrlImportId, ids);
     }
 
-    // ── GET /api/recipes/{id} ─────────────────────────────────────────────────
 
     [Fact]
     public async Task GetRecipeDetail_Returns_Recipe()
     {
-        // Arrange: create a recipe
         using var created = await SendRecipeFormAsync(rating: 3, cookedIndex: 0, includeImage: true, familyMemberId: _factory.DefaultFamilyMemberId);
         Assert.Equal(HttpStatusCode.Accepted, created.StatusCode);
 
@@ -513,10 +495,8 @@ public class RecipeControllerTests : IAsyncLifetime
         using var createDoc = JsonDocument.Parse(createJson);
         var recipeId = createDoc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
 
-        // Act
         var detail = await _client.GetAsync($"/api/recipes/{recipeId}");
 
-        // Assert
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
 
         var detailJson = await detail.Content.ReadAsStringAsync();
@@ -525,40 +505,32 @@ public class RecipeControllerTests : IAsyncLifetime
         Assert.Equal(recipeId, recipe.GetProperty("id").GetGuid());
     }
 
-    // ── GET /api/recipes/{id}/original/{index} ────────────────────────────────
 
     [Fact]
     public async Task GetImage_Returns_Image_Binary()
     {
-        // Arrange: write a fake image directly into the factory's store
         var recipeId = Guid.NewGuid();
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         await store.SaveOriginalImageAsync(recipeId, 0, "image/jpeg", new MemoryStream(MinimalJpeg));
 
-        // Act — URL is now under /api/recipes/ (unified route convention)
         var response = await _client.GetAsync($"/api/recipes/{recipeId}/original/0");
 
-        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
         var bytes = await response.Content.ReadAsByteArrayAsync();
         Assert.True(bytes.Length > 0);
     }
 
-    // ── GET /api/recipes/{id}/hero ────────────────────────────────────────────
 
     [Fact]
     public async Task GetHero_Returns_Hero_Image_When_Present()
     {
-        // Arrange: write a fake hero image into the factory's store
         var recipeId = Guid.NewGuid();
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         await store.SaveHeroImageAsync(recipeId, new MemoryStream(MinimalJpeg));
 
-        // Act
         var response = await _client.GetAsync($"/api/recipes/{recipeId}/hero");
 
-        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
         var bytes = await response.Content.ReadAsByteArrayAsync();
@@ -568,16 +540,12 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task GetHero_Returns_CacheControl_Header()
     {
-        // Arrange: write a fake hero image into the factory's store (same MinimalJpeg bytes as GetHero_Returns_Hero_Image_When_Present)
         var recipeId = Guid.NewGuid();
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         await store.SaveHeroImageAsync(recipeId, new MemoryStream(MinimalJpeg));
 
-        // Act
         var response = await _client.GetAsync($"/api/recipes/{recipeId}/hero");
 
-        // Assert — Bug 2 exploration: this FAILS on unfixed code because Cache-Control is absent
-        // Counterexample: GET /api/recipes/{known-id}/hero → 200 OK, Cache-Control header → null
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(
             response.Headers.TryGetValues("Cache-Control", out var values),
@@ -589,18 +557,15 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task GetHero_Returns_NotFound_Before_Import_Completes()
     {
-        // A new recipe with no hero.jpg should return 404
         var recipeId = Guid.NewGuid();
         var response = await _client.GetAsync($"/api/recipes/{recipeId}/hero");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    // ── POST /api/recipes/imports/bulk ──────────────────────────────────────
 
     [Fact]
     public async Task BulkTriggerImport_WithNoUnimportedRecipes_Returns_Accepted_With_Zero_Count()
     {
-        // No recipes in the DB — expect 202 with queuedCount = 0
         var response = await _client.PostAsync("/api/recipes/imports/bulk", null);
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
@@ -619,7 +584,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task BulkTriggerImport_WithUnimportedRecipes_Queues_Each_One()
     {
-        // Arrange: seed two recipes with Name == null (unimported)
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -638,10 +602,8 @@ public class RecipeControllerTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        // Act
         var response = await _client.PostAsync("/api/recipes/imports/bulk", null);
 
-        // Assert
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
         var json = await response.Content.ReadAsStringAsync();
@@ -658,7 +620,6 @@ public class RecipeControllerTests : IAsyncLifetime
     [Fact]
     public async Task BulkTriggerImport_DoesNot_Queue_Already_Imported_Recipes()
     {
-        // Arrange: one imported (Name set) and one unimported (Name null)
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
@@ -686,7 +647,6 @@ public class RecipeControllerTests : IAsyncLifetime
         Assert.Equal(1, doc.RootElement.GetProperty("queuedCount").GetInt32());
     }
 
-    // ── GET /api/recipes — duplicate prevention filtering ────────────────────
 
     [Fact]
     public async Task GetRecipesList_FilterById_ReturnsMatch()
@@ -773,7 +733,6 @@ public class RecipeControllerTests : IAsyncLifetime
             matchedId = matched.Id;
         }
 
-        // Query with mixed case and leading/trailing whitespace
         var response = await _client.GetAsync("/api/recipes?name=  sPaGhEtTi CaRbOnArA  &page=1&limit=10");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -824,7 +783,6 @@ public class RecipeControllerTests : IAsyncLifetime
             matchedId = matched.Id;
         }
 
-        // Query with mixed case and leading/trailing whitespace for the URL
         var response = await _client.GetAsync("/api/recipes?url=  https://eXaMpLe.CoM/SpAgHeTtI-rEcIpE  &page=1&limit=10");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -933,7 +891,6 @@ public class RecipeControllerTests : IAsyncLifetime
         Assert.Equal(readyId, recipes[0].GetProperty("id").GetGuid());
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private async Task<HttpResponseMessage> SendRecipeFormAsync(
         int rating, int cookedIndex, bool includeImage, Guid? familyMemberId)
@@ -948,8 +905,6 @@ public class RecipeControllerTests : IAsyncLifetime
         if (imageContent is not null)
         {
             imageContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/jpeg");
-            // Field name must match the controller's parameter name ("files")
-            // because [FromForm] IFormFileCollection binds by name.
             form.Add(imageContent, "files", "test.jpg");
         }
 

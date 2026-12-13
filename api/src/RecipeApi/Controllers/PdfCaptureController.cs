@@ -18,7 +18,7 @@ public sealed class PdfCaptureController(RecipeDbContext db, PdfCaptureService c
     [SkipWrapping]
     [ManualPdfForm]
     [RequestFormLimits(MultipartBodyLengthLimit = 20 * 1024 * 1024)]
-    [RequestSizeLimit(500 * 1024 * 1024)] // Multipart envelope is separate from the 20 MiB file bound.
+    [RequestSizeLimit(500 * 1024 * 1024)]
     public async Task<IActionResult> Capture(
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         CancellationToken ct)
@@ -58,9 +58,6 @@ public sealed class PdfCaptureController(RecipeDbContext db, PdfCaptureService c
         catch (PdfUploadTooLargeException) { return Reject(413, "Choose a PDF up to 20 MiB."); }
     }
 
-    // MVC's form value providers otherwise parse the body during model binding,
-    // converting an over-limit multipart section into an automatic 400 before
-    // the action can return the contract's 413. This endpoint owns form parsing.
     private sealed class ManualPdfFormAttribute : Attribute, IResourceFilter
     {
         public void OnResourceExecuting(ResourceExecutingContext context)

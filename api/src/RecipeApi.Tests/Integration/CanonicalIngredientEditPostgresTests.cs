@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Builder;
 
 namespace RecipeApi.Tests.Integration;
 
-// Exercise the default guarded editor after explicit recipe conversion.
 public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelper output)
 {
     private static readonly Guid Id = TomorrowPushPostgresTests.Selected;
@@ -243,7 +242,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
                 IngredientLines = JsonSerializer.SerializeToElement(new[] { Row(before.IngredientLines[0], "250"), Row(before.IngredientLines[1]) }, Json)
             };
             var wire = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(payload, Json))!.AsObject();
-            wire.Remove("servings"); // The public contract uses omission for an unchanged/unknown basis.
+            wire.Remove("servings");
             var response = await client.PatchAsJsonAsync($"/api/recipes/{Id}", wire);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -346,7 +345,6 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
             Assert.True(JsonSerializer.Deserialize<Dictionary<string, bool>>(saved.GroceryState)![oldId]);
             Assert.Equal(baseline, saved.GroceryCheckedDemandBaselines);
 
-            // Accent-stripped fallback text is not proof of unchanged purchase meaning.
             var beforeLabel = StructuredRecipeContentStore.Read(await after.ServiceProvider.GetRequiredService<RecipeDbContext>().Recipes.AsNoTracking().SingleAsync(x => x.Id == Id))!;
             var relabel = await client.PatchAsJsonAsync($"/api/recipes/{Id}", new
             {
@@ -365,8 +363,6 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
                 Assert.False(JsonSerializer.Deserialize<Dictionary<string, bool>>(relabeled.GroceryState)![replacement.RowId]);
             }
 
-            // A new second bucket creates a structural split: neither successor
-            // inherits the prior purchase acknowledgement, even with shared names.
             var current = StructuredRecipeContentStore.Read(await after.ServiceProvider.GetRequiredService<RecipeDbContext>().Recipes.AsNoTracking().SingleAsync(x => x.Id == Id))!;
             var split = new RecipeIngredientLineInput
             {

@@ -4,7 +4,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Controllers;
 
-/// <summary>Malformed route dates are the caller's mistake, not a server failure.</summary>
 public sealed class ApiErrorMappingTests
 {
     [Fact]

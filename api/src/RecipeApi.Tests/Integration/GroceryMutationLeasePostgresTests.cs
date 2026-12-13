@@ -33,8 +33,6 @@ public sealed class GroceryMutationLeasePostgresTests(Xunit.Abstractions.ITestOu
                 {
                     if (context.Request.Path == "/api/schedule/0/grocery/item")
                     {
-                        // Recovery middleware already admitted this actual HTTP
-                        // request. Pause before the service acquires its fence.
                         admitted.TrySetResult();
                         await proceed.Task.WaitAsync(TimeSpan.FromSeconds(15), context.RequestAborted);
                     }
@@ -68,8 +66,6 @@ public sealed class GroceryMutationLeasePostgresTests(Xunit.Abstractions.ITestOu
                 snapshot = scope.ServiceProvider.GetRequiredService<RecoveryBoundary>().EnterAsync(RecoveryAccess.Snapshot, default);
                 await WaitForSnapshot(settings.ConnectionString);
                 Assert.False(snapshot.IsCompleted);
-                // The queued snapshot has the longer deadline. A second write
-                // lease inside the HTTP request must not block behind it.
                 factory.Services.GetRequiredService<IConfiguration>()["Recovery:WaitSeconds"] = "2";
                 proceed.TrySetResult();
                 using var response = await request.WaitAsync(TimeSpan.FromSeconds(10));
@@ -134,7 +130,7 @@ public sealed class GroceryMutationLeasePostgresTests(Xunit.Abstractions.ITestOu
                 await WaitForSnapshot(settings.ConnectionString);
                 Assert.False(snapshot.IsCompleted);
                 await retained!.DisposeAsync();
-                await retained.DisposeAsync(); // Each handle releases its reference once.
+                await retained.DisposeAsync();
                 retained = null;
                 _ = await snapshot.WaitAsync(TimeSpan.FromSeconds(10));
             }

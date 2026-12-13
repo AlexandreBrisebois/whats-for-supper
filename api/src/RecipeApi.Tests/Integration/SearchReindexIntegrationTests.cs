@@ -124,7 +124,6 @@ public class SearchReindexIntegrationTests : IAsyncLifetime
                 null),
             Times.Once);
 
-        // Second call while active job exists must deduplicate and not trigger a duplicate job.
         var second = await _client.PostAsync($"/api/recipes/{recipeId}/reindex", null);
         Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
         using var secondDoc = JsonDocument.Parse(await second.Content.ReadAsStringAsync());

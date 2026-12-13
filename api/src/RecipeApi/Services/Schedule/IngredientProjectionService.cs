@@ -7,7 +7,6 @@ namespace RecipeApi.Services;
 
 public sealed class IngredientProjectionConflictException() : Exception("This supper changed. Review the current plan before reading its quantities.");
 
-/// <summary>A read-only coherent snapshot of recipe source, dated portions and captured occurrence.</summary>
 public sealed class IngredientProjectionService(RecipeDbContext db, SupperServingsService servings)
 {
     public async Task<IngredientPreviewDto> ReadPreviewAsync(Guid recipeId, int target, CancellationToken ct)

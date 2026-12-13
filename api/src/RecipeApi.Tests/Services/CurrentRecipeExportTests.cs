@@ -87,14 +87,12 @@ public sealed class CurrentRecipeExportTests
         Assert.False(exportedDoc.RootElement.TryGetProperty("backupContentVersion", out _));
         Assert.False(exportedDoc.RootElement.TryGetProperty("format", out _));
 
-        // Manually corrected servings updates recipeYield without altering printed ingredients
         var corrected = derived with { Servings = 3 };
         var correctedJson = StructuredRecipeContentStore.ToSchemaOrgJson(corrected, exported, "Herb Pasta", null);
         var (reloadedCorrected, _) = StructuredRecipeContentStore.FromSchemaOrg(RecipeId, correctedJson, null, null, Guid.NewGuid(), "source");
         Assert.Equal(3, reloadedCorrected.Servings);
         Assert.Contains("340 g pasta", reloadedCorrected.IngredientLines.Select(StructuredRecipeContentStore.Render));
 
-        // Explicit unknown servings writes recipeYield as null and restores servings null
         var unknown = derived with { Servings = null };
         var unknownJson = StructuredRecipeContentStore.ToSchemaOrgJson(unknown, exported, "Herb Pasta", null);
         using var unknownDoc = JsonDocument.Parse(unknownJson);

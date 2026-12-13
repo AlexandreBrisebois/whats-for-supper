@@ -45,9 +45,6 @@ internal sealed record GroceryRecomputedGroup(
     RecipePackageDto? Package,
     GroceryDemandEvidence Evidence);
 
-/// <summary>
-/// Pure grocery supply normalization, aisle/category resolution, unit-family grouping, and exact quantity folding.
-/// </summary>
 internal static class GroceryLineAggregator
 {
     private static readonly Dictionary<GrocerySection, string> SectionDisplayNames = new()
@@ -152,7 +149,6 @@ internal static class GroceryLineAggregator
                 }
                 var unit = GroceryUnit.Read(first.UnitText);
 
-                // Invalid conversions and overflow remain unresolved, never JSON numbers.
                 GroceryQuantity? exactTotal = null;
                 var bounded = true;
                 foreach (var item in g.Where(item => item.ExactQuantity is not null))

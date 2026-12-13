@@ -12,9 +12,6 @@ internal sealed record RecipeSearchRetrievalResult(
     long LexicalDurationMs,
     long SemanticAttemptDurationMs);
 
-/// <summary>
-/// Executes lexical, semantic vector, and fallback candidate retrieval plus search index coverage reads.
-/// </summary>
 public sealed class RecipeSearchRetrievalService(
     RecipeDbContext db,
     IEmbeddingProvider? embeddingProvider,
@@ -58,7 +55,6 @@ public sealed class RecipeSearchRetrievalService(
             var semanticAttemptStopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                // The provider call and PostgreSQL vector query share one 2000 ms budget.
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 cts.CancelAfter(TimeSpan.FromMilliseconds(2000));
 

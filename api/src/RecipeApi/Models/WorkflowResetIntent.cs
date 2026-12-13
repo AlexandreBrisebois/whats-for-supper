@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-// Original generations survive task/workflow retirement; no cascading foreign key.
 [Table("workflow_reset_intents")]
 public sealed class WorkflowResetIntent
 {

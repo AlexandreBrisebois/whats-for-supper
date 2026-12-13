@@ -5,7 +5,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure;
 
-/// <summary>Refuse AI-only entry before MVC reads form files or binds private content.</summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class DemoAiActionAttribute() : ProducesResponseTypeAttribute(typeof(DemoAiUnavailableError), StatusCodes.Status403Forbidden), IAsyncResourceFilter, IOrderedFilter
 {

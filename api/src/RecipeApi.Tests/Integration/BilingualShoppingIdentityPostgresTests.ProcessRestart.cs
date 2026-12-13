@@ -21,8 +21,6 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
     {
         var options = new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connectionString).Options;
         await using var db = new RecipeDbContext(options);
-        // This restart fixture observes a quiescent library. Defer its manually
-        // driven producer tasks so real startup workers cannot rerun extraction.
         var deferredUntil = DateTimeOffset.UtcNow.AddYears(1);
         await db.WorkflowTasks.ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ScheduledAt, deferredUntil));
         var builder = WebApplication.CreateBuilder();
@@ -55,7 +53,6 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                 start.ArgumentList.Add(assembly);
                 start.ArgumentList.Add("--urls");
                 start.ArgumentList.Add(url);
-                // Simulate an inherited configuration-style root using an owned canary.
                 start.Environment["WorkflowsRoot"] = inheritedWorkflowRoot;
                 foreach (var key in start.Environment.Keys.Where(key => key.StartsWith("GEMINI_", StringComparison.Ordinal)
                     || key is "DATA_ROOT" or "RECIPES_ROOT" or "WORKFLOWS_ROOT" or "POSTGRES_CONNECTION_STRING").ToArray())

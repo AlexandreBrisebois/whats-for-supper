@@ -89,7 +89,6 @@ public partial class SupperServingsPostgresTests
             Assert.Equal("New recipe", Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.Name);
             Assert.Equal(9, Assert.IsType<MealPlan>(fresh.Days[2].Plan).Dishes[0].Recipe.VoteCount);
             Assert.False(fresh.GroceryState![ScheduleReadRow]);
-            // Snapshot reads must not clear or overwrite the caller's tracked write state.
             Assert.Equal("Old recipe", tracked.Recipes.Local.Single().Name);
             Assert.Equal(2, tracked.CalendarEvents.Local.Single().VoteCount);
         });

@@ -30,7 +30,6 @@ internal sealed class WorkflowDefinitionValidator
     internal static WorkflowInstance ConstructInstance(string workflowId, WorkflowDefinition definition,
         Dictionary<string, string> parameters, DateTimeOffset now, DateTimeOffset? scheduledAt = null)
     {
-        // Validate that all required parameters are provided.
         foreach (var param in definition.Parameters)
         {
             if (!IsOptionalParameter(param) && !parameters.ContainsKey(ParameterName(param)))
@@ -132,7 +131,6 @@ internal sealed class WorkflowDefinitionValidator
 
         foreach (var task in definition.Tasks)
         {
-            // 1. All depends_on IDs exist
             foreach (var dependency in task.DependsOn)
             {
                 if (!taskNames.Contains(dependency))
@@ -141,11 +139,9 @@ internal sealed class WorkflowDefinitionValidator
                 }
             }
 
-            // 2. All parameters used in {{variables}} are defined
             ValidateParameters(task, definition.Parameters);
         }
 
-        // 3. No Circular Dependencies
         DetectCycles(definition);
     }
 

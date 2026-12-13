@@ -5,10 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-/// <summary>
-/// Physical disk implementation of <see cref="IStorageProvider"/>, adapted from the agent-framework experiment.
-/// Uses <see cref="DataRootResolver"/> as the base path for all partitions.
-/// </summary>
 public class LocalStorageProvider(DataRootResolver dataRoot, RecipesRootResolver? recipes = null, WorkflowRootResolver? workflows = null) : IStorageProvider
 {
     private string GetFullPath(string partition, string key)
@@ -72,7 +68,6 @@ public class LocalStorageProvider(DataRootResolver dataRoot, RecipesRootResolver
         var path = GetFullPath(partition, key);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var pending = path + ".pending-" + Guid.NewGuid().ToString("N");
-        // Retain an interrupted candidate for diagnosis; never truncate the live file.
         await using (var stream = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
             await stream.WriteAsync(value);
@@ -80,9 +75,6 @@ public class LocalStorageProvider(DataRootResolver dataRoot, RecipesRootResolver
             stream.Flush(flushToDisk: true);
         }
         File.Move(pending, path, overwrite: true);
-        // Linux is the supported durable recovery host. Native development hosts
-        // still get whole-file replacement and a flushed file, without a false
-        // claim of Linux directory durability qualification.
         if (OperatingSystem.IsLinux())
         {
             var root = Path.GetFullPath(GetFullPath(partition, ""));
@@ -98,8 +90,6 @@ public class LocalStorageProvider(DataRootResolver dataRoot, RecipesRootResolver
     {
         var path = GetFullPath(partition, key);
         if (File.Exists(path)) File.Delete(path);
-        // A prior unlink may have succeeded before directory fsync failed. A
-        // retry must flush even when the file is already absent.
         var directory = Path.GetDirectoryName(path)!;
         if (OperatingSystem.IsLinux() && Directory.Exists(directory)) RecoveryDurability.Flush(directory);
         return Task.CompletedTask;
@@ -107,7 +97,6 @@ public class LocalStorageProvider(DataRootResolver dataRoot, RecipesRootResolver
 
     public Task<List<KeyValuePair<string, string>>> FindAsync(string partition, string key)
     {
-        // Not currently used in the main project workflows, but maintained for interface parity
         throw new System.NotImplementedException();
     }
 

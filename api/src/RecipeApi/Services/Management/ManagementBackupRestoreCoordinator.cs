@@ -2,10 +2,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Management;
 
-/// <summary>
-/// Coordinates full household backup and restore across core database tables,
-/// recipe files, calendar events, supper servings, and aggregate interest artifacts.
-/// </summary>
 public sealed class ManagementBackupRestoreCoordinator
 {
     private readonly ManagementBackupService _backup;

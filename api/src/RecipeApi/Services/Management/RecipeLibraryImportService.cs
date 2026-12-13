@@ -85,11 +85,9 @@ internal sealed class RecipeLibraryImportService(
                 var (recipe, info) = await BuildImportedRecipeAsync(
                     recipeId, infoPath, jsonPath, attributedMemberId, now, vocabularyAuthority, webJson, ct);
 
-                // Copy recipe directory (media + recipe.info + recipe.json) into live recipesRoot
                 var destRecipeDir = Path.Combine(recipesRoot.Root, recipeId.ToString());
                 CopyRecipeDirectory(sourceRecipeDir, destRecipeDir, omitSearchSidecar: recomputeEmbeddings);
 
-                // Ensure written live recipe.info reflects attributedMemberId
                 if (info is not null)
                 {
                     info.AddedBy = attributedMemberId;
@@ -114,7 +112,6 @@ internal sealed class RecipeLibraryImportService(
 
                 await db.SaveChangesAsync(ct);
 
-                // Search document hydration or pending mark
                 var sidecarPath = Path.Combine(sourceRecipeDir, "search.index.json");
                 var reused = await HydrateOrMarkPendingSearchAsync(
                     recipe,

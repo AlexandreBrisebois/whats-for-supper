@@ -153,7 +153,7 @@ public sealed class SupperDishesLifecyclePostgresTests(ITestOutputHelper output)
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {
-            var lateEveningUtc = DateTimeOffset.Parse("2026-10-17T02:30:00Z"); // Friday 2026-10-16 22:30 America/Toronto
+            var lateEveningUtc = DateTimeOffset.Parse("2026-10-17T02:30:00Z");
             await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(
                 new FixedClock(lateEveningUtc),
                 new()

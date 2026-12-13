@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-// Independent original authority survives execution-history pruning.
 [Table("workflow_launch_intents")]
 public sealed class WorkflowLaunchIntent
 {

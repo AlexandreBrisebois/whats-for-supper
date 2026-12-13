@@ -3,8 +3,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-// A retained accepted command, deliberately unavailable to ordinary processor pickup.
-// A delivered image/PDF/description is not completed extraction or generation.
 internal static class RecipeFollowupInitialization
 {
     public const string TaskName = "initialize_recipe_followup";

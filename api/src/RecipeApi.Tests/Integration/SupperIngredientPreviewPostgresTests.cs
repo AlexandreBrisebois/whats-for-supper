@@ -79,7 +79,6 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
             var items = JsonSerializer.Deserialize<List<RecipeApi.Dto.GroceryLineItemDto>>((await db.WeeklyPlans.SingleAsync()).GroceryItems!)!;
             var beef = items.Single(x => x.UnitText == "g"); Assert.Equal(675d, beef.Quantity); Assert.True(beef.QuantityComplete);
             Assert.All(items.Where(x => x.DisplayName is "sel" or "poivre"), item => { Assert.Null(item.Quantity); Assert.False(item.QuantityComplete); });
-            // Explicit preparation keeps its frozen target when the shared usual later changes.
             occurrence.Status = CalendarEventStatus.Cooked; occurrence.PreparedOn = date.AddDays(-1); occurrence.PreparedAtUtc = DateTimeOffset.Parse("2026-10-13T12:00:00Z");
             occurrence.PreparedServings = 7; occurrence.PreparedOriginalServings = 4;
             var setting = await db.FamilySettings.SingleAsync(x => x.Key == SupperServingsService.DefaultKey);

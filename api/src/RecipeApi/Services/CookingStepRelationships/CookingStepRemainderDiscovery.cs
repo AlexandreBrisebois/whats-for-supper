@@ -53,8 +53,6 @@ internal static class CookingStepRemainderDiscovery
         return (Write(prior), Write(final));
     }
 
-    // The literal final clause supplies exhaustive intent. Only its complete
-    // source-bound two-step graph can introduce an allocation group.
     private static RemainderSequence? Remainder(StructuredRecipeContent content, RecipeInstructionStepDto[] steps,
         RecipeIngredientLineDto row, StructuredRecipeContent? previous)
     {
@@ -77,9 +75,6 @@ internal static class CookingStepRemainderDiscovery
         return new(row, mentions[0], prior, mentions[1], final);
     }
 
-    // Every additional clause must have a closed, independently understood
-    // subject or the one bounded neutral procedure. Unknown prose cannot prove
-    // the absence of a conditional branch in this exhaustive sequence.
     private static bool IndependentRemainderStep(StructuredRecipeContent content, RecipeIngredientLineDto selected, string text, StructuredRecipeContent? previous) =>
         NeutralRemainderStep.IsMatch(text) || CookingStepPerItemDiscovery.IndependentPerItemStep(content, selected, text, previous) || content.IngredientLines
             .Where(row => row.Id != selected.Id && row.Id != Guid.Empty && !string.IsNullOrWhiteSpace(row.Description) &&

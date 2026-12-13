@@ -34,7 +34,6 @@ public sealed class PdfRecipeReadyTests
         var task = new WorkflowTask { TaskId = Guid.NewGuid(), Payload = JsonSerializer.Serialize(new { recipeId = id }) };
         await processor.ExecuteAsync(task, CancellationToken.None);
         var info = await store.GetInfoAsync(id, default);
-        // Assert via serialized metadata so this test precedes the internal schema addition.
         using var metadata = JsonDocument.Parse(JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
         Assert.True(metadata.RootElement.GetProperty("isReady").GetBoolean());
         await processor.ExecuteAsync(task, CancellationToken.None);

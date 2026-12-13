@@ -9,10 +9,6 @@ using TaskStatus = RecipeApi.Models.TaskStatus;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Generic workflow worker that handles high-concurrency task pickup with PostgreSQL row-level locking
-/// and per-processor throttling using semaphores.
-/// </summary>
 public class WorkflowWorker : BackgroundService
 {
     private readonly IClock _clock;
@@ -83,14 +79,12 @@ public class WorkflowWorker : BackgroundService
         {
             try
             {
-                // 1. Periodic cleanup of stale (zombie) tasks
                 if (_clock.UtcNow - _lastReapTime > TimeSpan.FromMinutes(ReapIntervalMinutes))
                 {
                     await ReapStaleTasksAsync(stoppingToken);
                     _lastReapTime = _clock.UtcNow;
                 }
 
-                // 2. Process regular pending tasks
                 var taskCount = await ProcessPendingTasks(stoppingToken);
 
                 if (taskCount > 0)
@@ -163,7 +157,6 @@ public class WorkflowWorker : BackgroundService
         return Task.CompletedTask;
     }
 
-    // Public method for testing
     public async Task<int> ProcessPendingTasksAsync(CancellationToken ct)
     {
         return await ProcessPendingTasks(ct);

@@ -14,8 +14,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Actual PostgreSQL/schema and disk storage; native rendering is qualified separately.
-/// The factory persists workflow tasks; this test drives the standard failed-task transition.</summary>
 [Collection("ElevatedActionsPin")]
 public sealed class PdfCapturePostgresTests : IAsyncLifetime, IDisposable
 {
@@ -122,7 +120,7 @@ public sealed class PdfCapturePostgresTests : IAsyncLifetime, IDisposable
         Assert.Equal(RecipeApi.Models.TaskStatus.Pending, task.Status);
         renderer.Fail = false;
         await processor.ExecuteAsync(task, CancellationToken.None);
-        await processor.ExecuteAsync(task, CancellationToken.None); // Already-published pages are reused.
+        await processor.ExecuteAsync(task, CancellationToken.None);
         Assert.Equal(2, renderer.Calls);
         var recipe = await db.Recipes.SingleAsync(r => r.Id == id);
         Assert.False(recipe.IsReady);

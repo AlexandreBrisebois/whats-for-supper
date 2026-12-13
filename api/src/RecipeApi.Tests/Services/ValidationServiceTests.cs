@@ -9,7 +9,6 @@ public class ValidationServiceTests
 {
     private readonly ValidationService _sut = new();
 
-    // ── ValidateImageCount ────────────────────────────────────────────────────
 
     [Fact]
     public void ValidateImageCount_Rejects_Zero_Images()
@@ -26,12 +25,10 @@ public class ValidationServiceTests
     [Fact]
     public void ValidateImageCount_Accepts_Boundary_Values()
     {
-        // Should not throw
         _sut.ValidateImageCount(1);
         _sut.ValidateImageCount(20);
     }
 
-    // ── ValidateRating ────────────────────────────────────────────────────────
 
     [Theory]
     [InlineData(-1)]
@@ -49,32 +46,28 @@ public class ValidationServiceTests
     [InlineData(3)]
     public void ValidateRating_Accepts_Valid_Ratings(int rating)
     {
-        // Should not throw
         _sut.ValidateRating(rating);
     }
 
-    // ── ValidateFinishedDishImageIndex ────────────────────────────────────────
 
     [Theory]
-    [InlineData(-2, 3)]   // below -1
-    [InlineData(3,  3)]   // equal to imageCount (0-based, so out of range)
-    [InlineData(5,  3)]   // well beyond imageCount
+    [InlineData(-2, 3)]
+    [InlineData(3,  3)]
+    [InlineData(5,  3)]
     public void ValidateFinishedDishImageIndex_Rejects_Out_Of_Range(int index, int imageCount)
     {
         Assert.Throws<ArgumentException>(() => _sut.ValidateFinishedDishImageIndex(index, imageCount));
     }
 
     [Theory]
-    [InlineData(-1, 3)]   // sentinel "none selected"
-    [InlineData(0,  3)]   // first image
-    [InlineData(2,  3)]   // last image (0-based in 3-image set)
+    [InlineData(-1, 3)]
+    [InlineData(0,  3)]
+    [InlineData(2,  3)]
     public void ValidateFinishedDishImageIndex_Accepts_Valid_Index(int index, int imageCount)
     {
-        // Should not throw
         _sut.ValidateFinishedDishImageIndex(index, imageCount);
     }
 
-    // ── ValidateImage ─────────────────────────────────────────────────────────
 
     [Fact]
     public void ValidateImage_Rejects_File_Over_20MB()
@@ -112,7 +105,6 @@ public class ValidationServiceTests
     {
         var file = MakeFormFile(length: 1024, contentType: contentType);
 
-        // Should not throw
         _sut.ValidateImage(file);
     }
 
@@ -121,11 +113,9 @@ public class ValidationServiceTests
     {
         var file = MakeFormFile(length: 20 * 1024 * 1024, contentType: "image/jpeg");
 
-        // Should not throw
         _sut.ValidateImage(file);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static IFormFile MakeFormFile(long length, string contentType, string fileName = "test.jpg")
     {

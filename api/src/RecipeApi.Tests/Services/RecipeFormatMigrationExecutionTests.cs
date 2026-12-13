@@ -99,7 +99,6 @@ public sealed class RecipeFormatMigrationExecutionTests
         var recipesRoot = scope.ServiceProvider.GetRequiredService<RecipeApi.Infrastructure.RecipesRootResolver>();
         var migrator = scope.ServiceProvider.GetRequiredService<RecipeFormatMigrator>();
 
-        // (a) Unmigrated DB row with a retired backupContentVersion: 1 file on disk
         var legacyId = Guid.NewGuid();
         const string legacyInnerRaw = """{"@context":"https://schema.org/","@type":"Recipe","name":"Legacy Chili","recipeYield":"4 portions","recipeIngredient":["500 g ground beef","2 cups beans"],"recipeInstructions":[{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"Simmer the beef and beans."}]}]}""";
         var legacyWrapped = JsonSerializer.Serialize(new
@@ -123,7 +122,6 @@ public sealed class RecipeFormatMigrationExecutionTests
         await store.WriteInfoAsync(new RecipeInfo { Id = legacyId, Name = "Legacy Chili", IsReady = true });
         await store.WriteRecipeJsonAsync(legacyId, legacyWrapped);
 
-        // (b) Already-migrated DB v2 recipe with a retired wfs-recipe v2 wrapper on disk + .publications residue
         var v2Id = Guid.NewGuid();
         const string v2Raw = """{"@context":"https://schema.org/","@type":"Recipe","name":"V2 Curry","recipeYield":"4 portions","recipeIngredient":["400 g chicken"],"recipeInstructions":[{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"Cook chicken."}]}]}""";
         var (v2Content, v2Evidence) = StructuredRecipeContentStore.FromSchemaOrg(v2Id, v2Raw, null, null, Guid.NewGuid(), "source");
@@ -165,7 +163,6 @@ public sealed class RecipeFormatMigrationExecutionTests
         Assert.NotNull(upgraded.StructuredContent);
         Assert.Equal(4, upgraded.Servings);
 
-        // Disk wrappers and .publications directories are no longer scanned or rewritten on startup
         var legacyDisk = await store.ReadRecipeJsonAsync(legacyId);
         Assert.NotNull(legacyDisk);
         using (var legacyDoc = JsonDocument.Parse(legacyDisk))
@@ -180,7 +177,6 @@ public sealed class RecipeFormatMigrationExecutionTests
         }
         Assert.True(Directory.Exists(Path.Combine(recipesRoot.Root, v2Id.ToString(), ".publications")));
 
-        // (c) Idempotent second startup run
         var second = await migrator.MigrateAsync();
         Assert.Equal(0, second.MigratedRecipes);
     }

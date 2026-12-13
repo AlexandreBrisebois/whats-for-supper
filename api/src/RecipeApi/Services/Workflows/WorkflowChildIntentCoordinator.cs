@@ -60,9 +60,6 @@ internal sealed class WorkflowChildIntentCoordinator(
         }
         if (created)
         {
-            // Persist inputs before fallible definition/capture. A crash or failure
-            // here leaves an explicitly non-executable original command. Retry never
-            // fills missing authority from today's files, clock or recipe content.
             var request = ReadChildRequest(intent, parent);
             var definition = await getDefinitionAsync(request.WorkflowId);
             var instance = WorkflowDefinitionValidator.ConstructInstance(
@@ -184,10 +181,8 @@ internal sealed class WorkflowChildIntentCoordinator(
         }
         catch
         {
-            try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* Outcome is reconciled below. */ }
+            try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
             if (!acceptanceAttempted) throw;
-            // No compensation deletion: the child and receipt may have committed.
-            // Detach attempted rows before any unrelated save can resurrect them.
             foreach (var entry in dbContext.ChangeTracker.Entries<WorkflowTask>().Where(x => x.Entity.InstanceId == intentId).ToArray())
                 entry.State = EntityState.Detached;
             foreach (var entry in dbContext.ChangeTracker.Entries<WorkflowInstance>().Where(x => x.Entity.Id == intentId).ToArray())

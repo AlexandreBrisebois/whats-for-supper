@@ -87,8 +87,6 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             Assert.True(JsonElement.DeepEquals(initial.Evidence.GetProperty(small.RowId!).GetProperty("Members"),
                 initial.Evidence.GetProperty(large.RowId!).GetProperty("Members")));
 
-            // Both package rows have the same normalized key. Mutate each actual row identity,
-            // rather than the unique-normalized-key convenience helper.
             foreach (var rowId in new[] { small.RowId!, large.RowId! })
             {
                 var schedule = await GroceryTestRows.ReadAsync(client, monday);
@@ -133,7 +131,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests
                 JsonElement Baselines, JsonElement Evidence) state)
             {
                 var actual = Assert.Single(state.Rows, row => HasCapacity(row, "800"));
-                Assert.Equal(large.RowId, actual.RowId); // Intended red: disjoint cleared400 must not retire800 lineage.
+                Assert.Equal(large.RowId, actual.RowId);
                 Assert.Equal(large.RowVersion, actual.RowVersion);
                 Assert.Equal(large.DemandIdentity, actual.DemandIdentity);
                 Assert.Equal(QuantityMath.Parse("1/2"), actual.ExactQuantity);

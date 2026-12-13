@@ -6,9 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Recipes;
 
-/// <summary>
-/// Pure serialization, privacy scrubbing, validation, and mapping helpers for recipe share bundles.
-/// </summary>
 public static partial class RecipeShareBundleSerializer
 {
     public const string RecipeShareBundleVersion = "1.0";
@@ -51,8 +48,8 @@ public static partial class RecipeShareBundleSerializer
                 CuisineType = recipe.CuisineType,
                 MealTypes = recipe.MealTypes,
                 IsSynthesized = recipe.IsSynthesized,
-                Notes = null, // AC 2.3: Scrubbed for sharing
-                Rating = null, // AC 2.3: Scrubbed for sharing
+                Notes = null,
+                Rating = null,
             },
             Info = new RecipeShareInfoDto
             {
@@ -98,7 +95,6 @@ public static partial class RecipeShareBundleSerializer
                     }
                     catch
                     {
-                        // skip malformed section
                     }
 
                     continue;

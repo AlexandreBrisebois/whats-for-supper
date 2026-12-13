@@ -38,8 +38,6 @@ public sealed class GroceryExtraRolloverService(RecipeDbContext db, IClock clock
         }
         await db.SaveChangesAsync(ct);
         if (transaction is not null) await transaction.CommitAsync(ct);
-        // An enlisted caller owns commit and its subsequent schedule publication.
-        // Never announce extras that its transaction can still roll back.
         if (created > 0 && publisher is not null && !callerOwnsTransaction)
         {
             try

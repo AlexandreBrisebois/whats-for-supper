@@ -30,9 +30,6 @@ public sealed class ReconcileRecipeRotationProcessor(
                 DateOnly? cookedDate = null;
                 if (recipe.LastCookedDate is { } cooked)
                 {
-                    // The schedule services encode civil dates as UTC midnight. Matching event
-                    // evidence preserves that date; midnight alone cannot identify legacy
-                    // imported timestamps, which retain deployment-local interpretation.
                     var latestEvent = await db.SupperDishes
                         .Where(d => d.RecipeId == id && (d.PreparedOn != null || d.Occurrence!.Status == CalendarEventStatus.Cooked))
                         .Select(d => (DateOnly?)(d.PreparedOn ?? d.Occurrence!.Date))

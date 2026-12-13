@@ -55,7 +55,6 @@ public sealed class RecipeProtectedReimportPostgresTests(ITestOutputHelper outpu
             var (initialContent, initialEvidence) = StructuredRecipeContentStore.FromSchemaOrg(
                 recipeId, initialJson, sourceUrl: null, authority: null, operationId: Guid.NewGuid(), origin: "source");
 
-            // Mark first ingredient as human-protected
             var lines = initialContent.IngredientLines.ToArray();
             lines[0] = lines[0] with
             {

@@ -4,10 +4,6 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Recomputes the pre-aggregated grocery list stored in <c>weekly_plans.grocery_items</c>
-/// whenever the recipe assignments for a week change.
-/// </summary>
 public class GroceryRecomputeService(
     RecipeDbContext db,
     IClock clock,
@@ -16,10 +12,6 @@ public class GroceryRecomputeService(
     GroceryWeekPlanReconciler planReconciler,
     IScheduleEventPublisher? publisher)
 {
-    /// <summary>
-    /// Recomputes <c>grocery_items</c> for the week starting on <paramref name="monday"/>.
-    /// Creates the <c>weekly_plans</c> row if it does not yet exist.
-    /// </summary>
     public Task RecomputeForWeekAsync(DateOnly monday, CancellationToken ct, DeploymentCalendarContext? context = null, bool presentationChanged = false)
     {
         context ??= calendar.Capture(clock.UtcNow);
@@ -35,11 +27,6 @@ public class GroceryRecomputeService(
         });
     }
 
-    /// <summary>
-    /// Finds all weeks whose pre-computed grocery list contains <paramref name="normalizedKey"/>
-    /// and recomputes each affected week.
-    /// Called after a human reclassification to propagate the corrected section.
-    /// </summary>
     public virtual async Task RecomputeForIngredientAsync(string normalizedKey, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(normalizedKey))
@@ -59,7 +46,6 @@ public class GroceryRecomputeService(
             await RecomputeForWeekAsync(week, ct, presentationChanged: true);
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
 
     internal static string[] CategoryKeys(string name) => GroceryLineAggregator.CategoryKeys(name);
 

@@ -6,19 +6,8 @@ using Xunit;
 
 namespace RecipeApi.Tests.Contracts;
 
-/// <summary>
-/// Verifies in-memory parity between EF Core's relational <see cref="IModel"/>
-/// on <see cref="RecipeDbContext"/> and <c>api/database/schema.sql</c> without
-/// requiring a live PostgreSQL connection.
-/// </summary>
 public class SchemaParityTests
 {
-    /// <summary>
-    /// Columns intentionally present in <c>schema.sql</c> without an EF Core scalar property:
-    /// - <c>recipe_search_documents.embedding</c>: PostgreSQL <c>GENERATED ALWAYS AS (...) STORED</c>
-    ///   <c>vector(1536)</c> column queried via raw SQL in <c>RecipeSemanticSearchRepository</c>.
-    /// - <c>maintenance_commands.child_launch_intent_id</c>: SQL-level nullable retention column.
-    /// </summary>
     private static readonly HashSet<(string Table, string Column)> SqlOnlyColumns =
     [
         ("recipe_search_documents", "embedding"),
