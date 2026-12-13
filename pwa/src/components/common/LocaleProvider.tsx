@@ -1,18 +1,12 @@
 'use client';
 
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useEffect,
-  useSyncExternalStore,
-} from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { Locale, DEFAULT_LOCALE } from '@/lib/i18n';
 import { getLocale, setLocale as persistLocale, shareLocaleWithServer } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
+import { useIsBrowser } from '@/hooks/useIsBrowser';
 
 interface LocaleContextValue {
   locale: Locale;
@@ -24,8 +18,6 @@ const LocaleContext = createContext<LocaleContextValue>({
   setCurrentLocale: () => {},
 });
 
-const neverChanges = () => () => {};
-
 export function LocaleProvider({
   children,
   serverLocale = DEFAULT_LOCALE,
@@ -33,11 +25,7 @@ export function LocaleProvider({
   children: React.ReactNode;
   serverLocale?: Locale;
 }) {
-  const isBrowser = useSyncExternalStore(
-    neverChanges,
-    () => true,
-    () => false
-  );
+  const isBrowser = useIsBrowser();
   const pathname = usePathname();
   const isHosting = pathname === '/hosting' || Boolean(pathname?.startsWith('/hosting/'));
   const { familyMembers, selectedFamilyMemberId } = useFamilyStore();

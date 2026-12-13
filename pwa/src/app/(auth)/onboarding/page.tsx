@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { FamilySelector } from '@/components/identity/FamilySelector';
 import { useFamily } from '@/hooks/useFamily';
+import { useIsBrowser } from '@/hooks/useIsBrowser';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { ROUTES } from '@/lib/constants/routes';
 import { t } from '@/locales';
@@ -13,7 +14,7 @@ export default function OnboardingPage() {
   const { isLoading, error, selectedFamilyMemberId, loadFamily, selectFamilyMember } = useFamily();
   const completeOnboarding = useOnboardingStore((s) => s.completeOnboarding);
 
-  const isSwitching = !!selectedFamilyMemberId;
+  const isSwitching = useIsBrowser() && !!selectedFamilyMemberId;
 
   useEffect(() => {
     void loadFamily();

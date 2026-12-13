@@ -22,7 +22,7 @@ const suites = {
   household: [
     'aisle-order-settings', 'auth-flow', 'welcome-access', 'welcome-beta', 'welcome-demo', 'capture-activity-recovery', 'capture-flow', 'demo-mode',
     'demo-reset',
-    'install-identity', 'onboarding',
+    'hydration', 'install-identity', 'onboarding',
     'pdf-capture', 'profile', 'recipe-import-reporting', 'saved-language',
     'settings', 'settings-portions-and-reindex',
   ],
