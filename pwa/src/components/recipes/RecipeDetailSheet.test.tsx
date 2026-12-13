@@ -3,7 +3,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/recipes',
   useRouter: () => ({ push: vi.fn() }),
 }));
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { resetOverlayHistoryForTests } from '@/lib/navigation/overlayHistory';
 import { RecipeDetailSheet } from './RecipeDetailSheet';
@@ -75,6 +75,10 @@ vi.mock('@/lib/imageUtils', () => ({
 beforeEach(() => {
   sessionStorage.clear();
   resetOverlayHistoryForTests();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('RecipeDetailSheet', () => {

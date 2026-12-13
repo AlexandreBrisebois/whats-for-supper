@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import {
   createOverlayToken,
   registerOverlay,
@@ -35,7 +35,7 @@ export function useOverlayBackDismiss({
     }
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     if (!tokenRef.current) {
       tokenRef.current = createOverlayToken();
