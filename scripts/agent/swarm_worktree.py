@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
@@ -104,6 +105,13 @@ def create_worktree(
     meta = build_metadata(slug, branch_name, target_dir, base_sha)
     write_worktree_scaffold(meta)
     return meta
+
+
+def install_pwa_dependencies(worktree: Path) -> bool:
+    if (worktree / "pwa/node_modules/typescript").is_dir():
+        return True
+    result = subprocess.run(["npm", "ci", "--prefix", "pwa"], cwd=worktree, check=False)
+    return result.returncode == 0
 
 
 def list_worktrees(root: Path) -> list[dict[str, object]]:
@@ -237,6 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     p_create.add_argument("--reuse-branch", action="store_true", help="Attach existing branch")
     p_create.add_argument("--dir", type=Path, help="Override worktrees parent directory")
     p_create.add_argument("--json", action="store_true")
+    p_create.add_argument("--no-install", action="store_true", help="Skip npm ci for the PWA")
 
     p_list = sub.add_parser("list", help="List active worktrees and assigned ports")
     p_list.add_argument("--json", action="store_true")
@@ -267,6 +276,9 @@ def main(argv: list[str] | None = None) -> int:
             worktrees_dir=args.dir,
             reuse_branch=args.reuse_branch,
         )
+        installed = args.no_install or install_pwa_dependencies(Path(str(meta["path"])))
+        if not installed:
+            print("warning: npm ci failed; run `npm ci --prefix pwa` in the worktree before verifying", file=sys.stderr)
         if args.json:
             print(json.dumps(meta, indent=2))
         else:

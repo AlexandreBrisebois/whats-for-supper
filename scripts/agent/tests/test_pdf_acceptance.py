@@ -9,6 +9,10 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class PdfAcceptanceTests(unittest.TestCase):
     def test_offline_pdf_operator_and_all_nine_serialized_actions(self):
+        self.assertTrue(
+            (ROOT / 'pwa/node_modules/typescript').is_dir(),
+            'PWA dependencies missing in this checkout. Run: npm ci --prefix pwa',
+        )
         result = subprocess.run(
             ['node', '--test', 'scripts/agent/pdf-acceptance/acceptance-selftest.cjs'],
             cwd=ROOT,

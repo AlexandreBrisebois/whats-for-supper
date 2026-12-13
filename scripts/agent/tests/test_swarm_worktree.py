@@ -94,6 +94,22 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
                 with self.assertRaises(ValueError):
                     swarm_worktree.validate_slug(bad)
 
+    def test_pwa_dependencies_are_installed_only_when_missing(self):
+        from unittest import mock
+        with mock.patch.object(swarm_worktree.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            self.assertTrue(swarm_worktree.install_pwa_dependencies(self.root))
+            run.assert_called_once()
+            self.assertEqual(run.call_args.args[0], ["npm", "ci", "--prefix", "pwa"])
+            run.reset_mock()
+            (self.root / "pwa/node_modules/typescript").mkdir(parents=True)
+            self.assertTrue(swarm_worktree.install_pwa_dependencies(self.root))
+            run.assert_not_called()
+            run.return_value.returncode = 1
+            (self.root / "pwa/node_modules/typescript").rmdir()
+            self.assertFalse(swarm_worktree.install_pwa_dependencies(self.root))
+
+
 
 if __name__ == "__main__":
     import unittest
