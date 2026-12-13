@@ -68,7 +68,9 @@ test('search recipe stars separate rejected saves from saved removal and read re
   await page.getByTestId('action-set-goto').click();
   await expect(page.getByTestId('action-current-goto')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('action-close-sheet').click();
+  await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
   await page.goto('/recipes?focus=search');
+  await expect(page.getByTestId('mobile-filters-button')).toHaveCount(1);
   await page.getByTestId('mobile-filters-button').click();
   await page.getByTestId('mobile-filter-goto').click();
   await page.getByTestId('mobile-filter-apply').click();
