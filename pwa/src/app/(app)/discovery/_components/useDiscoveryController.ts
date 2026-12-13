@@ -13,10 +13,6 @@ import { isHandoffSettling, trackPendingVote } from '@/lib/discovery/passThePhon
 import { useDiscoveryStackSync } from './useDiscoveryStackSync';
 import { useDiscoveryHandoff } from './useDiscoveryHandoff';
 
-/**
- * Coordinates Discovery card swiping, quick-vote check-ins, stack synchronization,
- * and Pass-the-Phone handoff state for the Discovery page.
- */
 export function useDiscoveryController() {
   const recipes = useDiscoveryStore((s) => s.discoveryStack);
   const ownsRound = useDiscoveryStore((s) => s.session?.phase === 'collecting');
@@ -156,7 +152,6 @@ export function useDiscoveryController() {
       const updatedRecipes = currentStack.filter((r) => r.id !== recipeId);
       store.setStack(updatedRecipes);
 
-      // Count a match only when this like gives the recipe a majority. The server owns the number.
       const requiredLikes = store.session?.consensusThreshold;
       if (recipe && requiredLikes != null && recipe.voteCount + 1 >= requiredLikes) {
         setMatchCount((prev) => prev + 1);

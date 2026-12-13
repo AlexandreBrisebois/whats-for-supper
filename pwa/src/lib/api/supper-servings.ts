@@ -3,7 +3,6 @@ import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary';
 import { apiClient } from './api-client';
 import type { DishPreparationDto, SupperPreparation, SupperServingsSave } from './generated/models';
 
-// Kiota's nullable object reader can produce an empty object for JSON null.
 export function normalizeSupperPreparation(
   preparation: SupperPreparation | null | undefined
 ): SupperPreparation | null {
@@ -41,7 +40,6 @@ export async function refreshSupperGroceries(weekStart: string) {
   );
 }
 
-/** A preparation is never automatically replayed after an uncertain HTTP outcome. */
 export async function prepareSupper(
   date: string,
   body: import('./generated/models').PrepareSupperRequest

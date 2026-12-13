@@ -10,7 +10,6 @@ function isPublic(pathname: string): boolean {
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
-  // Static assets and internal paths skip everything
   if (pathname.startsWith('/_next') || pathname.startsWith('/favicon') || pathname.includes('.')) {
     return NextResponse.next();
   }
@@ -18,8 +17,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const secret = process.env.HEARTH_SECRET;
   const hAccess = request.cookies.get('h_access')?.value;
 
-  // Stage 1: Access Gate
-  // Skip for /welcome, /invite, /join, /hosting, and /api
   const isActuallyPublic = ['/welcome', '/invite', '/join', '/hosting', '/api'].some(
     (p) => pathname === p || pathname.startsWith(p + '/')
   );
@@ -36,8 +33,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  // Stage 2: Context Gate
-  // Skip for PUBLIC_PATHS (which includes /onboarding)
   if (!isPublic(pathname)) {
     const memberId = request.cookies.get('x-family-member-id')?.value;
     if (!memberId) {

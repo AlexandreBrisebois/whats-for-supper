@@ -71,7 +71,6 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-// Group 5 behavior regressions; actual layout/material measurements belong to browser review.
 const id = '550e8400-e29b-41d4-a716-446655440111';
 const recipe: Recipe = {
   id,

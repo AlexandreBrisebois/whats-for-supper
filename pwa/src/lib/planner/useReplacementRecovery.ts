@@ -21,7 +21,6 @@ import { t } from '@/locales';
 
 export type ReplacementDepartureReason = 'dismiss' | 'saved' | 'review' | 'chooseDay';
 
-/** Caller adapters own navigation/store refresh; this hook owns only the mounted two-stage recovery. */
 export function useReplacementRecovery(options: {
   slot?: PlannerSlot;
   recipe?: AssignmentRecipe;
@@ -132,8 +131,6 @@ export function useReplacementRecovery(options: {
   const close = (reason: 'dismiss' | 'review' | 'chooseDay' = 'dismiss') => {
     if (submitting.current) return;
     const session = sessionRef.current?.slot === options.slot ? sessionRef.current : null;
-    // Only completed or uncertain changes need an explicit abandon choice. Before
-    // anything committed (for example a plan conflict), leaving is simply leaving.
     if (
       session &&
       !session.saved &&

@@ -85,7 +85,6 @@ export function useCooksModeInstructionEdit({
   const startEdit = (index: number) => {
     const step = steps[index];
     if (!recipeDetails || !step) return;
-    // A retained draft stays bound to its original content even across explicit refresh.
     setEditSnapshot({ details: recipeDetails, projection, step });
     setIsEditing(true);
     setEditingStepIndex(index);
@@ -119,8 +118,6 @@ export function useCooksModeInstructionEdit({
     setEditError(false);
     try {
       const datedSections = capturedProjection?.instructionProjection?.sections;
-      // A dated editor requires its captured coherent projection even while
-      // recovering. A detail read cannot turn it into an original-context save.
       if (ingredientContext && (!datedSections || !capturedProjection?.contentRevision))
         throw new Error('Missing captured cooking instruction projection');
       const revision = capturedProjection?.contentRevision ?? details.contentRevision!;
@@ -162,8 +159,6 @@ export function useCooksModeInstructionEdit({
           current.contentRevision &&
           JSON.stringify(savedSections) === JSON.stringify(instructionSections)
         ) {
-          // Confirm the entire intended original content, not just a changed
-          // opaque revision or the prior attempt's text after the draft changes.
           saved = current;
         } else if (current.contentRevision !== revision) {
           throw new Error('Instruction recovery needs current-content review');
@@ -178,8 +173,6 @@ export function useCooksModeInstructionEdit({
         if (isStale()) return;
       }
       if (!saved) throw new Error('Missing authoritative recipe after instruction save');
-      // A failed post-save read is also uncertain from the editor's perspective:
-      // recovery reads current detail instead of resubmitting the instruction.
       if (ingredientContext && contextKey) {
         const current = await getIngredientProjection(targetRecipeId, ingredientContext);
         if (isStale()) return;

@@ -10,7 +10,7 @@ test.describe('Profile Page', () => {
         name: 'x-family-member-id',
         value: MOCK_IDS.MEMBER_ALEX,
         url: baseUrl,
-        httpOnly: true, // Matches app behavior for PWA persistence
+        httpOnly: true,
       },
     ]);
 
@@ -68,7 +68,6 @@ test.describe('Profile Page', () => {
   }
 });
 
-// These exercise the real page/store and mocked HTTP boundary, not live cookie handoff.
 test.describe('Profile member chooser', () => {
   test.beforeEach(async ({ page }) => {
     await setupCommonRoutes(page);
@@ -179,7 +178,6 @@ test.describe('Profile language integration', () => {
     );
     await page.getByTestId('locale-btn-fr').click();
     expect((await rejected).request().postDataJSON()).toEqual({ preferredLanguage: 'fr' });
-    // Backend English wins again after rollback; the browser-local choice remains French.
     await expect(page.getByTestId('locale-btn-en')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => localStorage.getItem('locale'))).toBe('fr');
     await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
@@ -369,7 +367,6 @@ test.describe('Profile contrast integration', () => {
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByRole('status').filter({ hasText: /saved|enregistr/i })).toHaveCount(0);
 
-    // Switch to French and verify localized contrast labels
     const langSave = page.waitForResponse(
       (r) =>
         r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
@@ -381,7 +378,6 @@ test.describe('Profile contrast integration', () => {
     await expect(standardBtn).toHaveText('Standard');
     await expect(highBtn).toHaveText('Contraste élevé');
 
-    // Reload and verify data-contrast="high" is applied before hydration without flashing standard
     await page.addInitScript(() => {
       const transitions: string[] = [];
       let domReadyContrast = '';

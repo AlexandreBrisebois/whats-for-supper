@@ -1,9 +1,3 @@
-/**
- * Unit tests for TonightPivotCard — rendering logic.
- * Migrated from home-goto.spec.ts (empty-state header, GOTO-ready button
- * label and add-goto-btn visibility).
- * Pure prop-driven render assertions — no browser or API mocking needed.
- */
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 

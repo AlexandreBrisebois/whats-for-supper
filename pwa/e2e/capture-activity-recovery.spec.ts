@@ -86,7 +86,6 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
     await expect(page.getByTestId('capture-in-flight-add-another')).toHaveCount(0);
     expect(await page.locator('body').innerText()).not.toMatch(/[✓✔✅]/);
 
-    // Reload survives via GET /api/captures/activity
     await page.reload();
     await expect(bar).toBeVisible();
 
@@ -101,12 +100,10 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
       `/recipes?open=${MOCK_IDS.RECIPE_SPAGHETTI}&reviewDuplicate=1`
     );
 
-    // Zero floating popups on other tabs
     await page.goto('/planner');
     await expect(page.getByTestId('library-toast-card')).toHaveCount(0);
     await expect(page.locator('[data-testid^="recipe-failure-banner-"]')).toHaveCount(0);
 
-    // /capture remains pure single-purpose intake
     await page.goto('/capture');
     await expect(page.getByTestId('capture-take-photo-btn')).toBeVisible();
     await expect(page.getByTestId('capture-activity-bar')).toHaveCount(0);
@@ -236,25 +233,21 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
     await expect(sheet).toBeVisible();
     await expect(sheet).not.toContainText('OpenAI 504 Timeout');
 
-    // Copy details -> neutral Details copied
     await page.getByTestId(`action-copy-${failId}`).click();
     await expect(page.getByTestId(`failed-capture-copied-${failId}`)).toHaveText('Details copied');
     const copiedText = await page.evaluate(() => (window as any).__copiedCaptureDetails);
     expect(copiedText).toContain('OpenAI 504 Timeout');
     expect(copiedText).toContain(failId);
 
-    // Cancel inline confirm does not delete
     await page.getByTestId(`action-clear-${failId}`).click();
     await page.getByTestId(`action-clear-cancel-${failId}`).click();
     expect(deleteCount).toBe(0);
 
-    // Non-destructive Sunlight Retry enrichment
     await expect(page.getByTestId(`activity-enrichment-paused-${pausedRecipeId}`)).toBeVisible();
     await expect(page.getByTestId(`action-clear-${pausedRecipeId}`)).toHaveCount(0);
     await page.getByTestId(`action-retry-enrichment-${pausedRecipeId}`).click();
     await expect.poll(() => reindexCount).toBe(1);
 
-    // Delete final failure when no other failures or active items? Clear enriched then delete final failure -> auto-closes
     activityItems = [activityItems.find((i) => i.id === failId)].filter(Boolean);
     await page.reload();
     await page.getByTestId('capture-activity-bar').click();
@@ -322,7 +315,6 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
         })
       );
 
-      // Set contrast + French on FR iteration (check both EN on standard, FR on high)
       await page.goto('/profile');
       await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
       const prefSave = page.waitForResponse(

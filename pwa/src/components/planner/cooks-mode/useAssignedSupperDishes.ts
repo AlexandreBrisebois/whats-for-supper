@@ -19,10 +19,6 @@ function readLiveSupperDishes(ingredientContext?: IngredientContext): SupperDish
   return planDishes(match?.plan);
 }
 
-/**
- * Subscribes to `useWeekStore` for live dish updates when cooking an assigned supper,
- * falling back to `propDishes` when the store does not yet hold the day.
- */
 export function useAssignedSupperDishes(
   ingredientContext: IngredientContext | undefined,
   propDishes: SupperDish[] | undefined

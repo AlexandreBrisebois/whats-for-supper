@@ -13,7 +13,6 @@ interface UseActiveGotoSyncParams {
   sync: WeekState['syncToday'];
 }
 
-/** Synchronizes bootstrap today state, active GOTO loading, and SSE `recipe_ready` updates. */
 export function useActiveGotoSync({ calendar, plan, sync }: UseActiveGotoSyncParams) {
   const bootstrapStatus = useShellBootstrapStore((s) => s.status);
   const {
@@ -38,7 +37,6 @@ export function useActiveGotoSync({ calendar, plan, sync }: UseActiveGotoSyncPar
   const needsActiveGoto =
     !todayLoading && todayStatus !== 2 && (plan.kind === 'empty' || plan.kind === 'mystery');
 
-  // Reconcile only if shell bootstrap did not populate today.
   useEffect(() => {
     const liveBootstrapStatus = useShellBootstrapStore.getState().status;
     if (bootstrapStatus === 'loading' || liveBootstrapStatus === 'loading') return;
@@ -49,7 +47,6 @@ export function useActiveGotoSync({ calendar, plan, sync }: UseActiveGotoSyncPar
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootstrapStatus]);
 
-  // Active Go-To read: only when Tonight offers supper choices without a loaded check.
   useEffect(() => {
     const liveBootstrapStatus = useShellBootstrapStore.getState().status;
     if (bootstrapStatus === 'loading' || liveBootstrapStatus === 'loading') return;
@@ -65,7 +62,6 @@ export function useActiveGotoSync({ calendar, plan, sync }: UseActiveGotoSyncPar
     };
   }, [bootstrapStatus, needsActiveGoto, hasCheckedActive, loadActiveGoTo]);
 
-  // SSE-driven transition: recipe_ready event re-fetches active GOTO from pending → ready.
   useEffect(() => {
     if (!gotoReady || activeGoto?.status !== 'pending') return;
     let active = true;

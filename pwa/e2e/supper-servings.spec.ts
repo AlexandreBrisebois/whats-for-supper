@@ -90,7 +90,6 @@ test('saved portions return before refresh, then 600 g and one quiet check-reset
   await expect(page.getByText(/more needed|\+400/)).toHaveCount(0);
   await page.getByTestId('grocery-item-checkbox').filter({ hasText: 'pasta' }).click();
   await expect.poll(() => groceryChecked(schedule)).toBe(true);
-  // Interacting with the list clears the quiet notice without a manual Dismiss tap.
   await expect(notice).toHaveCount(0);
   expect(writes()).toBe(1);
 });

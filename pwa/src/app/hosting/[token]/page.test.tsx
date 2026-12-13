@@ -122,7 +122,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     expect(screen.getByText('2 dishes · only you see your picks')).toBeInTheDocument();
     expect(screen.queryByTestId('hosting-date-changed-badge')).not.toBeInTheDocument();
 
-    // Start voting
     fireEvent.click(screen.getByRole('button', { name: 'Start voting' }));
     expect(screen.getByText('1 of 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Homemade Lasagna' })).toBeInTheDocument();
@@ -160,14 +159,12 @@ describe('HostingGuestPage (/hosting/[token])', () => {
         )
       );
 
-    // Vote Like on dish 1 -> advances immediately to dish 2
     await act(async () => {
       fireEvent.click(screen.getByTestId('hosting-vote-like'));
     });
     expect(screen.getByText('2 of 2')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Herb Roast Chicken' })).toBeInTheDocument();
 
-    // Vote Pass on dish 2 -> shows completion message
     await act(async () => {
       fireEvent.click(screen.getByTestId('hosting-vote-pass'));
     });
@@ -176,7 +173,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       screen.getByText('The hosts will pick the menu. Check back on this link to see it.')
     ).toBeInTheDocument();
 
-    // Assert zero app-shell requests and no /welcome redirect
     const requestedUrls = fetchSpy.mock.calls.map((c) => String(c[0]));
     expect(requestedUrls.some((u) => u.includes('/api/bootstrap'))).toBe(false);
     expect(requestedUrls.some((u) => u.includes('/api/stream'))).toBe(false);
@@ -255,17 +251,14 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       fireEvent.click(screen.getByTestId('hosting-vote-like'));
     });
 
-    // Advances immediately; first failure does not show banner yet
     expect(screen.getByRole('heading', { name: 'Herb Roast Chicken' })).toBeInTheDocument();
     expect(screen.queryByText("Saving your picks… we'll keep trying")).not.toBeInTheDocument();
 
-    // First retry fails -> sustained failure shows banner
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);
     });
     expect(screen.getByText("Saving your picks… we'll keep trying")).toBeInTheDocument();
 
-    // Second retry succeeds with identical mutationId and clears banner
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4000);
     });
@@ -338,9 +331,7 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       fireEvent.click(screen.getByTestId('hosting-vote-like'));
     });
 
-    // Reloaded back to fresh invitation (welcome card since hasVoted=false in gen-2)
     expect(screen.getByRole('heading', { name: 'Hi Grandma!' })).toBeInTheDocument();
-    // 1 initial GET + 1 failed PUT (412) + 1 reload GET = 3 fetches (no PUT replay)
     expect(fetchSpy).toHaveBeenCalledTimes(3);
   });
 
@@ -410,7 +401,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
 
   it('supports borrowed turn flow: dock, vote-only with X-Hosting-Grant, dietary save before first vote, early exit confirm, Nice picks, and Welcome back toast', async () => {
     fetchSpy
-      // 1. Initial owner GET (finished voting)
       .mockResolvedValueOnce(
         makeGuestViewResponse({
           me: {
@@ -440,7 +430,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
           otherGuests: [{ participantId: 'p-grandpa', name: 'Grandpa', voted: false }],
         })
       )
-      // 2. POST /handoff for Grandpa
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -462,14 +451,12 @@ describe('HostingGuestPage (/hosting/[token])', () => {
           }
         )
       )
-      // 3. PUT /dietary-restrictions with X-Hosting-Grant
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ data: { dietaryRestrictions: 'no shellfish' } }), {
           status: 200,
           headers: { 'Content-Type': 'application/json', 'X-Demo-Generation': 'gen-1' },
         })
       )
-      // 4. PUT /votes dish 1 with X-Hosting-Grant
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -485,7 +472,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
           }
         )
       )
-      // 5. PUT /votes dish 2 with X-Hosting-Grant
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -501,7 +487,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
           }
         )
       )
-      // 6. Reload owner GET on return
       .mockResolvedValueOnce(
         makeGuestViewResponse({
           me: {
@@ -543,7 +528,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       fireEvent.click(screen.getByRole('button', { name: /Grandpa/i }));
     });
 
-    // Enter dietary restriction on curtain and start turn
     fireEvent.change(screen.getByLabelText('Any dietary restrictions?'), {
       target: { value: 'no shellfish' },
     });
@@ -551,7 +535,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       fireEvent.click(screen.getByRole('button', { name: "Let's go, Grandpa!" }));
     });
 
-    // Borrowed turn active: top dock, vote-only (no review/pass the phone/plus-one)
     expect(screen.getByText("Grandpa's turn")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Back to Grandma/i })).toBeInTheDocument();
     expect(
@@ -559,12 +542,10 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pass the phone' })).not.toBeInTheDocument();
 
-    // Vote on dish 1
     await act(async () => {
       fireEvent.click(screen.getByTestId('hosting-vote-like'));
     });
 
-    // Tapping Back to Grandma early prompts Return to Grandma? with Keep voting
     fireEvent.click(screen.getByRole('button', { name: /Back to Grandma/i }));
     expect(screen.getByRole('heading', { name: 'Return to Grandma?' })).toBeInTheDocument();
     expect(screen.getByText("Grandpa's votes so far are saved.")).toBeInTheDocument();
@@ -572,13 +553,11 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep voting' }));
     expect(screen.queryByRole('heading', { name: 'Return to Grandma?' })).not.toBeInTheDocument();
 
-    // Vote on last dish -> Nice picks, Grandpa!
     await act(async () => {
       fireEvent.click(screen.getByTestId('hosting-vote-pass'));
     });
     expect(screen.getByRole('heading', { name: 'Nice picks, Grandpa!' })).toBeInTheDocument();
 
-    // Return to Grandma -> reloads owner wrap-up with Welcome back toast
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Back to Grandma/i }));
     });
@@ -587,7 +566,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       screen.getByText("Welcome back, Grandma — Grandpa's votes are saved.")
     ).toBeInTheDocument();
 
-    // Verify X-Hosting-Grant was sent on dietary + both votes
     const grantCalls = fetchSpy.mock.calls.filter(
       ([, init]) => new Headers(init?.headers).get('X-Hosting-Grant') === 'h_grandpa_grant'
     );
@@ -681,7 +659,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       fireEvent.click(screen.getByTestId('hosting-vote-like'));
     });
 
-    // Quietly back on Grandma's wrap-up without any error modal
     expect(screen.getByRole('heading', { name: 'Thanks, Grandma!' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -758,7 +735,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
 
-    // Simulate full page reload by unmounting and remounting
     unmount();
     await act(async () => {
       render(<HostingGuestPage />);
@@ -834,7 +810,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       'true'
     );
 
-    // Neither call carried X-Hosting-Grant
     expect(
       fetchSpy.mock.calls.some(([, init]) =>
         Boolean(new Headers(init?.headers).get('X-Hosting-Grant'))
@@ -906,12 +881,10 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     expect(screen.getByTestId('hosting-date-changed-badge')).toHaveTextContent('Date changed');
     expect(screen.queryByText('See you at supper!')).not.toBeInTheDocument();
 
-    // Expand ingredients
     fireEvent.click(screen.getByRole('button', { name: 'View ingredients' }));
     expect(screen.getByText('Wheat lasagna noodles')).toBeInTheDocument();
     expect(screen.getByText('Ricotta')).toBeInTheDocument();
 
-    // Late guest adds dietary restrictions
     fireEvent.click(screen.getByRole('button', { name: 'Add dietary restrictions' }));
     fireEvent.change(screen.getByLabelText('Any dietary restrictions?'), {
       target: { value: 'no dairy' },
@@ -921,7 +894,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     });
     expect(screen.getByText('Dietary restrictions: no dairy')).toBeInTheDocument();
 
-    // Later edit hits 410 -> seamlessly switches to Expired card with no error dialog
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.change(screen.getByLabelText('Any dietary restrictions?'), {
       target: { value: 'gluten free' },
@@ -939,7 +911,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
   });
 
   it('reloads seamlessly to HostingMenuRevealCard when dietary save receives 409 and to HostingExpiredCard when vote receives 410', async () => {
-    // Part 1: dietary save receives 409 -> switches to Menu Reveal
     fetchSpy
       .mockResolvedValueOnce(
         makeGuestViewResponse({
@@ -992,7 +963,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     unmount();
 
-    // Part 2: mid-voting vote receives 410 -> switches to Expired card (cancelled)
     fetchSpy
       .mockResolvedValueOnce(makeGuestViewResponse())
       .mockResolvedValueOnce(
@@ -1046,12 +1016,10 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     expect(screen.getByText('Sat, Dec 26')).toBeInTheDocument();
     expect(screen.getByTestId('hosting-date-changed-badge')).toHaveTextContent('Date changed');
 
-    // Switch to French on welcome card
     fireEvent.click(screen.getByTestId('hosting-guest-locale-fr'));
     expect(screen.getByText('sam. 26 déc.')).toBeInTheDocument();
     expect(screen.getByTestId('hosting-date-changed-badge')).toHaveTextContent('Date modifiée');
 
-    // Switch back to English and proceed to voting card
     fireEvent.click(screen.getByTestId('hosting-guest-locale-en'));
     fireEvent.click(screen.getByTestId('hosting-welcome-start'));
 
@@ -1126,7 +1094,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     unmount();
 
-    // Part 2: Pending vote mutation blocks visibility refresh
     let resolveVote!: (res: Response) => void;
     fetchSpy.mockReset();
     fetchSpy.mockResolvedValueOnce(makeGuestViewResponse());
@@ -1146,7 +1113,6 @@ describe('HostingGuestPage (/hosting/[token])', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
 
-    // Only initial GET + in-flight vote POST — no visibility GET triggered
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     resolveVote(
       new Response(JSON.stringify({ data: { accepted: true } }), {

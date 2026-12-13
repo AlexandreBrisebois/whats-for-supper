@@ -1,20 +1,6 @@
-/**
- * E2E tests for Browse All Stack feature.
- *
- * Requirements: 1.1, 1.2, 1.3, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8,
- *               4.2, 4.5, 4.6, 4.7, 8.6, 8.7, 8.8, 9.4, 14.6
- *
- * Constraint: ALL interactions and assertions use page.getByTestId(...) exclusively.
- * No getByText, getByRole, getByLabel, CSS selectors, or XPath.
- */
-
 import { test, expect, type Page } from './fixtures';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 import type { RecipeDto } from '../src/lib/api/generated/models/index';
-
-// ---------------------------------------------------------------------------
-// Mock data
-// ---------------------------------------------------------------------------
 
 const RECIPE_1 = builders.recipe({
   id: MOCK_IDS.RECIPE_LASAGNA,
@@ -70,21 +56,10 @@ const LARGE_LIBRARY_RECIPES = Array.from({ length: 180 }, (_, index) =>
   })
 );
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Simulate a swipe-right gesture on the front card.
- * Drags from the card centre rightward by 200px — well beyond the 80px threshold.
- */
 async function swipeRight(page: Page): Promise<void> {
-  // AnimatePresence retains the outgoing front card during its exit animation.
-  // Wait for that card to leave so this gesture cannot target its stale callback.
   await expect(page.getByTestId('stack-card-front')).toHaveCount(1);
   const card = page.getByTestId('stack-card-front').first();
   await card.waitFor({ state: 'visible' });
-  // Raw mouse gestures need the same stable geometry and pointer readiness as a click.
   await card.click({ trial: true });
   const originalCard = await card.elementHandle();
   if (!originalCard) throw new Error('stack-card-front disappeared before swipe');
@@ -99,8 +74,6 @@ async function swipeRight(page: Page): Promise<void> {
   await page.mouse.move(startX + 200, startY, { steps: 10 });
   await page.mouse.up();
 
-  // The next recipe may already be visible behind this one. Wait for the actual
-  // front-node handoff (or retained-page remount), not visibility of a back card.
   await expect
     .poll(() =>
       originalCard.evaluate(
@@ -113,20 +86,13 @@ async function swipeRight(page: Page): Promise<void> {
     .toBe(false);
   await originalCard.dispose();
 
-  // Wait for transition to settle: exactly one front card visible
   await expect(page.getByTestId('stack-card-front')).toHaveCount(1);
 }
 
-/**
- * Simulate a swipe-left gesture on the front card.
- * Drags from the card centre leftward by 200px — well beyond the 80px threshold.
- */
 async function swipeLeft(page: Page): Promise<void> {
-  // Wait until exactly one front card is present (transition complete)
   await expect(page.getByTestId('stack-card-front')).toHaveCount(1);
   const card = page.getByTestId('stack-card-front').first();
   await card.waitFor({ state: 'visible' });
-  // Raw mouse gestures need the same stable geometry and pointer readiness as a click.
   await card.click({ trial: true });
   const originalCard = await card.elementHandle();
   if (!originalCard) throw new Error('stack-card-front disappeared before swipe');
@@ -141,8 +107,6 @@ async function swipeLeft(page: Page): Promise<void> {
   await page.mouse.move(startX - 200, startY, { steps: 10 });
   await page.mouse.up();
 
-  // The next recipe may already be visible behind this one. Wait for the actual
-  // front-node handoff (or retained-page remount), not visibility of a back card.
   await expect
     .poll(() =>
       originalCard.evaluate(
@@ -155,13 +119,8 @@ async function swipeLeft(page: Page): Promise<void> {
     .toBe(false);
   await originalCard.dispose();
 
-  // Wait for transition to settle: exactly one front card visible
   await expect(page.getByTestId('stack-card-front')).toHaveCount(1);
 }
-
-// ---------------------------------------------------------------------------
-// Common beforeEach setup
-// ---------------------------------------------------------------------------
 
 async function setupBrowseAllStack(
   page: Page,
@@ -222,7 +181,6 @@ async function setupBrowseAllStack(
     });
   });
 
-  // Override library-summary with test-specific total
   await page.route('**/api/recipes/library-summary', async (route) => {
     await route.fulfill({
       status: 200,
@@ -237,7 +195,6 @@ async function setupBrowseAllStack(
     });
   });
 
-  // Override browse order with test-specific recipes
   await page.route(
     (url) =>
       url.pathname === '/api/recipes' &&
@@ -270,10 +227,6 @@ async function setupBrowseAllStack(
     }
   );
 }
-
-// ---------------------------------------------------------------------------
-// Test suites
-// ---------------------------------------------------------------------------
 
 test.describe('Browse All Stack — View Modes', () => {
   test('user switches to List, leaves the page, returns, and List is restored', async ({
@@ -422,9 +375,7 @@ test.describe('Browse All Stack — Discoverable Toggle', () => {
     await expect(page.getByTestId('stack-card-front')).toBeVisible({ timeout: 10_000 });
   });
 
-  // Requirement 4.7
   test('discoverable toggle reverts on error', async ({ page }) => {
-    // Override PATCH to fail
     await page.route('**/api/recipes/*', async (route) => {
       if (route.request().method() === 'PATCH') {
         await route.fulfill({
@@ -437,28 +388,22 @@ test.describe('Browse All Stack — Discoverable Toggle', () => {
       }
     });
 
-    // Toggle is initially visible and pressed (RECIPE_1 has isDiscoverable: true)
     const toggle = page.getByTestId(`card-toggle-discovery-${MOCK_IDS.RECIPE_LASAGNA}`);
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 
     await toggle.click();
 
-    // After error, loading state should clear
     await expect(
       page.getByTestId(`card-toggle-discovery-${MOCK_IDS.RECIPE_LASAGNA}-loading`)
     ).not.toBeVisible({ timeout: 5_000 });
 
-    // Toggle should still be visible and reverted to original pressed state
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
 async function expectFrontRecipe(page: Page, id: string) {
-  // A swipe starts its exit animation before React swaps the front card. Read
-  // identity and cardinality together, so that transient two-card overlap is
-  // retried rather than triggering Playwright's strict-locator error.
   await expect
     .poll(
       () =>

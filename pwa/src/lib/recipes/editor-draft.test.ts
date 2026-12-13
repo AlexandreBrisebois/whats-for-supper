@@ -373,7 +373,6 @@ describe('retained version1 generated quantity representations', () => {
   };
   const priorAdapter = async (input: ReturnType<typeof wire>) => {
     const decoded = await decode(input);
-    // Model the old adapter exactly at its nullable-fact boundary, without applying the new operand decoder.
     const nullable = <T extends object>(value: T | null | undefined) =>
       value && Object.keys(value).length > 0 ? value : null;
     return {
@@ -484,7 +483,6 @@ describe('retained version1 generated quantity representations', () => {
 
   it('derives absent package controls from exact older decoded operands without mutating retained bytes', async () => {
     const { bytes } = await retained(true);
-    // Isolate the derived-control seam from the source-guard readiness regression above.
     const stored = JSON.parse(sessionStorage.getItem(editorDraftKey(id))!) as EditorDraft;
     const row = first(stored.fields.ingredientDrafts);
     expect(row).not.toHaveProperty('packageCapacityAmount');

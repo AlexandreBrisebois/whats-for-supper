@@ -55,8 +55,6 @@ describe('FamilyNudgeDialog', () => {
   });
 });
 
-// Run the real declaration/coordinator path rather than mocking the observation hook.
-
 it('retains nudge readiness, dismissal and reopening', async () => {
   let resolveLink!: (value: string) => void;
   mocks.getVotingLink.mockReturnValue(

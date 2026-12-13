@@ -20,7 +20,6 @@ interface UseHomeTonightActionsParams {
   setRetryStart: Dispatch<SetStateAction<(() => void) | null>>;
 }
 
-/** Coordinates Tonight's action handlers, cook mode state, GOTO sync, and mystery take-out. */
 export function useHomeTonightActions({
   router,
   calendar,
@@ -34,7 +33,6 @@ export function useHomeTonightActions({
   const currentRecipe = headlineDish(plan)?.recipe ?? null;
   const isMysteryNight = plan.kind === 'mystery';
 
-  // ── UI-only state (not domain state) ──────────────────────────────────────
   const [showCooksMode, setShowCooksMode] = useState(false);
   const [cookingContext, setCookingContext] = useState<IngredientContext>();
   const [cookingRecipe, setCookingRecipe] = useState<ScheduleRecipeDto | null>(null);
@@ -79,7 +77,6 @@ export function useHomeTonightActions({
       setRetryStart(null);
       router.push(buildTodaySearchUrl(context));
     } catch {
-      // The existing calendar notice retries the same navigation intent.
       setRetryStart(() => () => void openTodaySearch());
     } finally {
       actionInFlightRef.current = false;
@@ -115,21 +112,18 @@ export function useHomeTonightActions({
       if (actionInFlightRef.current) return;
       actionInFlightRef.current = true;
       setEmptyTakeOutPending(true);
-      // B5: No recipe — write status:3 unconditionally via store
       try {
         const state = useWeekStore.getState();
         const context = state.calendarIsFresh() ? state.calendar! : await state.ensureCalendar();
         setRetryStart(null);
         await markOrderedIn(context);
       } catch {
-        /* The calendar notice retains the action for retry. */
         setRetryStart(() => () => void handleOrderIn());
       } finally {
         actionInFlightRef.current = false;
         setEmptyTakeOutPending(false);
       }
     } else {
-      // B6: Recipe exists — open recovery dialog first
       void startAction('step1');
     }
   };

@@ -45,10 +45,8 @@ describe('Step Parser Logic', () => {
     const result = parseRecipeSteps(input);
     expect(result).toHaveLength(3);
 
-    // Preparation is generic (see GENERIC_SECTION_NAMES), so no prefix
     expect(result[0]?.instruction).toBe('Chop the onions');
 
-    // Cooking is NOT generic, so it adds a prefix
     expect(result[2]?.instruction).toBe('Cooking: Sauté onions and garlic');
     expect(result[2]?.editableInstruction).toBe('Sauté onions and garlic');
     expect(result[2]?.sourcePath).toEqual([1, 0]);

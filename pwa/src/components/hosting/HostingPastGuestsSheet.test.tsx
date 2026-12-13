@@ -93,7 +93,6 @@ describe('HostingPastGuestsSheet', () => {
     expect(screen.getByText(/3 guests/)).toBeInTheDocument();
     expect(screen.getByText(/1 guest$/)).toBeInTheDocument();
 
-    // Search filters via API
     fireEvent.change(screen.getByPlaceholderText('Search past hosting'), {
       target: { value: 'Christmas' },
     });
@@ -104,7 +103,6 @@ describe('HostingPastGuestsSheet', () => {
       });
     });
 
-    // Tap row -> opens grouped checkbox list directly
     fireEvent.click(screen.getByText('Christmas Eve'));
     expect(screen.queryByText('Alex')).toBeNull();
     expect(screen.getByText('Grandma')).toBeInTheDocument();
@@ -113,14 +111,12 @@ describe('HostingPastGuestsSheet', () => {
     expect(screen.getByText('gluten-free')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /forget|delete/i })).toBeNull();
 
-    // Both ticked by default
     const grandmaBox = screen.getByRole('checkbox', { name: /Grandma/i });
     const samBox = screen.getByRole('checkbox', { name: /Uncle Sam/i });
     expect(grandmaBox).toHaveAttribute('aria-checked', 'true');
     expect(samBox).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('button', { name: 'Add 2 guests' })).toBeEnabled();
 
-    // Untick Uncle Sam
     fireEvent.click(samBox);
     expect(samBox).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 guest' }));

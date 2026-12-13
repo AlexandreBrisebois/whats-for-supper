@@ -1,6 +1,3 @@
-// Feature: grocery-section-categorization
-// Updated to 10-section taxonomy matching C# AisleMapper
-
 export type GrocerySection =
   | 'Produce'
   | 'Meat'
@@ -13,12 +10,8 @@ export type GrocerySection =
   | 'Deli'
   | 'Grocery';
 
-// Keyword sets match C# AisleMapper (English + French)
-// Longest-match precedence: when a name matches keywords from multiple sections,
-// the section whose keyword produces the longest substring match wins.
 const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
   Produce: [
-    // English
     'lettuce',
     'spinach',
     'kale',
@@ -76,7 +69,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'okra',
     'green bean',
     'pea',
-    // French
     'laitue',
     'epinard',
     'chou frise',
@@ -126,7 +118,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'piment',
   ],
   Meat: [
-    // English
     'ground beef',
     'beef',
     'steak',
@@ -149,7 +140,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'veal',
     'venison',
     'goose',
-    // French
     'boeuf hache',
     'boeuf',
     'poulet',
@@ -165,7 +155,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'chevreuil',
   ],
   Seafood: [
-    // English
     'smoked salmon',
     'fish',
     'salmon',
@@ -178,7 +167,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'scallop',
     'crab',
     'lobster',
-    // French
     'saumon fume',
     'poisson',
     'saumon',
@@ -194,7 +182,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'homard',
   ],
   'Dairy & Eggs': [
-    // English
     'milk',
     'cream',
     'butter',
@@ -215,7 +202,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'half-and-half',
     'whipping cream',
     'kefir',
-    // French
     'lait',
     'creme',
     'beurre',
@@ -228,7 +214,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'oeufs',
   ],
   Frozen: [
-    // English
     'frozen',
     'ice cream',
     'gelato',
@@ -238,13 +223,11 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'frozen berries',
     'frozen pizza',
     'edamame',
-    // French
     'surgele',
     'surgelé',
     'glace',
   ],
   Bakery: [
-    // English
     'bread',
     'baguette',
     'croissant',
@@ -261,7 +244,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'brioche',
     'muffin',
     'scone',
-    // French
     'pain',
     'baguette',
     'croissant',
@@ -273,7 +255,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'scone',
   ],
   Beverages: [
-    // English
     'juice',
     'wine',
     'beer',
@@ -287,7 +268,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'almond milk',
     'oat milk',
     'cider',
-    // French
     'jus',
     'vin',
     'biere',
@@ -305,7 +285,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'cidre',
   ],
   Deli: [
-    // English
     'deli',
     'salami',
     'pepperoni',
@@ -316,7 +295,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'hummus',
     'prepared salad',
     'rotisserie',
-    // French
     'charcuterie',
     'salami',
     'pepperoni',
@@ -329,7 +307,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'poulet roti',
   ],
   Pantry: [
-    // English
     'oil',
     'olive oil',
     'salt',
@@ -363,7 +340,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
     'tahini',
     'miso',
     'nutritional yeast',
-    // French
     'huile',
     'huile d olive',
     'sel',
@@ -396,15 +372,6 @@ const SECTION_KEYWORDS: Record<GrocerySection, string[]> = {
   Grocery: [],
 };
 
-/**
- * Maps an ingredient name to a GrocerySection using longest-match keyword lookup.
- * When a name matches keywords from multiple sections, the section whose keyword
- * produces the longest substring match wins.
- * Falls back to Grocery (not Pantry) when no keyword matches.
- *
- * Feature: grocery-section-categorization, Property 1: closed-set section assignment
- * Feature: grocery-section-categorization, Property 2: idempotence of section mapping
- */
 export function mapIngredientToSection(name: string): GrocerySection {
   const lower = name.toLowerCase();
 

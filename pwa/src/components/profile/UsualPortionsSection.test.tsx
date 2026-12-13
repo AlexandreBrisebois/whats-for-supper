@@ -211,7 +211,6 @@ describe('UsualPortionsSection', () => {
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(save).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('usual-portions-recovery')).toBeVisible();
-    // Toggling off and back on retries Use family size with the reconciled version.
     fireEvent.click(automatic());
     fireEvent.click(automatic());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
@@ -250,7 +249,6 @@ describe('UsualPortionsSection', () => {
     await ready();
     fireEvent.click(automatic());
     fireEvent.change(input(), { target: { value: '5' } });
-    // Authoritative read returns the same baseline version — nobody else changed it.
     read.mockResolvedValueOnce(portions({ version: 'baseline' }));
     fireEvent.blur(input());
 
@@ -568,7 +566,6 @@ describe('UsualPortionsSection', () => {
     fireEvent.blur(input());
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
 
-    // Revert to Use family size while the explicit save is still in-flight.
     fireEvent.click(automatic());
     expect(save).toHaveBeenCalledTimes(1);
 

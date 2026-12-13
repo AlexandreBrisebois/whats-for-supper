@@ -41,8 +41,6 @@ vi.mock('@/lib/api/planner', () => ({
 }));
 vi.mock('@/lib/api/recipes', () => ({ getRecipe: mockGetSourceRecipe }));
 
-// ── Store mock ────────────────────────────────────────────────────────────────
-
 export const mockSetGroceryItemToggle = vi.fn((ingredientName: string, isToggled: boolean) => {
   hoistedGrocery.state = fixtureGroceryChecks({
     ...hoistedGrocery.state,
@@ -67,8 +65,6 @@ vi.mock('@/store/plannerStore', () => ({
     }
   ),
 }));
-
-// ── API mock ──────────────────────────────────────────────────────────────────
 
 vi.mock('@/lib/api/supper-servings', () => ({ refreshSupperGroceries: mockRefreshServings }));
 
@@ -105,8 +101,6 @@ vi.mock('@/store/uiStore', () => ({
   ),
 }));
 
-// ── Framer Motion mock ────────────────────────────────────────────────────────
-
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -120,8 +114,6 @@ vi.mock('framer-motion', () => ({
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-
-// ── Locales mock ──────────────────────────────────────────────────────────────
 
 vi.mock('@/locales', () => {
   const resolveLocaleKey = (key: string) => {
@@ -149,8 +141,6 @@ vi.mock('@/locales', () => {
       ),
   };
 });
-
-// ── Import component AFTER mocks ──────────────────────────────────────────────
 
 import { GroceryList } from './GroceryList';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
@@ -186,7 +176,6 @@ export {
   mockRemoveToast,
 };
 export type { GroceryExtraDto, GroceryLineItemDto };
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 export function makeItem(
   displayName: string,
@@ -225,7 +214,6 @@ export function renderList() {
   return render(<GroceryList weekOffset={0} items={ITEMS} />);
 }
 
-// Group 1 contract regression: IDs are deliberately unrelated to all labels.
 export const WATER_ROWS = ['g', 'ml', 'bottle'].map((unitText, index) =>
   Object.assign(makeItem('Water', 'Produce', 'water', { unitText, quantity: null }), {
     rowId: `04000000-0000-4000-8000-00000000000${index + 1}`,

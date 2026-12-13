@@ -31,8 +31,6 @@ test.describe('Discovery Flow', () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // This exercises browser/store delivery only. The real PostgreSQL/SSE boundary
-    // is covered separately by VotingSessionPostgresTests.
     const otherContext = await browser.newContext();
     await otherContext.addCookies(await page.context().cookies());
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -164,7 +162,6 @@ test.describe('Discovery Flow', () => {
       await expect(celebration).toHaveAttribute('aria-live', 'polite');
       await expect(celebration.locator('img')).toHaveCount(0);
       await expect(celebration.locator('p')).toBeEmpty();
-      // A previous grocery-tab visit must not intercept the converged medallion handoff.
       await otherPage.setViewportSize({ width: 390, height: 844 });
       await otherPage.goto('/planner');
       await otherPage.getByTestId('grocery-tab').click();
@@ -193,7 +190,6 @@ test.describe('Discovery Flow', () => {
       );
       await expect(otherPage.getByTestId('day-card-0')).toBeVisible();
       expect(mutations).toEqual([]);
-      // Direct /discovery keeps the celebration card and its matches handoff.
       await otherPage.goto('/discovery');
       await expect(otherPage.getByTestId('discovery-see-matches')).toBeVisible();
       await otherPage.getByTestId('discovery-see-matches').focus();
@@ -251,7 +247,6 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('discovery-nudge-family')).toBeFocused();
   });
 
-  // Four members need three likes, so the card must already have two before this one.
   for (const { otherLikes, primary } of [
     { otherLikes: 2, primary: 'Go to Planner' },
     { otherLikes: 1, primary: 'Capture a New Recipe' },
@@ -353,10 +348,8 @@ test.describe('Discovery Flow', () => {
     await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('discovery-card').first()).toBeVisible({ timeout: 10_000 });
 
-    // Refresh button must not be rendered while cards are present
     await expect(page.getByTestId('refresh-button')).not.toBeVisible();
 
-    // Pinned mode only serves Supper: 2 cards total.
     for (let i = 0; i < 2; i++) {
       const likeBtn = page.getByTestId('like-button');
       await expect(likeBtn).toBeEnabled({ timeout: 5_000 });
@@ -371,27 +364,20 @@ test.describe('Discovery Flow', () => {
   test('SSE fill_the_gap_invalidated: removes planned card and shows next card', async ({
     page,
   }) => {
-    // Arrange: SSE will emit fill_the_gap_invalidated after connected
     await mockSseWithFillTheGapInvalidated(page, 0);
 
-    // The initial discovery stack has Lasagna + Carbonara.
-    // After the SSE event fires, the API returns only Carbonara (Lasagna was planned).
-    // The page should remove Lasagna from the stack and show Carbonara next.
     let discoveryCallCount = 0;
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery'),
       async (route) => {
         const callIndex = discoveryCallCount++;
         if (callIndex === 0) {
-          // First call (initial load): return both recipes
           await route.fulfill({
             status: 200,
             contentType: 'application/json',
             body: JSON.stringify({ data: MOCK_STACK }),
           });
         } else {
-          // Subsequent calls (silent refetch after SSE): return only Carbonara
-          // Lasagna was planned — return stack without it
           await route.fulfill({
             status: 200,
             contentType: 'application/json',
@@ -407,17 +393,13 @@ test.describe('Discovery Flow', () => {
 
     await page.goto('/discovery');
 
-    // Wait for initial load to complete
     await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('discovery-card').first()).toBeVisible();
 
-    // Wait for SSE fill_the_gap_invalidated to trigger the silent refetch and remove Lasagna.
-    // The card for Lasagna should fade out (no longer in the DOM).
     await expect(
       page.locator('[data-testid="discovery-card"]').filter({ hasText: /Mock Gourmet Discovery/i })
     ).not.toBeVisible({ timeout: 10_000 });
 
-    // The remaining card (Carbonara) should be visible as the next card
     await expect(
       page.locator('[data-testid="discovery-card"]').filter({ hasText: /Mock Comfort Classic/i })
     ).toBeVisible({ timeout: 5_000 });
@@ -497,14 +479,12 @@ test.describe('Discovery Flow', () => {
   test('SSE vote_updated: voted card re-ranks without vote-specific ring; position-0 card unchanged', async ({
     page,
   }) => {
-    // Arrange: 3-card stack so we have a card at position 2
     const STACK_3 = [
       builders.recipe({ id: MOCK_IDS.RECIPE_LASAGNA, name: 'Mock Gourmet Discovery' }),
       builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Mock Comfort Classic' }),
       builders.recipe({ id: MOCK_IDS.RECIPE_CHICKEN, name: 'Mock Chicken Delight' }),
     ];
 
-    // Override the discovery route for this test to return 3 cards
     await page.route(
       (url) => url.pathname.endsWith('/api/discovery'),
       async (route) => {
@@ -516,16 +496,13 @@ test.describe('Discovery Flow', () => {
       }
     );
 
-    // SSE emits vote_updated for the recipe at position 2 (Chicken)
     await mockSseWithVoteUpdated(page, MOCK_IDS.RECIPE_CHICKEN, 1);
 
     await page.goto('/discovery');
 
-    // Wait for initial load
     await expect(page.getByTestId('discovery-loader')).not.toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('discovery-card').first()).toBeVisible();
 
-    // The re-rank rule moves Chicken from position 2 to position 1 (never to 0).
     const cards = page.getByTestId('discovery-card');
     await expect(cards.nth(0)).toContainText('Mock Gourmet Discovery');
     await expect(cards.nth(1)).toContainText('Mock Chicken Delight');

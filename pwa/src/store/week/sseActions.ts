@@ -52,7 +52,6 @@ export function createSseActions(
         current.applySnapshot(deferred);
       }
     },
-    // ── applySnapshot ─────────────────────────────────────────────────────────
     applySnapshot(schedule: ScheduleDays) {
       if (isStaleRevision(schedule.revision, get().acceptedRevision)) return;
 
@@ -212,7 +211,6 @@ export function createSseActions(
       if (disputedGroceries || disputedExtras) void get().refreshGroceries();
     },
 
-    // ── applySlotUpdate ───────────────────────────────────────────────────────
     applySlotUpdate({ date, plan, status, occurrenceId, preparation, revision }) {
       if (isStaleRevision(revision, get().acceptedRevision)) return;
 
@@ -265,7 +263,6 @@ export function createSseActions(
       });
     },
 
-    // ── applyVoteUpdate ───────────────────────────────────────────────────────
     applyVoteUpdate({ recipeId, voteCount }) {
       const prev = get().schedule;
       const next = prev.map((d) => {
@@ -307,7 +304,6 @@ export function createSseActions(
       set({ schedule: next });
     },
 
-    // ── applySmartDefaultsUpdate ──────────────────────────────────────────────
     applySmartDefaultsUpdate(defaults: SmartDefaultsDto) {
       const monday = absoluteMonday(defaults.weekStartDate);
       if (!monday) {

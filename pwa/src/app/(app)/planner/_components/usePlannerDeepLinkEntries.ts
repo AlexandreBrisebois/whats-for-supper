@@ -49,7 +49,6 @@ export function usePlannerDeepLinkEntries({
     return () => {
       active = false;
     };
-    // The captured query owns this single entry; ordinary editor state updates do not reopen it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [portionEntry, schedule, planDate]);
 

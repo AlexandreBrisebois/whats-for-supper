@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 
-/** Focus ownership for the active recipe chooser or acquisition sheet. */
 export function useDialogFocus(onClose: () => void, returnFocus?: RefObject<HTMLElement | null>) {
   const panelRef = useRef<HTMLElement>(null);
   useEffect(() => {

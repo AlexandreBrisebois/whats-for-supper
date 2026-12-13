@@ -10,7 +10,6 @@ import { classifyPlanningDay } from './classifyPlanningDay';
 import { RecipeThumb } from './RecipeThumb';
 import { usePlanningWeek } from './usePlanningWeek';
 
-/** Read-only dated choice. The caller retains the recipe and prior destination. */
 export function PlanningDayChooser({
   reference,
   weekOffset,

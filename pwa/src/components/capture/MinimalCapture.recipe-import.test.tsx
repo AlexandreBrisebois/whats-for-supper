@@ -331,7 +331,6 @@ describe('MinimalCapture recipe import', () => {
       expect(await screen.findByTestId('bundle-preview-card')).toBeVisible();
       expect(screen.queryByTestId('bundle-preview-synthesis-badge')).toBeNull();
 
-      // Steps are collapsed behind Preview steps disclosure by default
       const toggle = screen.getByTestId('bundle-preview-steps-toggle');
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
       expect(screen.queryByTestId('bundle-preview-section-title')).toBeNull();
@@ -351,7 +350,6 @@ describe('MinimalCapture recipe import', () => {
       expect(screen.queryByTestId('reject-bundle-btn')).toBeNull();
       expect(mockImportBundle).not.toHaveBeenCalled();
 
-      // Importer can set rating and notes before importing
       fireEvent.click(screen.getByTestId('bundle-rating-3'));
       fireEvent.change(screen.getByTestId('bundle-notes-input'), {
         target: { value: 'Serve with crusty bread' },
@@ -524,12 +522,10 @@ describe('MinimalCapture recipe import', () => {
 
     fireEvent.change(input, { target: { files: [file] } });
 
-    // Wait for the duplicate warning banner to appear
     const banner = await screen.findByTestId('duplicate-recipe-warning');
     expect(banner).toBeVisible();
     expect(banner.textContent).toContain('This recipe already exists in your library.');
 
-    // Clicking "View existing recipe" triggers the detail sheet overlay
     const viewBtn = screen.getByTestId('view-existing-recipe-btn');
     fireEvent.click(viewBtn);
 
@@ -537,7 +533,6 @@ describe('MinimalCapture recipe import', () => {
     expect(detailSheet).toBeVisible();
     expect(detailSheet).toHaveAttribute('data-recipe-id', duplicateId);
 
-    // Closing the detail sheet closes it
     const closeBtn = screen.getByTestId('close-recipe-detail-btn');
     fireEvent.click(closeBtn);
     expect(screen.queryByTestId('recipe-detail-sheet')).toBeNull();
@@ -557,26 +552,22 @@ describe('MinimalCapture recipe import', () => {
 
     render(<MinimalCapture />);
 
-    // Click "Paste recipe link" secondary action
     fireEvent.click(screen.getByTestId('capture-secondary-action-link'));
 
     const urlInput = screen.getByPlaceholderText(/paste a recipe link/i) as HTMLInputElement;
     fireEvent.change(urlInput, { target: { value: 'https://example.com/spaghetti' } });
 
-    // Advance timers by 500ms for debounce
     await act(async () => {
       vi.advanceTimersByTime(500);
     });
     vi.useRealTimers();
 
-    // Check duplicate warning banner
     const banner = await screen.findByTestId('duplicate-recipe-warning');
     expect(banner).toBeVisible();
     expect(banner.textContent).toContain(
       'You already have a recipe from this link: Spaghetti Carbonara'
     );
 
-    // Click "View existing recipe" triggers detail sheet
     const viewBtn = screen.getByTestId('view-existing-recipe-btn');
     fireEvent.click(viewBtn);
 
@@ -598,24 +589,20 @@ describe('MinimalCapture recipe import', () => {
 
     render(<MinimalCapture />);
 
-    // Click "Describe a recipe" secondary action
     fireEvent.click(screen.getByTestId('capture-secondary-action-describe'));
 
     const nameInput = screen.getByPlaceholderText(/our family spaghetti/i) as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: 'Oven Baked Salmon' } });
 
-    // Advance timers by 500ms for debounce
     await act(async () => {
       vi.advanceTimersByTime(500);
     });
     vi.useRealTimers();
 
-    // Check duplicate warning banner below the name input field
     const banner = await screen.findByTestId('duplicate-recipe-warning');
     expect(banner).toBeVisible();
     expect(banner.textContent).toContain('A recipe with this name already exists in your library.');
 
-    // Click "View existing recipe" triggers detail sheet
     const viewBtn = screen.getByTestId('view-existing-recipe-btn');
     fireEvent.click(viewBtn);
 

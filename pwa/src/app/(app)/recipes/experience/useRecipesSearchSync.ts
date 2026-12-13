@@ -132,8 +132,6 @@ export function useRecipesSearchSync({
     setBrowseRefreshVersion,
   ]);
 
-  // URL context changes can arrive without remounting Recipes; synchronize the
-  // active collection immediately after navigation.
   useEffect(() => {
     const previous = lastEntryContextRef.current;
     if (JSON.stringify(previous) === entryContextKey) return;
@@ -159,7 +157,6 @@ export function useRecipesSearchSync({
       deactivateSearchFromUrlSync();
       setBrowseRefreshVersion((version) => version + 1);
     }
-    // This effect is gated by the URL context key; local toolbar edits do not re-enter it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryContextKey]);
 

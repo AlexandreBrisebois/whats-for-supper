@@ -265,17 +265,14 @@ export async function dispatchCustomRouteOverrides(
 export const test = base.extend<{ appLocale: 'en' | 'fr'; dateOnlyClock: boolean }>({
   appLocale: ['en', { option: true }],
   dateOnlyClock: [false, { option: true }],
-  // Extend the page fixture to clear cookies before each test and inject auth
   page: async ({ page, appLocale, dateOnlyClock }, use) => {
     const fixedTestDate = '2026-05-04T12:00:00Z';
 
-    // Pin time to 2026-05-04 12:00:00 UTC (a Monday) to match ADR-029 fixed reference date
     if (dateOnlyClock) await pinCivilDate(page, fixedTestDate);
     else await page.clock.setFixedTime(new Date(fixedTestDate));
 
     await page.context().clearCookies();
 
-    // Inject h_access cookie (Hearth Secret)
     const secret = process.env.HEARTH_SECRET || 'Paris-Montreal';
     if (process.env.DEBUG?.includes('pw:auth')) {
       console.log(
@@ -313,8 +310,6 @@ export const test = base.extend<{ appLocale: 'en' | 'fr'; dateOnlyClock: boolean
       }
     });
 
-    // Seed the selected app locale on every navigation (English by default).
-    // Match LOCALE_KEY from pwa/src/locales/index.ts
     await page.addInitScript((locale) => {
       window.localStorage.setItem('locale', locale);
       const suppressNextDevPortal = () => {
@@ -341,13 +336,11 @@ export const test = base.extend<{ appLocale: 'en' | 'fr'; dateOnlyClock: boolean
       );
     });
 
-    // Strict Mocking: Block any unhandled API calls to prevent DB pollution
     await page.route(
       (url) => url.pathname.includes('/api/'),
       async (route) => {
         const request = route.request();
 
-        // Intercept health checks so the backend being absent doesn't cause ERR_CONNECTION_REFUSED
         if (request.url().includes('/api/health')) {
           return route.fulfill({
             status: 200,
@@ -377,7 +370,6 @@ export const test = base.extend<{ appLocale: 'en' | 'fr'; dateOnlyClock: boolean
       }
     );
 
-    // Track per-test page.route registrations made after the fixture's strict fallback
     ensureRouteTracker(page);
 
     await use(page);

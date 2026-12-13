@@ -29,7 +29,6 @@ export interface CooksModeProps {
   ingredientContext?: IngredientContext;
   dishes?: SupperDish[];
   onClose: () => void;
-  /** Optional notification after the viewed recipe's cooking completion has been saved. */
   onCooked?: () => void;
 }
 

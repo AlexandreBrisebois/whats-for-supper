@@ -23,7 +23,6 @@ export const StackActionBar: React.FC<StackActionBarProps> = ({
 }) => {
   const recipeId = currentRecipe.id ?? '';
 
-  // Individual curation state (optimistic)
   const [pendingValue, setPendingValue] = React.useState<boolean | null>(null);
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [loadingForId, setLoadingForId] = React.useState<string | null>(null);
@@ -52,7 +51,6 @@ export const StackActionBar: React.FC<StackActionBarProps> = ({
 
   return (
     <div className="flex flex-col items-center w-full py-4 gap-2">
-      {/* Depth indicator — lives above the pill, separate from actions */}
       <div className="flex items-center gap-1.5" data-testid="stack-depth-indicator">
         <span className="text-xs font-bold tabular-nums text-ink-muted">
           {positionText ?? (

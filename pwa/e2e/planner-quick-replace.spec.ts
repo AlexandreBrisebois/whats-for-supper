@@ -1,7 +1,6 @@
 import { test, expect } from './fixtures';
 import { MOCK_IDS, builders, setupCommonRoutes } from './mock-api';
 
-// These flows use the shared stateful handlers, independently of the legacy fixtures above.
 test.describe('Quick Replace relative next week', () => {
   test.beforeEach(async ({ page, baseURL }) => {
     await page.clock.setFixedTime(new Date('2026-10-14T12:00:00Z'));

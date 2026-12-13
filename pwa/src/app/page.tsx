@@ -5,10 +5,6 @@ import Link from 'next/link';
 import { ROUTES } from '@/lib/constants/routes';
 import { t } from '@/locales';
 
-/**
- * Splash / landing page — shown to first-time visitors.
- * Authenticated users are redirected to /home by middleware before reaching here.
- */
 export default function LandingPage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-cream px-6 py-12">

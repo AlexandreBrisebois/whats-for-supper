@@ -31,7 +31,7 @@ export function useCapture(): UseCaptureReturn {
   const { locale } = useLocale();
   const [images, setImages] = useState<File[]>([]);
   const [selectedDishPhotoIndex, setSelectedDishPhotoIndex] = useState<number | null>(null);
-  const [rating, setRatingState] = useState<CaptureRating>(0); // Default to Unknown
+  const [rating, setRatingState] = useState<CaptureRating>(0);
   const [notes, setNotesState] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +52,6 @@ export function useCapture(): UseCaptureReturn {
         setError(countValidation.error ?? 'Too many images.');
         return prev;
       }
-      // Auto-set first photo as finished dish if it's the first image
       if (prev.length === 0) {
         setSelectedDishPhotoIndex(0);
       }
@@ -71,18 +70,14 @@ export function useCapture(): UseCaptureReturn {
       if (newImages.length === 0) return null;
       if (prev === null) return 0;
 
-      // If we're deleting the selected image, default to the first image
       if (index === prev) {
         return 0;
       }
 
-      // If we're deleting an image before the selected one, shift the index back
       if (index < prev) {
         return prev - 1;
       }
 
-      // If we're deleting an image after the selected one, keep it as is
-      // But ensure it's within bounds
       return Math.min(prev, newImages.length - 1);
     });
   }, []);
@@ -102,14 +97,12 @@ export function useCapture(): UseCaptureReturn {
   const submitRecipe = useCallback(async (): Promise<string | null> => {
     setError(null);
 
-    // Validate images
     const countValidation = validateImageCount(images.length);
     if (!countValidation.valid) {
       setError(countValidation.error ?? 'Please add at least one photo.');
       return null;
     }
 
-    // Validate dish photo index
     const finishedDishImageIndex = selectedDishPhotoIndex ?? -1;
     if (
       finishedDishImageIndex !== -1 &&
@@ -119,7 +112,6 @@ export function useCapture(): UseCaptureReturn {
       return null;
     }
 
-    // Validate rating (0-3: Unknown, Dislike, Like, Love)
     if (rating < 0 || rating > 3) {
       setError('Invalid rating. Please select a value between 0 and 3.');
       return null;
@@ -180,7 +172,7 @@ export function useCapture(): UseCaptureReturn {
   const reset = useCallback(() => {
     setImages([]);
     setSelectedDishPhotoIndex(null);
-    setRatingState(0); // Reset to Unknown
+    setRatingState(0);
     setNotesState('');
     setError(null);
     setIsSubmitting(false);

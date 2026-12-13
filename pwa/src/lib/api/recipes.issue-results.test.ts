@@ -38,7 +38,6 @@ function response() {
   };
 }
 async function save(raw: unknown) {
-  // Real generated request construction, installed adapter and generated decoder.
   fetchResponse.mockResolvedValue(
     new Response(JSON.stringify(raw), { headers: { 'Content-Type': 'application/json' } })
   );

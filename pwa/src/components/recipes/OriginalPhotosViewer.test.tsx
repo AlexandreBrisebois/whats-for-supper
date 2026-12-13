@@ -58,7 +58,6 @@ const props = {
   modal: true,
 };
 const currentImage = () => screen.getByRole('img') as HTMLImageElement;
-// These component tests exercise committed viewer UI state and image selection.
 describe('original image presentation', () => {
   it('preserves source, focus and zoom through rerender', async () => {
     const view = render(<OriginalPhotosViewer {...props} />);

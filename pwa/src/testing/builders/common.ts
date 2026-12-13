@@ -7,7 +7,6 @@ import type {
 } from '../../lib/api/generated/models/index';
 import type { CalendarContext } from '../../lib/deployment-calendar';
 
-/** Pins the test environment to a fixed Monday (May 4th, 2026) to prevent test drift. */
 export const currentMonday = () => {
   const d = new Date('2026-05-04T12:00:00Z');
   return d;
@@ -22,9 +21,6 @@ function normalizeNotCookingKind(kind: unknown): NotCookingKind {
   return 'order_in';
 }
 
-/**
- * Derives an explicit SupperPlanDto following Decision 3 of unify-supper-plan-model.
- */
 export function deriveSupperPlan(input: {
   recipe?: ScheduleRecipeDto | null;
   status?: number | null;

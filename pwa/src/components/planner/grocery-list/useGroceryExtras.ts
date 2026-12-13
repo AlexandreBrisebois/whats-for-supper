@@ -79,7 +79,6 @@ export function useGroceryExtras({
   });
 
   useEffect(() => {
-    // Reset error/pending add state when the draft name or active week changes.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAddState('idle');
   }, [extraName, weekStartDate]);

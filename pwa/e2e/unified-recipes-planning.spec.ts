@@ -423,14 +423,12 @@ test('Recipes header + Add return loop and Sort persistence', async ({ page }) =
   await expect(page.getByTestId('browse-filter-goto')).toHaveCount(0);
   await expect.poll(() => ordersRequested).toContain('alphabetical');
 
-  // Toggle Smart Sort and verify persistence across reload
   await sortToggle.click();
   await expect(sortToggle).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => ordersRequested).toContain('explore');
   await page.reload();
   await expect(page.getByTestId('recipes-sort-toggle')).toHaveAttribute('aria-pressed', 'true');
 
-  // + Add opens Capture with returnTo=/recipes and Cancel returns to /recipes
   await page.getByTestId('recipes-add-capture').click();
   await expect(page).toHaveURL(/\/capture\?returnTo=%2Frecipes|\/capture\?returnTo=\/recipes/);
   await page.getByTestId('capture-cancel-btn').click();

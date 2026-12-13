@@ -12,7 +12,6 @@ interface TitleSession {
   attempted: Map<string, number>;
 }
 
-/** Metadata only: a week/session-scoped fallback for contributors absent from Planner. */
 export function useGroceryRecipeTitles(
   scope: string,
   contributorIds: string[],
@@ -28,8 +27,6 @@ export function useGroceryRecipeTitles(
     membership: string;
     titles: Record<string, string | null>;
   }>({ scope, membership, titles: {} });
-  // Reset derived display state while rendering the new identity, before children
-  // can expose an old week or a departed contributor. Network ownership stays in effects.
   if (resolved.scope !== scope || resolved.membership !== membership) {
     const allowed = new Set(contributorIds);
     setResolved({

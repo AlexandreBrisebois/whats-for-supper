@@ -184,7 +184,6 @@ describe('useMinimalCaptureController', () => {
       });
       expect(createObjectURLSpy).toHaveBeenCalledTimes(2);
 
-      // Remove second duplicate and add fileB
       mockCaptureImages = [fileA, fileB];
       rerender();
 
@@ -215,13 +214,11 @@ describe('useMinimalCaptureController', () => {
 
       const { result } = renderHook(() => useMinimalCaptureController({ intent: 'goto' }));
 
-      // Submit immediately BEFORE initial loadGoTo() settles
       let savePromise!: Promise<void>;
       act(() => {
         savePromise = result.current.handleSave();
       });
 
-      // Now settle the initial loadGoTo() with an existing Go-To item
       await act(async () => {
         resolveInitialGoto({
           data: {
@@ -268,13 +265,11 @@ describe('useMinimalCaptureController', () => {
         result.current.setUrlInput('https://example.com/soup');
       });
 
-      // Before 500ms debounce, no request should be fired
       act(() => {
         vi.advanceTimersByTime(499);
       });
       expect(mockRecipesGet).not.toHaveBeenCalled();
 
-      // At 500ms, request fires
       act(() => {
         vi.advanceTimersByTime(1);
       });
@@ -283,7 +278,6 @@ describe('useMinimalCaptureController', () => {
         queryParameters: { url: 'https://example.com/soup' },
       });
 
-      // User clears input before stale response arrives
       act(() => {
         result.current.setUrlInput('');
       });
@@ -292,7 +286,6 @@ describe('useMinimalCaptureController', () => {
       });
       expect(result.current.urlDuplicate).toBeNull();
 
-      // Stale response resolves late — must NOT overwrite cleared warning
       await act(async () => {
         resolveStale({ recipes: [{ id: 'stale-1', name: 'Stale Soup' }] });
       });
@@ -322,7 +315,6 @@ describe('useMinimalCaptureController', () => {
         queryParameters: { name: 'Chili' },
       });
 
-      // User updates name before first request resolves
       act(() => {
         result.current.setDescribeName('New Salad');
       });
@@ -331,7 +323,6 @@ describe('useMinimalCaptureController', () => {
       });
       expect(result.current.describeDuplicate).toBeNull();
 
-      // First stale response resolves late — must NOT overwrite updated state
       await act(async () => {
         resolveFirst({ recipes: [{ id: 'stale-chili', name: 'Chili' }] });
       });
@@ -353,7 +344,6 @@ describe('useMinimalCaptureController', () => {
     });
 
     it('validates PDF selection for memberId, isGoto, and file size, and stages valid PDFs', async () => {
-      // Missing memberId
       useFamilyStore.setState({ selectedFamilyMemberId: null });
       const { result, rerender } = renderHook(
         ({ intent }: { intent?: string }) => useMinimalCaptureController({ intent }),
@@ -367,7 +357,6 @@ describe('useMinimalCaptureController', () => {
       expect(result.current.bundleImportError).toBe('Choose a PDF file.');
       expect(usePdfCaptureStore.getState().selection).toBeNull();
 
-      // isGoto blocks PDF
       useFamilyStore.setState({ selectedFamilyMemberId: 'member-1' });
       rerender({ intent: 'goto' });
       await act(async () => {
@@ -375,7 +364,6 @@ describe('useMinimalCaptureController', () => {
       });
       expect(result.current.bundleImportError).toBe('Choose a PDF file.');
 
-      // Oversized PDF
       rerender({ intent: undefined });
       const bigPdf = new File(['%PDF'], 'huge.pdf', { type: 'application/pdf' });
       Object.defineProperty(bigPdf, 'size', { value: 21 * 1024 * 1024 });
@@ -384,7 +372,6 @@ describe('useMinimalCaptureController', () => {
       });
       expect(result.current.bundleImportError).toBe('Choose a PDF up to 20 MiB.');
 
-      // Valid PDF stages selection
       await act(async () => {
         await result.current.handleRecipeBundleFileChange(makeFileChangeEvent(validPdf));
       });
@@ -508,7 +495,6 @@ describe('useMinimalCaptureController', () => {
       ]);
       expect(mockPush).toHaveBeenCalledWith('/recipes');
 
-      // Conditional addPending: when submitUrl returns null, no pending item is added
       useCaptureStore.setState({ pendingRecipes: [] });
       mockSubmitUrl.mockResolvedValueOnce(null);
 
@@ -546,7 +532,6 @@ describe('useMinimalCaptureController', () => {
       ]);
       expect(mockPush).toHaveBeenCalledWith('/plan');
 
-      // Missing id from describe response surfaces error and does not navigate or add pending
       useCaptureStore.setState({ pendingRecipes: [] });
       mockDescribePost.mockResolvedValueOnce({ data: {} });
 

@@ -15,10 +15,6 @@ interface SlotBound {
   mid: number;
 }
 
-/**
- * Moves a dish ID from `fromIndex` to `toIndex`, sliding intermediate dishes
- * up or down rather than swapping endpoints.
- */
 export function reorderDishIds(
   list: readonly string[],
   fromIndex: number,

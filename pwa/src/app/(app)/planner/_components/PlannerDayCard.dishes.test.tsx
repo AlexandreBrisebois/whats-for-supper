@@ -281,13 +281,11 @@ describe('Planner multi-dish inline card and list', () => {
     expect(expandedToggle).toHaveAttribute('aria-expanded', 'true');
     expect(expandedToggle).toHaveTextContent('3 dishes · Hide');
 
-    // Zero repetition: collapsed meal header hidden while expanded; day-level grabber stays available alongside dish reorder handles
     expect(within(saturday).queryByTestId('edit-recipe-button')).not.toBeInTheDocument();
     expect(within(saturday).getByTestId('planner-drag-handle')).toBeInTheDocument();
     expect(within(saturday).getByTestId('change-recipe-button')).toBeInTheDocument();
 
     const list = within(saturday).getByTestId('planner-dish-list');
-    // Slot 1 uses subtle left accent bar instead of Shown first / Primary pills
     expect(within(list).getByTestId(`dish-row-${lasagna.id}`)).toHaveClass(
       'border-l-[3px]',
       'border-l-garden-fill'
@@ -296,10 +294,8 @@ describe('Planner multi-dish inline card and list', () => {
     expect(within(list).queryByText('Primary')).toBeNull();
     expect(within(list).getByText(/Prepared Friday/i)).toBeInTheDocument();
 
-    // No role headings or role pills
     expect(within(list).queryByText(/^(main|side|dessert|appetizer|beverage)$/i)).toBeNull();
 
-    // Dish-named aria-labels and >= 48x48 classes on Trash2 & DragHandle
     const removeLasagna = within(list).getByRole('button', { name: 'Remove Homemade Lasagna' });
     const removeChicken = within(list).getByRole('button', { name: 'Remove Roast Chicken' });
     const reorderChicken = within(list).getByTestId(`dish-drag-handle-${chicken.id}`);
@@ -307,22 +303,18 @@ describe('Planner multi-dish inline card and list', () => {
     expect(removeChicken).toHaveClass('min-h-12', 'min-w-12');
     expect(reorderChicken).toHaveClass('min-h-12', 'min-w-12');
 
-    // Clicking dish title opens detail
     fireEvent.click(within(list).getByRole('button', { name: 'Roast Chicken' }));
     expect(onOpenDetail).toHaveBeenCalledWith(chicken.id, expect.anything());
 
-    // Pressing ArrowUp on dish 2 promotes it to Slot 1 via showDishFirst
     fireEvent.keyDown(reorderChicken, { key: 'ArrowUp' });
     expect(storeMocks.showDishFirst).toHaveBeenCalledWith(5, '2026-05-09', chicken.id);
 
-    // Bottom "+ Add a dish" button targets this day
     const addDishBtn = within(saturday).getByTestId('add-dish-button');
     expect(addDishBtn).toHaveClass('min-h-12');
     expect(addDishBtn).toHaveTextContent('Add a dish');
     fireEvent.click(addDishBtn);
     expect(onAddDish).toHaveBeenCalledWith(5);
 
-    // Expanding Thursday collapses Saturday (one day expanded at a time)
     const thursday = screen.getByTestId('day-card-3');
     fireEvent.click(within(thursday).getByTestId('dish-line-toggle'));
     expect(within(saturday).queryByTestId('planner-dish-list')).not.toBeInTheDocument();
@@ -332,7 +324,6 @@ describe('Planner multi-dish inline card and list', () => {
   it('expands past days as read-only while keeping Today editable even when prepared', () => {
     const schedule = makeDays({
       0: {
-        // Past day (today is 2026-05-07)
         occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE as any,
         status: 0,
         plan: {
@@ -345,7 +336,6 @@ describe('Planner multi-dish inline card and list', () => {
         recipe: lasagna,
       },
       3: {
-        // Today (2026-05-07) even when prepared remains editable
         occurrenceId: MOCK_IDS.SUPPER_OCCURRENCE as any,
         status: 2,
         preparation: {
@@ -365,7 +355,6 @@ describe('Planner multi-dish inline card and list', () => {
 
     renderWeekPanel(schedule, { today: '2026-05-07', onAddDish: vi.fn() });
 
-    // Past day read-only
     const monday = screen.getByTestId('day-card-0');
     fireEvent.click(within(monday).getByTestId('dish-line-toggle'));
     const mondayList = within(monday).getByTestId('planner-dish-list');
@@ -378,7 +367,6 @@ describe('Planner multi-dish inline card and list', () => {
     expect(within(monday).queryByTestId('change-recipe-button')).toBeNull();
     expect(within(monday).queryByTestId('add-dish-button')).toBeNull();
 
-    // Today stays editable even when marked prepared
     const thursday = screen.getByTestId('day-card-3');
     fireEvent.click(within(thursday).getByTestId('dish-line-toggle'));
     const thursdayList = within(thursday).getByTestId('planner-dish-list');
@@ -645,10 +633,8 @@ describe('Planner multi-dish inline card and list', () => {
       />
     );
 
-    // Past unwon Open card
     expect(within(screen.getByTestId('day-card-0')).getByText('no menu set')).toBeInTheDocument();
 
-    // Past Chosen card hides live edit/drag controls just like past Open card
     expect(within(screen.getByTestId('day-card-1')).getByText('Curry')).toBeInTheDocument();
     expect(
       within(screen.getByTestId('day-card-1')).getByTestId('hosting-chosen-subtitle')
@@ -660,19 +646,16 @@ describe('Planner multi-dish inline card and list', () => {
       within(screen.getByTestId('day-card-1')).queryByTestId('planner-drag-handle')
     ).toBeNull();
 
-    // Open card < 2 dishes
     const wedCard = screen.getByTestId('day-card-2');
     expect(within(wedCard).getByText('Midweek Host')).toBeInTheDocument();
     expect(within(wedCard).getByText('Needs 2+ menu ideas')).toBeInTheDocument();
 
-    // Open card >= 2 dishes
     const friCard = screen.getByTestId('day-card-4');
     expect(within(friCard).getByText('Friday Feast')).toBeInTheDocument();
     expect(within(friCard).getByText('2/4 voted')).toBeInTheDocument();
     expect(within(friCard).getByTestId('planner-drag-handle')).toBeInTheDocument();
     expect(friCard).toHaveAttribute('data-drop-target', 'false');
 
-    // Chosen card: plain title subtitle (no pill / no guest count), multi-dish expand with Slot 1 protected
     const satCard = screen.getByTestId('day-card-5');
     expect(within(satCard).getByText('Homemade Lasagna')).toBeInTheDocument();
     expect(within(satCard).getByTestId('hosting-chosen-subtitle')).toHaveTextContent(
@@ -682,19 +665,15 @@ describe('Planner multi-dish inline card and list', () => {
     expect(within(satCard).getByTestId('planner-drag-handle')).toBeInTheDocument();
 
     fireEvent.click(within(satCard).getByTestId('dish-line-toggle'));
-    // Expanded Chosen hosting card keeps hosting title & day drag handle, and hides dish reorder handles
     expect(within(satCard).getByTestId('hosting-chosen-subtitle')).toHaveTextContent(
       "Grandma's Birthday"
     );
     expect(within(satCard).getByTestId('planner-drag-handle')).toBeInTheDocument();
     const dishList = within(satCard).getByTestId('planner-dish-list');
-    // Slot 1 protected: no remove and no Show first
     expect(within(dishList).queryByTestId(`remove-dish-${lasagna.id}`)).toBeNull();
     expect(within(dishList).queryByText('Show first')).toBeNull();
-    // Side has remove button, but no no-op dish reorder drag handle
     expect(within(dishList).getByTestId(`remove-dish-${caesar.id}`)).toBeInTheDocument();
     expect(within(dishList).queryByTestId(`dish-drag-handle-${caesar.id}`)).toBeNull();
-    // Footer Add a dish
     expect(within(satCard).getByTestId('add-dish-button')).toHaveTextContent('Add a dish');
   });
 

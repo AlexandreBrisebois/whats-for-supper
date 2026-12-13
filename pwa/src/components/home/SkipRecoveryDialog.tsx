@@ -37,9 +37,7 @@ interface SkipRecoveryDialogProps {
   onCancelAbandon?: () => void;
   onAbandon?: () => void;
   step: 1 | 2;
-  /** Whether Step 2 has a prior Step 1 to return to (false for direct-to-Step-2 Planner/Recipes callers) */
   canGoBack?: boolean;
-  /** Active backup intent selected in Step 1 so Step 2 can tailor its prompt subtitle */
   backupIntent?: SkipRecoveryBackupIntent | null;
   searchError?: string | null;
   onRetrySearch?: () => void;

@@ -50,7 +50,6 @@ test.describe('Grocery List — store aisle order', () => {
       snapshot as unknown as Parameters<typeof mockSseWithConnectedSchedule>[1]
     );
 
-    // Open Planner -> Grocery tab.
     await page.goto('/planner?tab=grocery');
     await page.getByTestId('grocery-tab').click();
 
@@ -59,7 +58,6 @@ test.describe('Grocery List — store aisle order', () => {
     await expect(grocerySections.nth(0)).toHaveAttribute('data-testid', 'aisle-section-Produce');
     await expect(grocerySections.nth(1)).toHaveAttribute('data-testid', 'aisle-section-Deli');
 
-    // Check Tomato before reordering aisles so we prove checked state survives re-sort.
     const produceHeader = page.getByTestId('aisle-section-Produce').getByRole('button').first();
     const tomatoRow = page
       .locator('[data-testid="aisle-section-Produce"]')
@@ -70,7 +68,6 @@ test.describe('Grocery List — store aisle order', () => {
     await expect(produceHeader).toHaveAttribute('aria-expanded', 'true');
     await expect(tomatoRow).toHaveAttribute('aria-checked', 'true');
 
-    // Verify icon-only Store aisle order trigger ("48x48", no visible text word).
     const trigger = page.getByTestId('grocery-aisle-order-trigger');
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveText('');
@@ -86,7 +83,6 @@ test.describe('Grocery List — store aisle order', () => {
     await expect(rows.nth(1)).toHaveAttribute('data-testid', 'aisle-order-row-Deli');
     await expect(sheet.getByTestId('aisle-order-reset')).toBeDisabled();
 
-    // Verify Standard AA and High Contrast AAA on the sheet.
     await assertCookbookVisualA11y(page, {
       rootSelector: '[data-testid="aisle-order-sheet"]',
       contrastLevel: 'aa',
@@ -102,7 +98,6 @@ test.describe('Grocery List — store aisle order', () => {
       delete document.documentElement.dataset.contrast;
     });
 
-    // Hold-to-drag Produce (index 0) down to Meat (index 3): slides Deli, Bakery, Meat up (never swaps).
     const dragHandle = sheet.getByTestId('aisle-order-drag-handle-Produce');
     const targetRow = sheet.getByTestId('aisle-order-row-Meat');
     const handleBox = await dragHandle.boundingBox();
@@ -145,7 +140,6 @@ test.describe('Grocery List — store aisle order', () => {
     await expect(rows.nth(3)).toHaveAttribute('data-testid', 'aisle-order-row-Produce');
     await expect(sheet.getByTestId('aisle-order-reset')).toBeEnabled();
 
-    // Close sheet with Done and confirm live Grocery List re-sort without losing checked Tomato.
     await sheet.getByTestId('aisle-order-done').click();
     await expect(sheet).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -158,7 +152,6 @@ test.describe('Grocery List — store aisle order', () => {
         .getByRole('checkbox', { name: /Tomato/i })
     ).toHaveAttribute('aria-checked', 'true');
 
-    // Re-open sheet and reset to default order.
     await trigger.click();
     await expect(sheet).toBeVisible();
     await expect(rows.nth(0)).toHaveAttribute('data-testid', 'aisle-order-row-Deli');
@@ -184,7 +177,6 @@ test.describe('Grocery List — store aisle order', () => {
     await expect(grocerySections.nth(0)).toHaveAttribute('data-testid', 'aisle-section-Produce');
     await expect(grocerySections.nth(1)).toHaveAttribute('data-testid', 'aisle-section-Deli');
 
-    // Confirm Profile Settings no longer renders aisle-order settings.
     await page.goto('/profile/settings');
     await expect(page.getByTestId('settings-content')).toBeVisible();
     await expect(page.getByTestId('aisle-order-settings')).toHaveCount(0);

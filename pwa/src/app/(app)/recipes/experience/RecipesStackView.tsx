@@ -118,7 +118,6 @@ export function RecipesStackView({
           </Button>
         </div>
       )}
-      {/* Stack Action Bar */}
       {!isEndCard && currentRecipe && (
         <StackActionBar
           currentRecipe={currentRecipe}

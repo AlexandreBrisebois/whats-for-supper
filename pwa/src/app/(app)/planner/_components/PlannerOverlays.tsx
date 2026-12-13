@@ -53,7 +53,6 @@ const DAY_STATUS_PREPARED = 2;
 const DAY_STATUS_VOTING_OPEN = 4;
 
 function useCalendarToday(): string | null {
-  // Some unit tests mock useWeekStore as `{ getState }` rather than a hook function.
   if (typeof useWeekStore === 'function') {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     return useWeekStore((s) => s.calendar?.today ?? null);

@@ -18,11 +18,6 @@ export const groceryBuilders = {
     ...overrides,
   }),
 
-  /**
-   * Converts a list of ingredient display names into GroceryLineItemDto objects.
-   * Each ingredient defaults to the 'Pantry' section unless a section map is provided.
-   * Use this to populate `groceryItems` on mock schedule responses.
-   */
   groceryItems: (
     names: string[],
     sectionMap: Record<string, string> = {}

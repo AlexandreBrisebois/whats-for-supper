@@ -3,15 +3,6 @@ import frGrocery from '@/locales/fr/grocery.json';
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
 import { mealPlan } from '@/lib/planner/supperPlan';
-/**
- * Unit tests for GroceryList — section completion UI (task 7.5).
- *
- * Verifies:
- * - When all items in a section are checked, the header gets the sage green
- *   background class (bg-sage/20) and shows a CheckCircle2 icon.
- * - When not all items are checked, the header keeps the gradient background
- *   and shows the percentage badge.
- */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
@@ -46,8 +37,6 @@ vi.mock('@/lib/api/planner', () => ({
 }));
 vi.mock('@/lib/api/recipes', () => ({ getRecipe: mockGetSourceRecipe }));
 
-// ── Store mock ────────────────────────────────────────────────────────────────
-
 let mockGroceryState: Record<string, boolean> = {};
 const mockSetGroceryItemToggle = vi.fn((ingredientName: string, isToggled: boolean) => {
   mockGroceryState = fixtureGroceryChecks({ ...mockGroceryState, [ingredientName]: isToggled });
@@ -70,8 +59,6 @@ vi.mock('@/store/plannerStore', () => ({
     }
   ),
 }));
-
-// ── API mock ──────────────────────────────────────────────────────────────────
 
 vi.mock('@/lib/api/supper-servings', () => ({ refreshSupperGroceries: mockRefreshServings }));
 
@@ -98,8 +85,6 @@ vi.mock('@/store/uiStore', () => ({
     selector({ addToast: mockAddToast }),
 }));
 
-// ── Framer Motion mock ────────────────────────────────────────────────────────
-
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -114,8 +99,6 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-// ── Locales mock ──────────────────────────────────────────────────────────────
-
 vi.mock('@/locales', () => ({
   t: (_key: string, fallback: string) => fallback,
   tWithVars: (key: string, fallback: string, vars: Record<string, string | number>) =>
@@ -127,15 +110,11 @@ vi.mock('@/locales', () => ({
     ),
 }));
 
-// ── Import component AFTER mocks ──────────────────────────────────────────────
-
 import { GroceryList } from './GroceryList';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import { reclassifyIngredient } from '@/lib/api/ingredients';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeItem(
   displayName: string,
@@ -165,7 +144,7 @@ const item = makeItem('pasta', 'Pantry', 'pasta', {
   quantity: scalarQuantity(400),
   unitText: 'g',
   quantityComplete: false,
-  ...{ checkReviewReason: 'prior_amount_unknown' }, // Retired persisted data must not restore UI.
+  ...{ checkReviewReason: 'prior_amount_unknown' },
   recipeIds: [id, id],
 });
 
@@ -392,7 +371,6 @@ describe('quiet grocery source refinement', () => {
         nextDayAtUtc: '2026-10-20T00:00:00Z',
       },
     });
-    // New prop has arrived, but loaded grocery rows still belong to October 12.
     render(<GroceryList weekOffset={1} items={[item]} />);
     fireEvent.click(screen.getByTestId('grocery-recipe-sources-toggle'));
     const href = screen.getByRole('link', { name: 'Family pasta' }).getAttribute('href')!;

@@ -235,8 +235,6 @@ describe('captured assigned occurrence', () => {
   });
 });
 
-// ─── Unified weekStore: pinnedCurrentWeek, selectTodayState & monotonic revision ──
-
 describe('weekStore — pinnedCurrentWeek & selectTodayState', () => {
   it('updates pinnedCurrentWeek and selectTodayState from week-0 snapshot without clobbering displayed weekOffset 1', () => {
     const nextWeekSchedule = [
@@ -265,12 +263,10 @@ describe('weekStore — pinnedCurrentWeek & selectTodayState', () => {
     useWeekStore.getState().applySnapshot(week0Snapshot);
 
     const state = useWeekStore.getState();
-    // Displayed week 1 remains completely untouched
     expect(state.weekOffset).toBe(1);
     expect(state.weekStartDate).toBe('2025-01-13');
     expect(state.schedule).toBe(nextWeekSchedule);
     expect(state.acceptedRevision).toBe(5);
-    // pinnedCurrentWeek and selectTodayState reflect Tonight
     expect(state.pinnedCurrentWeek?.weekStartDate).toBe('2025-01-06');
     expect(state.pinnedCurrentWeek?.revision).toBe(5);
     const today = selectTodayState(state);
@@ -323,10 +319,8 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
       schedule: [makeDay({ date: '2025-01-06', recipe: latestRecipe, status: 0 })],
     });
 
-    // Even if > 20s passes on system clock / monotonic clock, rev 11 < 12 must be rejected
     vi.spyOn(calendarTime, 'elapsed').mockReturnValue(999_999);
 
-    // 1. Stale SSE snapshot (week_updated / connected)
     useWeekStore
       .getState()
       .applySnapshot(makeScheduleDays([{ date: '2025-01-06', recipe: staleRecipe }], 11));
@@ -334,7 +328,6 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
     expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('rev-12');
     expect(selectTodayState(useWeekStore.getState()).currentRecipe?.id).toBe('rev-12');
 
-    // 2. Stale SSE slot_updated
     useWeekStore.getState().applySlotUpdate({
       date: '2025-01-06',
       plan: mealPlan(staleRecipe),
@@ -345,7 +338,6 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
     expect(selectTodayState(useWeekStore.getState()).currentRecipe?.id).toBe('rev-12');
     expect(selectTodayState(useWeekStore.getState()).status).toBe(0);
 
-    // 3. Stale HTTP sync read
     vi.mocked(getSchedule).mockResolvedValueOnce(
       makeScheduleDays([{ date: '2025-01-06', recipe: staleRecipe }], 11)
     );
@@ -353,7 +345,6 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
     expect(useWeekStore.getState().acceptedRevision).toBe(12);
     expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('rev-12');
 
-    // 4. Stale HTTP init read
     vi.mocked(getSchedule).mockResolvedValueOnce(
       makeScheduleDays([{ date: '2025-01-06', recipe: staleRecipe }], 11)
     );
@@ -361,7 +352,6 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
     expect(useWeekStore.getState().acceptedRevision).toBe(12);
     expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('rev-12');
 
-    // 5. Same or newer revision (>= 12) reconciles deterministically
     const rev12Updated = { id: 'rev-12-b', name: 'Equal Rev', image: '' } as any;
     useWeekStore.getState().applySlotUpdate({
       date: '2025-01-06',
@@ -397,14 +387,12 @@ describe('weekStore — monotonic revision rejection & demo_reset', () => {
     const assignPromise = useWeekStore.getState().assignRecipe(0, optimistic);
     expect(Object.keys(useWeekStore.getState().pendingMutations).length).toBeGreaterThan(0);
 
-    // Concurrent sync() with revision 5 retains optimistic schedule while mutation is in flight
     vi.mocked(getSchedule).mockResolvedValueOnce(
       makeScheduleDays([{ date: '2025-01-06', recipe: null }], 5)
     );
     await useWeekStore.getState().sync();
     expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('opt-1');
 
-    // Settle assignment + post-assign read
     const confirmed = { id: 'opt-1', name: 'Confirmed', image: '' } as any;
     vi.mocked(getSchedule).mockResolvedValueOnce(
       makeScheduleDays([{ date: '2025-01-06', recipe: confirmed }], 6)
@@ -478,7 +466,6 @@ describe('weekStore — preserved todayStore invariants & deployment calendar', 
     expect(selectTodayState(useWeekStore.getState()).status).toBe(2);
     expect(selectTodayState(useWeekStore.getState()).skipCookedCelebration).toBe(true);
 
-    // Local confirmPreparation clears skipCookedCelebration
     useWeekStore.setState({
       pinnedCurrentWeek: {
         weekStartDate: '2026-10-05',
@@ -656,7 +643,6 @@ describe('weekStore — preserved todayStore invariants & deployment calendar', 
       expect(assignRecipeToDay).toHaveBeenLastCalledWith(0, 6, recipe, '2026-10-05')
     );
 
-    // Midnight rollover before hydration resolves must ignore late hydration
     useWeekStore.setState({
       calendar: torontoMonday,
       calendarAnchor: { receivedAtElapsed: calendarTime.elapsed(), expiresAfterMs: 60_000 },
@@ -818,7 +804,6 @@ describe('weekStore — preserved todayStore invariants & deployment calendar', 
     useWeekStore.setState({ calendar: torontoSunday, acceptedRevision: 1 });
     const pendingSync = useWeekStore.getState().syncToday();
 
-    // Newer Monday snapshot arrives while Sunday read is in flight
     useWeekStore.getState().applySnapshot({
       ...makeScheduleDays(
         [

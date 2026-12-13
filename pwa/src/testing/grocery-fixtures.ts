@@ -6,7 +6,6 @@ const identities = Object.entries(MOCK_IDS)
   .map(([, id]) => id);
 const allocated = new Map<string, string>();
 
-/** Fixture labels locate explicitly seeded controls; these are not server lineage rules. */
 export function fixtureGroceryId(label: string) {
   if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(label)) return label;
   const key = label.toLowerCase().replace(/\s+/g, '_');
@@ -25,7 +24,6 @@ export function fixtureGroceryChecks(values: Record<string, boolean>) {
   );
 }
 
-/** Exact decimal test operands, never a guessed fraction from runtime recipe data. */
 export function scalarQuantity(value: number): GroceryScalar {
   const text = String(value);
   if (!/^\d+(?:\.\d+)?$/.test(text))

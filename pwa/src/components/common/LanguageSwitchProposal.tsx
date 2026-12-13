@@ -17,18 +17,14 @@ export function LanguageSwitchProposal() {
     if (typeof window === 'undefined') return;
 
     try {
-      // Stay quiet if this browser cannot remember the optional proposal.
       if (localStorage.getItem('locale') || localStorage.getItem(PROPOSAL_STORAGE_KEY)) return;
     } catch {
       return;
     }
 
-    // Detect browser language
     const lang = navigator.language.split('-')[0] as Locale;
 
-    // Propose only if browser language is supported AND different from current (default) locale
     if ((lang === 'en' || lang === 'fr') && lang !== locale) {
-      // Wait a bit before showing to avoid visual overload on initial load
       const timer = setTimeout(() => {
         setBrowserLocale(lang);
         setIsVisible(true);
@@ -42,9 +38,7 @@ export function LanguageSwitchProposal() {
       setCurrentLocale(browserLocale);
       try {
         localStorage.setItem(PROPOSAL_STORAGE_KEY, 'true');
-      } catch {
-        /* Current visit still dismisses it. */
-      }
+      } catch {}
       setIsVisible(false);
     }
   };
@@ -52,9 +46,7 @@ export function LanguageSwitchProposal() {
   const handleDismiss = () => {
     try {
       localStorage.setItem(PROPOSAL_STORAGE_KEY, 'true');
-    } catch {
-      /* Current visit still dismisses it. */
-    }
+    } catch {}
     setIsVisible(false);
   };
 

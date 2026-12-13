@@ -7,8 +7,6 @@ const object = (value: unknown): RecordValue =>
     ? (value as RecordValue)
     : {};
 
-// Editor content is always original. Canonical input contains identities/text only,
-// never caller-authored binding proofs.
 export function originalInstructions(recipe: Recipe): unknown[] {
   return (recipe.instructionSections ?? []).map((section) => ({
     id: section.id,

@@ -20,7 +20,5 @@ export async function claimSharedPdf(token: string): Promise<SharedPdf | null> {
 export async function discardSharedPdf(token: string): Promise<void> {
   try {
     await window.WfsPdfShare?.discard(token);
-  } catch {
-    /* A storage failure cannot restore a draft; the bounded slot expires. */
-  }
+  } catch {}
 }

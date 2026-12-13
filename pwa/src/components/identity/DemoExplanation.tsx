@@ -7,7 +7,6 @@ import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import type { ContextMode } from '@/store/demoContextStore';
 
-/** One presentation and copy owner, independent of automatic introduction policy. */
 export function DemoExplanation({
   open,
   onOpen,

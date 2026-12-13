@@ -3,7 +3,6 @@ import { builders } from './mock-api';
 
 type Instruction = { text?: string | null; itemListElement?: { text?: string | null }[] };
 
-/** Gives a fixture recipe the current content shape that step and ingredient editing require. */
 export function asCurrentRecipe(recipe: unknown): RecipeDto {
   const source = builders.recipe(recipe as Partial<RecipeDto>) as any;
   const instructions = (source.recipeInstructions ?? []) as Instruction[];

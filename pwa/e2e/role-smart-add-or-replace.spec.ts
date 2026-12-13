@@ -48,7 +48,6 @@ async function seedDishesCatalog(page: Page, referenceMonday: string) {
           ingredients: ['1 whole Chicken'],
         }),
       });
-      // Seed Saturday (dayIndex 5) with Lasagna
       await fetch(`/api/schedule/assign?referenceWeekStartDate=${referenceMonday}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -71,7 +70,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     page,
   }) => {
     const referenceMonday = toDateStr(currentMonday());
-    // Anchor today to Wednesday so Monday/Tuesday are past and Saturday is upcoming
     const wednesday = dateOffset(2);
     const saturday = dateOffset(5);
     await setupCommonRoutes(page, {
@@ -87,7 +85,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     await expect(page.getByTestId('day-card-5')).toBeVisible();
     await seedDishesCatalog(page, referenceMonday);
 
-    // Seed Monday (past) with Carbonara so we can verify PlanningDayChooser omits Add on past days
     await page.evaluate(
       async ({ ids, referenceMonday }) => {
         await fetch(`/api/schedule/assign?referenceWeekStartDate=${referenceMonday}`, {
@@ -99,22 +96,18 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
       { ids: MOCK_IDS, referenceMonday }
     );
 
-    // 1. Open Tiramisu (Dessert) in Recipe Detail -> Change day -> Saturday (Lasagna)
     await page.goto(`/recipes?open=${MOCK_IDS.RECIPE_LIST_02}`);
     await expect(page.getByTestId('recipe-detail-name')).toHaveText('Tiramisu');
     await page.getByTestId('action-change-day').click();
     await expect(page.getByTestId('planning-day-chooser')).toBeVisible();
-    // Past day (Monday) does NOT offer Add
     await expect(page.getByTestId('planning-day-0')).not.toContainText(
       'Tap to add as side or replace'
     );
-    // Saturday offers Add or replace
     await expect(page.getByTestId('planning-day-5')).toContainText('Lasagna');
     await expect(page.getByTestId('planning-day-5')).toContainText('Tap to add as side or replace');
 
     await page.getByTestId('planning-day-5').click();
 
-    // Tiramisu (Dessert) shows Add primary / Replace secondary
     const sheet = page.getByTestId('add-or-replace-sheet');
     await expect(sheet).toBeVisible();
     await expect(page.getByTestId('add-or-replace-add')).toHaveText('Add to the meal');
@@ -135,7 +128,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
       contrastLevel: 'aa',
     });
 
-    // Activate Add -> adds Tiramisu without recovery, Lasagna stays headline
     await page.getByTestId('add-or-replace-add').click();
     await expect(page).toHaveURL(/\/planner/);
     await expect(page.getByTestId('recovery-dialog-panel')).toHaveCount(0);
@@ -144,7 +136,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
       'with Tiramisu'
     );
 
-    // Add Caesar Salad to Saturday as well so chooser shows Lasagna · with Caesar Salad, Tiramisu
     await page.evaluate(
       async ({ satDate, ids, referenceMonday }) => {
         const res = await fetch(
@@ -161,7 +152,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
       { satDate: saturday, ids: MOCK_IDS, referenceMonday }
     );
 
-    // 2. Open Roast Chicken (Supper -> main) -> Change day -> Saturday
     await page.goto(`/recipes?open=${MOCK_IDS.RECIPE_CHICKEN}`);
     await expect(page.getByTestId('recipe-detail-name')).toHaveText('Roast Chicken');
     await page.getByTestId('action-change-day').click();
@@ -181,12 +171,10 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
       'secondary'
     );
 
-    // Choosing Replace opens recovery dialog
     await page.getByTestId('add-or-replace-replace').click();
     await expect(page.getByTestId('recovery-dialog-panel')).toBeVisible();
     await page.getByTestId('recovery-dialog-panel').getByRole('button', { name: 'Close' }).click();
 
-    // 3. Planning Caesar Salad onto Saturday where it is already a dish -> informs, offers Open Saturday in Planner, saves nothing
     let dishPutCount = 0;
     let assignPostCount = 0;
     page.on('request', (req) => {
@@ -205,7 +193,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     expect(dishPutCount).toBe(0);
     expect(assignPostCount).toBe(0);
 
-    // Also verify Quick Find picking a recipe already on Saturday shows already-in-meal sheet and saves nothing
     await page.route('**/api/schedule/fill-the-gap**', async (route) => {
       if (route.request().method() !== 'GET') return route.fallback();
       await route.fulfill({
@@ -238,7 +225,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     await expect(page.getByTestId('day-card-5')).toBeVisible();
     await seedDishesCatalog(page, referenceMonday);
 
-    // 1. Planner Options -> Search -> Roast Chicken (main) goes straight to replacement recovery with zero extra sheet
     await page.reload();
     await page.getByTestId('day-card-5').getByTestId('change-recipe-button').click();
     await page.getByTestId('pivot-search-library').click();
@@ -252,7 +238,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     await expect(page.getByTestId('add-or-replace-sheet')).toHaveCount(0);
     await expect(page.getByTestId('recovery-dialog-panel')).toBeVisible();
 
-    // 2. Planner Options -> Search -> Caesar Salad (Sides) opens Add-primary sheet
     await page.goto(
       `/recipes?addToDay=5&weekOffset=0&referenceWeekStartDate=${referenceMonday}&open=${MOCK_IDS.RECIPE_LIST_01}`
     );
@@ -265,7 +250,6 @@ test.describe('Role-smart Add vs. Replace (Slice 2)', () => {
     );
     await page.getByTestId('add-or-replace-close').click();
 
-    // 3. Planner Options -> Suggestions (Quick Find): main -> direct recovery, side -> Add-primary
     let currentSuggestion = builders.scheduleRecipe({
       id: MOCK_IDS.RECIPE_CHICKEN,
       name: 'Roast Chicken',

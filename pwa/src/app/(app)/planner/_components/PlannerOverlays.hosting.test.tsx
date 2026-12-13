@@ -434,7 +434,6 @@ describe('PlannerOverlays hosting seam', () => {
       })
     );
 
-    // Open hosting slot -> navigates to Planner Hosting Overview
     mocks.addHostingCandidate.mockResolvedValue({ id: 'occ-open', version: 2 });
     await result.current.handleChooseDaySelect(
       {
@@ -463,7 +462,6 @@ describe('PlannerOverlays hosting seam', () => {
       '/planner?weekOffset=1&referenceWeekStartDate=2026-12-14&hostingOccasion=occ-open&hostingSheet=overview'
     );
 
-    // Chosen hosting slot -> opens AddOrReplace with primary 'add' instead of assigning directly
     await result.current.handleChooseDaySelect(
       {
         weekOffset: 0,

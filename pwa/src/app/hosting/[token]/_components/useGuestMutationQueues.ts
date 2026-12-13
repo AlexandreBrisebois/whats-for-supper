@@ -180,7 +180,6 @@ export function useGuestMutationQueues({
           }
 
           if (err instanceof HostingGuestApiError) {
-            // Target removed or grant expired: return quietly to owner's wrap-up without error modal
             if (err.status === 403 || err.status === 410) {
               clearBorrowedQueueAndTimers();
               onClearBorrowedUi();

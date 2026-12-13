@@ -1,4 +1,3 @@
-/** Only the mounted portions editor owns this temporary continuation boundary. */
 let owner: ((continueNavigation: () => void) => void) | undefined;
 export function registerPortionsDeparture(request: (continueNavigation: () => void) => void) {
   owner = request;

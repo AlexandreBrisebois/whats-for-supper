@@ -1,11 +1,6 @@
 import { test, expect } from './fixtures';
 import { MOCK_IDS, setupCommonRoutes, builders, mockFeatureFlags } from './mock-api';
 
-// ── Failed Captures section ─────────────────────────────────────────────────
-// Component-level behaviour (render, retry state, clear, empty state) is fully
-// covered by FailedCapturesSection.test.tsx. No E2E seam needed here.
-// ────────────────────────────────────────────────────────────────────────────
-
 test.describe('Settings — family and app preferences', () => {
   test.beforeEach(async ({ page }) => {
     const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -25,8 +20,6 @@ test.describe('Settings — family and app preferences', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await setupCommonRoutes(page);
   });
-
-  // GOTO ready/pending rendering is covered by FamilyGOTOSettings.test.tsx.
 
   for (const scenario of [
     {
@@ -180,8 +173,6 @@ test.describe('Settings — family and app preferences', () => {
     await expect(previewSwitch).toBeVisible();
     await expect(previewSwitch).toHaveAccessibleName(/Future test preview/i);
 
-    // Effective state changes only after server confirmation. Hold the response
-    // so the pending state is covered independently of network timing.
     let confirmSave!: () => void;
     const saveAllowed = new Promise<void>((resolve) => {
       confirmSave = resolve;
@@ -320,7 +311,6 @@ test.describe('Settings — family and app preferences', () => {
       completionBefore
     );
 
-    // Exercise POST -> GET state in the mock, rather than just a local store append.
     await page.reload();
     await expect(page.getByTestId(`family-member-${createdIds[0]}`)).toContainText('cAsEy');
     await expect(page.getByTestId(`family-member-${createdIds[1]}`)).toContainText('Robin');

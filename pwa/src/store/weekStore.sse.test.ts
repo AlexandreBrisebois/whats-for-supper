@@ -166,7 +166,6 @@ describe('weekStore — applySnapshot', () => {
       voteCount: 2,
     };
 
-    // Seed the store with a pending slot
     useWeekStore.setState({
       schedule: [
         makeDay({
@@ -179,7 +178,6 @@ describe('weekStore — applySnapshot', () => {
       ],
     });
 
-    // Snapshot from server has no recipe for that date (empty slot)
     const snapshot = makeScheduleDays([{ date: '2025-01-06', recipe: null }]);
 
     useWeekStore.getState().applySnapshot(snapshot);
@@ -217,7 +215,6 @@ describe('weekStore — applySnapshot', () => {
 
     const state = useWeekStore.getState();
     expect(at(state.schedule, 0).recipe?.id).toBe('server-1');
-    // _isPending is not set by buildScheduleDays for a real recipe
     expect(at(state.schedule, 0)._isPending).toBeUndefined();
   });
 
@@ -240,7 +237,7 @@ describe('weekStore — applySnapshot', () => {
     const snapshot = makeScheduleDays([{ date: '2025-01-06', recipe: { id: 'new' } as any }], 1);
     useWeekStore.getState().applySnapshot(snapshot);
 
-    expect(useWeekStore.getState().schedule).toBe(initialSchedule); // not clobbered
+    expect(useWeekStore.getState().schedule).toBe(initialSchedule);
     expect(useWeekStore.getState().deferredWeekSnapshot).toBe(snapshot);
   });
 
@@ -326,7 +323,6 @@ describe('weekStore — applySnapshot', () => {
   });
 
   it('applySnapshot sets groceryState atomically — same tick as schedule', () => {
-    // Arrange: snapshot carries groceryState in additionalData (Kiota AdditionalDataHolder pattern)
     const snapshot = {
       ...makeScheduleDays([{ date: '2025-01-06', recipe: null }]),
       groceryState: {
@@ -337,7 +333,6 @@ describe('weekStore — applySnapshot', () => {
       },
     } as any;
 
-    // Track the order of state updates
     const updateOrder: string[] = [];
     const unsubWeek = useWeekStore.subscribe(() => updateOrder.push('week'));
     const unsubPlanner = usePlannerStore.subscribe(() => updateOrder.push('planner'));
@@ -347,17 +342,14 @@ describe('weekStore — applySnapshot', () => {
     unsubWeek();
     unsubPlanner();
 
-    // Both stores must have been updated
     expect(useWeekStore.getState().schedule).toHaveLength(1);
     expect(usePlannerStore.getState().groceryState).toEqual({
       [fixtureGroceryId('Carrots')]: true,
       [fixtureGroceryId('Onions')]: false,
     });
 
-    // Both updates must have fired (week first, then planner — same synchronous tick)
     expect(updateOrder).toContain('week');
     expect(updateOrder).toContain('planner');
-    // week update fires before planner (schedule set before groceryState)
     expect(updateOrder.indexOf('week')).toBeLessThan(updateOrder.indexOf('planner'));
   });
 
@@ -374,15 +366,12 @@ describe('weekStore — applySnapshot', () => {
     const setGrocerySpy = vi.spyOn(usePlannerStore.getState(), 'setGroceryState');
 
     const snapshot = makeScheduleDays([{ date: '2025-01-06', recipe: null }]);
-    // No groceryState field on snapshot
     useWeekStore.getState().applySnapshot(snapshot);
 
     expect(setGrocerySpy).not.toHaveBeenCalled();
     setGrocerySpy.mockRestore();
   });
 });
-
-// ─── applySlotUpdate ──────────────────────────────────────────────────────────
 
 describe('weekStore — applySlotUpdate', () => {
   it('updates matching day with new recipe and status', () => {
@@ -401,7 +390,6 @@ describe('weekStore — applySlotUpdate', () => {
     const state = useWeekStore.getState();
     expect(at(state.schedule, 0).recipe?.id).toBe('r1');
     expect(at(state.schedule, 0).status).toBe(1);
-    // Other day unchanged
     expect(at(state.schedule, 1).recipe).toBeUndefined();
   });
 
@@ -423,12 +411,10 @@ describe('weekStore — applySlotUpdate', () => {
     });
 
     const newRecipe = { id: 'r-new', name: 'New', image: '/img/n', voteCount: 0 };
-    // Date not in current week
     useWeekStore
       .getState()
       .applySlotUpdate({ date: '2025-02-10', plan: mealPlan(newRecipe), status: 1 });
 
-    // Schedule unchanged
     expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe('r-existing');
   });
 
@@ -444,8 +430,6 @@ describe('weekStore — applySlotUpdate', () => {
   });
 });
 
-// ─── applyVoteUpdate ──────────────────────────────────────────────────────────
-
 describe('weekStore — applyVoteUpdate', () => {
   it('updates voteCount on matching recipe', () => {
     const recipe = { id: 'r1', name: 'Pasta', image: '/img/r1', voteCount: 1 };
@@ -460,7 +444,6 @@ describe('weekStore — applyVoteUpdate', () => {
 
     const state = useWeekStore.getState();
     expect(at(state.schedule, 0).recipe?.voteCount).toBe(3);
-    // Other day unchanged
     expect(at(state.schedule, 1).recipe).toBeUndefined();
   });
 
@@ -475,8 +458,6 @@ describe('weekStore — applyVoteUpdate', () => {
     expect(at(useWeekStore.getState().schedule, 0).recipe?.voteCount).toBe(1);
   });
 });
-
-// ─── applySmartDefaultsUpdate ─────────────────────────────────────────────────
 
 describe('weekStore — applySmartDefaultsUpdate', () => {
   it('merges pre-selected recipes into pending slots', () => {
@@ -514,7 +495,6 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
     expect(at(state.schedule, 0).recipe?.name).toBe('Smart Pasta');
     expect(at(state.schedule, 0)._isPending).toBe(true);
     expect(at(state.schedule, 0)._voteCount).toBe(3);
-    // Day 1 unchanged
     expect(at(state.schedule, 1).recipe).toBeUndefined();
   });
 
@@ -527,7 +507,6 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
     };
     useWeekStore.setState({
       schedule: [
-        // Confirmed slot: has recipe, _isPending is falsy
         makeDay({ date: '2025-01-06', recipe: confirmedRecipe as any, _isPending: false }),
       ],
     });
@@ -554,7 +533,6 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
 
     useWeekStore.getState().applySmartDefaultsUpdate(defaults);
 
-    // Confirmed slot must not be overwritten
     const state = useWeekStore.getState();
     expect(at(state.schedule, 0).recipe?.id).toBe('confirmed-1');
     expect(at(state.schedule, 0)._isPending).toBe(false);
@@ -574,7 +552,6 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
       ],
     });
 
-    // Empty preSelectedRecipes — recipe dropped below threshold
     const defaults = {
       weekOffset: 0,
       weekStartDate: '2025-01-06' as any,
@@ -594,8 +571,6 @@ describe('weekStore — applySmartDefaultsUpdate', () => {
     expect(at(state.schedule, 0)._unanimousVote).toBeNull();
   });
 });
-
-// ─── applySmartDefaultsUpdate week guard ──────────────────────────────────────
 
 describe('weekStore — applySmartDefaultsUpdate week guard', () => {
   it('ignores smart defaults when defaults.weekOffset differs from current weekOffset', () => {

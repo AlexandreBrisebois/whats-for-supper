@@ -446,7 +446,6 @@ it('waits for a newer pending assignment before authoritative movement recovery'
   expect(week.getState().schedule[4]?.recipe?.id).toBe('assigned');
   expect(api.assignRecipeToDay).toHaveBeenCalledTimes(1);
   expect(api.moveRecipe).toHaveBeenCalledTimes(1);
-  // Assignment's grocery refresh plus the movement batch's final authoritative read.
   expect(api.getSchedule).toHaveBeenCalledTimes(2);
 });
 
@@ -517,13 +516,11 @@ it('refuses commitMove and reorderLocally when source or target is a hosting day
   );
   week.setState({ schedule: hostingSchedule });
 
-  // Meal onto hosting day
   week.getState().reorderLocally(0, 5, hostingSchedule);
   expect(week.getState().schedule).toBe(hostingSchedule);
   week.getState().commitMove(0, 5, hostingSchedule);
   expect(api.moveRecipe).not.toHaveBeenCalled();
 
-  // Hosting day onto meal day
   week.getState().reorderLocally(5, 0, hostingSchedule);
   expect(week.getState().schedule).toBe(hostingSchedule);
   week.getState().commitMove(5, 0, hostingSchedule);

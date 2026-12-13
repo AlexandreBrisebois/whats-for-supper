@@ -106,8 +106,6 @@ async function installRecipeHarness(
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
     const method = request.method();
-    // This harness owns detail/import reporting; the shared owner retains dated
-    // ingredient projections and validates their real response shape.
     if (pathname !== `/api/recipes/${state.recipe.id}` && !pathname.endsWith('/import-report'))
       return route.fallback();
 
@@ -839,7 +837,6 @@ test.describe('Recipe import issue reporting', () => {
       })
     );
 
-    // 1. Entry via Capture Activity Sheet suspected-duplicate link -> Keep both recipes
     await page.goto('/home');
     await page.waitForFunction(() => Boolean((window as any).__captureStore));
     await page.evaluate((id) => {
@@ -867,7 +864,6 @@ test.describe('Recipe import issue reporting', () => {
     await expect(page.getByTestId('paired-duplicate-review-sheet')).toHaveCount(0);
     expect(resolvedReportIds).toEqual([newRecipeId]);
 
-    // Restore duplicate issue for entry path 2: detail header badge -> Keep existing · move new to Bin
     currentNewRecipe = {
       ...currentNewRecipe,
       importIssue: {
@@ -888,7 +884,6 @@ test.describe('Recipe import issue reporting', () => {
     await expect(page.getByTestId('paired-duplicate-review-sheet')).toHaveCount(0);
     expect(deletedIds).toEqual([newRecipeId]);
 
-    // Entry path 3: Review issue in gear menu -> Keep new · move existing to Bin
     deletedIds = [];
     resolvedReportIds = [];
     await page.goto(`/recipes?open=${newRecipeId}`);

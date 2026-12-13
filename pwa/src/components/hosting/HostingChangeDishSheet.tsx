@@ -17,9 +17,6 @@ export interface HostingChangeDishSheetProps {
   onChanged: (overview: HostingOverviewDto) => void;
 }
 
-/**
- * Allows switching the chosen main dish to one of the other dishes already in the occasion.
- */
 export function HostingChangeDishSheet({
   occasionId,
   occasionTitle,

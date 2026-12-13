@@ -4,9 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 interface OnboardingState {
-  /** True once the user has selected a family member and landed on /home. */
   hasCompletedOnboarding: boolean;
-  /** Controls visibility of the AddFamilyMemberForm inside FamilySelector. */
   showAddForm: boolean;
 
   completeOnboarding: () => void;
@@ -28,7 +26,6 @@ export const useOnboardingStore = create<OnboardingState>()(
     }),
     {
       name: 'onboarding-storage',
-      // Only persist the completion flag; form visibility resets each visit.
       partialize: (state) => ({ hasCompletedOnboarding: state.hasCompletedOnboarding }),
     }
   )

@@ -162,7 +162,6 @@ describe('weekStore dish mutations', () => {
       });
     });
 
-    // Optimistically appended after Lasagna
     const optimisticPlan = useWeekStore.getState().schedule[5]?.plan as any;
     expect(optimisticPlan.dishes.map((d: any) => [d.role, d.recipe.id])).toEqual([
       ['main', LASAGNA.id],
@@ -209,7 +208,6 @@ describe('weekStore dish mutations', () => {
 
     const promise = (useWeekStore.getState() as any).showDishFirst(5, '2026-05-09', CHICKEN.id);
 
-    // Optimistic promotion places Chicken first, keeps Lasagna then Salad
     const optimisticDishes = (useWeekStore.getState().schedule[5]?.plan as any).dishes;
     expect(optimisticDishes.map((d: any) => d.recipe.id)).toEqual([
       CHICKEN.id,
@@ -253,7 +251,6 @@ describe('weekStore dish mutations', () => {
 
     const promise = (useWeekStore.getState() as any).removeDish(5, '2026-05-09', SALAD.id);
 
-    // Optimistically removes Salad and drops Salad's grocery item
     expect(
       (useWeekStore.getState().schedule[5]?.plan as any).dishes.map((d: any) => d.recipe.id)
     ).toEqual([LASAGNA.id, CHICKEN.id]);
@@ -349,7 +346,6 @@ describe('weekStore dish mutations', () => {
     expect(added).toBe(true);
     expect(useWeekStore.getState().schedule[5]?.plan?.kind).toBe('hosting');
 
-    // Slot 1 cannot be replaced/reordered by showDishFirst or removed via removeDish
     expect(await useWeekStore.getState().showDishFirst(5, '2026-05-09', SALAD.id)).toBe(false);
     expect(await useWeekStore.getState().removeDish(5, '2026-05-09', LASAGNA.id)).toBe(false);
 

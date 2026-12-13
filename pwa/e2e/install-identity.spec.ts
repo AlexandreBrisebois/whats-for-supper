@@ -20,7 +20,6 @@ test('public install metadata agrees in initial HTML and retains access policy',
   expect(response.headers()['content-type']).toContain('application/manifest+json');
   expect(response.headers()['cache-control']).toContain('no-store');
   const manifest = await response.json();
-  // The Web App Manifest id is an origin-relative URL, not a domain entity GUID.
   expect(manifest.id).toBe('/');
   expect(manifest).toMatchObject({
     description: 'Swipe, Match, Cook!',
@@ -63,7 +62,6 @@ test('public install metadata agrees in initial HTML and retains access policy',
       files: [{ name: 'files', accept: ['application/pdf', '.pdf'] }],
     },
   };
-  // Compare every field, including implicit scope, icon purpose/sizes and shortcut text.
   expect(manifest).toEqual({
     ...baseManifest,
     name,
@@ -87,7 +85,6 @@ test('public install metadata agrees in initial HTML and retains access policy',
   for (const assetPath of [`${prefix}/favicon-32x32.png`, `${prefix}/favicon.ico`]) {
     expect((await request.get(assetPath)).status()).toBe(200);
   }
-  // A normal browser UA must receive metadata in head, without hydration or API access.
   for (let attempt = 0; attempt < 2; attempt++) {
     const htmlResponse = await request.get('/welcome', {
       headers: { 'User-Agent': 'Mozilla/5.0 AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15' },

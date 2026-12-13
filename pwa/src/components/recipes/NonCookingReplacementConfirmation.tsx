@@ -10,7 +10,6 @@ import { t, tWithVars } from '@/locales';
 
 const action = 'max-w-full whitespace-normal break-words text-center';
 
-/** Consent view for the existing guarded removal/save session. */
 export function NonCookingReplacementConfirmation({
   slot,
   recipe,

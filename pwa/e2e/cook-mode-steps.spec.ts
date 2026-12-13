@@ -1,11 +1,3 @@
-/**
- * E2E tests for Cook's Mode: step editing & retry, original photo focus trap,
- * view preference persistence, single-page reading position, completion flow,
- * portion projection parity, and API instructionProjection rendering.
- *
- * All date logic uses currentMonday() / toDateStr() from mock-api.ts, which
- * pins to the fixed test date (2026-05-04, Monday). Never use new Date() here.
- */
 import { test, expect } from './fixtures';
 import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes, currentMonday, toDateStr } from './mock-api';
@@ -217,7 +209,6 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     await edit.click();
     await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
     await expect(edit).toHaveCount(0);
-    // Phone editing clears everything around the editor.
     const crowding = [
       'cooks-mode-photo',
       'cooks-mode-recipe-name',
@@ -228,7 +219,6 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
       'cooking-context-chip',
     ];
     for (const id of crowding) await expect(page.getByTestId(id)).toBeHidden();
-    // Tablet width keeps the sidebar and footer.
     await page.setViewportSize({ width: 820, height: 1180 });
     for (const id of crowding) await expect(page.getByTestId(id)).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -264,7 +254,6 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
   test('Original photo contains focus and returns the exact cooking draft and reading offset', async ({
     page,
   }) => {
-    // Tablet width: phones hide View Original while a step editor is open.
     await page.setViewportSize({ width: 820, height: 1180 });
     await openOriginalCooking(page);
     await page.getByTestId('ingredient-toggle').first().click();

@@ -52,8 +52,6 @@ export const editorDraftKey = (id: string) => `wfs.recipe-editor-draft.${id}`;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function comparisonDraft(row: IngredientDraft): IngredientDraft {
   const pack = row.source.packageEscaped;
-  // Retained SDK representations and current reads can encode the same exact
-  // operands differently. Compare decoded facts without rewriting stored drafts.
   return withIngredientPackageDraft({
     ...row,
     source: {
@@ -133,8 +131,6 @@ export function restoreDeletedEditorRows(
   const savedIds = new Set(current.fields.ingredientDrafts.map((row) => row.source.id));
   const literalUnit = (unit: IngredientDraft['source']['unit']) =>
     unit == null ? unit : { text: unit.text, definitionId: null };
-  // Only called by explicit Apply. A restored deleted row is a new create,
-  // never a claim that an absent saved identity continued.
   return {
     ...fields,
     ...(fields.instructions

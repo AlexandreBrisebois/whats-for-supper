@@ -183,7 +183,6 @@ describe('useBrowseViewModeState & useRecipesBrowseCollection', () => {
   });
 
   it('handles swipe left/right in both browse mode and search mode', () => {
-    // Browse mode: advance index, then navigatePage at end
     mocks.pagination.currentIndex = 0;
     const { result, rerender } = renderCollection();
 
@@ -197,7 +196,6 @@ describe('useBrowseViewModeState & useRecipesBrowseCollection', () => {
     });
     expect(mocks.pagination.navigatePage).toHaveBeenCalledWith(2, true);
 
-    // Search mode: advance searchIndex or loadMoreSearch at end
     const setSearchIndex = vi.fn();
     const loadMoreSearch = vi.fn().mockResolvedValue(undefined);
     rerender({
@@ -236,7 +234,6 @@ describe('useBrowseViewModeState & useRecipesBrowseCollection', () => {
     });
     expect(setSearchIndex).toHaveBeenCalledWith(0);
 
-    // Search mode does not wrap at index 0 or at end without nextCursor
     rerender({
       viewModeState: {
         browseViewMode: 'stack',

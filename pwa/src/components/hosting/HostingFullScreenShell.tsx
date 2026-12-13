@@ -29,11 +29,6 @@ export interface HostingFullScreenShellProps {
   children: ReactNode;
 }
 
-/**
- * Full-viewport modal dialog shell for mobile-first hosting host flows,
- * providing a sticky header, scrollable content area, optional sticky footer,
- * Escape dismissal, Tab focus trapping, and focus restoration.
- */
 export function HostingFullScreenShell({
   title,
   subtitle,

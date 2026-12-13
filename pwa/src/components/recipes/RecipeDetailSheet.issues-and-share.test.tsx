@@ -71,8 +71,6 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-// Each independent test begins in a fresh browser tab. Individual recovery
-// scenarios deliberately remount within their test to retain session storage.
 beforeEach(() => sessionStorage.clear());
 
 describe('RecipeDetailSheet', () => {
@@ -453,7 +451,7 @@ describe('RecipeDetailSheet', () => {
     mockGetRecipe.mockResolvedValue({
       id: '550e8400-e29b-41d4-a716-446655440111',
       name: 'Non-shareable Pasta',
-      imageUrl: '', // hero missing
+      imageUrl: '',
       isReady: true,
       sourceType: 'url',
       canReimport: true,

@@ -48,7 +48,6 @@ describe('ProfileDropdown', () => {
     const select = vi.fn();
     render(<ProfileDropdown onSelect={select} />);
     fireEvent.click(screen.getByTestId('profile-dropdown-toggle'));
-    // Native buttons provide Enter/Space activation in the browser; integration covers actual keys.
     fireEvent.click(screen.getByRole('button', { name: /Jordan/ }));
     expect(select).toHaveBeenCalledExactlyOnceWith('def');
     expect(screen.queryByTestId('profile-dropdown-menu')).not.toBeInTheDocument();
@@ -60,8 +59,6 @@ describe('ProfileDropdown', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
-
-// Run the real declaration/coordinator path rather than mocking the observation hook.
 
 it('retains member menu dismissal, loading, selection and reopening', async () => {
   let eventNumber = 0;

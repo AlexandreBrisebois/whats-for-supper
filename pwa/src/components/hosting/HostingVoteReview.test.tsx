@@ -75,14 +75,12 @@ describe('HostingVoteReview', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     });
 
-    // Save failure keeps entered text and shows inline retry/error
     expect(screen.getByLabelText('Any dietary restrictions?')).toHaveValue(
       'no peanuts, easy on the spice'
     );
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
 
-    // Retry succeeds
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     });
@@ -108,7 +106,6 @@ describe('HostingVoteReview', () => {
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Any dietary restrictions?')).not.toBeInTheDocument();
 
-    // Tapping Edit reveals field to update or clear
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     const editInput = screen.getByLabelText('Any dietary restrictions?');
     expect(editInput).toHaveValue('no peanuts, easy on the spice');
@@ -188,11 +185,9 @@ describe('HostingVoteReview', () => {
     expect(chickenLike).toHaveAttribute('aria-pressed', 'false');
     expect(chickenPass).toHaveAttribute('aria-pressed', 'true');
 
-    // Toggle Herb Roast Chicken from Pass to Like
     fireEvent.click(chickenLike);
     expect(onUpdateVote).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222222', 'like');
 
-    // View ingredients disclosure on Homemade Lasagna
     const viewIngredientsBtns = screen.getAllByRole('button', { name: 'View ingredients' });
     expect(viewIngredientsBtns).toHaveLength(2);
     expect(screen.queryByText('Wheat lasagna noodles, beef, tomato')).not.toBeInTheDocument();
@@ -208,7 +203,6 @@ describe('HostingVoteReview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide ingredients' }));
     expect(screen.queryByText('Wheat lasagna noodles, beef, tomato')).not.toBeInTheDocument();
 
-    // Done returns to wrap-up
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.getByRole('heading', { name: 'Thanks, Grandma!' })).toBeInTheDocument();
   });

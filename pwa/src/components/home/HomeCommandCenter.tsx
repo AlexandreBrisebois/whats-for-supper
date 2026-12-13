@@ -25,8 +25,6 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
   const router = useRouter();
   const [retryStart, setRetryStart] = useState<(() => void) | null>(null);
 
-  // ── Domain state from unified weekStore ───────────────────────────────────
-  // NOTE: init() is intentionally excluded here — AppShellBootstrap is the sole initialiser.
   const { calendar, calendarError, plan, occurrenceId, preparation, status, isLoading } =
     useTodayPlan();
   const assignRecipe = useWeekStore((s) => s.assignTonightRecipe);

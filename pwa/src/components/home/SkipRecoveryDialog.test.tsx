@@ -55,7 +55,6 @@ describe('SkipRecoveryDialog', () => {
     expect(screen.getByTestId('recovery-action-pick-else')).toHaveAccessibleName(/Suggestions/);
     expect(screen.getByTestId('recovery-action-search')).toHaveAccessibleName(/Search/);
 
-    // Made plans expands inline without an extra menu and enforces 1-80 char validation
     const madePlansBtn = screen.getByTestId('recovery-action-made-plans');
     expect(madePlansBtn).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(madePlansBtn);
@@ -63,19 +62,16 @@ describe('SkipRecoveryDialog', () => {
     const input = screen.getByTestId('recovery-custom-plan-input');
     const nextBtn = screen.getByTestId('recovery-custom-plan-next');
 
-    // Blank submission focuses input and shows alert
     fireEvent.click(nextBtn);
     expect(screen.getByRole('alert')).toHaveTextContent(/1–80/);
     expect(input).toHaveFocus();
     expect(onCustomPlan).not.toHaveBeenCalled();
 
-    // Over-limit submission (>80 chars) rejected
     fireEvent.change(input, { target: { value: 'a'.repeat(81) } });
     fireEvent.click(nextBtn);
     expect(screen.getByRole('alert')).toHaveTextContent(/1–80/);
     expect(onCustomPlan).not.toHaveBeenCalled();
 
-    // Valid trimmed submission advances
     fireEvent.change(input, { target: { value: "  Supper at Grandma's  " } });
     fireEvent.click(nextBtn);
     expect(onCustomPlan).toHaveBeenCalledWith("Supper at Grandma's");
@@ -312,8 +308,6 @@ it('disables dismissal while saving and explicitly confirms partial abandonment'
   fireEvent.click(screen.getByTestId('recovery-abandon'));
   expect(abandon).toHaveBeenCalledOnce();
 });
-
-// Run the real declaration/coordinator path rather than mocking the observation hook.
 
 it('retains recovery pending, step and feedback behavior until dismissal', async () => {
   const props = {

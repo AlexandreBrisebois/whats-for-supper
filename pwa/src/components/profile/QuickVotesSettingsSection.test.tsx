@@ -244,7 +244,6 @@ describe('QuickVotesSettingsSection', () => {
       });
     });
 
-    // Revert back to 16 while 24 is still in-flight
     fireEvent.change(input, { target: { value: '16' } });
     fireEvent.blur(input);
     await waitFor(() => {
@@ -255,7 +254,6 @@ describe('QuickVotesSettingsSection', () => {
       });
     });
 
-    // Stale first response resolves before second; last-write-wins keeps 16
     await act(async () => {
       resolveFirst({ enabled: true, targetLikes: 24 });
     });

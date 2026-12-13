@@ -75,8 +75,6 @@ export function useGroceryRowSync({
     const ownsReply = () => {
       const current = useWeekStore.getState();
       const freshness = current.groceryRefresh;
-      // A fresh GET can replace the object without changing the captured work.
-      // New input, progress or replacement workflows still retire this reply.
       const sameWork =
         freshness === initialRefresh ||
         Boolean(
@@ -172,8 +170,6 @@ export function useGroceryRowSync({
           });
         } catch (error) {
           if (!currentEpoch()) return;
-          // Unknown replies are read before any later queued intention. Never
-          // automatically replay the failed mutation or restore a whole old map.
           try {
             const expectedPresentationEpoch = useWeekStore.getState().groceryPresentationEpoch;
             const snapshot = await getSchedule(weekOffset, reference, true);
@@ -191,9 +187,7 @@ export function useGroceryRowSync({
               if (authoritative?.rowVersion)
                 rememberGroceryVersion(week, id, authoritative.rowVersion);
             }
-          } catch {
-            /* Keep the last confirmed state and an explicit row error. */
-          }
+          } catch {}
           throw error;
         }
       });

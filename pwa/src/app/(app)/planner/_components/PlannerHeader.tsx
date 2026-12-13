@@ -42,7 +42,6 @@ export function PlannerHeader({
           isWide ? 'max-w-[1400px]' : 'max-w-[27rem] sm:max-w-sm md:max-w-2xl'
         )}
       >
-        {/* Tab Switcher */}
         {!isWide && (
           <div className="flex bg-charcoal/5 p-1.5 rounded-[1.5rem] relative">
             <button
@@ -68,7 +67,6 @@ export function PlannerHeader({
           </div>
         )}
 
-        {/* Week Navigator */}
         <div className="mt-3 flex items-start justify-between gap-3">
           <button
             data-testid="prev-week"

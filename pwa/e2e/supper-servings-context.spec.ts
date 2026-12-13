@@ -183,8 +183,6 @@ test('saved portions announce explicit cooking refresh while grocery work is hel
   expect(await reading.evaluate((el) => el.scrollTop)).toBeGreaterThanOrEqual(retainedScroll);
   await expect(page.getByTestId('cooking-portion-context')).toContainText('4 portions');
   await expect(draft).toHaveValue('Keep my unsaved pasta instruction.');
-  // Preserve the reading position until the cook explicitly reaches the notice
-  // in the shared instruction scroller (including at large text sizes).
   await quantitiesNotice.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await expect(quantitiesNotice).toBeInViewport();
   control.finishRefresh(true);

@@ -18,15 +18,6 @@ export interface VisualViolation {
   token: string;
 }
 
-/**
- * Temporary Era 1-2 ratchet allowlist (`src/...` path -> exact observed violation count).
- *
- * Rules:
- * - New files MUST have 0 violations (cannot be added here without explicit authorization).
- * - When a legacy file is migrated, reduce its count or remove its entry in the same PR.
- * - Any allowlisted file whose count drops below its recorded cap fails with tightening
- *   instructions so migration gains cannot silently regress.
- */
 export const LEGACY_ERA_ALLOWLIST: Record<string, number> = {};
 
 function scanLine(file: string, lineNumber: number, line: string): VisualViolation[] {

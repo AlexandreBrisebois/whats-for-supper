@@ -118,8 +118,6 @@ vi.mock('framer-motion', () => ({
   useMotionValueEvent: vi.fn(),
 }));
 
-// Controller tests invoke the card's own callbacks without adding production
-// navigation buttons. RecipeStackCard's gesture/tap semantics have separate tests.
 vi.mock('@/components/recipes/RecipeStackCard', () => ({
   RecipeStackCard: ({
     id,
@@ -801,7 +799,6 @@ describe('RecipesPage', () => {
     await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(3));
     expect(screen.queryByTestId('browse-request-error')).not.toBeInTheDocument();
   });
-  // Group 5 route integration: real controller + sheet + existing slot guards.
   const groceryEntry =
     'open=11111111-1111-1111-1111-111111111111&reviewAmounts=true&sourceGroceryWeekOffset=-1&sourceGroceryReferenceWeekStartDate=2026-05-04';
 
@@ -1059,10 +1056,8 @@ describe('header Filters placement and single-row search bar', () => {
     await waitFor(() => expect(mocks.searchRecipes).toHaveBeenCalledTimes(1));
     expect(filtersBtn).toHaveAccessibleName('Filters, 1 active');
     expect(screen.getByTestId('mobile-filters-count')).toHaveTextContent('1');
-    // Filter-only search does not show the active text-search marker on the collapsed Search button
     expect(screen.queryByTestId('recipes-search-active-marker')).not.toBeInTheDocument();
 
-    // Reopen and close without applying -> focus returns to header Filters button
     fireEvent.click(filtersBtn);
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
     expect(filtersBtn).toHaveFocus();

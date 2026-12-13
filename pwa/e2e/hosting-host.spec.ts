@@ -72,17 +72,14 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await page.goto('/planner');
     await expect(page.getByTestId('day-card-5')).toBeVisible();
 
-    // 1. Open + Plan supper on empty future Saturday (day-card-5, 2026-05-09)
     const saturdayCard = page.getByTestId('day-card-5');
     await saturdayCard.getByTestId('plan-meal-button').click();
 
     const hostingBtn = page.getByTestId('pivot-hosting');
     await expect(hostingBtn).toBeVisible();
 
-    // 2. Open Setup sheet
     await hostingBtn.click();
     await expect(page.getByTestId('hosting-setup-name')).toBeVisible();
-    // Setup must have no invite/copy/share actions
     await expect(page.getByTestId('hosting-invite-dialog')).toHaveCount(0);
 
     await page.getByTestId('hosting-setup-name').fill("Grandma's Birthday");
@@ -94,7 +91,6 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(page.getByTestId('hosting-setup-header')).toBeVisible();
     await expect(page.getByTestId('hosting-setup-footer')).toBeVisible();
 
-    // 3. Save Setup -> Overview opens with share gating
     await page.getByTestId('hosting-setup-save').click();
     await expect(page.getByTestId('hosting-at-the-table')).toBeVisible();
     await expect(page.getByTestId('hosting-share-gate-hint')).toContainText(
@@ -111,7 +107,6 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(page.getByTestId('hosting-overview-sheet')).toBeVisible();
     await expect(page.getByTestId('hosting-overview-header')).toBeVisible();
 
-    // 4. Add 2 dishes via recipe search (intent=addDish)
     await page.getByTestId('hosting-overview-add-dish').click();
     await expect(page).toHaveURL(/\/recipes\?.*intent=addDish.*returnTo=overview/);
     await expect(page.getByTestId('hosting-add-dish-banner')).toContainText(
@@ -122,10 +117,8 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(page).toHaveURL(/\/planner/);
     await expect(page.getByTestId('hosting-at-the-table')).toBeVisible();
 
-    // Still 1 dish -> share still gated
     await expect(page.getByTestId('hosting-share-gate-hint')).toBeVisible();
 
-    // Add 2nd dish via list view
     await page.getByTestId('hosting-overview-add-dish').click();
     await expect(page.getByTestId('hosting-add-dish-banner')).toBeVisible();
     await page.getByTestId('browse-view-list').click();
@@ -134,21 +127,18 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(page).toHaveURL(/\/planner/);
     await expect(page.getByTestId('hosting-at-the-table')).toBeVisible();
 
-    // Now >= 2 dishes -> Invite buttons enabled
     await expect(page.getByTestId('hosting-share-gate-hint')).toHaveCount(0);
     const enabledInvite = page
       .locator('[data-testid="hosting-at-the-table"] button[data-testid^="hosting-invite-button-"]')
       .last();
     await expect(enabledInvite).toBeEnabled();
 
-    // 5. Open Invite dialog -> copy scoped link
     await enabledInvite.click();
     await expect(page.getByTestId('hosting-invite-dialog')).toBeVisible();
     await expect(page.getByTestId('hosting-invite-link')).toContainText(/\/hosting\/t_mock_/);
     const inviteLinkText = (await page.getByTestId('hosting-invite-link').innerText()).trim();
     const guestPath = new URL(inviteLinkText).pathname;
 
-    // 6. Open guest link in fresh unauthenticated context (zero household cookies)
     const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const guestPage = await guestContext.newPage();
     await guestPage.emulateMedia({ reducedMotion: 'reduce' });
@@ -232,21 +222,18 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     const navResponse = await guestPage.goto(guestPath);
     expect(navResponse?.headers()['referrer-policy']).toBe('no-referrer');
 
-    // Text-only welcome card
     await expect(guestPage.getByTestId('hosting-welcome-card')).toBeVisible();
     await expect(guestPage.getByTestId('hosting-welcome-card')).toContainText('Hi Grandma!');
     await expect(guestPage.getByTestId('hosting-welcome-card')).toContainText(
       '2 dishes · only you see your picks'
     );
 
-    // Start blind voting
     await guestPage.getByTestId('hosting-welcome-start').click();
     const frontVoteCard = guestPage.locator('[data-testid="hosting-vote-card"][data-front="true"]');
     await expect(frontVoteCard).toBeVisible();
     await expect(guestPage.getByTestId('hosting-vote-counter')).toHaveText('1 of 2');
     await expect(frontVoteCard).not.toContainText('Ready in');
 
-    // Vote Like then Pass
     await guestPage.getByTestId('hosting-vote-like').click();
     await expect(guestPage.getByTestId('hosting-vote-counter')).toHaveText('2 of 2');
     await guestPage.getByTestId('hosting-vote-pass').click();
@@ -331,13 +318,11 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(saturday).toContainText("Grandma's Birthday");
     await expect(saturday.getByTestId('hosting-open-pill')).toContainText('1/2 voted');
 
-    // Open Overview from Open card
     await saturday.getByTestId('hosting-open-card-button').click();
     await expect(page.getByTestId('hosting-dietary-section')).toContainText('Grandma — no peanuts');
     await expect(page.getByTestId('hosting-overview-sheet')).toBeVisible();
     await expect(page.getByTestId('hosting-overview-header')).toBeVisible();
 
-    // In-app Family Vote
     await page.getByTestId('hosting-overview-vote-cta').click();
     await expect(page.getByTestId('hosting-family-vote-sheet')).toBeVisible();
     await expect(page.getByTestId('hosting-family-vote-header')).toBeVisible();
@@ -347,7 +332,6 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(page.getByTestId('hosting-family-vote-footer')).toBeVisible();
     await page.getByTestId('hosting-family-vote-done').click();
 
-    // Pick winner -> Set the menu? -> Menu's in!
     await expect(page.getByTestId(`hosting-choose-${MOCK_IDS.RECIPE_LASAGNA}`)).toBeVisible();
     await page.getByTestId(`hosting-choose-${MOCK_IDS.RECIPE_LASAGNA}`).click();
     await expect(page.getByTestId('hosting-choose-dialog')).toContainText('Set the menu?');
@@ -356,7 +340,6 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(page.getByTestId('hosting-choose-dialog')).toContainText("Menu's in!");
     await page.getByTestId('hosting-choose-done').click();
 
-    // Chosen Overview + Add a late guest
     await expect(page.getByTestId('hosting-late-guest-toggle')).toBeVisible();
     await page.getByTestId('hosting-late-guest-toggle').click();
     const lateGuestForm = page.getByTestId('hosting-late-guest-form');
@@ -367,14 +350,12 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(page.getByTestId('hosting-dietary-section')).toContainText('Aunt May — no dairy');
     await page.getByTestId('hosting-overview-close').click();
 
-    // Planner Chosen day card: headline + Users + title (no Open pill)
     await expect(saturday).toContainText('Mock Recipe');
     await expect(saturday.getByTestId('hosting-chosen-subtitle')).toContainText(
       "Grandma's Birthday"
     );
     await expect(saturday.getByTestId('hosting-open-pill')).toHaveCount(0);
 
-    // Hosting-day pivot -> Change dish -> Herb Roast Chicken
     await saturday.getByTestId('change-recipe-button').click();
     await expect(page.getByTestId('pivot-add-dish')).toBeVisible();
     await expect(page.getByTestId('pivot-hosting-manage')).toBeVisible();
@@ -395,7 +376,6 @@ test.describe('Hosting occasion voting — Host journeys', () => {
       "Grandma's Birthday"
     );
 
-    // Cancel Chosen -> Cancel hosting, keep dish
     await saturday.getByTestId('change-recipe-button').click();
     await page.getByTestId('pivot-hosting-cancel').click();
     await expect(page.getByTestId('hosting-cancel-dialog')).toBeVisible();
@@ -461,7 +441,6 @@ test.describe('Hosting occasion voting — Host journeys', () => {
 
     await page.goto('/planner');
 
-    // Seed Thursday 2026-05-07 (dayIndex 3) with a supper so targeting Thursday hits displaced supper flow.
     await page.evaluate(async (recipeId) => {
       await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
         method: 'POST',
@@ -477,14 +456,12 @@ test.describe('Hosting occasion voting — Host journeys', () => {
     await expect(thursday).toContainText('Grilled Thai Coconut Chicken Skewers');
     await expect(saturday).toContainText("Grandma's Birthday");
 
-    // Open Find a new date from Saturday's hosting-day pivot
     await saturday.getByTestId('hosting-open-card-button').click();
     await page.getByTestId('hosting-overview-find-date').click();
     await expect(page.getByTestId('hosting-find-date-sheet')).toBeVisible();
     await expect(page.getByTestId('hosting-find-date-grid')).toBeVisible();
     await expect(page.getByTestId('hosting-find-date-day-2026-05-10')).toBeDisabled();
 
-    // Move Grandma's Birthday onto occupied Thursday (Tomorrow displaced)
     await page.getByTestId('hosting-find-date-day-2026-05-07').click();
     await expect(page.getByTestId('hosting-find-date-displaced')).toBeVisible();
     await page.getByTestId('hosting-find-date-displaced-tomorrow').click();

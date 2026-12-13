@@ -139,7 +139,6 @@ test('sw.js bypasses cache lookup for ordinary GET requests while retaining shar
 
   vm.runInContext(fs.readFileSync(new URL('./sw.js', import.meta.url), 'utf8'), context);
 
-  // Ordinary GET request must NOT call respondWith or caches.match
   let responded = false;
   listeners.get('fetch')({
     request: new Request('https://supper.example/home', { method: 'GET' }),
@@ -151,7 +150,6 @@ test('sw.js bypasses cache lookup for ordinary GET requests while retaining shar
   assert.equal(cacheMatchCalls, 0);
   assert.equal(cacheOpenCalls, 0);
 
-  // Share-target POST must still be handled
   let shareResponsePromise = null;
   listeners.get('fetch')({
     request: new Request('https://supper.example/share-target', { method: 'POST' }),
@@ -164,7 +162,6 @@ test('sw.js bypasses cache lookup for ordinary GET requests while retaining shar
   assert.equal(shareResponse.status, 303);
   assert.equal(shareHandleCalls, 1);
 
-  // Activate runs cleanup and deletes stale cache
   let activatePromise = null;
   listeners.get('activate')({
     waitUntil: (p) => {

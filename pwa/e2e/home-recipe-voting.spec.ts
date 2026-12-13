@@ -4,7 +4,6 @@ import { assertCookbookVisualA11y } from './visual-a11y-contract';
 import type { ScheduleDays } from '../src/lib/api/generated/models';
 import { MOCK_IDS, setupCommonRoutes, builders, mockSseWithConnectedSchedule } from './mock-api';
 
-// The app-shell nav medallion owns the shared-session handoff; Home carries no voting UI.
 test.describe('Home active voting handoff', () => {
   const round = (week = '2026-05-04', phase = 'collecting', revision = 1) => ({
     incarnationId: MOCK_IDS.MEMBER_TEST,

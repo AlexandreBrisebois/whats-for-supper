@@ -15,7 +15,6 @@ import type {
 } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
 
-// Re-export the type so the planner page can import it from here
 export type UILocalScheduleDay = Omit<ScheduleDay, 'recipe' | 'plan'> & {
   plan?: SupperPlan;
   recipe?: ScheduleRecipeDto | null;
@@ -64,7 +63,6 @@ export interface TodayProjection {
 }
 
 export interface WeekState {
-  /** Latest valid week hint, including a week not currently displayed by Planner. */
   ingredientProjectionUpdate?: { weekStartDate: string; sequence: number };
   calendar: CalendarContext | null;
   calendarAnchor: CalendarAnchor | null;
@@ -82,7 +80,6 @@ export interface WeekState {
   pendingMutations: Record<string, PendingScheduleMutation>;
   deferredWeekSnapshot: ScheduleDays | null;
 
-  /** Pre-computed grocery items from the API, grouped by section for display */
   groceryItems: GroceryLineItemDto[];
   groceryListVersion: string | null;
   groceryVersionWeek: string | null;
@@ -102,21 +99,17 @@ export interface WeekState {
     authority?: { expectedPresentationEpoch: string | null }
   ) => boolean;
   groceryRefresh?: ServingGroceryRefresh | null;
-  /** Identity-bearing household-entered rows, kept separate from recipe groceries. */
   groceryExtras: GroceryExtraDto[];
   pendingGroceryExtraIds: Set<string>;
-  /** 0 = Draft, 1 = VotingOpen, 2 = Locked — seeded from WeeklyPlan.Status */
   status: 0 | 1 | 2;
   isLoading: boolean;
   lastSyncedAt: number | null;
 
-  // Calendar actions (shared across Home & Planner)
   calendarIsFresh: () => boolean;
   ensureCalendar: (force?: boolean) => Promise<CalendarContext>;
   invalidateCalendar: () => void;
   retryCalendarAction: () => Promise<void>;
 
-  // Bootstrap & Demo Reset
   hydrateFromBootstrap: (
     week: ScheduleDays,
     calendarStarted?: number,
@@ -124,7 +117,6 @@ export interface WeekState {
   ) => void;
   resetRevisionBaseline: (generation?: string | null) => void;
 
-  // Displayed-week actions
   init: (weekOffset: number, referenceWeekStartDate?: string) => Promise<void>;
   assignRecipe: (
     dayIndex: number,
@@ -155,7 +147,6 @@ export interface WeekState {
   applyGroceryExtrasUpdate: (weekStartDate: string, extras: GroceryExtraDto[]) => void;
   releaseDeferredSnapshotIfSettled: (validWeek?: boolean) => void;
 
-  // Migrated Tonight domain actions
   assignTonightRecipe: (
     recipe: { id: string; name: string | null; image: string },
     capturedCalendar?: CalendarContext
@@ -168,7 +159,6 @@ export interface WeekState {
   confirmPreparation: (outcome: PrepareSupperResult) => void;
   markOrderedIn: (capturedCalendar?: CalendarContext) => void;
 
-  // SSE-driven actions
   applySnapshot: (schedule: ScheduleDays) => void;
   applySlotUpdate: (update: {
     date: string;

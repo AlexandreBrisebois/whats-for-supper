@@ -7,11 +7,6 @@ import { useBrowseStackStore } from '@/store/browseStackStore';
 import { STACK_PAGE_SIZE } from './recipesSearchHelpers';
 import { emitSearchResultDiscoverableUpdate } from './useRecipesSearchExecution';
 
-/**
- * Normalized cursor over either the paginated browse stack or an active search result list.
- * Preserves mode-specific navigation semantics (wrap-around vs. cursor-based load-more)
- * behind a single interface.
- */
 export interface RecipeFeedCursor {
   visibleRecipes: RecipeDto[];
   activeOffset: number;
@@ -26,9 +21,6 @@ export interface RecipeFeedCursor {
   toggleDiscoverable: (recipeId: string, newValue: boolean) => Promise<void>;
 }
 
-/**
- * Deduplicates search results by ID and maps `importIssueStatus` to `RecipeDto.importIssue`.
- */
 export function mapSearchResultsToRecipes(searchData: RecipeSearchResponse | null): RecipeDto[] {
   const known = new Set<string>();
   return (searchData?.results ?? [])
@@ -72,9 +64,6 @@ export interface CreateSearchFeedCursorParams {
   updateSearchResultDiscoverable?: (recipeId: string, isDiscoverable: boolean) => void;
 }
 
-/**
- * Builds a non-wrapping `RecipeFeedCursor` backed by search results and cursor pagination.
- */
 export function createSearchFeedCursor({
   searchData,
   searchIndex,
@@ -128,9 +117,6 @@ export interface CreateBrowseFeedCursorParams {
   navigatePage: (targetPage: number, landOnLast: boolean) => Promise<void>;
 }
 
-/**
- * Builds a wrapping `RecipeFeedCursor` backed by paginated browse stack state.
- */
 export function createBrowseFeedCursor({
   recipes,
   currentIndex,

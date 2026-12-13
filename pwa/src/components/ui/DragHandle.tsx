@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { GripVertical } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// A deliberate hold with a small allowance for finger jitter.
 const HOLD_MS = 250;
 const SLOP_PX = 8;
 
@@ -64,8 +63,6 @@ export function DragHandle({
       }
     };
     const touchMove = (event: TouchEvent) => {
-      // Keep native scrolling until activation. Once the browser starts scrolling,
-      // pointercancel retires the hold; never change touch-action mid-gesture.
       if (active && event.cancelable) event.preventDefault();
       else if (!active) reset();
     };

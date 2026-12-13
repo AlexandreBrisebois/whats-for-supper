@@ -197,12 +197,10 @@ describe('CooksMode multi-dish cooking', () => {
     const dishesBtn = await screen.findByTestId('cooks-mode-dishes-btn');
     expect(dishesBtn).toHaveTextContent('Dishes · 3');
 
-    // Check off Lasagna ingredient and advance to step 1
     fireEvent.click(screen.getByText('400g pasta'));
     fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
     await screen.findByText('Boil pasta');
 
-    // Open Dishes sheet -> Lasagna has aria-current="true"
     fireEvent.click(dishesBtn);
     const lasagnaOption = await screen.findByTestId(`cooks-mode-dish-option-${LASAGNA_ID}`);
     expect(lasagnaOption).toHaveAttribute('aria-current', 'true');
@@ -210,11 +208,9 @@ describe('CooksMode multi-dish cooking', () => {
       'Prepared'
     );
 
-    // Switch to Caesar Salad
     fireEvent.click(screen.getByTestId(`cooks-mode-dish-option-${CAESAR_ID}`));
     await screen.findByText('1 head romaine');
 
-    // Switch back to Lasagna -> step 1 preserved and ingredient check preserved
     fireEvent.click(screen.getByTestId('cooks-mode-dishes-btn'));
     fireEvent.click(await screen.findByTestId(`cooks-mode-dish-option-${LASAGNA_ID}`));
     await screen.findByText('Boil pasta');
@@ -224,7 +220,6 @@ describe('CooksMode multi-dish cooking', () => {
 
     unmount();
 
-    // Undated cooking omits Dishes button
     render(
       <CooksMode
         recipe={{ id: LASAGNA_ID, name: 'Homemade Lasagna', image: '' }}
@@ -256,13 +251,13 @@ describe('CooksMode multi-dish cooking', () => {
     );
 
     await screen.findByText('1 head romaine');
-    fireEvent.click(screen.getByTestId('cooks-mode-step-next')); // step 1
-    fireEvent.click(screen.getByTestId('cooks-mode-step-next')); // step 2
-    fireEvent.click(screen.getByTestId('cooks-mode-step-next')); // Cooked
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
 
     const remainingSheet = await screen.findByTestId('cooks-mode-post-dish-sheet');
     expect(remainingSheet).toHaveTextContent('Homemade Lasagna');
-    expect(remainingSheet).not.toHaveTextContent('Tiramisu'); // already prepared
+    expect(remainingSheet).not.toHaveTextContent('Tiramisu');
 
     fireEvent.click(screen.getByTestId('cooks-mode-leave-for-now'));
     expect(onClose).toHaveBeenCalled();
@@ -310,7 +305,6 @@ describe('CooksMode multi-dish cooking', () => {
 
     await screen.findByText('1 head romaine');
 
-    // Another phone removes Caesar Salad from Saturday's supper
     act(() => {
       seedSupper([threeDishes[0]!, threeDishes[2]!]);
     });

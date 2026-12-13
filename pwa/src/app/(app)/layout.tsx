@@ -33,7 +33,6 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
   const { familyMembers, hasLoaded } = useFamily();
   const bootstrapSettled = useShellBootstrapStore((s) => s.settled);
 
-  // Enforce locked Pass the phone Discovery navigation & self-heal missing origin
   useEffect(() => {
     if (!handoffLock) return;
     if (hasLoaded) {
@@ -53,16 +52,13 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
     }
   }, [handoffLock, hasLoaded, familyMembers, pathname, router]);
 
-  // Expose stores on window for E2E test access (Playwright page.evaluate).
   useEffect(() => {
     (window as any).__libraryStore = useLibraryStore;
     (window as any).__captureStore = useCaptureStore;
   }, []);
 
-  // Capture owns its open-cream Era 3 header and universal cancel control.
   const isCapture = pathname.startsWith(ROUTES.CAPTURE);
 
-  // Map pathnames to titles
   const getHeaderProps = (path: string) => {
     if (path === ROUTES.HOME) return { title: t('navigation.home', 'Home', locale) };
     if (path === '/recipes') return { title: t('navigation.recipes', 'Recipes', locale) };
@@ -74,7 +70,6 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
 
   const headerProps = getHeaderProps(pathname);
 
-  // Hide legacy glass header for main app routes and Capture (each owns its Era 3 header)
   const mainAppRoutes = [
     ROUTES.HOME,
     '/recipes',
@@ -103,7 +98,6 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
       {bootstrapSettled && <ScheduleStreamMount />}
       <FeatureFlagProvider>
         <DemoModeProvider>
-          {/* Notification layer — fixed at the top, stackable flex column */}
           <div
             data-testid="notification-zone"
             style={{ top: `calc(1rem + env(safe-area-inset-top) + ${visualViewportOffset}px)` }}

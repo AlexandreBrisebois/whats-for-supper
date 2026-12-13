@@ -40,9 +40,7 @@ export async function runPlannedSearchNavigation(params: {
     onStaleTarget();
     try {
       await sync();
-    } catch {
-      /* The stale target is still closed; the next Home read can retry. */
-    }
+    } catch {}
     useUiStore.getState().addToast({
       type: 'error',
       message: t(
@@ -168,7 +166,6 @@ export async function executeRecoveryDisposition(params: {
       applyConfirmedNonCooking(activeNonCooking);
     } else {
       await apiClient.api.schedule.day.byDate(todayDate).remove.delete();
-      // Reset today's slot so the user can re-plan after dropping
       useWeekStore.getState().applySlotUpdate({ date: todayStr, plan: emptyPlan(), status: 0 });
     }
     useUiStore.getState().addToast({

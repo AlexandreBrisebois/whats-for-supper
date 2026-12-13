@@ -1,17 +1,7 @@
-/**
- * Unit tests for EndCard
- * Requirements: 8.2, 8.3, 8.4, 8.5, 8.6
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 
-// ---------------------------------------------------------------------------
-// Mocks — must be declared before component import
-// ---------------------------------------------------------------------------
-
-// Capture drag handler so tests can invoke it directly
 let capturedOnDragEnd: ((event: unknown, info: unknown) => void) | undefined;
 
 vi.mock('framer-motion', () => ({
@@ -19,7 +9,6 @@ vi.mock('framer-motion', () => ({
     div: ({
       children,
       onDragEnd,
-      // Strip framer-motion-specific props that React DOM doesn't understand
       dragConstraints: _dragConstraints,
       dragElastic: _dragElastic,
       dragMomentum: _dragMomentum,
@@ -44,14 +33,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-// ---------------------------------------------------------------------------
-// Import component AFTER mocks
-// ---------------------------------------------------------------------------
 import { EndCard } from './EndCard';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function makeDragInfo(offsetX: number, velocityX = 0) {
   return {
@@ -72,10 +54,6 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe('EndCard — rendering', () => {
   it('renders root element with data-testid="browse-all-end-card"', () => {
     render(<EndCard {...defaultProps} />);
@@ -84,7 +62,6 @@ describe('EndCard — rendering', () => {
 
   it('displays the heading "What\'s for Supper?"', () => {
     render(<EndCard {...defaultProps} />);
-    // The component uses HTML entity &apos; which renders as a real apostrophe
     expect(screen.getByText("What's for Supper?")).toBeTruthy();
   });
 
@@ -123,7 +100,6 @@ describe('EndCard — CTA navigation', () => {
   it('navigates to /capture via Link href when onAddRecipe is not provided', () => {
     render(<EndCard {...defaultProps} />);
     const cta = screen.getByTestId('end-card-capture-cta');
-    // CTA is a <Link href="/capture"> — no router.push involved
     expect(cta.getAttribute('href')).toBe('/capture');
   });
 });
@@ -175,7 +151,7 @@ describe('EndCard — swipe callbacks', () => {
     render(<EndCard onSwipeRight={onSwipeRight} onSwipeLeft={onSwipeLeft} />);
 
     expect(capturedOnDragEnd).toBeDefined();
-    await capturedOnDragEnd!(null, makeDragInfo(30)); // below 80px threshold
+    await capturedOnDragEnd!(null, makeDragInfo(30));
 
     expect(onSwipeRight).not.toHaveBeenCalled();
     expect(onSwipeLeft).not.toHaveBeenCalled();

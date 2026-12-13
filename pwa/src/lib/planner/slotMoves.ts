@@ -125,7 +125,6 @@ async function runGuardedMoveAttempt<T>(params: {
   return attempt.pending;
 }
 
-/** Retain the HTTP acknowledgement within the captured source's mounted recovery. */
 export async function deferToFollowingWeek(
   source: MoveSource,
   sourceNonCooking?: NonCookingPlanDto,
@@ -200,7 +199,6 @@ export async function deferToFollowingWeek(
   });
 }
 
-/** One recovery session retains its known outcome; a lost reply must never cause blind replay. */
 export async function moveTomorrow(
   source: MoveSource,
   sourceDisposition?: NonCookingPlanDto | 'order_in'

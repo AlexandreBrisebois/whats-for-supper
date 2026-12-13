@@ -17,12 +17,6 @@ import { isCardSurface, useHorizontalCardMotion } from '@/hooks/useHorizontalCar
 import { RecipeImportIssueBadge } from './RecipeImportIssueBadge';
 import type { RecipeImportIssueStatus } from '@/lib/api/recipes';
 
-// ---------------------------------------------------------------------------
-// RecipeStackCard
-// Purpose-built browse card — NO voting logic.
-// Requirements: 10.1–10.9, 3.1–3.5
-// ---------------------------------------------------------------------------
-
 interface RecipeStackCardProps {
   ref?: React.Ref<HTMLDivElement>;
   id: string;
@@ -37,9 +31,9 @@ interface RecipeStackCardProps {
   stackIndex: number;
   canSwipeRight?: boolean;
   canSwipeLeft?: boolean;
-  onSwipeRight: () => void; // Navigate to previous card
-  onSwipeLeft: () => void; // Navigate to next card
-  onTap: () => void; // Open Recipe Detail Sheet
+  onSwipeRight: () => void;
+  onSwipeLeft: () => void;
+  onTap: () => void;
 }
 
 export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
@@ -59,7 +53,6 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
 }) => {
   const { x, controls, startDrag, dragProps, motionStyle } = useHorizontalCardMotion(isFront);
 
-  // Haptic feedback at 60px drag distance
   const [hasVibrated, setHasVibrated] = React.useState(false);
   useMotionValueEvent(x, 'change', (latest) => {
     if (Math.abs(latest) > 60 && !hasVibrated) {
@@ -72,14 +65,12 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
     }
   });
 
-  // Swipe indicator opacity & scale — matching DiscoveryCard visual language
   const nextOpacity = useTransform(x, [20, 60], [0, 1]);
   const backOpacity = useTransform(x, [-60, -20], [1, 0]);
 
   const nextScale = useTransform(x, [0, 100], [0.5, 1.5]);
   const backScale = useTransform(x, [0, -100], [0.5, 1.5]);
 
-  // Stack depth effects
   const scale = 1 - stackIndex * 0.05;
   const yOffset = stackIndex * 15;
   const opacity = 1 - stackIndex * 0.3;
@@ -106,7 +97,6 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
     }
   }, [isFront, stackIndex, controls, scale, yOffset, opacity]);
 
-  // Track whether a drag occurred so we can distinguish tap from swipe
   const didDrag = React.useRef(false);
   const cardRef = React.useRef<HTMLDivElement>(null);
   const composedRef = useComposedRefs(cardRef, presenceRef);
@@ -152,7 +142,6 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
       return;
     }
 
-    // Release intent is Browse-owned; it is independent of movement elasticity.
     const threshold = 35;
     const velocityThreshold = 280;
     const direction =
@@ -188,7 +177,6 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
 
   const handleTap = (event?: MouseEvent | TouchEvent | PointerEvent) => {
     if (!isFront || !isPresent || departing.current) return;
-    // Explicit keyboard handling below owns Enter/Space, not Motion's synthetic tap.
     if (
       event &&
       (!isCardSurface(event.target, cardRef.current) ||
@@ -210,7 +198,6 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
       layout
       style={{
         ...motionStyle,
-        // Match the backing layout's resting anchor before projection starts.
         transformOrigin: isFront ? motionStyle.transformOrigin : 'center',
         zIndex: 10 - stackIndex,
       }}
@@ -281,10 +268,8 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
             </span>
           )}
 
-          {/* Swipe direction indicators — High-contrast pill badges aligned with Discovery voting */}
           {isFront && (
             <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-              {/* Back indicator (swipe right) - Terracotta color */}
               <motion.div
                 style={{
                   opacity: nextOpacity,
@@ -298,7 +283,6 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
                 </span>
               </motion.div>
 
-              {/* Next indicator (swipe left) - Sage color */}
               <motion.div
                 style={{
                   opacity: backOpacity,

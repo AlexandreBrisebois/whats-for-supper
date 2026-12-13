@@ -71,8 +71,6 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-// Each independent test begins in a fresh browser tab. Individual recovery
-// scenarios deliberately remount within their test to retain session storage.
 beforeEach(() => sessionStorage.clear());
 
 describe('RecipeDetailSheet', () => {
@@ -104,7 +102,6 @@ describe('RecipeDetailSheet', () => {
       cuisineType: 'Italian',
       mealTypes: ['Supper', 'Lunch'],
     });
-    // Saving returns the authoritative recipe, as the API does.
     mockUpdateRecipe.mockImplementation(async (_id, updates) => {
       const current = await mockGetRecipe();
       const { totalTime, ...rest } = updates;
@@ -259,7 +256,6 @@ describe('RecipeDetailSheet', () => {
     await screen.findByText('Could not save changes. Try again.');
     expect(input).toHaveValue('3');
     expect(screen.getByTestId('recipe-servings')).toHaveTextContent('4 servings');
-    // The failed save automatically rereads the saved recipe; no manual check gate.
     expect(screen.queryByRole('button', { name: 'Check saved recipe' })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('recipe-save-edits')).toBeEnabled());
     const failure = screen
@@ -282,7 +278,6 @@ describe('RecipeDetailSheet', () => {
     expect(timeInput).toHaveValue('30');
     expect(timeInput).toHaveAccessibleName('Time (minutes)');
 
-    // Invalid input disables Save and shows error
     fireEvent.change(timeInput, { target: { value: '0' } });
     expect(timeInput).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByTestId('recipe-edit-total-time-error')).toHaveTextContent(
@@ -290,7 +285,6 @@ describe('RecipeDetailSheet', () => {
     );
     expect(screen.getByTestId('recipe-save-edits')).toBeDisabled();
 
-    // Valid input saves as ISO 8601 and updates displayed Ready In badge
     fireEvent.change(timeInput, { target: { value: '90' } });
     expect(screen.getByTestId('recipe-save-edits')).toBeEnabled();
     fireEvent.click(screen.getByTestId('recipe-save-edits'));
@@ -303,7 +297,6 @@ describe('RecipeDetailSheet', () => {
     await waitFor(() => expect(screen.queryByTestId('recipe-edit-total-time-input')).toBeNull());
     expect(screen.getByTestId('recipe-ready-in')).toHaveTextContent(/1H 30 MINS/i);
 
-    // Clearing the input sends totalTime: null and hides Ready In badge
     fireEvent.click(await screen.findByTestId('action-gear-menu'));
     fireEvent.click(await screen.findByTestId('action-edit-recipe'));
     const timeInputAgain = await screen.findByTestId('recipe-edit-total-time-input');
@@ -375,10 +368,8 @@ describe('RecipeDetailSheet', () => {
     await screen.findByRole('heading', { name: 'Ingredients' });
     mockGetRecipe.mockResolvedValue(known);
     view.rerender(<RecipeDetailSheet {...editProps} />);
-    // Returning to this tab's recipe recovers the pending original draft.
     const input = await screen.findByTestId('recipe-edit-servings-input');
     expect(input).toHaveValue('3');
-    // The recovered draft is reconciled automatically; Save is directly available.
     await waitFor(() => expect(screen.getByTestId('recipe-save-edits')).toBeEnabled());
     fireEvent.change(input, { target: { value: '2' } });
     await act(async () => finish());

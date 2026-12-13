@@ -17,7 +17,6 @@ interface FeatureFlagState {
   setEnabled: (key: string, enabled: boolean) => Promise<boolean>;
 }
 
-// A member can switch away and back while a request is still in flight.
 let memberVersion = 0;
 
 export const useFeatureFlagStore = create<FeatureFlagState>((set, get) => ({

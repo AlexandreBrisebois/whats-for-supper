@@ -187,7 +187,6 @@ describe('AisleOrderSheet', () => {
     expect(handle).toHaveAttribute('data-grabbed', 'true');
     expect(screen.getByTestId('aisle-order-row-Produce')).toHaveAttribute('data-dragging', 'true');
 
-    // Drag to slot 3 (top=192..248 -> Meat's slot)
     fireEvent.pointerMove(window, { clientX: 20, clientY: 210 });
     const previewOrder = screen
       .getAllByTestId(/^aisle-order-row-/)

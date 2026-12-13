@@ -57,8 +57,6 @@ describe('independent grocery row contract (C26 / bounded C31)', () => {
   });
 });
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
 beforeEach(() => {
   useFamilyStore.setState({
     aisleOrder: ['Produce', 'Pantry'],

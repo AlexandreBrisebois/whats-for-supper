@@ -14,10 +14,6 @@ export type CalendarSnapshot = Awaited<ReturnType<typeof loadCalendarSnapshot>>;
 
 export type AutomaticCalendarCache = Pick<CalendarSnapshot, 'calendar' | 'anchor'> | null;
 
-/**
- * Loads the deployment calendar snapshot for automatic target resolution,
- * rejecting stale anchors or backwards clock/date regressions.
- */
 export async function readAutomaticCalendarSnapshot(cacheRef: {
   current: AutomaticCalendarCache;
 }): Promise<CalendarSnapshot> {
@@ -54,10 +50,6 @@ export interface ResolveTargetSlotParams {
   referenceWeekStartDate: string;
 }
 
-/**
- * Resolves the concrete planner slot for a recipe detail action from either
- * the user-chosen slot, an explicit URL planning target, or the first open slot.
- */
 export async function resolveTargetSlot({
   chosenTarget,
   hasPlanningTarget,

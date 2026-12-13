@@ -68,13 +68,11 @@ export function usePlannerSlotActions({
     }
   };
 
-  // The dialog keeps its Escape listener through its exit animation; never close a newer overlay.
   const closeNudgeDialog = useCallback(
     () => closeIfCurrent((current) => current.kind === 'nudge'),
     [closeIfCurrent]
   );
 
-  // Quick Find can call back during its exit animation; never close a newer overlay.
   const closeQuickFind = () => closeIfCurrent((current) => current.kind === 'quickFind');
 
   const handleQuickFindSelect = async (recipe: QuickFindSelection) => {

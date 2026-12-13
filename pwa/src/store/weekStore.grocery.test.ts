@@ -351,8 +351,6 @@ describe('weekStore — grocery reclassification', () => {
   });
 });
 
-// ─── applySnapshot ────────────────────────────────────────────────────────────
-
 describe('grocery freshness reread lifetime', () => {
   it.each(['week', 'reference', 'freshness', 'checks'] as const)(
     'rejects a late response after newer %s state',

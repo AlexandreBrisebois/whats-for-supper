@@ -94,7 +94,6 @@ export function createFamilyGotoSlice(
         const response = await apiClient.api.goto.active.get();
         return response?.data ?? null;
       } catch {
-        // 404 is normal if no ready recipes
         return null;
       }
     },

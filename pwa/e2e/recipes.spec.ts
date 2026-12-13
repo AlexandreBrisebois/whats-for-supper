@@ -248,9 +248,6 @@ test.describe('Recipes Search Page', () => {
     let lastPatchBody: Record<string, unknown> | null = null;
     const recipe: any = asCurrentRecipe(MOCK_DETAIL_RECIPE);
 
-    // Detail GET/PATCH and proposed projection must read the same recipe.
-    // Keep the real normal-target/dated-edit path after Search -> card activation.
-    // Route fixtures keep ISO wire dates; this helper is typed with parsed SDK dates.
     const schedule = builders.scheduleDays() as any;
     await mockNonCookingSchedule(page, schedule);
     await mockSupperServings(page, () => schedule, {

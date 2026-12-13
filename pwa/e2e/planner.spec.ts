@@ -14,7 +14,6 @@ test.describe('Supper Planner', () => {
   test.beforeEach(async ({ page, baseURL }) => {
     await setupCommonRoutes(page);
 
-    // Override semantic search so the recipes page can render a Top Pick during planner handoff.
     await page.route('**/api/recipes/search', async (route) => {
       await route.fulfill({
         status: 200,
@@ -166,7 +165,6 @@ test.describe('Supper Planner', () => {
     const initialDateRange = await page.getByTestId('week-range').textContent();
     await page.getByTestId('next-week').click();
 
-    // Wait for the date range to change (indicates data has loaded)
     await expect(page.getByTestId('week-range')).not.toHaveText(initialDateRange || '', {
       timeout: 10_000,
     });
@@ -193,27 +191,20 @@ test.describe('Supper Planner', () => {
   test('should complete the search-to-planner round-trip with success feedback', async ({
     page,
   }) => {
-    // 1. Open pivot sheet for an unplanned day — Wednesday (index 2) has no smart default
     const targetCard = page.getByTestId('day-card-2');
     await targetCard.getByTestId('plan-meal-button').click();
 
-    // 2. Click "Search library"
     await page.getByTestId('pivot-search-library').click();
     await expect(page).toHaveURL(/\/recipes\?addToDay=2&weekOffset=0/);
 
-    // 3. Verify Planning Mode banner
     await expect(page.getByTestId('planning-mode-banner')).toBeVisible();
 
-    // 4. Open the first ordinary Explore card and confirm the planner CTA.
-    // Contextual planner entry expands Search without forcing an empty POST.
     await page.getByTestId('stack-card-front').click();
     await expect(page.getByTestId('action-add-to-day')).toBeVisible();
     await page.getByTestId('action-add-to-day').click();
 
-    // 5. Verify redirect back to planner with success params
     await expect(page).toHaveURL(/\/planner\?.*referenceWeekStartDate=2026-05-04/);
 
-    // 6. Confirm the persisted recipe/date explicitly without a redundant toast.
     await expect(page.getByTestId('toast')).toHaveCount(0);
     await expect(targetCard).toContainText('Homemade Lasagna');
     await expect(page.getByTestId('planner-planning-confirmation')).toHaveCount(0);
@@ -273,7 +264,6 @@ test.describe("Planner — Cook's Mode", () => {
   test('opens Cook Mode and navigates steps for a locked week', async ({ page }) => {
     await setupCapturedCookingPlanner(page);
 
-    // Current planner contract: open detail sheet from card, then launch Cook Mode from sheet.
     const todayStr = toDateStr(currentMonday());
     const todayCard = page.locator(`[data-date="${todayStr}"]`);
     await expect(todayCard.getByTestId('edit-recipe-button')).toBeVisible({ timeout: 10_000 });
@@ -312,7 +302,6 @@ test.describe('Planner — SSE Live Updates', () => {
 
     await setupCommonRoutes(page);
 
-    // Build an initial empty week so the planner loads with no recipes assigned.
     const monday = currentMonday();
     const emptyDays = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(monday);
@@ -376,7 +365,6 @@ test.describe('Planner — SSE Live Updates', () => {
       }
     );
 
-    // Target Monday's slot — the first day card (index 0).
     const targetDate = toDateStr(monday);
     if (!targetDate) throw new Error('Expected targetDate');
     const pushedRecipe = builders.scheduleRecipe({
@@ -384,9 +372,6 @@ test.describe('Planner — SSE Live Updates', () => {
       name: 'Pasta Carbonara',
     });
 
-    // Override the SSE stream to emit slot_updated for Monday after the connected snapshot.
-    // BS-10: route.fulfill() closes the connection; EventSource reconnects automatically.
-    // The test asserts on DOM state after the event is processed, not on connection state.
     await mockSseWithSlotUpdate(page, {
       date: targetDate,
       recipe: pushedRecipe,
@@ -395,12 +380,8 @@ test.describe('Planner — SSE Live Updates', () => {
 
     await page.goto('/planner');
 
-    // Wait for the planner to render the day cards.
     await expect(page.getByTestId('day-card-0')).toBeVisible({ timeout: 10_000 });
 
-    // Assert the recipe name appears on Monday's card via SSE push — no poll required.
-    // The SSE slot_updated event is processed by weekStore.applySlotUpdate, which updates
-    // the schedule in-place. The planner re-renders the card with the pushed recipe name.
     const mondayCard = page.locator(`[data-date="${targetDate}"]`);
     await expect(mondayCard.getByTestId('recipe-name')).toHaveText('Pasta Carbonara', {
       timeout: 5_000,

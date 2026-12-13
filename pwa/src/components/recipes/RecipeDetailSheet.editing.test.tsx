@@ -71,7 +71,6 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-// Group 5 behavior regressions; actual layout/material measurements belong to browser review.
 const id = '550e8400-e29b-41d4-a716-446655440111';
 const recipe: Recipe = {
   id,
@@ -550,7 +549,6 @@ describe('canonical original ingredient editing', () => {
       'true'
     );
     expect(mockUpdateRecipe).not.toHaveBeenCalled();
-    // The recovered draft is checked against the recipe fetched on mount: no extra GET, no gate.
     expect(screen.queryByRole('button', { name: 'Check saved recipe' })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('recipe-save-edits')).toBeEnabled());
     expect(mockGetRecipe).toHaveBeenCalledTimes(2);
@@ -591,7 +589,6 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByTestId('recipe-edit-amount-0')).toHaveValue('250');
     expect(screen.getByTestId('recipe-edit-description-input')).toHaveValue('Their description');
     expect(screen.getByTestId('recipe-edit-servings-input')).toHaveValue('8');
-    // Toggling a pill updates the editor immediately and Save stays direct.
     fireEvent.click(screen.getByRole('button', { name: 'Use currently saved: Name' }));
     expect(screen.getByTestId('recipe-edit-name-input')).toHaveValue('Their name');
     expect(keep).toHaveAttribute('aria-pressed', 'false');

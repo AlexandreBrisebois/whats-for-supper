@@ -8,12 +8,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const splashDir = path.join(__dirname, '../public/splash');
 const defaultIconPath = path.join(__dirname, '../public/android-chrome-512x512.png');
 
-// Ensure splash directory exists
 if (!fs.existsSync(splashDir)) {
   fs.mkdirSync(splashDir, { recursive: true });
 }
 
-// Device-specific splash screen sizes (portrait)
 const sizes = [
   { width: 750, height: 1334, name: 'iphone-se' },
   { width: 1125, height: 2436, name: 'iphone-x' },
@@ -62,7 +60,6 @@ async function generateSplashScreens() {
       const filepath = path.join(customOutDir, filename);
 
       if (backgroundBuffer) {
-        // Full-bleed background approach (Resize to cover, then crop)
         await sharp(backgroundBuffer)
           .resize(size.width, size.height, {
             fit: 'cover',
@@ -71,8 +68,7 @@ async function generateSplashScreens() {
           .png({ compressionLevel: 9, quality: 80 })
           .toFile(filepath);
       } else {
-        // Fallback: Logo centered on solid background
-        const bgColor = { r: 253, g: 252, b: 240, alpha: 1 }; // #FDFCF0
+        const bgColor = { r: 253, g: 252, b: 240, alpha: 1 };
         const canvas = sharp({
           create: {
             width: size.width,

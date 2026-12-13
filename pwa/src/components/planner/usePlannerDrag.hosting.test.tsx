@@ -131,7 +131,6 @@ describe('usePlannerDrag hosting rules', () => {
       );
     });
 
-    // Hovering over hosting day 5 should NOT mark it as target
     expect(result.current.preview?.target).toBeNull();
 
     act(() => {
@@ -145,7 +144,6 @@ describe('usePlannerDrag hosting rules', () => {
   it('dragging an Open or Chosen hosting day onto an empty/meal date opens Find a new date targeting that date', () => {
     const { result } = renderHook(() => usePlannerDrag(0, 'planner', mocks.onOpenHostingFindDate));
 
-    // Drag Open hosting day (index 5) onto empty Thursday (index 3, 2026-12-17)
     act(() => {
       result.current.start(
         5,
@@ -174,7 +172,6 @@ describe('usePlannerDrag hosting rules', () => {
 
     mocks.onOpenHostingFindDate.mockClear();
 
-    // Drag Chosen hosting day (index 6) onto meal Wednesday (index 2, 2026-12-16)
     act(() => {
       result.current.start(
         6,

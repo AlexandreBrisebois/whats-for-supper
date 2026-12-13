@@ -2,10 +2,6 @@
 
 import { useFamilyStore } from '@/store/familyStore';
 
-/**
- * Custom hook that wraps the family Zustand store.
- * Exposes family members, selection state, and async actions.
- */
 export function useFamily() {
   const {
     familyMembers,

@@ -9,8 +9,6 @@ vi.mock('./lib/telemetry/server', () => ({ initializeTelemetry: retired.initiali
 vi.mock('./lib/telemetry/server-errors', () => ({ reportNextError: retired.report }));
 vi.mock('./lib/telemetry/errors', () => ({ registerNativeErrors: retired.listen }));
 
-// Next automatically discovers these entrypoints before normal request/hydration
-// work. A stale enabled deployment environment must not reactivate their effects.
 const serverEntries = import.meta.glob('./instrumentation.ts');
 const browserEntries = import.meta.glob('./instrumentation-client.ts');
 afterEach(() => {

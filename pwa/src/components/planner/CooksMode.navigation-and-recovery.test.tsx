@@ -339,7 +339,6 @@ describe('CooksMode', () => {
 
   it('tracks single-page reading position without remounting rows or completing cooking', async () => {
     const id = '11111111-1111-4111-8111-111111111111';
-    // Use a consistent structured representation, including a redundant source title.
     getRecipeMock.mockResolvedValue({
       id,
       contentSchemaVersion: 2,
@@ -737,17 +736,14 @@ describe('CooksMode', () => {
       />
     );
 
-    // Advance to Step 1
     fireEvent.click(await screen.findByTestId('cooks-mode-step-next'));
 
-    // Should find a pencil icon to trigger edit
     const editBtn = screen.getByTestId('cooks-mode-edit-step');
     fireEvent.click(editBtn);
 
     const textarea = screen.getByDisplayValue('Original Step 1');
     fireEvent.change(textarea, { target: { value: 'Updated Step 1' } });
 
-    // Save button should be present
     const saveBtn = screen.getByTestId('cooks-mode-save-edit');
     fireEvent.click(saveBtn);
 
@@ -775,7 +771,6 @@ describe('CooksMode', () => {
       />
     );
 
-    // Advance to Step 1
     fireEvent.click(await screen.findByTestId('cooks-mode-step-next'));
 
     fireEvent.click(screen.getByTestId('cooks-mode-edit-step'));

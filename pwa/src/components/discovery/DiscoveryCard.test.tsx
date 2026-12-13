@@ -82,7 +82,6 @@ describe('DiscoveryCard — neutral visual parity', () => {
   });
 });
 
-// Raw-duration consumers retain the same units as Home.
 describe('raw recipe total duration', () => {
   it.each([
     ['PT6H', '6H'],

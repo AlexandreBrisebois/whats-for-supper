@@ -245,8 +245,6 @@ describe('NonCookingDaySheet', () => {
   });
 });
 
-// Run the real declaration/coordinator path rather than mocking the observation hook.
-
 it('retains non-cooking draft edits, failed save and cancel/reopen', async () => {
   const props = {
     date: '2026-10-12',

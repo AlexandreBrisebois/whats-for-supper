@@ -17,9 +17,7 @@ export function resolveInitialGuestLocale(): Locale {
     if (saved === 'en' || saved === 'fr') {
       return saved;
     }
-  } catch {
-    /* Storage denial falls back to browser language. */
-  }
+  } catch {}
 
   if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('fr')) {
     return 'fr';
@@ -32,9 +30,7 @@ export function setGuestLocale(locale: Locale): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(HOSTING_LOCALE_KEY, locale);
-  } catch {
-    /* Keep selected locale in React state if storage is unavailable. */
-  }
+  } catch {}
 }
 
 export function formatHostingDate(supperDate: string, locale: Locale): string {

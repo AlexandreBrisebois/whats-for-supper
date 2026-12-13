@@ -350,7 +350,6 @@ describe('parseRecipeBundleFile', () => {
         instructions: [
           {
             name: 'Missing Steps',
-            // itemListElement is missing
           },
         ],
         isSynthesized: false,
@@ -425,7 +424,6 @@ describe('parseRecipeBundleFile', () => {
           },
         ],
         isSynthesized: false,
-        // Optional fields like description, notes, rating are missing
       },
       info: {
         exportedAtUtc: '2026-05-14T16:00:00Z',
@@ -551,7 +549,6 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
     const file = createRecipeBundleFile('Shared Recipe', bundle);
     const payload = await readFileAsJson(file);
 
-    // Fields that must not leak into the shared bundle
     expect(payload.recipe).not.toHaveProperty('id');
     expect(payload.recipe).not.toHaveProperty('imageUrl');
     expect(payload.recipe).not.toHaveProperty('isDiscoverable');
@@ -746,7 +743,6 @@ describe('generated package quantity operands survive editor reopen and untouche
               capacity: { amount, unit: { text: 'g', definitionId: null } },
               basis: 'net',
             };
-      // Use the real generated reader. A hand-built client model would hide Kiota's additionalData union representation.
       const parsed = new JsonParseNode({
         id,
         contentSchemaVersion: 2,

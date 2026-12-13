@@ -12,9 +12,6 @@ interface UseDescribeCaptureFlowOptions {
   onComplete: (options?: CaptureCompletionOptions) => Promise<void>;
 }
 
-/**
- * Manages freeform recipe description state, validation, and submission.
- */
 export function useDescribeCaptureFlow({
   locale,
   initialShowDescribe,

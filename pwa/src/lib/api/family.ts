@@ -30,7 +30,6 @@ function toContrastMode(value: unknown): 'standard' | 'high' | null {
 
 export async function getFamilyMembers(): Promise<FamilyMember[]> {
   const result = await apiClient.api.family.get();
-  // Map generated model to local FamilyMember type
   return (
     (result?.data as any[])?.map((m) => ({
       id: m.id || '',

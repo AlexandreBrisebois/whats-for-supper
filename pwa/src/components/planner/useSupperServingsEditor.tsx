@@ -5,7 +5,6 @@ import { useSupperServingsDraft } from './supper-servings/useSupperServingsDraft
 import { SupperServingsStrip } from './supper-servings/SupperServingsStrip';
 import { SupperServingsRows } from './supper-servings/SupperServingsRows';
 
-/** A local dated draft; server acknowledgement owns saved counts and grocery freshness. */
 export function useSupperServingsEditor(
   weekOffset: number,
   reference: string | undefined,

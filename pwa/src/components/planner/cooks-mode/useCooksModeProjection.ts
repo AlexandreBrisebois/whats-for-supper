@@ -208,8 +208,6 @@ export function useCooksModeProjection(
           available: Boolean(previous?.key === contentKey && previous.available),
         }));
     } finally {
-      // Only one explicit refresh runs at a time. A report may retire its data
-      // generation, but the settled request must still release the retry control.
       quantityRefreshInFlight.current = false;
       setQuantityRefreshing(false);
     }

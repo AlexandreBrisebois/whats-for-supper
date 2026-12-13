@@ -302,7 +302,6 @@ test('recipe detail requires consent and captures the non-cooking token before g
   expect(operations).toEqual([]);
   await page.getByTestId('action-add-to-day').click();
   await page.getByTestId('non-cooking-confirm').click();
-  // The replaced plan was removed from the day on screen; nothing needs announcing.
   await expect(page).toHaveURL(/\/planner/);
   await expect(page).not.toHaveURL(/success=/);
   await expect(page.getByTestId('toast')).toHaveCount(0);

@@ -57,8 +57,6 @@ export function usePlannerCalendarAndQuery({
 
   const { session: votingSession } = useDiscoveryStore();
   const isVotingOpen = status === 1;
-  // Only confirmed household convergence for the loaded round and week; never inferred
-  // from this member having no cards left.
   const isConvergedWeek =
     isVotingOpen &&
     votingSession?.phase === 'converged' &&
@@ -145,7 +143,6 @@ export function usePlannerCalendarAndQuery({
     reviewDayParam,
   ]);
 
-  // Update prevOffset during render for animation direction (not in effect to avoid lint warning)
   if (currentWeekOffset !== prevOffset) {
     setPrevOffset(currentWeekOffset);
   }

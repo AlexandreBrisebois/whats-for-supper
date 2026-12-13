@@ -1,19 +1,9 @@
-/**
- * Unit tests for QuickFindModal — fillTheGapVersion wiring (BS-7).
- *
- * Strategy: mock useDiscoveryStore so we can control fillTheGapVersion,
- * mock getFillTheGap so we can assert call counts, and render the modal
- * to verify the refetch behaviour.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act, fireEvent, waitFor, screen } from '@testing-library/react';
 import React from 'react';
 import { setLocale } from '@/locales';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/home' }));
-
-// ── Store mock ────────────────────────────────────────────────────────────────
 
 let mockFillTheGapVersion = 0;
 let mockFillTheGapVersions: Record<number, number> = {};
@@ -31,8 +21,6 @@ vi.mock('@/store/discoveryStore', () => ({
     }),
 }));
 
-// ── API mock ──────────────────────────────────────────────────────────────────
-
 const mockGetFillTheGap = vi
   .fn()
   .mockResolvedValue([{ id: 'r1', name: 'Pasta', image: '', description: '', totalTime: 'PT20M' }]);
@@ -40,8 +28,6 @@ const mockGetFillTheGap = vi
 vi.mock('@/lib/api/planner', () => ({
   getFillTheGap: (...args: unknown[]) => mockGetFillTheGap(...args),
 }));
-
-// ── Dependency mocks ──────────────────────────────────────────────────────────
 
 vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (src: string) => src,
@@ -57,7 +43,6 @@ vi.mock('next/image', () => ({
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, ...props }: any) => {
-      // Strip framer-motion props
       const { initial, animate, exit, transition, ...rest } = props;
       return <div {...rest}>{children}</div>;
     },
@@ -86,11 +71,7 @@ vi.mock('@/lib/utils', () => ({
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(' '),
 }));
 
-// ── Import component AFTER mocks ──────────────────────────────────────────────
-
 import { QuickFindModal } from './QuickFindModal';
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function renderModal() {
   const onClose = vi.fn();
@@ -116,8 +97,6 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
-
-// ── Tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
   setLocale('en');
@@ -314,12 +293,10 @@ describe('QuickFindModal — fillTheGapVersion wiring (BS-7)', () => {
   it('calls fetchSuggestions again when fillTheGapVersion increments', async () => {
     const { rerender, onClose, onSelect } = renderModal();
 
-    // Wait for initial fetch to complete so initialFetchDone.current = true
     await waitFor(() => {
       expect(mockGetFillTheGap).toHaveBeenCalledTimes(1);
     });
 
-    // Simulate SSE fill_the_gap_invalidated — increment the version
     mockFillTheGapVersion = 1;
     mockFillTheGapVersions = { 0: 1 };
 
@@ -339,7 +316,6 @@ describe('QuickFindModal — fillTheGapVersion wiring (BS-7)', () => {
       expect(mockGetFillTheGap).toHaveBeenCalledTimes(1);
     });
 
-    // No additional calls — version 0 is the initial value, not an invalidation signal
     expect(mockGetFillTheGap).toHaveBeenCalledTimes(1);
   });
 
@@ -350,7 +326,6 @@ describe('QuickFindModal — fillTheGapVersion wiring (BS-7)', () => {
       expect(mockGetFillTheGap).toHaveBeenCalledTimes(1);
     });
 
-    // First invalidation
     mockFillTheGapVersion = 1;
     mockFillTheGapVersions = { 0: 1 };
     await act(async () => {
@@ -358,7 +333,6 @@ describe('QuickFindModal — fillTheGapVersion wiring (BS-7)', () => {
     });
     await waitFor(() => expect(mockGetFillTheGap).toHaveBeenCalledTimes(2));
 
-    // Second invalidation
     mockFillTheGapVersion = 2;
     mockFillTheGapVersions = { 0: 2 };
     await act(async () => {

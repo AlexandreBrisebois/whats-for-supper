@@ -132,11 +132,9 @@ describe('HostingPassThePhone', () => {
     const tryAgainBtn = screen.getByRole('button', { name: 'Try again' });
     expect(tryAgainBtn).toBeInTheDocument();
 
-    // Escape closes curtain and restores focus
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    // Reopen and retry
     await act(async () => {
       fireEvent.click(grandpaBtn);
     });
@@ -204,18 +202,15 @@ describe('HostingPassThePhone', () => {
 
     const nameInput = screen.getByLabelText('Add a plus-one');
 
-    // Blank name rejected
     fireEvent.click(screen.getByRole('button', { name: /Add & pass phone/i }));
     expect(screen.getByText('Enter a name (1-60 characters)')).toBeInTheDocument();
     expect(onCreatePlusOne).not.toHaveBeenCalled();
 
-    // Case-insensitive duplicate rejected client-side
     fireEvent.change(nameInput, { target: { value: 'grandpa' } });
     fireEvent.click(screen.getByRole('button', { name: /Add & pass phone/i }));
     expect(screen.getByText('Grandpa is already on the list')).toBeInTheDocument();
     expect(onCreatePlusOne).not.toHaveBeenCalled();
 
-    // 429 throttle shows Slow down — try again in a moment and creates no curtain
     fireEvent.change(nameInput, { target: { value: 'Cousin Alex' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add & pass phone to Cousin Alex' }));
@@ -223,14 +218,12 @@ describe('HostingPassThePhone', () => {
     expect(screen.getByText('Slow down — try again in a moment')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    // Server 409 duplicate (e.g. household member) shows error
     fireEvent.change(nameInput, { target: { value: 'Alex' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Add & pass phone to Alex' }));
     });
     expect(screen.getByText('Alex is already on the list')).toBeInTheDocument();
 
-    // Valid plus-one succeeds -> opens curtain without showing any share link
     fireEvent.change(nameInput, { target: { value: 'Cousin Alex' } });
     fireEvent.change(screen.getByLabelText('Any dietary restrictions? (optional)'), {
       target: { value: 'no dairy' },

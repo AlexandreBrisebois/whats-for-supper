@@ -20,7 +20,6 @@ test('ordinary phone: anchored voting survives entry and reload', async ({ page,
   await expect(page.getByTestId('ask-family-cta')).toHaveCount(1);
   await page.getByTestId('ask-family-cta').click();
   await expect(page.getByTestId('close-voting-btn')).toBeVisible();
-  // Real stateful mock votes determine the match; no prepared match payload.
   for (const member of [MOCK_IDS.MEMBER_ALEX, MOCK_IDS.MEMBER_JORDAN]) {
     await test.step(`vote as ${member}`, async () => {
       await page.evaluate(
@@ -48,7 +47,6 @@ test('ordinary phone: anchored voting survives entry and reload', async ({ page,
   await medallion.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('like-button')).toBeVisible();
-  // Same absolute round, expressed by the Home/Discovery matches handoff URL.
   await page.goto('/planner?weekOffset=0&referenceWeekStartDate=2026-05-11');
   await expect(page.getByTestId('close-voting-btn')).toBeVisible();
   await expect(page.getByTestId('day-card-0')).toContainText('Mock Recipe');
@@ -73,7 +71,6 @@ test('ordinary phone: anchored voting survives entry and reload', async ({ page,
   await page.getByTestId('prev-week').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('ask-family-cta')).toBeVisible();
-  // The previous week must not leave a second, actionable planner behind.
   await expect(page.getByTestId('planner-action-row')).toHaveCount(1);
   await expect(page.getByTestId('close-voting-btn')).toHaveCount(0);
   await expect(page.getByTestId('day-card-0')).not.toContainText('Mock Recipe');

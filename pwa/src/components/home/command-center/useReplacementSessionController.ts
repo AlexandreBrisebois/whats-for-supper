@@ -69,7 +69,6 @@ export function useReplacementSessionController({
     ) => {
       replacementSession.current = null;
       setReplacementFeedback(null);
-      // Capture when recovery opens; never adopt a newer same-recipe snapshot at deletion time.
       openingSlot.current =
         kind === 'step1' && capturedRecipe?.id
           ? getPlannerSlot(0, calendarDayIndex(context), context.referenceWeekStartDate).catch(

@@ -170,9 +170,7 @@ export function useHostingGuestSession(token: string) {
           }
           applyLoadedView(loaded);
         })
-        .catch(() => {
-          // Transient background refresh failures leave the current guest view intact.
-        })
+        .catch(() => {})
         .finally(() => {
           inFlightVisibilityRefreshRef.current = false;
         });

@@ -1,9 +1,5 @@
 'use client';
 
-/**
- * BackgroundBlobs renders the animated organic shapes used in premium pages.
- * These are fixed to the viewport and sit behind all content.
- */
 export function BackgroundBlobs() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">

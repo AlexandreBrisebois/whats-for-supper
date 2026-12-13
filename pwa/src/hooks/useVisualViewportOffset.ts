@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from 'react';
 
-// Fixed overlays use layout-viewport coordinates. A mobile keyboard can pan the
-// visible viewport without scrolling that layout; keep notifications in sight.
 export function useVisualViewportOffset() {
   const [offset, setOffset] = useState(0);
   useEffect(() => {

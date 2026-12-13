@@ -72,8 +72,6 @@ vi.mock('@/lib/imageUtils', () => ({
   getImageUrl: (value: string | null | undefined) => value ?? '',
 }));
 
-// Each independent test begins in a fresh browser tab. Individual recovery
-// scenarios deliberately remount within their test to retain session storage.
 beforeEach(() => sessionStorage.clear());
 
 describe('dated ingredient projection', () => {

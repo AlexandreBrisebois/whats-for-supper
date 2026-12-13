@@ -81,7 +81,6 @@ let activeMutationCount = 0;
 
 export const useFamilyStore = create<FamilyState>((set, get) => ({
   familyMembers: [],
-  // Initialize from cookie if on client
   selectedFamilyMemberId:
     typeof window !== 'undefined' ? (getFamilyMemberIdCookie() ?? null) : null,
   isLoading: false,
@@ -130,7 +129,6 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
     if (id) {
       await setFamilyMemberCookie(id);
       if (generation !== selectMemberGeneration) return;
-      // Fallback for non-HttpOnly environments (local dev/test)
       setFamilyMemberIdCookie(id);
     } else {
       await clearFamilyMemberCookie();
@@ -293,13 +291,10 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
   },
 
   loadCurrentIdentity: async () => {
-    // If we already have a selected member, no need to reload unless explicitly requested.
-    // However, for hydration recovery, we check the server.
     try {
       const member = await getCurrentFamilyMember();
       if (member) {
         set({ selectedFamilyMemberId: member.id });
-        // Also ensure it's in the list
         const members = get().familyMembers;
         if (!members.find((m) => m.id === member.id)) {
           set({ familyMembers: [...members, member] });

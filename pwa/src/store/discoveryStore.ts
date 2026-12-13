@@ -22,50 +22,24 @@ interface DiscoveryState {
   hasPendingCards: boolean;
   pendingCardsAvailable: boolean;
   setHasPendingCards: (hasCards: boolean) => void;
-  /**
-   * Incremented each time a fill-the-gap invalidation SSE event is received.
-   * Discovery consumers watch this global value. Quick Find uses the per-week
-   * version below so unrelated planner weeks do not trigger a refetch.
-   * BS-7: was missing from the original stub.
-   */
   fillTheGapVersion: number;
   allSuggestionsVersion: number;
   invalidateAllSuggestions: () => void;
-  /** Per-week invalidation versions for week-scoped Quick Find refreshes. */
   fillTheGapVersions: Record<number, number>;
   invalidateFillTheGap: (weekOffset: number) => void;
 
-  // ── Live stack management (Task 29) ──────────────────────────────────────
-  /**
-   * The current discovery stack. Lifted from Discovery page's local useState
-   * so SSE events can update it without the page needing to be mounted.
-   * `hasPendingCards` is derived from `discoveryStack.length > 0`.
-   */
   discoveryStack: DiscoveryRecipe[];
 
-  /** Replaces the full stack. Called by the Discovery page after each fetch. */
   setStack: (recipes: DiscoveryRecipe[]) => void;
 
-  /**
-   * Updates the like count on the matching recipe and re-ranks the cards behind
-   * the front one by that count.
-   * The front card never moves.
-   */
   applyVoteUpdate: (update: { recipeId: string; voteCount: number }) => void;
 
-  /** Removes a recipe from the stack by ID. Called after fill-the-gap refetch diff. */
   removeFromStack: (recipeId: string) => void;
 
   handoffTurnCompleted: boolean;
   setHandoffTurnCompleted: (completed: boolean) => void;
 }
 
-/**
- * Lightweight store to track discovery queue state and fill-the-gap invalidation.
- * Used by the Navigation component (hasPendingCards pulse signal),
- * QuickFindModal (fillTheGapVersion refetch trigger), and the Discovery page
- * (discoveryStack live updates via SSE).
- */
 export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   session: null,
   sessionStatus: 'unknown',
@@ -105,15 +79,12 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
           session.candidateCount == null ||
           !session.smartDefaults))
     ) {
-      // A completed unusable HTTP read must not leave consumers loading forever.
-      // Live rejections remain ignored; the read caller guards superseded requests.
       if (authoritative) set({ sessionStatus: 'unavailable' });
       return;
     }
     const current = get().session;
     if (!authoritative && (!current || current.incarnationId !== session.incarnationId)) {
       sessionGeneration++;
-      // A different host is established by HTTP, never by an unsolicited frame.
       void get().refreshSession();
       return;
     }
@@ -201,7 +172,7 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
   applyVoteUpdate({ recipeId, voteCount }) {
     const stack = get().discoveryStack;
     const idx = stack.findIndex((r) => r.id === recipeId);
-    if (idx === -1) return; // recipe not in stack — no-op
+    if (idx === -1) return;
 
     const updated = stack.map((recipe) =>
       recipe.id === recipeId ? { ...recipe, voteCount } : recipe

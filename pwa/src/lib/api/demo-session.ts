@@ -6,7 +6,6 @@ export class DemoResetError extends Error {
   }
 }
 
-/** One document owns one household generation. Only a fresh document may adopt a reset. */
 export class DemoRequestSession {
   generation: string | null = null;
   resetRequired = false;
@@ -53,8 +52,6 @@ export class DemoRequestSession {
     this.observe(generation);
     if (response.status === 412 && generation) this.requireRefresh();
     if (this.resetRequired) throw new DemoResetError();
-    // A write may have completed just before publication. Check before reporting success
-    // even if the SSE event was lost. Never retry or replay the request.
     if (mutation && this.generation && response.ok) {
       const current = await this.send(this.healthUrl, {
         cache: 'no-store',

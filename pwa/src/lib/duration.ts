@@ -1,7 +1,3 @@
-/**
- * Parses ISO 8601 durations (PT10M, PT1H20M) and simple strings ("45 min", "15")
- * into positive total minutes, or returns null when absent/unusable.
- */
 export function parseRecipeTimeMinutes(duration: string | undefined | null): number | null {
   if (!duration) return null;
 
@@ -23,9 +19,6 @@ export function parseRecipeTimeMinutes(duration: string | undefined | null): num
   return totalMinutes > 0 ? totalMinutes : null;
 }
 
-/**
- * Formats a positive integer minute count as an ISO 8601 duration (e.g. 90 -> "PT1H30M").
- */
 export function minutesToIsoDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const remainingMinutes = minutes % 60;
@@ -34,13 +27,6 @@ export function minutesToIsoDuration(minutes: number): string {
   return `PT${remainingMinutes}M`;
 }
 
-/**
- * Standardizes recipe duration formatting.
- * - Under 1 hour: "45 MINS"
- * - 1 hour or more: "1H 20 MINS" or "1H"
- *
- * Supports ISO 8601 durations (PT10M, PT1H20M) and simple strings (45 min, 15).
- */
 export function formatRecipeTime(duration: string | undefined | null): string {
   const totalMinutes = parseRecipeTimeMinutes(duration);
   if (totalMinutes === null) return '';

@@ -35,15 +35,10 @@ export function QuickFindModal({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  // BS-7: watch for fill-the-gap invalidation signals from SSE.
-  // When another client assigns a recipe, the version increments and we silently
-  // refetch so already-planned recipes disappear from the list.
   const fillTheGapVersion = useDiscoveryStore(
     (s) => (s.fillTheGapVersions[weekOffset] ?? 0) + (s.allSuggestionsVersion ?? 0)
   );
 
-  // Track whether the initial fetch has completed so the invalidation effect
-  // does not fire a redundant second fetch on mount (version 0 is the initial value).
   const initialFetchDone = useRef(false);
   const lastHandledFillTheGapVersion = useRef(0);
   const latestFetchId = useRef(0);
@@ -78,7 +73,6 @@ export function QuickFindModal({
     }
   };
 
-  // Initial fetch on mount.
   useEffect(() => {
     initialFetchDone.current = false;
     lastHandledFillTheGapVersion.current = 0;
@@ -94,8 +88,6 @@ export function QuickFindModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekOffset]);
 
-  // Refetch when another client assigns or removes a recipe (BS-7).
-  // Guard: only fire after the initial fetch has completed (modal is open and ready).
   useEffect(() => {
     if (!initialFetchDone.current || fillTheGapVersion === 0) return;
     if (fillTheGapVersion <= lastHandledFillTheGapVersion.current) return;
@@ -181,7 +173,6 @@ export function QuickFindModal({
                   className="w-full"
                 >
                   {isNudgeCard ? (
-                    /* Search Nudge Card */
                     <div className="min-h-[20rem] rounded-[2rem] bg-white p-8 flex flex-col items-center justify-center text-center shadow-card border border-chrome-line">
                       <div className="h-16 w-16 rounded-2xl bg-ochre-100 text-sunlight-ink flex items-center justify-center mb-6">
                         <Utensils size={32} aria-hidden="true" />
@@ -202,7 +193,6 @@ export function QuickFindModal({
                       </Link>
                     </div>
                   ) : (
-                    /* Regular Recipe Card */
                     <div className="rounded-[2rem] bg-white border border-chrome-line overflow-hidden shadow-card">
                       {currentRecipe.image && (
                         <div className="relative aspect-[16/10] w-full overflow-hidden">

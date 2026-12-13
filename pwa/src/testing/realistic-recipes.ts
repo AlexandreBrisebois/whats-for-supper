@@ -2,11 +2,6 @@ import { MOCK_IDS } from './mock-ids';
 import { type RecipeDto, type ScheduleRecipeDto } from '../lib/api/generated/models/index';
 import { type UntypedNode } from '@microsoft/kiota-abstractions';
 
-/**
- * Realistic recipe data extracted from /data/recipes.
- * These are used to make tests more robust against real-world data structures.
- */
-
 export const REALISTIC_RECIPES: Record<string, RecipeDto> = {
   [MOCK_IDS.RECIPE_CARBONARA]: {
     id: MOCK_IDS.RECIPE_CARBONARA,
@@ -141,9 +136,6 @@ export const REALISTIC_RECIPES: Record<string, RecipeDto> = {
   },
 };
 
-/**
- * Transforms a full RecipeDto into a ScheduleRecipeDto for use in planner mocks.
- */
 export const toScheduleRecipe = (recipe: RecipeDto): ScheduleRecipeDto => ({
   id: recipe.id,
   name: recipe.name,

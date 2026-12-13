@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { X } from 'lucide-react';
 import { t, type Locale } from '@/locales';
 
-/** A small native modal using the app's existing sheet/dialog surfaces. */
 export function DemoDialog({
   title,
   description,

@@ -1,7 +1,3 @@
-/**
- * E2E — Grocery List: item persistence, reconciliation, and everyday extras
- */
-
 import { test, expect } from './fixtures';
 import {
   fixtureGroceryId,
@@ -111,7 +107,6 @@ test('queued same-row intents reconcile after a lost reply without crossing navi
     expect(requests[1].expectedRowVersion).toBe('2');
     expect(requests[1].clientMutationId).not.toBe(requests[0].clientMutationId);
     expect(requests[1].weekStartDate).toBe(week);
-    // A failed older intention is obsolete while the next intention is pending.
     await test.step(
       'Flush the optimistic render',
       () =>
@@ -373,8 +368,6 @@ test.describe('grocery recipe sources en 390', () => {
         url.searchParams.get('referenceWeekStartDate') ===
           String(schedule.calendar.referenceWeekStartDate).slice(0, 10)
     );
-    // Closing a grocery source explicitly returns to the grocery view.
-    // A second tab click can race the entering overlay's Close button.
     await expect(page.getByTestId('grocery-checklist')).toBeVisible();
     const returnedAisle = page.getByTestId('aisle-section-Pantry').locator('button').first();
     await expect(returnedAisle).toHaveAttribute('aria-expanded', 'false');
@@ -402,8 +395,6 @@ test.describe('Grocery List — SSE sync', () => {
 
     await setupCommonRoutes(page);
 
-    // Mock SSE to emit grocery_updated with Pasta checked — registered AFTER
-    // setupCommonRoutes so LIFO gives this handler priority over the default stream route.
     const groceryState = fixtureGroceryChecks({
       Pasta: false,
       Beef: true,
@@ -502,7 +493,6 @@ test.describe('Grocery List — SSE sync', () => {
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame()) navigations.push(frame.url());
     });
-    // A committed event and subsequent reads must describe the same persisted state.
     Object.assign(groceryState, publishedState);
     publishedVersion = '2';
     await triggerGroceryUpdated();

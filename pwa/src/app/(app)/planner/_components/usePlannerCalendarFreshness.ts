@@ -27,8 +27,6 @@ export function usePlannerCalendarFreshness() {
       refresh();
       return;
     }
-    // One timer for the shared monotonic anchor. Replacements retire the old timer;
-    // a failed refresh leaves retained meals usable with neutral date presentation.
     const remaining =
       calendarAnchor.expiresAfterMs - (calendarTime.elapsed() - calendarAnchor.receivedAtElapsed);
     const timer = window.setTimeout(

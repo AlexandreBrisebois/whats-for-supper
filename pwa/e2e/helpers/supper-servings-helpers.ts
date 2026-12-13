@@ -99,7 +99,6 @@ export async function fixture(
   rowState.decorate(schedule);
   await mockNonCookingSchedule(page, schedule);
   if (transport === 'polling') {
-    // HTTP retry acceptance uses polling; a fulfilled SSE body would reconnect/replay.
     await page.route(
       (url) => url.pathname === '/api/stream',
       (route) => route.fulfill({ status: 204 })

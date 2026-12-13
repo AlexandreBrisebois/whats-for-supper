@@ -14,21 +14,18 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
-  // Focus the close button when modal opens
   useEffect(() => {
     if (isOpen) {
       closeBtnRef.current?.focus();
     }
   }, [isOpen]);
 
-  // Close on Escape key
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Escape') {
       onClose();
       return;
     }
 
-    // Trap focus within the modal
     if (e.key === 'Tab' && dialogRef.current) {
       const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -56,14 +53,12 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       aria-labelledby={title ? 'modal-title' : undefined}
       onKeyDown={handleKeyDown}
     >
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-charcoal/45 backdrop-blur-sm"
         aria-hidden="true"
         onClick={onClose}
       />
 
-      {/* Panel */}
       <div
         ref={dialogRef}
         className="relative z-10 w-full max-w-sm rounded-t-3xl border border-chrome-line bg-cream p-6 shadow-card sm:rounded-3xl"

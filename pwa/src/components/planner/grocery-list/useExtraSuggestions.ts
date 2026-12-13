@@ -55,7 +55,6 @@ export function useExtraSuggestions({
     const query = extraName.trim();
     const generation = ++suggestionGeneration.current;
     if (!composerIsEligible || !composerFocused || query.length < 2) {
-      // Reset transient lookup state when the field no longer qualifies.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSuggestions([]);
       setSuggestionsOpen(false);

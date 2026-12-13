@@ -18,8 +18,6 @@ async function setup(page: Page) {
 }
 
 async function expectCurrentCard(page: Page, label: string) {
-  // AnimatePresence temporarily retains the departing front card. Check identity,
-  // content and exit completion together instead of resolving a strict locator mid-exit.
   await expect
     .poll(() =>
       page.getByTestId('stack-card-front').evaluateAll((cards) =>

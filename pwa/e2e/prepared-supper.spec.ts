@@ -125,7 +125,6 @@ test('prepares only captured Friday with six portions and Tuesday actual date; p
   expect(firstWrite.url).toContain('/day/2026-05-08/prepare');
   expect(firstWrite.body.expectedOccurrenceId).toBe(beforeDay.occurrenceId);
   await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
-  // One browser boundary owns physical dismissal and the interactive parent.
   await expect(page.getByTestId('recipe-detail-sheet')).not.toHaveAttribute('inert');
   await page.getByTestId('action-close-sheet').click();
   await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
@@ -194,8 +193,6 @@ test('keeps work through unavailable reread until explicit review and a separate
   await expect(completionError).toBeVisible();
   await expect(page.getByTestId('cooks-mode-instructions')).toContainText('Serve.');
   await page.getByRole('button', { name: 'Check preparation' }).click();
-  // Keep the read fault active until this recovery attempt has finished.
-  // A click acknowledgement is not the asynchronous read acknowledgement.
   await expect(completionError).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check preparation' })).toBeEnabled();
   expect(writes).toBe(1);
@@ -270,7 +267,6 @@ for (const changed of ['count', 'identity'] as const) {
   test(`actual raced ${changed} conflict retains checks, reading and instruction draft`, async ({
     page,
   }) => {
-    // Editing a step needs current content, so seed this supper's recipe in that shape.
     const content = asCurrentRecipe({
       id: recipe,
       name: 'Pasta for Friday',
@@ -457,7 +453,6 @@ test('canonical prepared correction retains six after defaults and roster change
     { id: content.id }
   );
   expect(preparedFixture.status).toBe(200);
-  // Mount acceptance with an actual remaining profile after roster replacement.
   await page.context().addCookies([
     {
       name: 'x-family-member-id',

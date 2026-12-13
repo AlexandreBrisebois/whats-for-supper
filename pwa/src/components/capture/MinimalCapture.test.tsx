@@ -1,36 +1,6 @@
-/**
- * Preservation Property Tests — MinimalCapture
- *
- * Spec: .kiro/specs/e2e-route-handler-regression
- * Task: 2. Write preservation property tests (BEFORE implementing fix)
- *
- * These tests encode the EXPECTED behavior for inputs that do NOT satisfy any
- * of the three bug conditions. They MUST PASS on unfixed code — passing confirms
- * the baseline behavior we must preserve after the fix.
- *
- * Property 3 (Bug Condition C — fix checking):
- *   For all captureState where isGoto = true AND onSuccess = true,
- *   MinimalCapture NEVER auto-navigates; success heading is always visible.
- *   NOTE: The runtime unit test for this property will FAIL on unfixed code
- *   (it encodes the expected post-fix behavior). The structural property-based
- *   test (heading text, button label) PASSES on unfixed code.
- *
- * Property 4 (Preservation — ¬isBugConditionC):
- *   For all captureState where isGoto = false AND onSuccess = true,
- *   MinimalCapture ALWAYS auto-navigates to /home via useEffect.
- *   This test PASSES on unfixed code — it is the baseline to preserve.
- *
- * Validates: Requirements 2.5, 3.5
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 
-// ---------------------------------------------------------------------------
-// Module mocks — must be declared before any imports that use them
-// ---------------------------------------------------------------------------
-
-// Mock next/navigation — MinimalCapture calls useRouter() and useSearchParams()
 const mockPush = vi.fn();
 let mockSearchParams = new URLSearchParams();
 vi.mock('next/navigation', () => ({
@@ -39,7 +9,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => mockSearchParams,
 }));
 
-// Mock @/locales — avoids localStorage.getItem call in getLocale() during jsdom render
 let mockCaptureLocale: 'en' | 'fr' = 'en';
 
 vi.mock('@/locales', () => ({
@@ -62,7 +31,6 @@ vi.mock('@/components/common/LocaleProvider', () => ({
   useLocale: () => ({ locale: mockCaptureLocale, setCurrentLocale: vi.fn() }),
 }));
 
-// Mock useCapture — controls the async submit path
 const mockAddImage = vi.fn();
 const mockRemoveImage = vi.fn();
 const mockSubmitRecipe = vi.fn().mockResolvedValue(null);
@@ -107,7 +75,6 @@ vi.mock('@/store/familyStore', () => ({
   },
 }));
 
-// Mock apiClient — used by handleDescribeSubmit & duplicate discard
 const mockRecipesGet = vi.fn().mockResolvedValue({ recipes: [] });
 const mockRecipeDelete = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/lib/api/api-client', () => ({
@@ -131,7 +98,6 @@ vi.mock('@/lib/api/api-client', () => ({
   },
 }));
 
-// Mock libraryStore — used for notification detection
 let mockNotifications: any[] = [];
 vi.mock('@/store/libraryStore', () => {
   const subscribers: Set<(state: any) => void> = new Set();
@@ -152,29 +118,14 @@ vi.mock('@/store/libraryStore', () => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Import component under test AFTER mocks are registered
-// ---------------------------------------------------------------------------
 import MinimalCapture from './MinimalCapture';
 import { useUiStore } from '@/store/uiStore';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Renders MinimalCapture in describe mode (mode='describe') and drives it to
- * the onSuccess=true state by filling the recipe name and clicking Synthesize.
- *
- * @param intent - 'goto' for GOTO path, undefined for non-GOTO path
- */
 async function renderAndTriggerSuccess(intent?: string): Promise<void> {
   render(<MinimalCapture intent={intent} mode="describe" />);
 
-  // The describe form is shown immediately when mode='describe'
   const nameInput = screen.getByPlaceholderText(/our family spaghetti/i);
 
-  // Type a recipe name using the native input value setter (React synthetic events)
   await act(async () => {
     const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
       window.HTMLInputElement.prototype,
@@ -184,21 +135,15 @@ async function renderAndTriggerSuccess(intent?: string): Promise<void> {
     nameInput.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  // Click Save & build recipe to trigger handleDescribeSubmit
   const synthesizeBtn = screen.getByRole('button', { name: /save & build recipe/i });
   await act(async () => {
     synthesizeBtn.click();
   });
 
-  // Flush all async state updates (apiClient.post, saveSetting, setOnSuccess)
   await act(async () => {
     await Promise.resolve();
   });
 }
-
-// ---------------------------------------------------------------------------
-// Setup
-// ---------------------------------------------------------------------------
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -211,12 +156,6 @@ beforeEach(() => {
   mockRecipeDelete.mockResolvedValue(undefined);
   useUiStore.setState({ toasts: [] });
 });
-
-// No global afterEach needed if timers are managed per test
-
-// ---------------------------------------------------------------------------
-// Unit Tests — Example-Based
-// ---------------------------------------------------------------------------
 
 describe('MinimalCapture — immediate Save-and-Return-Home and unified header', () => {
   it('navigates immediately to /home on describe intake without showing capture-success-screen', async () => {
@@ -306,29 +245,20 @@ describe('MinimalCapture — immediate Save-and-Return-Home and unified header',
   });
 });
 
-// ---------------------------------------------------------------------------
-// Initial state and form interaction tests
-// Migrated from capture-flow.spec.ts — Capture initial state rendering section
-// ---------------------------------------------------------------------------
-
 describe('MinimalCapture — initial state rendering', () => {
   it('tab switcher is absent and capture controls are visible on load', () => {
     render(<MinimalCapture />);
 
-    // Legacy tab switcher (pill bar) must not be present
     expect(screen.queryByTestId('capture-tab-camera')).not.toBeInTheDocument();
     expect(screen.queryByTestId('capture-tab-gallery')).not.toBeInTheDocument();
     expect(screen.queryByTestId('capture-tab-describe')).not.toBeInTheDocument();
 
-    // Camera, gallery, and describe secondary action must be visible
     expect(screen.getByTestId('capture-take-photo-btn')).toBeInTheDocument();
     expect(screen.getByTestId('capture-pick-gallery-btn')).toBeInTheDocument();
     expect(screen.getByTestId('capture-secondary-action-describe')).toBeInTheDocument();
 
-    // Describe form (recipe name input) must not be present yet
     expect(screen.queryByPlaceholderText(/our family spaghetti/i)).not.toBeInTheDocument();
 
-    // Link secondary action must be visible
     expect(screen.getByTestId('capture-secondary-action-link')).toBeInTheDocument();
   });
 
@@ -364,17 +294,14 @@ describe('MinimalCapture — initial state rendering', () => {
   it('clicking Describe link reveals the form and hides the describe link', async () => {
     render(<MinimalCapture />);
 
-    // Form not visible before clicking
     expect(screen.queryByPlaceholderText(/our family spaghetti/i)).not.toBeInTheDocument();
 
     await act(async () => {
       screen.getByTestId('capture-secondary-action-describe').click();
     });
 
-    // Describe form is now visible
     expect(screen.getByPlaceholderText(/our family spaghetti/i)).toBeInTheDocument();
 
-    // Describe link is no longer visible (hidden by !showDescribe guard)
     expect(screen.queryByTestId('capture-secondary-action-describe')).not.toBeInTheDocument();
   });
 });
@@ -500,12 +427,10 @@ describe('MinimalCapture — Family Cookbook dual-mode contrast & accessibility'
 
       expect(createSpy).toHaveBeenCalledTimes(2);
 
-      // Removing photoA should revoke blob:a.jpg
       mockCaptureImages = [photoB];
       view.rerender(<MinimalCapture />);
       expect(revokeMock).toHaveBeenCalledWith('blob:a.jpg');
 
-      // Unmounting should revoke remaining blob:b.jpg
       view.unmount();
       expect(revokeMock).toHaveBeenCalledWith('blob:b.jpg');
     } finally {
@@ -537,7 +462,6 @@ describe('MinimalCapture — Family Cookbook dual-mode contrast & accessibility'
     try {
       const view = render(<MinimalCapture />);
 
-      // Empty state: all three secondary actions visible; no + badge or sticky save dock
       expect(screen.getByTestId('capture-secondary-action-link')).toBeInTheDocument();
       expect(screen.getByTestId('capture-secondary-action-describe')).toBeInTheDocument();
       expect(screen.getByTestId('capture-secondary-action-import')).toBeInTheDocument();
@@ -550,7 +474,6 @@ describe('MinimalCapture — Family Cookbook dual-mode contrast & accessibility'
       );
       expect(screen.getByTestId('capture-pick-gallery-btn')).toHaveTextContent('Pick from Gallery');
 
-      // Photo added: secondary journeys hidden, + badge & addFromGallery cue shown, sticky dock active
       mockCaptureImages = [new File(['a'], 'a.jpg', { type: 'image/jpeg' })];
       view.rerender(<MinimalCapture />);
 
@@ -580,7 +503,6 @@ describe('MinimalCapture — Family Cookbook dual-mode contrast & accessibility'
       expect(cameraClickSpy).toHaveBeenCalledTimes(1);
       cameraClickSpy.mockRestore();
 
-      // Clearing photos restores the other journeys
       mockCaptureImages = [];
       view.rerender(<MinimalCapture />);
       expect(screen.getByTestId('capture-secondary-action-link')).toBeInTheDocument();

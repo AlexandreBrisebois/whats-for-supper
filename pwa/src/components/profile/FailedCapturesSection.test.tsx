@@ -1,13 +1,5 @@
-/**
- * Unit tests — FailedCapturesSection component
- * Task 18: Settings > Failed Captures queue with retry
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
 
 const mockGetCaptureFailures = vi.fn();
 const mockGetCaptureFailureDetails = vi.fn();
@@ -32,14 +24,8 @@ vi.mock('@/locales', () => ({
   },
 }));
 
-// ---------------------------------------------------------------------------
-// Import component AFTER mocks
-// ---------------------------------------------------------------------------
 import { FailedCapturesSection } from './FailedCapturesSection';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 function buildFailure(overrides: Record<string, unknown> = {}) {
   return {
     id: '880e8400-e29b-41d4-a716-446655440040',
@@ -59,9 +45,6 @@ function buildFailure(overrides: Record<string, unknown> = {}) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 describe('FailedCapturesSection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -96,7 +79,6 @@ describe('FailedCapturesSection', () => {
     await waitFor(() => expect(screen.queryByTestId('failed-captures-section')).toBeNull());
   });
 
-  // Unit test 2: Each failure row renders failed-capture-<id> with friendly reason visible
   it('renders each failure row with data-testid and friendly reason', async () => {
     const failure = buildFailure();
     mockGetCaptureFailures.mockResolvedValue([failure]);
@@ -111,7 +93,6 @@ describe('FailedCapturesSection', () => {
     });
   });
 
-  // Unit test 3: action-retry-<id> tap calls retryCaptureFailure
   it('action-retry-<id> tap calls retryCaptureFailure with the failure id', async () => {
     const failure = buildFailure();
     mockGetCaptureFailures.mockResolvedValue([failure]);
@@ -131,7 +112,6 @@ describe('FailedCapturesSection', () => {
     expect(mockRetryCaptureFailure).toHaveBeenCalledWith(failure.id);
   });
 
-  // Unit test 4: After successful retry dispatch, button shows in-progress state
   it('shows action-retry-<id>-retrying after successful retry tap', async () => {
     const failure = buildFailure();
     mockGetCaptureFailures.mockResolvedValue([failure]);
@@ -177,7 +157,6 @@ describe('FailedCapturesSection', () => {
       expect(screen.getByTestId(`failed-capture-${failure.id}`)).toBeInTheDocument();
     });
 
-    // Clicking Trash reveals inline confirm without invoking window.confirm
     fireEvent.click(screen.getByTestId(`action-clear-${failure.id}`));
     expect(confirmSpy).not.toHaveBeenCalled();
     expect(mockClearCaptureFailure).not.toHaveBeenCalled();
@@ -185,7 +164,6 @@ describe('FailedCapturesSection', () => {
     const confirmBox = screen.getByTestId(`clear-confirm-${failure.id}`);
     expect(confirmBox).toHaveClass('bg-white', 'border-hearth-line');
 
-    // Cancel dismisses confirmation without deleting
     const cancelBtn = screen.getByTestId(`action-clear-cancel-${failure.id}`);
     const confirmClearBtn = screen.getByTestId(`action-clear-confirm-${failure.id}`);
     expect(cancelBtn).toHaveTextContent('Cancel');
@@ -198,7 +176,6 @@ describe('FailedCapturesSection', () => {
     expect(screen.queryByTestId(`clear-confirm-${failure.id}`)).toBeNull();
     expect(mockClearCaptureFailure).not.toHaveBeenCalled();
 
-    // Rejection resets confirmation state
     mockClearCaptureFailure.mockRejectedValueOnce(new Error('network error'));
     fireEvent.click(screen.getByTestId(`action-clear-${failure.id}`));
     fireEvent.click(screen.getByTestId(`action-clear-confirm-${failure.id}`));
@@ -207,7 +184,6 @@ describe('FailedCapturesSection', () => {
       expect(screen.getByTestId(`action-retry-error-${failure.id}`)).toBeInTheDocument();
     });
 
-    // Confirming Delete removes the row
     fireEvent.click(screen.getByTestId(`action-clear-${failure.id}`));
     fireEvent.click(screen.getByTestId(`action-clear-confirm-${failure.id}`));
 

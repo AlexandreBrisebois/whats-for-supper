@@ -21,7 +21,6 @@ export function FamilyManagement() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Member List & Add Section */}
       <div className="w-full min-w-0 rounded-3xl bg-white border border-chrome-line p-8 shadow-card">
         <div className="flex items-center gap-3 mb-8">
           <Settings2 className="h-4 w-4 text-hearth-ink" />

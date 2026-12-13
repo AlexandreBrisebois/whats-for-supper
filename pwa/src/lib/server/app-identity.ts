@@ -11,14 +11,12 @@ export type AppIdentity = {
   hint: 'demo' | 'beta' | null;
 };
 
-// Imported into the server bundle at build time, never selected by runtime env.
 if (release.channel !== 'stable' && release.channel !== 'beta') {
   throw new Error('Invalid baked WFS release channel; expected stable or beta.');
 }
 const channel: ReleaseChannel = release.channel;
 
 export function parseDemoMode(raw: string | undefined): boolean {
-  // Match .NET bool.TryParse whitespace/null trimming, including Unicode whitespace.
   const blank = raw === undefined || /^\p{White_Space}*$/u.test(raw);
   const normalized = raw
     ?.replace(/^[\p{White_Space}\0]+|[\p{White_Space}\0]+$/gu, '')

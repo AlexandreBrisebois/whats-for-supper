@@ -9,7 +9,6 @@ import {
   type MotionStyle,
 } from 'framer-motion';
 
-// The card surface is draggable; nested controls keep their own pointer behavior.
 export function isCardSurface(target: EventTarget | null, card: HTMLElement | null) {
   if (!(target instanceof Element) || !card) return false;
   const control = target.closest(
@@ -18,7 +17,6 @@ export function isCardSurface(target: EventTarget | null, card: HTMLElement | nu
   return !control || control === card;
 }
 
-/** Shared physical movement only. Consumers own release intent and side effects. */
 export function useHorizontalCardMotion(isFront: boolean) {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-15, 15]);
@@ -40,7 +38,6 @@ export function useHorizontalCardMotion(isFront: boolean) {
   return {
     x,
     controls,
-    // Preserve the policies automatic x dragging applied before manual activation.
     motionStyle: {
       x,
       rotate,
@@ -55,7 +52,6 @@ export function useHorizontalCardMotion(isFront: boolean) {
     dragProps: {
       drag: isFront ? ('x' as const) : (false as const),
       dragControls,
-      // Start from the surface, rather than letting a nested control start a drag.
       dragListener: false,
       dragConstraints: { left: 0, right: 0 },
       dragElastic: 1,

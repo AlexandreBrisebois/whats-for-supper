@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Exercise the card's existing gesture instead of the removed visible button row. */
 export async function swipeCurrentStackCard(page: Page, direction: 'left' | 'right') {
   const front = page.getByTestId('stack-card-front');
   await expect(front).toHaveCount(1);
@@ -14,8 +13,6 @@ export async function swipeCurrentStackCard(page: Page, direction: 'left' | 'rig
   await page.mouse.down();
   await page.mouse.move(startX + (direction === 'left' ? -180 : 180), startY, { steps: 8 });
   await page.mouse.up();
-  // AnimatePresence briefly keeps the departing card mounted as another
-  // "front". Wait for both the collection advance and its exit to finish.
   await expect
     .poll(
       async () => {
