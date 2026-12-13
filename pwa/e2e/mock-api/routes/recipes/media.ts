@@ -5,7 +5,6 @@ import type { MockCommonContext } from '../../context';
 export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
 
-  // POST /api/recipes/describe
   await page.route('**/api/recipes/describe', async (route) => {
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON() as { name?: string; description?: string };
@@ -26,7 +25,6 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  // GET /api/recipes/{id}/status
   await page.route('**/api/recipes/*/status', async (route) => {
     if (route.request().method() === 'GET') {
       const id =
@@ -51,7 +49,6 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  // GET /api/recipes/{id}/hero
   await page.route('**/api/recipes/*/hero', async (route) => {
     const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
     const hero = ctx.importedShares.get(id)?.hero;
@@ -64,7 +61,6 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     await ctx.fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
   });
 
-  // POST /api/recipes/{id}/originals
   await page.route('**/api/recipes/*/originals', async (route) => {
     if (route.request().method() === 'POST') {
       const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
@@ -90,7 +86,6 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  // POST /api/recipes/{id}/hero/regenerate
   await page.route('**/api/recipes/*/hero/regenerate', async (route) => {
     if (route.request().method() === 'POST') {
       await ctx.fulfill(route, {
@@ -103,7 +98,6 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  // GET /api/recipes/{recipeId}/original/{photoIndex}
   await page.route('**/api/recipes/*/original/*', async (route) => {
     const [, , , id = '', , index] = new URL(route.request().url()).pathname.split('/');
     const original = ctx.importedShares.get(id)?.originals?.[Number(index)];
@@ -116,7 +110,6 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     await ctx.fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
   });
 
-  // POST /api/recipes/capture-url
   await page.route('**/api/recipes/capture-url', async (route) => {
     if (route.request().method() === 'POST') {
       await ctx.fulfill(route, {
@@ -129,7 +122,6 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  // POST /api/recipes/capture-pdf
   await page.route('**/api/recipes/capture-pdf', async (route) => {
     const request = route.request();
     if (request.method() !== 'POST') return route.fallback();

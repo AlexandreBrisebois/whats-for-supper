@@ -16,7 +16,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(matches), 1, 'The core public Demo journey needs a durable CI invocation')
         public = matches[0]
         self.assertEqual(public['if'], "matrix.suite == 'household'")
-        self.assertEqual(public['env'], {'WFS_WELCOME_DEMO': 'true', 'WFS_WELCOME_SECRET': 'Swipe-Match-Cook'})
+        self.assertNotIn('env', public)
         self.assertEqual(public['working-directory'], 'pwa')
         self.assertEqual(public['run'], 'npm run test:e2e -- --config=e2e/welcome-demo.playwright.config.ts --output=test-results/welcome-demo')
         private = next(step for step in steps if step.get('name') == 'Run capability suite')
@@ -26,6 +26,8 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('WFS_WELCOME_DEMO', job['env'])
         self.assertNotIn('WFS_WELCOME_SECRET', job['env'])
         self.assertEqual(sum('actions/download-artifact@' in step.get('uses', '') for step in steps), 1)
+        beta = yaml.safe_load((ROOT / '.github/actions/pwa-beta-welcome-check/action.yml').read_text())
+        self.assertEqual([step['run'] for step in beta['runs']['steps']], ['bash ../scripts/ci/welcome-beta.sh'])
 
     def test_e2e_has_four_suites_and_one_build(self):
         jobs = yaml.safe_load((ROOT / '.github/workflows/validate.yml').read_text())['jobs']

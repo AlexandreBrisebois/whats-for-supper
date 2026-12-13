@@ -19,7 +19,6 @@ export async function refuseDemoManagement(route: Route) {
   });
 }
 
-/** Stateful serving boundary. Explicit refresh controls let tests model durable work without timers. */
 export async function mockSupperServings(
   page: Page,
   scheduleFor: (offset: number, reference: string) => any,
@@ -36,7 +35,6 @@ export async function mockSupperServings(
     if (request.method() !== 'PATCH' || !store.known || store.known.id !== id)
       return route.fallback();
     const changes = request.postDataJSON();
-    // Let the common handler reject before publishing a mock projection update.
     if (Object.hasOwn(changes, 'ingredientLines') || Object.hasOwn(changes, 'instructionSections'))
       return route.fallback();
     if (

@@ -89,7 +89,7 @@ CONTROLLER_SPEC_PREFIXES: dict[str, tuple[str, ...]] = {
     "ingredients": ("grocery", "settings"),
     "family": ("settings", "onboarding", "auth-flow"),
     "management": ("demo-mode", "demo-reset"),
-    "bootstrap": ("onboarding", "auth-flow", "welcome-demo"),
+    "bootstrap": ("onboarding", "auth-flow", "welcome-access"),
     "featureflags": ("demo-mode", "settings"),
     "recovery": ("grocery", "recipe-recovery"),
     "stream": ("grocery", "planner", "home-recipe"),

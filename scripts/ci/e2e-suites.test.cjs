@@ -1,5 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { suites, selectSuite, validateInventory, inventory } = require('./e2e-suites.cjs');
 
 test('ordinary package editor belongs to recipes', () => {
@@ -54,4 +56,12 @@ test('refinement browser specs retain capability ownership', () => {
   assert.ok(suites.planning.includes('supper-servings'));
   assert.ok(suites.planning.includes('grocery'));
   validateInventory(inventory());
+});
+
+test('no browser spec or helper skips a test', () => {
+  const root = path.resolve(__dirname, '../../pwa/e2e');
+  const offenders = fs.readdirSync(root, { recursive: true })
+    .filter(name => name.endsWith('.ts'))
+    .filter(name => /\b(?:test|describe)\.(?:skip|fixme)\b/.test(fs.readFileSync(path.join(root, name), 'utf8')));
+  assert.deepEqual(offenders, []);
 });

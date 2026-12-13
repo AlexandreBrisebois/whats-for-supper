@@ -20,7 +20,7 @@ const suites = {
     'recipe-ingredient-preview',
   ],
   household: [
-    'aisle-order-settings', 'auth-flow', 'welcome-demo', 'capture-activity-recovery', 'capture-flow', 'demo-mode',
+    'aisle-order-settings', 'auth-flow', 'welcome-access', 'welcome-beta', 'welcome-demo', 'capture-activity-recovery', 'capture-flow', 'demo-mode',
     'demo-reset',
     'install-identity', 'onboarding',
     'pdf-capture', 'profile', 'recipe-import-reporting',

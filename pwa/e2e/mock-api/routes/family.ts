@@ -1,14 +1,14 @@
 import { builders } from '../../../src/testing/builders';
 import { MOCK_IDS } from '../../../src/testing/mock-ids';
-import type { MockCommonContext, MockHostingOccasion } from '../context';
-import type { HostingHelpers } from '../hosting-helpers';
+import type { MockCommonContext } from '../context';
+import type { MockHostingOccasion } from '../hosting/types';
+import type { HostingHelpers } from '../hosting/helpers';
 
 export async function registerFamilyRoutes(
   ctx: MockCommonContext,
   hosting: HostingHelpers
 ): Promise<void> {
   const { page } = ctx;
-  // GET /api/family
   await page.route('**/api/family', async (route) => {
     if (route.request().method() === 'GET') {
       await ctx.fulfill(route, {
@@ -41,7 +41,6 @@ export async function registerFamilyRoutes(
         });
         return;
       }
-      // Deterministic distinct GUIDs based on the shared test-member namespace.
       const id =
         MOCK_IDS.MEMBER_TEST.slice(0, -12) +
         String(Number(MOCK_IDS.MEMBER_TEST.slice(-12)) + ctx.createdMemberCount++).padStart(
@@ -65,7 +64,6 @@ export async function registerFamilyRoutes(
     }
   });
 
-  // GET /api/family/me - Dynamic based on cookie
   await page.route('**/api/family/me', async (route) => {
     const cookies = await page.context().cookies();
     const cookie = cookies.find((c) => c.name === 'x-family-member-id');
@@ -82,7 +80,6 @@ export async function registerFamilyRoutes(
     });
   });
 
-  // PUT /api/family/{id}/preferences
   await page.route('**/api/family/*/preferences', async (route) => {
     if (route.request().method() === 'PUT') {
       const body = route.request().postDataJSON() as {
@@ -198,7 +195,6 @@ export async function registerFamilyRoutes(
     }
   });
 
-  // PUT /api/family/{id} and DELETE /api/family/{id}
   await page.route('**/api/family/*', async (route) => {
     if (route.request().method() === 'PUT') {
       const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';

@@ -1,5 +1,4 @@
 """Qualify actual deployment and raw-SQL guards using disposable PostgreSQL only."""
-import os
 import re
 from pathlib import Path
 import subprocess
@@ -10,8 +9,6 @@ import uuid
 ROOT = Path(__file__).resolve().parents[3]
 
 
-@unittest.skipUnless(os.environ.get('WFS_TEST_SQLDEF') == '1',
-                     'Set WFS_TEST_SQLDEF=1 for isolated Docker migration qualification.')
 class CanonicalMigrationTests(unittest.TestCase):
     def test_fresh_and_populated_deployment_preserves_canonical_guard(self):
         name = 'wfs-canonical-migration-' + uuid.uuid4().hex

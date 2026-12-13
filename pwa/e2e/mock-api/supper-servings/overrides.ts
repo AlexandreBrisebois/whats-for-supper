@@ -2,8 +2,8 @@ import type { Route } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { RecipeDto } from '../../../src/lib/api/generated/models/index';
 import { currentMonday, toDateStr } from '../../../src/testing/builders';
-import { createGroceryRowState } from '../../grocery-row-state';
-import { dayRecipe, syncSchedulePlans } from '../plan-helpers';
+import { createGroceryRowState } from '../grocery/row-state';
+import { dayRecipe, syncSchedulePlans } from '../schedule/plans';
 
 export interface KnownRecipeOption {
   id: string;
@@ -29,7 +29,6 @@ export interface SupperServingsOptions {
     read: (week: string) => Record<string, boolean>;
     write: (week: string, checks: Record<string, boolean>) => void;
   };
-  droppedNotification?: (error: unknown) => boolean;
 }
 
 export interface ServingsSnapshot {
@@ -70,13 +69,11 @@ export function createServingsStore(
   const projected = new Map<string, { groceryItems: any }>();
   const groceryRows = options.rowState ?? createGroceryRowState();
 
-  // Clone caller's knownRecipe so in-place updates (e.g. basis changes) never mutate caller state.
   const known = options.knownRecipe ? { ...options.knownRecipe } : undefined;
   const sourceText = known ? `${known.quantity} ${known.unit} ${known.ingredient}` : '';
   const sourceTexts = known?.source?.ingredients ?? (known ? [sourceText] : []);
   let currentTexts = [...sourceTexts];
 
-  // Keep the stored choice separate from the effective automatic count for recovery and provenance.
   let savedUsual: number | null = null;
   let sequence = 0;
   let activeReference = toDateStr(currentMonday());
@@ -200,7 +197,6 @@ export function createServingsStore(
     setSavedUsual: (value: number | null) => {
       savedUsual = value;
     },
-    getSequence: () => sequence,
     bumpSequence: () => {
       sequence++;
     },
@@ -208,7 +204,7 @@ export function createServingsStore(
     setActiveReference: (reference: string) => {
       activeReference = reference;
     },
-    droppedNotification: options.droppedNotification ?? defaultDroppedNotification,
+    droppedNotification: defaultDroppedNotification,
     usual,
     decorateGrocery,
     read,

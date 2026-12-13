@@ -8,7 +8,7 @@ import {
   setupCommonRoutes,
 } from './mock-api';
 import { asCurrentRecipe } from './current-recipe';
-import { applyStructuredEditorPatch } from './mock-api/structured-editor';
+import { applyStructuredEditorPatch } from './mock-api/recipes/structured-editor';
 import type { RecipeDto } from '../src/lib/api/generated/models';
 
 const FILTER_MAIN_IDS = {

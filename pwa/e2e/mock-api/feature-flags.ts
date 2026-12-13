@@ -3,10 +3,6 @@ import type { FeatureFlagDto } from '../../src/lib/api/generated/models/index';
 import { MOCK_IDS } from '../../src/testing/mock-ids';
 import { ensureRouteTracker } from '../fixtures';
 
-/**
- * Stateful feature-flag API mock. PATCH updates the selected member's override,
- * and subsequent GET requests return the confirmed effective state.
- */
 export async function mockFeatureFlags(
   page: Page,
   initialFlags: FeatureFlagDto[] = []

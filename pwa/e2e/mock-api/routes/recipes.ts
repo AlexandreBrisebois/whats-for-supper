@@ -1,5 +1,5 @@
 import type { MockCommonContext } from '../context';
-import type { HostingHelpers } from '../hosting-helpers';
+import type { HostingHelpers } from '../hosting/helpers';
 import { registerRecipeCrudRoutes } from './recipes/crud';
 import { registerRecipeImportReportRoutes } from './recipes/import-report';
 import { registerRecipeMediaRoutes } from './recipes/media';

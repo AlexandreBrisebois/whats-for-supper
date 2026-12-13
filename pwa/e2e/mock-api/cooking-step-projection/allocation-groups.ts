@@ -2,7 +2,6 @@ import { isDeepStrictEqual as same } from 'node:util';
 import { addScalar, fractionAmount, originalUse, remainingAmount } from './rationals';
 import { countCanCarry, valid } from './validation';
 
-// An explicit group is a closed proof, never inferred from matching row IDs.
 export function groupAmounts(recipe: any, binding: any): Map<string, any> | null {
   const proof = binding.payload?.allocationGroup;
   if (

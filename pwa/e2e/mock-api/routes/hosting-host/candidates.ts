@@ -1,5 +1,5 @@
 import type { MockCommonContext } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   respondError,
   respondInvalidMutationId,
@@ -13,7 +13,6 @@ export async function registerCandidateRoutes(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 4. POST /api/hosting/{id}/candidates
   await page.route('**/api/hosting/*/candidates', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());
@@ -96,7 +95,6 @@ export async function registerCandidateRoutes(
     }
   });
 
-  // 5e. DELETE /api/hosting/{id}/candidates/{recipeId}
   await page.route('**/api/hosting/*/candidates/*', async (route) => {
     if (route.request().method() !== 'DELETE') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());

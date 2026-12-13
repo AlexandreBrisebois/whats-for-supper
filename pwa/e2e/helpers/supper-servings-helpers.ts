@@ -9,7 +9,7 @@ import {
   mockSupperServings,
 } from '../mock-api';
 import type { Page } from '@playwright/test';
-import { createGroceryRowState } from '../grocery-row-state';
+import { createGroceryRowState } from '../mock-api/grocery/row-state';
 
 export async function settingsFixture(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });

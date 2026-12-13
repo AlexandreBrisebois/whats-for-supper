@@ -23,7 +23,7 @@ Use the repository's fluent EF configuration and existing mapping conventions.
 When evolving schema or settings:
 
 - Avoid parenthesized boolean `=`/`<>` over `IS [NOT] NULL` in `CHECK` constraints (`psqldef` strips outer parentheses; use `((a IS NULL AND b IS NULL) OR (a IS NOT NULL AND b IS NOT NULL))`).
-- Classify any new `family_settings` key or table in `RecoveryDemoBaselineCoordinator` (`RecoveryDemoBaselineCoordinator.CurrentDemoDispositions` / `NormalizeDemoRows`).
+- Classify any new `family_settings` key or table in `RecoveryDemoBaselineCoordinator` (`RecoveryDemoBaselineCoordinator.DemoDispositions` / `NormalizeDemoRows`).
 - Preserve historical replay records (`WorkflowProcessorHistory` / `RecipePublicationFields`) when retiring columns or workflows.
 
 Edit `api/database/schema.d/` and `api/database/compatibility.d/`, then run `task db:bundle`;

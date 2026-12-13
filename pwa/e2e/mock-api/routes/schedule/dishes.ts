@@ -5,9 +5,10 @@ import {
   type SupperPlanDto,
 } from '../../../../src/lib/api/generated/models/index';
 import { builders, toDateStr } from '../../../../src/testing/builders';
-import type { MockCommonContext, MockScheduleEntry } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
-import { deriveMockDishRole, sortMockDishesByCourse } from '../../plan-helpers';
+import type { MockCommonContext } from '../../context';
+import type { MockScheduleEntry } from '../../schedule/state';
+import type { HostingHelpers } from '../../hosting/helpers';
+import { deriveMockDishRole, sortMockDishesByCourse } from '../../schedule/plans';
 
 export async function registerScheduleDishRoutes(
   ctx: MockCommonContext,

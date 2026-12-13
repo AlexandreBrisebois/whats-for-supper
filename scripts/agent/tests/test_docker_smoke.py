@@ -159,8 +159,6 @@ class DockerSmokeTests(unittest.TestCase):
         self.assertIn(marker, compatibility)
         self.assertIn('COMMENT ON CONSTRAINT calendar_events_non_cooking_check ON calendar_events IS NULL', compatibility)
 
-    @unittest.skipUnless(os.environ.get('WFS_TEST_SQLDEF') == '1',
-                         'Set WFS_TEST_SQLDEF=1 to qualify the pinned migration parser with Docker.')
     def test_pinned_migration_parser_accepts_declarative_schema_offline(self):
         # Direct PostgreSQL execution does not exercise sqldef's AST conversion.
         # Compare the schema with itself offline: parsing must succeed and the

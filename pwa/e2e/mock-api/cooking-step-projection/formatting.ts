@@ -60,7 +60,6 @@ export function unitAwareAmountText(
     : `${scalar(amount.min)}–${scalar(amount.max)}`;
 }
 
-// Exact terminating decimal for an existing annotation only; other role formatting stays unchanged.
 export function annotationAmountText(text: string, unitText?: string | null) {
   if (!/^\d+\/\d+$/.test(text)) return text;
   const [nText, dText] = text.split('/');

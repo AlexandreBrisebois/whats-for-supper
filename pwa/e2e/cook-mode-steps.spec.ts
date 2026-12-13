@@ -10,7 +10,7 @@ import { test, expect } from './fixtures';
 import { setMemberCookie } from './helpers/auth';
 import { MOCK_IDS, builders, setupCommonRoutes, currentMonday, toDateStr } from './mock-api';
 import { asCurrentRecipe } from './current-recipe';
-import { applyStructuredEditorPatch } from './mock-api/structured-editor';
+import { applyStructuredEditorPatch } from './mock-api/recipes/structured-editor';
 import { cookingProjection } from './mock-api/cooking-step-projection';
 import { cookingStepRecipe } from './cooking-step-fixture';
 import { REALISTIC_RECIPES } from '../src/testing/realistic-recipes';

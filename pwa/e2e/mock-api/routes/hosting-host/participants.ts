@@ -4,7 +4,7 @@ import type {
 } from '../../../../src/lib/api/generated/models/index';
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
 import type { MockCommonContext } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   respondError,
   respondInvalidMutationId,
@@ -19,7 +19,6 @@ export async function registerParticipantRoutes(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 5b. GET /api/hosting/past-guests
   await page.route('**/api/hosting/past-guests*', async (route) => {
     const segments = hosting.hostingRelSegments(route.request().url());
     if (segments.length !== 4 || segments[3] !== 'past-guests') return route.fallback();
@@ -72,7 +71,6 @@ export async function registerParticipantRoutes(
     return ctx.fulfill(route, { status: 200, json: { data: payload } });
   });
 
-  // 5c. POST /api/hosting/{id}/participants
   await page.route('**/api/hosting/*/participants', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());
@@ -188,7 +186,6 @@ export async function registerParticipantRoutes(
     await hosting.emitHostingUpdated(occasion, true);
   });
 
-  // 5d. DELETE /api/hosting/{id}/participants/{pid}
   await page.route('**/api/hosting/*/participants/*', async (route) => {
     if (route.request().method() !== 'DELETE') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());

@@ -34,6 +34,7 @@ export default defineConfig({
 
   // Match all .spec.ts files
   testMatch: suite ? selectSuite(suite, inventory()) : '**/*.spec.ts',
+  testIgnore: ['**/welcome-demo.spec.ts', '**/welcome-beta.spec.ts'],
 
   // Fail the test run if any test.only is left in source
   forbidOnly: isCI,

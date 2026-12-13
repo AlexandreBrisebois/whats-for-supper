@@ -1,5 +1,6 @@
 import type { Route } from '@playwright/test';
-import type { MockCommonContext, MockExtra } from '../context';
+import type { MockCommonContext } from '../context';
+import type { MockExtra } from '../grocery/state';
 
 export async function registerGroceryRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
@@ -48,8 +49,6 @@ export async function registerGroceryRoutes(ctx: MockCommonContext): Promise<voi
     });
   }
 
-  // Stateful everyday grocery extras. These handlers intentionally preserve distinct
-  // same-name occurrences and expose writes through subsequent schedule reads.
   await page.route('**/api/grocery-extras/suggestions*', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const query =

@@ -84,7 +84,6 @@ function annotationValid(step: any, binding: any) {
   );
 }
 
-// Fixed is a use policy, never a reason to freeze an ingredient row or demand.
 function fixedValid(recipe: any, binding: any) {
   const payload = binding.payload;
   const row = recipe.ingredientLines?.find((row: any) => row.id === binding.ingredientLineId);

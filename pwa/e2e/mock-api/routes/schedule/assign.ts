@@ -1,12 +1,12 @@
 import { type MealPlan } from '../../../../src/lib/api/generated/models/index';
 import { builders, deriveSupperPlan } from '../../../../src/testing/builders';
-import type { MockCommonContext, MockScheduleEntry } from '../../context';
-import { dayRecipe, deriveMockDishRole } from '../../plan-helpers';
+import type { MockCommonContext } from '../../context';
+import type { MockScheduleEntry } from '../../schedule/state';
+import { dayRecipe, deriveMockDishRole } from '../../schedule/plans';
 
 export async function registerScheduleAssignRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
 
-  // POST /api/schedule/assign
   await page.route('**/api/schedule/assign**', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const reference = ctx.readReference(new URL(route.request().url()));

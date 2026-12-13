@@ -4,8 +4,9 @@ import {
 } from '../../../../src/lib/api/generated/models/index';
 import { deriveSupperPlan } from '../../../../src/testing/builders';
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
-import type { MockCommonContext, MockScheduleEntry } from '../../context';
-import { dayRecipe, planNonCooking } from '../../plan-helpers';
+import type { MockCommonContext } from '../../context';
+import type { MockScheduleEntry } from '../../schedule/state';
+import { dayRecipe, planNonCooking } from '../../schedule/plans';
 
 export async function registerSchedulePrepareRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;

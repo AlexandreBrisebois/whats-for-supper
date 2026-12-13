@@ -162,13 +162,10 @@ class SkillIntegrityTests(unittest.TestCase):
         self.assertIn("DemoBypassProcessorNames", di_file.read_text(encoding="utf-8"))
 
         snapshot_file = ROOT / "api/src/RecipeApi/Services/Recovery/RecoveryDemoBaselineCoordinator.cs"
-        self.assertIn("CurrentDemoDispositions", snapshot_file.read_text(encoding="utf-8"))
+        self.assertIn(" DemoDispositions =", snapshot_file.read_text(encoding="utf-8"))
 
         db_skill = (ROOT / ".agents/skills/database/SKILL.md").read_text(encoding="utf-8")
-        self.assertIsNone(
-            re.search(r"(?<!Current)DemoDispositions", db_skill),
-            "database/SKILL.md must not cite bare DemoDispositions without Current",
-        )
+        self.assertIn("RecoveryDemoBaselineCoordinator.DemoDispositions", db_skill)
 
     def test_design_svgs_indexed_and_check_svgs_enforces_index_and_pill_height(self):
         check_svgs = _load_check_svgs()

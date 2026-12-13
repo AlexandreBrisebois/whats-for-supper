@@ -1,6 +1,6 @@
 import type { MealPlan, SupperPlanDto } from '../../../../src/lib/api/generated/models/index';
 import type { MockCommonContext } from '../../context';
-import type { HostingHelpers } from '../../hosting-helpers';
+import type { HostingHelpers } from '../../hosting/helpers';
 import {
   respondError,
   respondOccasionCancelled,
@@ -15,7 +15,6 @@ export async function registerCancelOccasionRoute(
 ): Promise<void> {
   const { page } = ctx;
 
-  // 5j. POST /api/hosting/{id}/cancel
   await page.route('**/api/hosting/*/cancel', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const segments = hosting.hostingRelSegments(route.request().url());
@@ -119,7 +118,6 @@ export async function registerCancelOccasionRoute(
       ctx.scheduleEntries.delete(occasion.supperDate);
     }
 
-    // Retain ctx.hostingGuestTokens rows so guest reads return expired/cancelled (not notActive).
     occasion.status = 'cancelled';
     occasion.chosenRecipeId = null;
     occasion.dishes = [];

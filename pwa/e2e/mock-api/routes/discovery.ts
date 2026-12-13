@@ -3,7 +3,6 @@ import type { MockCommonContext } from '../context';
 
 export async function registerDiscoveryRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
-  // GET /api/discovery
   await page.route('**/api/discovery*', async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname !== '/api/discovery' || route.request().method() !== 'GET') {
@@ -44,7 +43,6 @@ export async function registerDiscoveryRoutes(ctx: MockCommonContext): Promise<v
     await ctx.fulfill(route, { json: { data: ctx.readSession() } });
   });
 
-  // POST /api/discovery/{id}/vote
   await page.route('**/api/discovery/*/vote', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const recipeId = new URL(route.request().url()).pathname.split('/')[3] ?? '';
