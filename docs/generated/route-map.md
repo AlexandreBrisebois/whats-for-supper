@@ -59,7 +59,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `pwa/src/lib/api/featureFlags.ts`          | `api.featureFlags`                 |
 | `pwa/src/lib/api/foods.ts`                 | `api.foods`                        |
 | `pwa/src/lib/api/grocery-extras.ts`        | `api.groceryExtras`                |
-| `pwa/src/lib/api/grocery-quantities.ts`    | Kiota client factory               |
+| `pwa/src/lib/api/grocery-quantities.ts`    | Wire mapper / pure helper          |
 | `pwa/src/lib/api/hosting-guest-mappers.ts` | Wire mapper / pure helper          |
 | `pwa/src/lib/api/hosting-guest.ts`         | Direct `fetch` / SSR transport     |
 | `pwa/src/lib/api/hosting.ts`               | `api.hosting`                      |
@@ -69,7 +69,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `pwa/src/lib/api/quick-votes.ts`           | `api.settings`                     |
 | `pwa/src/lib/api/recipes.ts`               | `api.recipeImports`, `api.recipes` |
 | `pwa/src/lib/api/schedule.ts`              | `api.schedule`                     |
-| `pwa/src/lib/api/structured-edit-wire.ts`  | Kiota client factory               |
+| `pwa/src/lib/api/structured-edit-wire.ts`  | Wire mapper / pure helper          |
 | `pwa/src/lib/api/supper-servings.ts`       | `api.schedule`                     |
 
 ## 4. Backend Controllers (`api/src/RecipeApi/Controllers/*.cs`)
