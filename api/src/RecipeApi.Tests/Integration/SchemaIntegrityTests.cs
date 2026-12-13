@@ -20,8 +20,6 @@ public class SchemaIntegrityTests
     public SchemaIntegrityTests()
     {
         var projectDir = Directory.GetCurrentDirectory();
-        // Go up until we find the root directory that contains api/database/schema.sql
-        // From bin/Debug/net11.0, we need to go up about 6 levels.
         var root = projectDir;
         for (int i = 0; i < 10; i++)
         {
@@ -309,7 +307,6 @@ public class SchemaIntegrityTests
 
     private string GetTableDefinition(string tableName)
     {
-        // Schema tables may be declared with or without the idempotent IF NOT EXISTS clause.
         var pattern = $@"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?{Regex.Escape(tableName)}\s*\((.*?)\)\s*;";
         var match = Regex.Match(_schemaContent, pattern, RegexOptions.Singleline | RegexOptions.IgnoreCase);
         return match.Success ? match.Groups[1].Value : string.Empty;

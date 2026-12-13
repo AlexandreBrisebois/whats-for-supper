@@ -101,7 +101,6 @@ internal sealed class TolerantSupplyListJsonConverter : JsonConverter<List<HowTo
             return invariantValue;
         }
 
-        // Handle mixed fractions like "1 1/2"
         var spaceParts = raw.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (spaceParts.Length == 2 &&
             double.TryParse(spaceParts[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var whole) &&
@@ -111,13 +110,11 @@ internal sealed class TolerantSupplyListJsonConverter : JsonConverter<List<HowTo
             return double.IsFinite(combined) ? combined : null;
         }
 
-        // Handle simple fractions like "1/4" or "1/2"
         if (TryParseSimpleFraction(raw, out var fractionValue) && double.IsFinite(fractionValue))
         {
             return fractionValue;
         }
 
-        // Handle comma-decimal strings like "2,5"
         if (raw.Contains(',', StringComparison.Ordinal) &&
             double.TryParse(raw.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var commaDecimal) &&
             double.IsFinite(commaDecimal))

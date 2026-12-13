@@ -6,12 +6,8 @@ using RecipeApi.Services.Workflow;
 
 namespace RecipeApi.Services;
 
-// Observations of an invocation, never an instruction to replay it. Original
-// launch/publication owners remain the authority for content, source and delivery.
 internal static class WorkflowProcessorHistory
 {
-    // Enlists with the Pending -> Processing save. No processor runs until that
-    // save is acknowledged. Unacknowledged admission remains an unresolved fact.
     public static WorkflowProcessorAttempt Begin(RecipeDbContext db, WorkflowTask task, WorkflowInstance parent, DateTimeOffset now)
     {
         var id = Guid.NewGuid();
@@ -29,10 +25,6 @@ internal static class WorkflowProcessorHistory
         return attempt;
     }
 
-    // Enlists with this task's completion/retry/failure save. The separately
-    // returned value is explicit even when null; retained task.Result is not it.
-    // These journal snapshots preserve original associations/receipts as observed,
-    // without filling missing source/evidence/dictionary facts from today's recipe.
     public static async Task ObserveAsync(RecipeDbContext db, WorkflowProcessorAttempt attempt, WorkflowTask task,
         string disposition, bool processorReturned, string? returnedResult, DateTimeOffset now, CancellationToken ct)
     {
@@ -53,8 +45,6 @@ internal static class WorkflowProcessorHistory
         attempt.ObservedAt = now;
     }
 
-    // Pure readback of the retained original. No destination/recipe/default or
-    // provider lookup can turn absent historical observations into authority.
     public static void Validate(WorkflowProcessorAttempt attempt) =>
         WorkflowProcessorHistoryFormatter.ValidateAttempt(attempt);
 

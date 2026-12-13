@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-/// <summary>Committed file delivery and its captured evidence; never proof of completed derived work.</summary>
 [Table("recipe_file_publications")]
 public sealed class RecipeFilePublication
 {

@@ -8,8 +8,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-// The caller owns execution coordination across recording and application. A
-// reset receipt establishes reset application only, never processor completion.
 internal static class WorkflowReset
 {
     private static readonly JsonSerializerOptions Json = new()
@@ -33,8 +31,6 @@ internal static class WorkflowReset
     private static Task<Guid?> RecoveryAsync(RecipeDbContext db, CancellationToken ct) => db.RecoveryPublications.AsNoTracking()
         .Where(x => x.Id == 1).Select(x => (Guid?)x.OperationId).SingleOrDefaultAsync(ct);
 
-    // Enlisted in the controller's locked transaction; the original commits
-    // separately before task mutation. An unresolved generation is never replaced.
     public static async Task<Guid> RecordAsync(RecipeDbContext db, WorkflowTask task, WorkflowInstance instance,
         DateTimeOffset now, CancellationToken ct)
     {
@@ -68,8 +64,6 @@ internal static class WorkflowReset
         return request;
     }
 
-    // Execution lease must already be held. Lifecycle identity precedes row locks,
-    // matching retirement; no transaction spans a processor or definition read.
     public static async Task ApplyAsync(RecipeDbContext db, Guid id, IClock clock, CancellationToken ct)
     {
         var observed = await db.Set<WorkflowResetIntent>().AsNoTracking().SingleAsync(x => x.Id == id, ct);
@@ -90,8 +84,6 @@ internal static class WorkflowReset
             await db.Entry(parent).ReloadAsync(ct);
             if (intent.AppliedAt is not null)
             {
-                // Later generations or processor changes are independent. Never
-                // replay an applied reset over them or require Pending forever.
                 if (transaction is not null) await transaction.CommitAsync(ct);
                 return;
             }
@@ -116,7 +108,6 @@ internal static class WorkflowReset
         {
             if (transaction is not null) await transaction.DisposeAsync();
             await ReloadAsync(db, observed.TaskId, observed.InstanceId, CancellationToken.None);
-            // Lost acknowledgement can follow the atomic reset+receipt commit.
             var committed = await db.Set<WorkflowResetIntent>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, CancellationToken.None);
             if (committed?.AppliedAt is not null && committed.RequestHash == observed.RequestHash)
             { Read(committed); return; }
@@ -156,7 +147,7 @@ internal static class WorkflowReset
                 if (execution is null) continue;
                 try { await ApplyAsync(db, intent.Id, clock, ct); applied++; }
                 catch (Exception ex) when (ex is InvalidDataException or JsonException)
-                { /* Keep absent/divergent original facts; never recapture today's authority. */ }
+                { }
                 if (applied == 10) break;
             }
             if (batch.Length < 10) break;

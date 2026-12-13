@@ -33,7 +33,6 @@ public class CompleteRecipeImportReportProcessor(RecipeImportReportService repor
 
     internal static Guid ValidateOriginalHistory(string? payload, string? returned, Guid instanceId)
     {
-        // Validate duplicate properties before interpreting the original strings.
         WorkflowProcessorHistory.ReadObservation<JsonElement>(payload ?? "null");
         var recipeId = ReadRecipeId(payload);
         var result = WorkflowProcessorHistory.ReadObservation<JsonElement>(returned ?? "null");
@@ -43,9 +42,6 @@ public class CompleteRecipeImportReportProcessor(RecipeImportReportService repor
             || !result.TryGetProperty("workflowInstanceId", out var workflow) || workflow.ValueKind != JsonValueKind.String
             || !workflow.TryGetGuid(out var observedWorkflow) || observedWorkflow != instanceId)
             throw new InvalidDataException("Original report completion receipt differs from its invocation.");
-        // MarkSucceededAsync is conditional and can update no report. These IDs
-        // prove neither a transition nor historical membership/status/feedback.
-        // Unknown result extensions remain retained, without qualification.
         return recipeId;
     }
 }

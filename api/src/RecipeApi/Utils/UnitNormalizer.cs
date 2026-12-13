@@ -7,7 +7,6 @@ public static class UnitNormalizer
     private static readonly Dictionary<string, NormalizedUnit> Map =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            // Weight -> g
             ["g"] = new("g", 1),
             ["gram"] = new("g", 1),
             ["grams"] = new("g", 1),
@@ -17,7 +16,6 @@ public static class UnitNormalizer
             ["kg"] = new("g", 1000),
             ["kilogram"] = new("g", 1000),
             ["kilograms"] = new("g", 1000),
-            // Volume -> ml
             ["ml"] = new("ml", 1),
             ["milliliter"] = new("ml", 1),
             ["millilitre"] = new("ml", 1),
@@ -27,7 +25,6 @@ public static class UnitNormalizer
             ["l"] = new("ml", 1000),
             ["liter"] = new("ml", 1000),
             ["litre"] = new("ml", 1000),
-            // Culinary -> ml (shopping labels are typically metric volume)
             ["tsp"] = new("ml", 5),
             ["teaspoon"] = new("ml", 5),
             ["teaspoons"] = new("ml", 5),
@@ -36,7 +33,6 @@ public static class UnitNormalizer
             ["tablespoons"] = new("ml", 15),
             ["cup"] = new("ml", 240),
             ["cups"] = new("ml", 240),
-            // Count -> piece (null/blank handled in Normalize)
             ["piece"] = new("piece", 1),
             ["pieces"] = new("piece", 1),
             ["clove"] = new("piece", 1),
@@ -46,11 +42,6 @@ public static class UnitNormalizer
             ["units"] = new("piece", 1),
         };
 
-    /// <summary>
-    /// Returns the canonical unit and conversion factor for <paramref name="unitText"/>.
-    /// Null or blank input maps to the "piece" family (count).
-    /// Returns null if <paramref name="unitText"/> is not in any known family.
-    /// </summary>
     public static NormalizedUnit? Normalize(string? unitText)
     {
         if (string.IsNullOrWhiteSpace(unitText))

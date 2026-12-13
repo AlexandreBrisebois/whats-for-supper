@@ -406,12 +406,10 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             Dishes = [new SupperDish { OccurrenceId = plannedEventId, RecipeId = alreadyPlannedRecipe.Id, Role = "main", Position = 0 }],
         });
 
-        // Alex voted on Supper (and left Lunch unvoted); Maya voted on neither.
         _db.RecipeVotes.Add(
             new RecipeVote { RecipeId = supperRecipe.Id, FamilyMemberId = alexId, Vote = VoteType.Like });
         await _db.SaveChangesAsync();
 
-        // Unowned phase must report empty pendingDiscoveryMemberIds even with unvoted recipes.
         using var client = _app.CreateClient();
         using (var unownedResp = await client.GetAsync("/api/discovery/session"))
         {
@@ -421,7 +419,6 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             Assert.Empty(pending.EnumerateArray());
         }
 
-        // Open voting with 0 consensus candidates -> phase is "collecting".
         await _voting.OpenVotingAsync(1);
 
         using (var collectingResp = await client.GetAsync("/api/discovery/session"))
@@ -438,7 +435,6 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
             Assert.DoesNotContain(alexId, pendingIds);
         }
 
-        // Maya votes on the Supper recipe -> all members exhausted Supper cards even though Lunch remains unvoted.
         await _scope.ServiceProvider.GetRequiredService<DiscoveryService>()
             .SubmitVoteAsync(supperRecipe.Id, maya.Id, VoteType.Like);
 

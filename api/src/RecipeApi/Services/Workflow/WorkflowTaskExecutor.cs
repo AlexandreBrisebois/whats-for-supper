@@ -12,10 +12,6 @@ using TaskStatus = RecipeApi.Models.TaskStatus;
 
 namespace RecipeApi.Services.Workflow;
 
-/// <summary>
-/// Executes individual workflow tasks under per-processor throttle, recovery, and execution leases,
-/// handling admission, completion, transient retries, 429 staggering, and fatal failures.
-/// </summary>
 public sealed class WorkflowTaskExecutor(
     IClock clock,
     IServiceScopeFactory scopeFactory,
@@ -39,7 +35,6 @@ public sealed class WorkflowTaskExecutor(
                 using var taskScope = scopeFactory.CreateScope();
                 var services = taskScope.ServiceProvider;
                 var db = services.GetRequiredService<RecipeDbContext>();
-                // Capture/reset own Snapshot/Publish leases; a held Write lease cannot be upgraded.
                 await using var recoveryLease = task.ProcessorName is not ("CaptureDemoState" or "RestoreDemoState")
                     && services.GetService<RecoveryBoundary>() is { } recovery
                     ? await recovery.EnterAsync(RecoveryAccess.Write, ct) : null;
@@ -70,18 +65,12 @@ public sealed class WorkflowTaskExecutor(
         string? returnedResult = null;
         try
         {
-            // Reload the complete aggregate after throttle/recovery waits. A matching
-            // selected task alone cannot certify unchanged sibling or parameter intent.
             var instance = await db.WorkflowInstances.AsNoTracking().Include(x => x.Tasks)
                 .SingleOrDefaultAsync(x => x.Id == task.InstanceId, ct);
             var refreshedTask = instance?.Tasks.SingleOrDefault(x => x.TaskId == task.TaskId)
                 ?? throw new InvalidOperationException($"Task {task.TaskId} not found");
             refreshedTask.Instance = instance!;
 
-            // Selection precedes throttle acquisition. A paused parent
-            // or another attempt's Processing state must still fence this pickup.
-            // Initialization placeholders carry accepted intent only; resetting
-            // their status never grants ordinary processor execution authority.
             if (refreshedTask.Status != TaskStatus.Pending
                 || refreshedTask.Instance is null
                 || refreshedTask.Instance.Status == WorkflowStatus.Paused
@@ -89,8 +78,6 @@ public sealed class WorkflowTaskExecutor(
                     or RecipeFollowupInitialization.ProcessorName) return;
             task = refreshedTask;
 
-            // If the task was rescheduled (e.g. by a 429 from another parallel task) while we were waiting
-            // for the throttle, skip it now so we don't hit the rate limit again immediately.
             if (task.ScheduledAt > clock.UtcNow)
             {
                 logger.LogInformation("Task {TaskId} ({ProcessorName}) was rescheduled while waiting for throttle slot. Skipping execution.",
@@ -100,9 +87,6 @@ public sealed class WorkflowTaskExecutor(
 
             if (await db.WorkflowResetIntents.AnyAsync(x => x.TaskId == task.TaskId && x.AppliedAt == null, ct)) return;
 
-            // Do not track the eligibility snapshot as the parent's current
-            // state. A sibling may pause it while this processor is running;
-            // completion/failure reconciliation must reread that stored state.
             task.Instance = null!;
             db.WorkflowTasks.Attach(task);
 

@@ -316,7 +316,7 @@ public partial class GroceryRecomputeServiceTests
         persisted["demandIdentity"] = identity.ToJsonString();
         plan.GroceryItems = rows.ToJsonString();
         await _db.SaveChangesAsync();
-        Assert.Equal(evidenceBefore, plan.GroceryDemandEvidence); // Retain valid saved contributors; corrupt only old purchase identity.
+        Assert.Equal(evidenceBefore, plan.GroceryDemandEvidence);
         Assert.True(JsonSerializer.Deserialize<Dictionary<string, bool>>(plan.GroceryState)![large.RowId]);
         using (var baseline = JsonDocument.Parse(plan.GroceryCheckedDemandBaselines))
             Assert.True(baseline.RootElement.TryGetProperty(large.RowId, out _));

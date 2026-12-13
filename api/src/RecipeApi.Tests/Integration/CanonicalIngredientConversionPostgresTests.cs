@@ -10,7 +10,6 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Staged-client safety before recovery-qualified canonical write activation.</summary>
 public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output)
 {
     [PostgresFact]

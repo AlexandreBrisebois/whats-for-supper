@@ -11,7 +11,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Opt-in, isolated PostgreSQL baseline for Task 1. It does not alter search serving.</summary>
 public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";
@@ -134,8 +133,6 @@ public class HybridRecipeSearchBaselinePostgresTests : IAsyncLifetime, IDisposab
     {
         public Task<float[]> GenerateAsync(string text, CancellationToken ct = default)
         {
-            // Precomputed fixture-model outputs are attached to versioned cases;
-            // this test double has no translation, synonym, or alias logic.
             var fixtureCase = HybridRecipeSearchBaselineFixture.Cases.Single(item => item.Query == text);
             return Task.FromResult(HybridRecipeSearchBaselineFixture.EmbeddingFor(fixtureCase.EmbeddingSampleGroup));
         }

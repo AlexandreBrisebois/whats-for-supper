@@ -1,8 +1,5 @@
 namespace RecipeApi.Models;
 
-/// <summary>
-/// Summary result returned by <see cref="Services.ManagementService"/> restore and disaster-recovery operations.
-/// </summary>
 public class SeedResult
 {
     public int MembersAdded { get; set; }

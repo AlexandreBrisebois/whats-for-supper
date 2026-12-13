@@ -6,7 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>Shared eligible-recipe and existing public hard-filter predicates for both retrieval paths.</summary>
 internal static class RecipeSearchPredicate
 {
     public static bool HasEffectiveFilters(RecipeSearchFiltersDto? filters)

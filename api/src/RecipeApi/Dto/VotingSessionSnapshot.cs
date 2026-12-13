@@ -34,7 +34,6 @@ public sealed record VotingSessionSnapshot
     [JsonPropertyName("pendingDiscoveryMemberIds")]
     public required IReadOnlyList<Guid> PendingDiscoveryMemberIds { get; init; }
 
-    /// <summary>Likes a recipe needs to be a family match.</summary>
     [JsonPropertyName("consensusThreshold")]
     public required int ConsensusThreshold { get; init; }
 }

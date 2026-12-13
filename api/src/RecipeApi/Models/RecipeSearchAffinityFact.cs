@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-/// <summary>Bounded, internal recipe facts for the later Search-only rediscovery policy.</summary>
 [Table("recipe_search_affinity_facts")]
 public class RecipeSearchAffinityFact
 {

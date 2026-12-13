@@ -19,9 +19,6 @@ internal sealed record SearchIndexCoverage(
     int ReadyDocumentCount,
     int ReadyEmbeddingCount);
 
-/// <summary>
-/// Pure ranking, scoring, continuation fingerprinting, and DTO projection helpers for recipe search.
-/// </summary>
 public static class RecipeSearchRanking
 {
     internal static string CreateContinuationFingerprint(
@@ -216,8 +213,6 @@ public static class RecipeSearchRanking
         return all.Values.ToList();
     }
 
-    // Lexical similarity is already a 0-1 score. Cosine similarity is -1 to 1;
-    // map it to the same 0-1 fusion scale before applying configured weights.
     internal static double NormalizeLexicalScore(double score) => Math.Clamp(score, 0, 1);
     internal static double NormalizeSemanticScore(double score) => Math.Clamp((score + 1) / 2, 0, 1);
 

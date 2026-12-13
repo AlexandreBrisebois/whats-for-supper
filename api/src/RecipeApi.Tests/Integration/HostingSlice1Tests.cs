@@ -20,7 +20,7 @@ namespace RecipeApi.Tests.Integration;
 
 public class HostingSlice1Tests
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z"); // Monday 2026-10-05
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z");
     private static readonly DateOnly Today = new(2026, 10, 5);
 
     private sealed class TestClock(DateTimeOffset utcNow) : IClock
@@ -122,9 +122,8 @@ public class HostingSlice1Tests
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(clock);
         using var client = factory.CreateAuthenticatedClient();
 
-        var saturday = Today.AddDays(5); // 2026-10-10
+        var saturday = Today.AddDays(5);
 
-        // Overlong title (>80 Unicode scalars) -> 400
         var overlongScalarTitle = new string('a', 81);
         var tooLongResp = await client.PostAsJsonAsync("/api/hosting", new
         {
@@ -134,7 +133,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.BadRequest, tooLongResp.StatusCode);
 
-        // Surrogate-pair emoji counts as 1 Unicode scalar each: 80 emojis is allowed, 81 is rejected
         var eightyRunes = string.Concat(Enumerable.Repeat("🎂", 80));
         var eightyOneRunes = string.Concat(Enumerable.Repeat("🎂", 81));
         var tooLongEmojiResp = await client.PostAsJsonAsync("/api/hosting", new
@@ -145,7 +143,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.BadRequest, tooLongEmojiResp.StatusCode);
 
-        // Past date -> 400
         var pastResp = await client.PostAsJsonAsync("/api/hosting", new
         {
             supperDate = Today.AddDays(-1).ToString("yyyy-MM-dd"),
@@ -154,7 +151,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.BadRequest, pastResp.StatusCode);
 
-        // Blank title -> falls back to "We're hosting"
         var createResp = await client.PostAsJsonAsync("/api/hosting", new
         {
             supperDate = saturday.ToString("yyyy-MM-dd"),
@@ -167,9 +163,8 @@ public class HostingSlice1Tests
         Assert.Equal("We're hosting", created.GetProperty("title").GetString());
         Assert.Equal("open", created.GetProperty("status").GetString());
         Assert.False(created.GetProperty("canShare").GetBoolean());
-        Assert.Equal(2, created.GetProperty("headcount").GetInt32()); // 1 default member + Grandma
+        Assert.Equal(2, created.GetProperty("headcount").GetInt32());
 
-        // Verify GET /api/bootstrap shows kind: "hosting" on Saturday
         var bootResp = await client.GetAsync("/api/bootstrap");
         Assert.Equal(HttpStatusCode.OK, bootResp.StatusCode);
         var boot = await ReadDataAsync(bootResp);
@@ -185,7 +180,6 @@ public class HostingSlice1Tests
         Assert.Equal(2, plan.GetProperty("voterCount").GetInt32());
         Assert.Equal(2, plan.GetProperty("headcount").GetInt32());
 
-        // 80-rune title on another date succeeds
         var sunday = Today.AddDays(6);
         var eightyResp = await client.PostAsJsonAsync("/api/hosting", new
         {
@@ -195,7 +189,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Created, eightyResp.StatusCode);
 
-        // Creating on an occupied hosting date -> 409
         var conflictResp = await client.PostAsJsonAsync("/api/hosting", new
         {
             supperDate = saturday.ToString("yyyy-MM-dd"),
@@ -224,14 +217,12 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
 
-        // Get occurrenceId from schedule
         var schedResp = await client.GetAsync("/api/schedule?weekOffset=0");
         var sched = await ReadDataAsync(schedResp);
         var satDay = sched.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"));
         var occurrenceId = satDay.GetProperty("occurrenceId").GetGuid();
         var removalToken = satDay.GetProperty("removalToken").GetString();
 
-        // 1. Assign on hosting entry -> 409
         var assignResp = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-05", new
         {
             weekOffset = 0,
@@ -241,11 +232,9 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Conflict, assignResp.StatusCode);
 
-        // 2. Remove on hosting entry -> 409
         var removeResp = await client.DeleteAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/remove?expectedPlanToken={Uri.EscapeDataString(removalToken ?? "")}");
         Assert.Equal(HttpStatusCode.Conflict, removeResp.StatusCode);
 
-        // 3. Non-cooking validate on hosting entry -> 409
         var nonCookingResp = await client.PostAsJsonAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/validate", new
         {
             status = 3,
@@ -253,14 +242,12 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Conflict, nonCookingResp.StatusCode);
 
-        // 4. Open dish upsert -> 409
         var putDishResp = await client.PutAsJsonAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{r1.Id}", new
         {
             occurrenceId,
         });
         Assert.Equal(HttpStatusCode.Conflict, putDishResp.StatusCode);
 
-        // 5. Open dish delete -> 409
         var delDishResp = await client.DeleteAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{r1.Id}?occurrenceId={occurrenceId}");
         Assert.Equal(HttpStatusCode.Conflict, delDishResp.StatusCode);
     }
@@ -275,10 +262,9 @@ public class HostingSlice1Tests
         var (r1, r2, _) = await SeedRecipesAsync(db);
 
         using var client = factory.CreateAuthenticatedClient();
-        var sunday = Today.AddDays(6); // 2026-10-11 (dayIndex 6)
-        var nextMonday = Today.AddDays(7); // 2026-10-12 (weekOffset 1, dayIndex 0)
+        var sunday = Today.AddDays(6);
+        var nextMonday = Today.AddDays(7);
 
-        // Assign r1 to Sunday
         var assignSun = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-05", new
         {
             weekOffset = 0,
@@ -287,7 +273,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.OK, assignSun.StatusCode);
 
-        // Create hosting on next Monday
         var createMon = await client.PostAsJsonAsync("/api/hosting", new
         {
             supperDate = nextMonday.ToString("yyyy-MM-dd"),
@@ -296,7 +281,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Created, createMon.StatusCode);
 
-        // Assign r2 to Sunday -> displaces r1, MUST skip next Monday hosting and land on Tuesday (dayIndex 1)
         var displaceResp = await client.PostAsJsonAsync("/api/schedule/assign?referenceWeekStartDate=2026-10-05", new
         {
             weekOffset = 0,
@@ -310,7 +294,6 @@ public class HostingSlice1Tests
         Assert.Equal(1, displaced.GetProperty("movedToWeekOffset").GetInt32());
         Assert.Equal(1, displaced.GetProperty("movedToDayIndex").GetInt32());
 
-        // Verify next week schedule: Monday still hosting, Tuesday has r1
         var nextWeekResp = await client.GetAsync("/api/schedule?weekOffset=1&referenceWeekStartDate=2026-10-05");
         var nextWeek = await ReadDataAsync(nextWeekResp);
         var days = nextWeek.GetProperty("days");
@@ -329,7 +312,6 @@ public class HostingSlice1Tests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var (r1, _, _) = await SeedRecipesAsync(db);
 
-        // Seed weekly vote for r1 so consensus is reached
         db.RecipeVotes.Add(new RecipeVote
         {
             RecipeId = r1.Id,
@@ -348,11 +330,9 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
 
-        // Open voting on week 0
         var openResp = await client.PostAsync("/api/schedule/voting/open?weekOffset=0&referenceWeekStartDate=2026-10-05", null);
         Assert.Equal(HttpStatusCode.OK, openResp.StatusCode);
 
-        // Smart defaults must treat dayIndex 5 (Saturday) as occupied
         var defaultsResp = await client.GetAsync("/api/schedule/0/smart-defaults?referenceWeekStartDate=2026-10-05");
         Assert.Equal(HttpStatusCode.OK, defaultsResp.StatusCode);
         var defaults = await ReadDataAsync(defaultsResp);
@@ -361,14 +341,12 @@ public class HostingSlice1Tests
         Assert.DoesNotContain(5, preSelectedDays);
         Assert.DoesNotContain(5, openSlots);
 
-        // Close voting (lock)
         var schedResp = await client.GetAsync("/api/schedule?weekOffset=0&referenceWeekStartDate=2026-10-05");
         var sched = await ReadDataAsync(schedResp);
         var roundId = sched.GetProperty("votingRoundId").GetGuid();
         var lockResp = await client.PostAsync($"/api/schedule/lock?weekOffset=0&referenceWeekStartDate=2026-10-05&votingRoundId={roundId}", null);
         Assert.Equal(HttpStatusCode.OK, lockResp.StatusCode);
 
-        // Verify hosting CalendarEvent was NOT changed to Locked and VoteCount was NOT written
         db.ChangeTracker.Clear();
         var satEvent = await db.CalendarEvents.AsNoTracking().SingleAsync(e => e.Date == saturday && e.MealSlot == 0);
         Assert.Equal(CalendarEventStatus.Planned, satEvent.Status);
@@ -396,7 +374,6 @@ public class HostingSlice1Tests
         var occasionId = occasion.GetProperty("id").GetGuid();
         Assert.False(occasion.GetProperty("canShare").GetBoolean());
 
-        // Add 1st dish -> still canShare = false
         var add1 = await client.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new
         {
             recipeId = r1.Id,
@@ -407,7 +384,6 @@ public class HostingSlice1Tests
         Assert.False(after1.GetProperty("canShare").GetBoolean());
         Assert.Single(after1.GetProperty("shortlist").EnumerateArray());
 
-        // Re-add 1st dish -> idempotent, still 1 dish & canShare = false
         var reAdd1 = await client.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new
         {
             recipeId = r1.Id,
@@ -418,7 +394,6 @@ public class HostingSlice1Tests
         Assert.False(afterReAdd1.GetProperty("canShare").GetBoolean());
         Assert.Single(afterReAdd1.GetProperty("shortlist").EnumerateArray());
 
-        // Add 2nd dish -> canShare = true
         var add2 = await client.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new
         {
             recipeId = r2.Id,
@@ -454,7 +429,6 @@ public class HostingSlice1Tests
         var guestPid = participants.Single(p => p.GetProperty("kind").GetString() == "guest").GetProperty("id").GetGuid();
         var memberPid = participants.Single(p => p.GetProperty("kind").GetString() == "household").GetProperty("id").GetGuid();
 
-        // Issue link for guest twice -> deterministic, starts with t_, no '.'
         var link1Resp = await client.PostAsJsonAsync($"/api/hosting/{occasionId}/participants/{guestPid}/link", new { mutationId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.OK, link1Resp.StatusCode);
         var link1 = await ReadDataAsync(link1Resp);
@@ -467,7 +441,6 @@ public class HostingSlice1Tests
         var link2 = await ReadDataAsync(link2Resp);
         Assert.Equal(guestToken, link2.GetProperty("token").GetString());
 
-        // Issue link for household member -> also deterministic, starts with t_, no '.'
         var memberLinkResp = await client.PostAsJsonAsync($"/api/hosting/{occasionId}/participants/{memberPid}/link", new { mutationId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.OK, memberLinkResp.StatusCode);
         var memberToken = (await ReadDataAsync(memberLinkResp)).GetProperty("token").GetString()!;
@@ -557,7 +530,6 @@ public class HostingSlice1Tests
         Assert.Equal("/hosting/[redacted]", HostingPathMasker.Mask(new PathString($"/hosting/{token}")));
         Assert.Equal("/api/hosting/guest/[redacted]/votes/123", HostingPathMasker.Mask(new PathString($"/api/hosting/guest/{token}/votes/123")));
 
-        // Direct ErrorHandlingMiddleware test with throwing RequestDelegate
         var middleware = new ErrorHandlingMiddleware(
             _ => throw new InvalidOperationException("Simulated error"),
             errorLogger);
@@ -571,7 +543,6 @@ public class HostingSlice1Tests
         Assert.All(errorLogger.Messages, msg => Assert.DoesNotContain(token, msg, StringComparison.Ordinal));
         Assert.Contains(errorLogger.Messages, msg => msg.Contains("[redacted]", StringComparison.Ordinal));
 
-        // Verify Serilog request logging masks token too
         using var client = factory.CreateClient();
         var resp = await client.GetAsync($"/api/hosting/guest/{token}");
         Assert.True((int)resp.StatusCode < 500);
@@ -588,7 +559,6 @@ public class HostingSlice1Tests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var (r1, r2, _) = await SeedRecipesAsync(db);
 
-        // Capture SSE frames on SseConnectionManager
         var sseManager = factory.Services.GetRequiredService<SseConnectionManager>();
         var sseCtx = new DefaultHttpContext();
         var sseBody = new MemoryStream();
@@ -617,14 +587,12 @@ public class HostingSlice1Tests
         var linkResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants/{grandmaPid}/link", new { mutationId = Guid.NewGuid() });
         var token = (await ReadDataAsync(linkResp)).GetProperty("token").GetString()!;
 
-        // Clear SSE buffer before guest first open
         sseBody.SetLength(0);
 
         using var guestClient = factory.CreateClient();
         var guestResp = await guestClient.GetAsync($"/api/hosting/guest/{token}");
         Assert.Equal(HttpStatusCode.OK, guestResp.StatusCode);
 
-        // No h_access cookie written
         if (guestResp.Headers.TryGetValues("Set-Cookie", out var cookies))
         {
             Assert.DoesNotContain(cookies, c => c.Contains("h_access", StringComparison.OrdinalIgnoreCase));
@@ -634,7 +602,7 @@ public class HostingSlice1Tests
         Assert.DoesNotContain("totalTime", rawJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Secret family note", rawJson, StringComparison.Ordinal);
         Assert.DoesNotContain("Bake at 375F", rawJson, StringComparison.Ordinal);
-        Assert.DoesNotContain("shellfish", rawJson, StringComparison.Ordinal); // Grandpa's restriction scrubbed!
+        Assert.DoesNotContain("shellfish", rawJson, StringComparison.Ordinal);
         Assert.DoesNotContain("voteCount", rawJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\"likes\"", rawJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\"passes\"", rawJson, StringComparison.OrdinalIgnoreCase);
@@ -647,11 +615,9 @@ public class HostingSlice1Tests
         Assert.Equal(2, view.GetProperty("dishes").GetArrayLength());
         Assert.Contains("1 pasta", view.GetProperty("dishes")[0].GetProperty("ingredientLines").EnumerateArray().Select(e => e.GetString()));
 
-        // Verify hosting_updated was emitted on first open
         var sseText = Encoding.UTF8.GetString(sseBody.ToArray());
         Assert.Contains("event: hosting_updated", sseText);
 
-        // Verify second open does NOT emit another hosting_updated
         sseBody.SetLength(0);
         var secondResp = await guestClient.GetAsync($"/api/hosting/guest/{token}");
         Assert.Equal(HttpStatusCode.OK, secondResp.StatusCode);
@@ -692,19 +658,16 @@ public class HostingSlice1Tests
         var vote1 = await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{r1.Id}", new { vote = "like", mutationId = mutation1 });
         Assert.Equal(HttpStatusCode.OK, vote1.StatusCode);
 
-        // Replay exact same mutationId -> returns exact stored outcome
         var replay = await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{r1.Id}", new { vote = "like", mutationId = mutation1 });
         Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
         var replayData = await ReadDataAsync(replay);
         Assert.Equal("like", replayData.GetProperty("vote").GetString());
 
-        // Concurrent votes from Grandma and Grandpa on r2
         var t1 = guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{r2.Id}", new { vote = "pass", mutationId = Guid.NewGuid() });
         var t2 = guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandpaToken}/votes/{r2.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
         var results = await Task.WhenAll(t1, t2);
         Assert.All(results, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
 
-        // Verify tally reflects both votes accurately and Grandma is completed once
         var overviewAfter = await ReadDataAsync(await hostClient.GetAsync($"/api/hosting/{occasionId}"));
         var tallyR2 = overviewAfter.GetProperty("tally").EnumerateArray().Single(t => t.GetProperty("recipeId").GetGuid() == r2.Id);
         Assert.Equal(1, tallyR2.GetProperty("likes").GetInt32());
@@ -815,18 +778,15 @@ public class HostingSlice1Tests
         var wed = Today.AddDays(2);
         var thu = Today.AddDays(3);
 
-        // Multi-dish on Tue (r1 + r2)
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = r1.Id })).StatusCode);
         var sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var tueDay = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd"));
         var tueOccId = tueDay.GetProperty("occurrenceId").GetGuid();
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/api/schedule/day/{tue:yyyy-MM-dd}/dishes/{r2.Id}", new { occurrenceId = tueOccId })).StatusCode);
 
-        // Cooked r3 on Wed
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 2, recipeId = r3.Id })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/day/{wed:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
 
-        // Cooked r1 on Thu (for reset test)
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 3, recipeId = r1.Id })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/schedule/day/{thu:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
 
@@ -835,7 +795,6 @@ public class HostingSlice1Tests
         var wedToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == wed.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
         var thuToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == thu.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
 
-        // 1. Multi-dish next_week -> nextMon
         var resp1 = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             supperDate = tue.ToString("yyyy-MM-dd"),
@@ -845,7 +804,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Created, resp1.StatusCode);
 
-        // 2. Cooked next_week with preserve -> nextTue
         var resp2 = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             supperDate = wed.ToString("yyyy-MM-dd"),
@@ -855,7 +813,6 @@ public class HostingSlice1Tests
         });
         Assert.Equal(HttpStatusCode.Created, resp2.StatusCode);
 
-        // 3. Cooked next_week with reset -> nextWed
         var resp3 = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             supperDate = thu.ToString("yyyy-MM-dd"),
@@ -947,7 +904,6 @@ public class HostingSlice1Tests
         var sched0 = await ReadDataAsync(await client.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var tueToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
 
-        // 1. Omitted displaced on occupied date -> 409 DATE_OCCUPIED
         var omittedResp = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             supperDate = tue.ToString("yyyy-MM-dd"),
@@ -957,7 +913,6 @@ public class HostingSlice1Tests
         Assert.Equal(HttpStatusCode.Conflict, omittedResp.StatusCode);
         Assert.Equal("DATE_OCCUPIED", JsonDocument.Parse(await omittedResp.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString());
 
-        // 2. Stale expectedPlanToken -> 409 DATE_OCCUPIED
         var staleResp = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             supperDate = tue.ToString("yyyy-MM-dd"),
@@ -968,7 +923,6 @@ public class HostingSlice1Tests
         Assert.Equal(HttpStatusCode.Conflict, staleResp.StatusCode);
         Assert.Equal("DATE_OCCUPIED", JsonDocument.Parse(await staleResp.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString());
 
-        // 3. Blocked tomorrow chain (Wed is Cooked) -> 409 rollback
         var blockedResp = await client.PostAsJsonAsync($"/api/hosting?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             supperDate = tue.ToString("yyyy-MM-dd"),

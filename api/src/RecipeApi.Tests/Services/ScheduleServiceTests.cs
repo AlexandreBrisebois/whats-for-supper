@@ -37,7 +37,6 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
                 NonCookingKind = day == 0 ? null : "eating_out",
                 Dishes = day == 0 ? [new SupperDish { OccurrenceId = eventId, RecipeId = selected.Id, Role = "main", Position = 0 }] : [] });
         }
-        // In the fully empty case there is no selected recipe identity to exclude.
         if (required == 7) _db.RecipeVotes.Remove(_db.RecipeVotes.Local.Single(v => v.RecipeId == selected.Id));
         await _db.SaveChangesAsync();
 
@@ -117,7 +116,6 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         for (var i = 0; i < 4; i++)
             _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday.AddDays(i),
                 Status = CalendarEventStatus.Skipped, NonCookingKind = "eating_out" });
-        // Insert in descending RecipeId order so insertion/provider order disagrees with the tie-breaker.
         var recipes = Enumerable.Range(1, 5).Reverse().Select(i => new Recipe
             { Id = new Guid(i, 0, 0, new byte[8]), Name = $"Tied {i}", LastCookedDate = null }).ToArray();
         foreach (var recipe in recipes)
@@ -184,7 +182,6 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
         await _voting.OpenVotingAsync(0);
         var first = (await _service.Read.GetScheduleAsync(0)).VotingRoundId;
         await _voting.LockScheduleAsync(0, votingRoundId: first);
-        // Model an already recorded meal before a genuinely new round closes.
         _db.CalendarEvents.Single(x => x.Dishes.Any(d => d.RecipeId == cooked.Id)).Status = CalendarEventStatus.Cooked;
         _db.CalendarEvents.Single(x => x.Dishes.Any(d => d.RecipeId == skipped.Id)).Status = CalendarEventStatus.Skipped;
         _db.CalendarEvents.Single(x => x.Dishes.Any(d => d.RecipeId == planned.Id)).Status = CalendarEventStatus.Planned;

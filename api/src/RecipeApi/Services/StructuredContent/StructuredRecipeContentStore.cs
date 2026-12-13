@@ -9,8 +9,6 @@ using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services;
 
-// Canonical facts own reads and guarded edits after explicit forward conversion.
-// Legacy reads and ordinary edits never trigger conversion implicitly.
 public sealed record StructuredRecipeContent(
     int ContentSchemaVersion, string ContentRevision, string SourceRevision, int? Servings,
     IReadOnlyList<RecipeIngredientLineDto> IngredientLines,
@@ -142,7 +140,6 @@ public sealed class StructuredRecipeContentStore(
         var mapped = FoodMappingQualification.Prepare(new(id, prepared.Content, recipe.RawMetadata), authority, operationId, current, priorEvidence);
         var result = prepared with { Content = mapped.Export.Content };
         var content = result.Content;
-        // No tracked mutation occurs above this point; invalid membership/guards cannot partially save.
         RecipeMutationService.ApplyEditableDetailFields(recipe, input, validation);
         recipe.FoodMappingEvidence = mapped.Evidence;
         recipe.StructuredContent = JsonSerializer.Serialize(content, Json);

@@ -45,9 +45,6 @@ internal static class CookingStepRelationshipModels
         Clause CountClause, Clause DoseClause, RecipeUnitDto DoseUnit);
     internal sealed record CreationKey(Guid StepId, Guid IngredientLineId, string Kind, int Start, int End);
 
-    // A closed affirmative measured-use clause establishes an absolute role,
-    // never a whole role from numeric equality. Initial partial proof is bounded
-    // to a positive scalar use below a known scalar total with the saved unit.
     internal static string Rule(string role) => role switch
     {
         "whole" => WholeRule,

@@ -10,11 +10,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Infrastructure;
 
-/// <summary>
-/// Verifies that each <see cref="SseEventPublisher"/> method calls
-/// <see cref="SseConnectionManager.BroadcastAsync"/> with the correct
-/// event type string and a serialised payload that matches the contract.
-/// </summary>
 public class SseEventPublisherTests
 {
     [Fact]
@@ -32,14 +27,7 @@ public class SseEventPublisherTests
         Assert.Equal("2026-10-19", data.GetProperty("weekStartDate").GetString());
         Assert.Equal(extra.Id, data.GetProperty("groceryExtras")[0].GetProperty("id").GetGuid());
     }
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
-    /// <summary>
-    /// Creates a real <see cref="SseConnectionManager"/> wired to an in-memory
-    /// response body so we can inspect the raw SSE bytes without network I/O.
-    /// </summary>
     private static (SseConnectionManager Manager, MemoryStream Body) MakeManager()
     {
         var manager = new SseConnectionManager();
@@ -56,10 +44,6 @@ public class SseEventPublisherTests
         return Encoding.UTF8.GetString(body.ToArray());
     }
 
-    /// <summary>
-    /// Parses the raw SSE frame and returns (eventType, dataJson).
-    /// Expected format: "event: {type}\ndata: {json}\n\n"
-    /// </summary>
     private static (string EventType, JsonElement Data) ParseSseFrame(string raw)
     {
         var lines = raw.Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -68,9 +52,6 @@ public class SseEventPublisherTests
         return (eventType, JsonDocument.Parse(dataJson).RootElement);
     }
 
-    // -------------------------------------------------------------------------
-    // PublishSlotUpdatedAsync
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task NonCookingSlotUpdate_CarriesCustomMessage()
@@ -131,7 +112,6 @@ public class SseEventPublisherTests
         var date = new DateOnly(2026, 10, 12);
         var recipe = new ScheduleRecipeDto(Guid.NewGuid(), "Lasagna", "/img/lasagna.jpg");
 
-        // Meal
         {
             var (manager, body) = MakeManager();
             var publisher = new SseEventPublisher(manager);
@@ -143,7 +123,6 @@ public class SseEventPublisherTests
             Assert.Equal(recipe.Id.ToString(), plan.GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetString());
         }
 
-        // NotCooking (custom)
         {
             var (manager, body) = MakeManager();
             var publisher = new SseEventPublisher(manager);
@@ -156,7 +135,6 @@ public class SseEventPublisherTests
             Assert.Equal("Pizza night", plan.GetProperty("notCooking").GetProperty("customLabel").GetString());
         }
 
-        // Mystery
         {
             var (manager, body) = MakeManager();
             var publisher = new SseEventPublisher(manager);
@@ -167,7 +145,6 @@ public class SseEventPublisherTests
             Assert.False(plan.TryGetProperty("notCooking", out _));
         }
 
-        // Empty
         {
             var (manager, body) = MakeManager();
             var publisher = new SseEventPublisher(manager);
@@ -177,9 +154,6 @@ public class SseEventPublisherTests
         }
     }
 
-    // -------------------------------------------------------------------------
-    // PublishWeekUpdatedAsync
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task PublishWeekUpdatedAsync_PreparationUsesExplicitLowerCamelReceiptAndOccurrenceAssociation()
@@ -243,9 +217,6 @@ public class SseEventPublisherTests
         Assert.Equal(12, data.GetProperty("schedule").GetProperty("revision").GetInt64());
     }
 
-    // -------------------------------------------------------------------------
-    // PublishVoteUpdatedAsync
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task PublishVoteUpdatedAsync_BroadcastsCorrectEventTypeAndPayload()
@@ -265,9 +236,6 @@ public class SseEventPublisherTests
         Assert.Equal(voteCount, data.GetProperty("voteCount").GetInt32());
     }
 
-    // -------------------------------------------------------------------------
-    // PublishSmartDefaultsUpdatedAsync
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task PublishSmartDefaultsUpdatedAsync_BroadcastsCorrectEventTypeAndPayload()
@@ -286,9 +254,6 @@ public class SseEventPublisherTests
         Assert.Equal(4, data.GetProperty("defaults").GetProperty("familySize").GetInt32());
     }
 
-    // -------------------------------------------------------------------------
-    // PublishFillTheGapInvalidatedAsync
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task PublishFillTheGapInvalidatedAsync_BroadcastsCorrectEventTypeAndPayload()
@@ -304,9 +269,6 @@ public class SseEventPublisherTests
         Assert.Equal(1, data.GetProperty("weekOffset").GetInt32());
     }
 
-    // -------------------------------------------------------------------------
-    // PublishRecipeReadyAsync
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task PublishRecipeReadyAsync_BroadcastsCorrectEventTypeAndPayload()
@@ -362,9 +324,6 @@ public class SseEventPublisherTests
         Assert.True(data.TryGetProperty("isSuspectedDuplicate", out var flag) && flag.GetBoolean());
     }
 
-    // -------------------------------------------------------------------------
-    // Capture isolation from VotingSession recalculation / broadcasts
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task CaptureLifecycleBroadcasts_DoNotInvokeVotingSessionOrEmitVotingUpdates()

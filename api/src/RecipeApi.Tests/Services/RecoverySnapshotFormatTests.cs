@@ -3,7 +3,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-/// <summary>Only the current snapshot format can be restored; older backups must be recaptured.</summary>
 public sealed class RecoverySnapshotFormatTests
 {
     [Theory]
@@ -11,7 +10,6 @@ public sealed class RecoverySnapshotFormatTests
     [InlineData(2, true)]
     public async Task ReadCurrentSnapshot_RejectsRetiredFormatsAndAsksForANewCapture(int version, bool demo)
     {
-        // Not the system temp folder: it is a symbolic link on macOS, which recovery rejects.
         var root = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "retired-snapshot-" + Guid.NewGuid().ToString("N"))).FullName;
         try
         {

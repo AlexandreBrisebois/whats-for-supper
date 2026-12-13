@@ -3,9 +3,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Recipes;
 
-/// <summary>
-/// Synchronizes recipe categorization and rotation metadata to disk recipe.info files.
-/// </summary>
 public sealed class RecipeInfoSyncService
 {
     private readonly IRecipeStore _recipeStore;

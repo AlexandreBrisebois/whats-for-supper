@@ -2,7 +2,6 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services.Hosting;
 
-/// <summary>Best-effort broadcasts and refreshes that follow a committed hosting write.</summary>
 public sealed class HostingCommitNotifier(
     IClock clock,
     DeploymentCalendar calendar,

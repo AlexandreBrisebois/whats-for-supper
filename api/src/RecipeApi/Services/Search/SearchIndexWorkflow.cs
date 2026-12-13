@@ -25,9 +25,6 @@ public class SearchIndexWorkflow(
     private readonly GeminiOptions _geminiOptions =
         geminiOptions?.Value ?? GeminiOptions.FromConfiguration();
 
-    /// <summary>
-    /// Implementation of IWorkflowProcessor. Picked up by the WorkflowWorker.
-    /// </summary>
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
         var (recipeId, jobFingerprint) = ReadInput(task.Payload);
@@ -58,32 +55,20 @@ public class SearchIndexWorkflow(
             || result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("message", out var message)
             || message.ValueKind != JsonValueKind.String || message.GetString() != CompletionMessage(recipeId))
             throw new InvalidDataException("Original search receipt differs from its invocation.");
-        // The processor treats absent/null/empty fingerprints as an unguarded job.
-        // Their original wire representations remain untouched; this checks the
-        // effective invocation selection, never original source computation.
-        // The same message follows missing/deleted/stale/empty/no-sidecar skips,
-        // demo lexical publication and pending embeddings. It proves no effect.
-        // Unknown result extensions are retained without qualifying their meaning.
         return recipeId;
     }
 
-    /// <summary>
-    /// Logic for indexing a single recipe. 
-    /// Exits without writing if the job fingerprint is stale (recipe changed since enqueue).
-    /// </summary>
     private async Task IndexRecipeInternalAsync(Guid recipeId, string jobFingerprint, CancellationToken ct)
     {
         var recipe = await db.Recipes.AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == recipeId, ct);
 
-        // Recipe deleted or soft-deleted — exit without writing
         if (recipe is null || recipe.DeletedAt is not null)
         {
             logger?.LogInformation("Skipping index job for recipe {RecipeId} — deleted", recipeId);
             return;
         }
 
-        // Stale-job guard: compare current fingerprint with job fingerprint
         var content = (documentBuilder ?? new RecipeSearchDocumentBuilder()).Build(recipe);
         var currentFingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
         if (!string.IsNullOrEmpty(jobFingerprint) && currentFingerprint != jobFingerprint)
@@ -97,16 +82,12 @@ public class SearchIndexWorkflow(
             return;
         }
 
-        // A newly accepted PDF has metadata but no extracted recipe text yet.
-        // Leave its sidecar pending until reconciliation sees populated content.
         if (string.IsNullOrWhiteSpace(content.DocumentText))
         {
             logger?.LogInformation("Skipping index job for recipe {RecipeId} — no recipe text yet", recipeId);
             return;
         }
 
-        // Publish lexical content before the provider call. The fingerprint check makes
-        // publication conditional on the content this workflow was asked to index.
         var doc = await db.RecipeSearchDocuments.FindAsync([recipeId], ct);
         if (doc is null) return;
         PopulateLexicalDocument(doc, content, currentFingerprint);
@@ -153,7 +134,6 @@ public class SearchIndexWorkflow(
                 ["error"] = ex.Message
             });
 
-            // Re-throw to trigger WorkflowWorker retry mechanism
             throw;
         }
     }
@@ -173,8 +153,6 @@ public class SearchIndexWorkflow(
 
     private static void HandleDemoEmbedding(RecipeSearchDocument doc, string currentFingerprint)
     {
-        // Existing vectors remain useful only for the exact prepared facts.
-        // Similar independently checks model/version/dimension compatibility.
         var currentVector = doc.EmbeddingJson is not null && doc.EmbeddingFingerprint == currentFingerprint;
         if (!currentVector)
         {
@@ -223,11 +201,6 @@ public class SearchIndexWorkflow(
         string currentFingerprint,
         CancellationToken ct)
     {
-        // We set failed here, but the WorkflowWorker will handle retries
-        // if we throw the exception up. We'll mark as failed for immediate
-        // visibility in the search UI, but allow the worker to retry.
-        // Re-fetch or revert the doc entity to ensure we can save the failure status
-        // even if the original error was caused by invalid entity state (e.g. vector size cast)
         var entry = db.Entry(doc);
         if (entry.State == EntityState.Modified || entry.State == EntityState.Added)
         {
@@ -269,10 +242,6 @@ public class SearchIndexWorkflow(
         }
     }
 
-    /// <summary>
-    /// Processes all recipes with index_status in (pending, stale, failed) in batches.
-    /// This now enqueues workflow tasks instead of processing directly.
-    /// </summary>
     public async Task BackfillAsync(IWorkflowOrchestrator orchestrator, CancellationToken ct = default)
     {
         var demo = demoMode?.Enabled == true;

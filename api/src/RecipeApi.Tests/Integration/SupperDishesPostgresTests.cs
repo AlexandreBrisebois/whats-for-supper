@@ -16,7 +16,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-12T12:00:00Z"); // Monday 2026-10-12
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-12T12:00:00Z");
     private static readonly DateOnly Monday = new(2026, 10, 12);
     private static readonly DateOnly Thursday = new(2026, 10, 15);
     private static readonly DateOnly Saturday = new(2026, 10, 17);
@@ -72,7 +72,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
         await PostgresScript.CreateDatabaseAsync(admin, dbUpgrade);
         try
         {
-            // 1. Fresh schema.sql creates supper_dishes table, index, and constraints.
             settings.Database = dbFresh;
             await using (var conn = new NpgsqlConnection(settings.ConnectionString))
             {
@@ -86,7 +85,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 Assert.Equal("supper_dishes_recipe_id_idx", await idxCmd.ExecuteScalarAsync());
             }
 
-            // 2. Upgrade path: pre-dish schema -> populate calendar_events -> run compatibility.sql -> verify backfill and ON DELETE CASCADE.
             settings.Database = dbUpgrade;
             await using (var conn = new NpgsqlConnection(settings.ConnectionString))
             {
@@ -139,7 +137,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
 
                 await PostgresScript.ExecuteAsync(conn, ReadSql("compatibility.sql"));
 
-                // Verify backfilled rows
                 var backfilled = new Dictionary<Guid, (Guid RecipeId, string Role, short Position, DateOnly? PreparedOn)>();
                 await using (var readCmd = new NpgsqlCommand("SELECT occurrence_id, recipe_id, role, position, prepared_on FROM supper_dishes", conn))
                 await using (var reader = await readCmd.ExecuteReaderAsync())
@@ -160,7 +157,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 Assert.Equal((tiramisuId, "dessert", (short)0, (DateOnly?)null), backfilled[evtLegacyCooked]);
                 Assert.False(backfilled.ContainsKey(evtOrderIn));
 
-                // Check constraints: invalid role and mismatched prepared_on/prepared_at_utc rejected
                 await using (var badRole = new NpgsqlCommand("INSERT INTO supper_dishes (occurrence_id, recipe_id, role, position) VALUES (@occ, @rec, 'snack', 1)", conn))
                 {
                     badRole.Parameters.AddWithValue("occ", evtPlanned);
@@ -176,7 +172,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                     Assert.Equal("23514", ex.SqlState);
                 }
 
-                // Add a side dish to evtPlanned and verify idempotent compatibility preserves it
                 await using (var addSide = new NpgsqlCommand("INSERT INTO supper_dishes (occurrence_id, recipe_id, role, position) VALUES (@occ, @rec, 'side', 1)", conn))
                 {
                     addSide.Parameters.AddWithValue("occ", evtPlanned);
@@ -191,7 +186,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                     Assert.Equal(2L, (long)(await countCmd.ExecuteScalarAsync())!);
                 }
 
-                // ON DELETE CASCADE: deleting evtPlanned deletes all its supper_dishes rows
                 await using (var deleteEventCmd = new NpgsqlCommand("DELETE FROM calendar_events WHERE id = @occ", conn))
                 {
                     deleteEventCmd.Parameters.AddWithValue("occ", evtPlanned);
@@ -226,7 +220,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
             var preChangeSchema = BuildPreChangeSchemaSql(ReadSql("schema.sql"));
             var compatibilitySql = ReadSql("compatibility.sql");
 
-            // (a) Un-backfilled calendar_events row fails pre-drop guard cleanly without losing data or dropping recipe_id.
             settings.Database = dbGuard;
             await using (var conn = new NpgsqlConnection(settings.ConnectionString))
             {
@@ -277,7 +270,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 Assert.True((bool)(await colCheck.ExecuteScalarAsync())!);
             }
 
-            // (b) Migrating a populated pre-change schema rewrites calendar_events_non_cooking_check, preserves backfilled dishes, and drops recipe_id.
             settings.Database = dbDrop;
             await using (var conn = new NpgsqlConnection(settings.ConnectionString))
             {
@@ -317,7 +309,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 }
 
                 await PostgresScript.ExecuteAsync(conn, compatibilitySql);
-                // Must also be idempotent once recipe_id is already gone.
                 await PostgresScript.ExecuteAsync(conn, compatibilitySql);
 
                 await using (var colCheck = new NpgsqlCommand("""
@@ -441,15 +432,14 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 await db.SaveChangesAsync();
 
                 var scheduleSvc = seedScope.ServiceProvider.GetRequiredService<ScheduleAssignmentService>();
-                await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 5, lasagnaId), referenceWeekStartDate: Monday); // Saturday
-                await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 6, eggsId), referenceWeekStartDate: Monday);    // Sunday
-                await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 3, thuSideId), referenceWeekStartDate: Monday); // Thursday
+                await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 5, lasagnaId), referenceWeekStartDate: Monday);
+                await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 6, eggsId), referenceWeekStartDate: Monday);
+                await scheduleSvc.AssignRecipeAsync(new AssignScheduleDto(0, 3, thuSideId), referenceWeekStartDate: Monday);
             }
 
             using var client = factory.CreateAuthenticatedClient();
             client.DefaultRequestHeaders.Add("X-SSE-Connection-ID", "conn-pg-1");
 
-            // Read Saturday occurrenceId
             var initialSchedule = await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0");
             var satDay = initialSchedule.GetProperty("data").GetProperty("days")[5];
             var satOccId = satDay.GetProperty("occurrenceId").GetGuid();
@@ -457,7 +447,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
             var thuOccId = initialSchedule.GetProperty("data").GetProperty("days")[3].GetProperty("occurrenceId").GetGuid();
             var initialRevision = initialSchedule.GetProperty("data").GetProperty("revision").GetInt64();
 
-            // 1. Add Caesar Salad (side) and Tiramisu (dessert) to Saturday (Lasagna)
             var putSalad = await client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{saladId}", new { occurrenceId = satOccId });
             Assert.Equal(HttpStatusCode.OK, putSalad.StatusCode);
             var putTiramisu = await client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{tiramisuId}", new { occurrenceId = satOccId });
@@ -469,7 +458,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 new[] { (lasagnaId, "main"), (saladId, "side"), (tiramisuId, "dessert") },
                 satDishes.EnumerateArray().Select(d => (d.GetProperty("recipe").GetProperty("id").GetGuid(), d.GetProperty("role").GetString()!)).ToArray());
 
-            // Dual-write check + grocery scaling check: Saturday's 3 dishes scaled to 8 portions (yields 4, 2, 6 -> 800g pasta, 4 romaine, 400g mascarpone)
             var weekAfterThree = await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0");
             var weekData = weekAfterThree.GetProperty("data");
             Assert.True(weekData.GetProperty("revision").GetInt64() > initialRevision);
@@ -478,11 +466,9 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
             AssertScaledGrocery(groceries, "romaine lettuce", 4, saladId);
             AssertScaledGrocery(groceries, "mascarpone", 400, tiramisuId);
 
-            // Verify publication fired
             publisherMock.Verify(p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>(), "conn-pg-1"), Times.AtLeastOnce);
             publisherMock.Verify(p => p.PublishFillTheGapInvalidatedAsync(0, Monday, "conn-pg-1"), Times.AtLeastOnce);
 
-            // 2. Add Bruschetta (appetizer) -> [Lasagna, Bruschetta, Caesar Salad, Tiramisu]
             var putBruschetta = await client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{bruschettaId}", new { occurrenceId = satOccId });
             Assert.Equal(HttpStatusCode.OK, putBruschetta.StatusCode);
             var bruschettaBody = await putBruschetta.Content.ReadFromJsonAsync<JsonElement>();
@@ -490,7 +476,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 new[] { lasagnaId, bruschettaId, saladId, tiramisuId },
                 bruschettaBody.GetProperty("data").GetProperty("plan").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipe").GetProperty("id").GetGuid()).ToArray());
 
-            // 3. Thursday (Garden Side side) + Curry (main) -> promotes Curry to headline
             var putCurry = await client.PutAsJsonAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{curryId}", new { occurrenceId = thuOccId });
             Assert.Equal(HttpStatusCode.OK, putCurry.StatusCode);
             var thuBody = await putCurry.Content.ReadFromJsonAsync<JsonElement>();
@@ -498,7 +483,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
                 new[] { curryId, thuSideId },
                 thuBody.GetProperty("data").GetProperty("plan").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipe").GetProperty("id").GetGuid()).ToArray());
 
-            // 4. Partly prepared supper (mark Tiramisu prepared via SQL) still accepts Garlic Bread
             await using (var conn = new NpgsqlConnection(settings.ConnectionString))
             {
                 await conn.OpenAsync();
@@ -514,14 +498,12 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
             var tiramisuEntry = garlicData.GetProperty("plan").GetProperty("dishes").EnumerateArray().Single(d => d.GetProperty("recipe").GetProperty("id").GetGuid() == tiramisuId);
             Assert.Equal("2026-10-16", tiramisuEntry.GetProperty("preparation").GetProperty("preparedOn").GetString());
 
-            // 5. Remove Bruschetta -> groceries & dishes update; removing headline on Sunday promotes Shakshuka
             var delBruschetta = await client.DeleteAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{bruschettaId}?occurrenceId={satOccId}");
             Assert.Equal(HttpStatusCode.OK, delBruschetta.StatusCode);
             var afterDel = await client.GetFromJsonAsync<JsonElement>("/api/schedule?weekOffset=0");
             var afterGroceries = afterDel.GetProperty("data").GetProperty("groceryItems").EnumerateArray().ToList();
             Assert.DoesNotContain(afterGroceries, g => g.GetProperty("normalizedKey").GetString() == "baguette");
 
-            // Sunday: Eggs Benedict + Shakshuka -> headline: true promotes Shakshuka; removing Shakshuka returns Eggs Benedict
             using var putShak = await client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{shakshukaId}", new { occurrenceId = sunOccId });
             Assert.Equal(HttpStatusCode.OK, putShak.StatusCode);
             var promoteShak = await client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{shakshukaId}", new { occurrenceId = sunOccId, headline = true });

@@ -133,7 +133,6 @@ public sealed class UrlCaptureRecoveryPostgresTests
             Assert.Contains("was saved", await client.GetStringAsync("/api/captures/failures"));
             await UrlCaptureRecoveryTests.WriteWorkflowAsync(scope.ServiceProvider);
 
-            // A genuine relational write rejection must roll back graph replacement, retaining recovery.
             await using (var rejectCmd = new NpgsqlCommand("""
                 CREATE FUNCTION reject_url_task() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
                   IF NEW.task_name = 'acquire' THEN RAISE EXCEPTION 'injected task persistence failure'; END IF;
@@ -153,7 +152,6 @@ public sealed class UrlCaptureRecoveryPostgresTests
                 await dropTriggerCmd.ExecuteNonQueryAsync();
             }
 
-            // The server commits, then the caller loses the acknowledgement. Reread must prevent replay.
             var fault = new LostCommitAcknowledgement();
             await using (var uncertainDb = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>()
                 .UseNpgsql(settings.ConnectionString).AddInterceptors(fault).Options))
@@ -170,7 +168,6 @@ public sealed class UrlCaptureRecoveryPostgresTests
             Assert.Equal(2, await db.WorkflowTasks.CountAsync());
             Assert.False((await db.Recipes.SingleAsync()).IsReady);
 
-            // Seed another accepted capture with a missing definition, then race its public retries.
             var storage = scope.ServiceProvider.GetRequiredService<IStorageProvider>();
             await storage.SaveAsync("workflows", "url-import.yaml", "invalid: [");
             using var second = await client.PostAsJsonAsync("/api/recipes/capture-url", new { url = "https://example.com/second" });
@@ -187,7 +184,6 @@ public sealed class UrlCaptureRecoveryPostgresTests
             Assert.Equal(2, await db.WorkflowTasks.CountAsync(t => t.InstanceId == secondId));
             Assert.Equal(2, await db.Recipes.CountAsync());
 
-            // Unstarted work can also use the existing Clear + durable cleanup path.
             await storage.SaveAsync("workflows", "url-import.yaml", "invalid: [");
             using var third = await client.PostAsJsonAsync("/api/recipes/capture-url", new { url = "https://example.com/third" });
             Assert.Equal(HttpStatusCode.Accepted, third.StatusCode);
@@ -198,7 +194,6 @@ public sealed class UrlCaptureRecoveryPostgresTests
             Assert.DoesNotContain(clearId.ToString(), await client.GetStringAsync("/api/captures/failures"));
             Assert.Equal(1, await db.MaintenanceCommands.CountAsync());
 
-            // Initial database failure cannot commit only the recipe without its recovery workflow.
             var recipesBefore = await db.Recipes.IgnoreQueryFilters().CountAsync();
             await using (var rejectWorkflowCmd = new NpgsqlCommand("""
                 CREATE FUNCTION reject_url_workflow() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN

@@ -19,7 +19,6 @@ public class RecipeDto
     [JsonPropertyName("addedBy")]
     public Guid? AddedBy { get; set; }
 
-    /// <summary>Zero-based photo indices available for this recipe.</summary>
     [JsonPropertyName("images")]
     public List<int>? Images { get; set; } = [];
 
@@ -59,7 +58,6 @@ public class RecipeDto
     [JsonPropertyName("servings")]
     public int? Servings { get; set; }
 
-    // Null identifies the legacy owner. Reads never allocate canonical identities.
     [JsonPropertyName("contentSchemaVersion")]
     public int? ContentSchemaVersion { get; set; }
 

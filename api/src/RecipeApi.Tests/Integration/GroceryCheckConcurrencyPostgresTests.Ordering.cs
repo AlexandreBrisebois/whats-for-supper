@@ -27,7 +27,6 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 });
             await using var factory = await Factory(settings.ConnectionString, services => services.AddSingleton(publisher.Object));
             await SeedPlan(factory);
-            // Each pair begins with A committed but held in publication; B overlaps A.
             foreach (var scenario in new[] { "false-last", "repeat-true", "replace-last", "clear-last", "check-after-clear" })
             {
                 using var a = factory.Services.CreateScope();

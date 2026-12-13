@@ -6,8 +6,6 @@ namespace RecipeApi.Services;
 
 internal static class CookingStepRelationshipValidator
 {
-    // Called at the fresh-publication fence. Independently derive every expected
-    // relationship from captured facts; supplied IDs/status/evidence are not proof.
     internal static void ValidateFresh(StructuredRecipeContent content)
     {
         var stripped = content with
@@ -22,8 +20,6 @@ internal static class CookingStepRelationshipValidator
         var groupSources = new Dictionary<Guid, Guid>();
         for (var index = 0; index < actual.Length; index++)
         {
-            // Missing independent proof remains a readable fallback. A supplied
-            // allocation graph must include every referenced member below.
             if (actual[index].Bindings.Count > expected[index].Bindings.Count)
                 throw new InvalidDataException("Fresh relationship evidence differs from saved original facts.");
             for (var use = 0; use < actual[index].Bindings.Count; use++)
@@ -74,9 +70,6 @@ internal static class CookingStepRelationshipValidator
         }
     }
 
-    // Opaque newly created IDs are recorded facts, not semantic proof. Historical
-    // V2 derivation supplies them at the exact same allocation sites while every
-    // relationship field and graph edge is still independently reconstructed.
     internal static StructuredRecipeContent DiscoverRecorded(StructuredRecipeContent content, StructuredRecipeContent previous,
         StructuredRecipeContent recorded)
     {

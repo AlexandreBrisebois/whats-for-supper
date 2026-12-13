@@ -9,7 +9,6 @@ namespace RecipeApi.Controllers;
 [Route("api/captures")]
 public class CapturesController(CaptureFailureService captureFailureService) : ControllerBase
 {
-    /// <summary>GET /api/captures/activity — list household capture activity across active, search-stage, and failed states.</summary>
     [HttpGet("activity")]
     public async Task<IActionResult> GetActivity(CancellationToken ct)
     {
@@ -17,7 +16,6 @@ public class CapturesController(CaptureFailureService captureFailureService) : C
         return Ok(new { data = new { items } });
     }
 
-    /// <summary>GET /api/captures/failures — list active failed capture records.</summary>
     [HttpGet("failures")]
     public async Task<IActionResult> GetFailures(CancellationToken ct)
     {
@@ -25,7 +23,6 @@ public class CapturesController(CaptureFailureService captureFailureService) : C
         return Ok(new { data = new { items } });
     }
 
-    /// <summary>GET /api/captures/failures/{id}/details — fetch on-demand failure diagnostics.</summary>
     [HttpGet("failures/{id:guid}/details")]
     public async Task<IActionResult> GetFailureDetails(Guid id, CancellationToken ct)
     {
@@ -35,7 +32,6 @@ public class CapturesController(CaptureFailureService captureFailureService) : C
             : Ok(new { data = details });
     }
 
-    /// <summary>POST /api/captures/failures/{id}/retry — retry a failed capture.</summary>
     [HttpPost("failures/{id:guid}/retry")]
     [DemoAiAction]
     public async Task<IActionResult> Retry(Guid id, CancellationToken ct)
@@ -60,7 +56,6 @@ public class CapturesController(CaptureFailureService captureFailureService) : C
         };
     }
 
-    /// <summary>DELETE /api/captures/failures/{id} — clear a failed capture and queue cleanup.</summary>
     [HttpDelete("failures/{id:guid}")]
     public async Task<IActionResult> Clear(Guid id, CancellationToken ct)
     {

@@ -8,9 +8,6 @@ namespace RecipeApi.Services;
 
 public sealed class PreparationConflictException() : Exception("This supper or its quantities changed. Review the current plan before preparing it.");
 
-/// <summary>
-/// Handles cooking-mode supper preparation commits and last-cooked recalculation.
-/// </summary>
 public sealed class SchedulePreparationService(
     RecipeDbContext dbContext,
     ILogger<SchedulePreparationService> logger,
@@ -41,7 +38,6 @@ public sealed class SchedulePreparationService(
                 ? new DishPreparationDto(dOn, dAt)
                 : null;
 
-            // Already-prepared dish: idempotent reply without writing, bumping revision, or publishing.
             if (existingDishPrep is not null)
             {
                 if (entry.Dishes.Count <= 1 && storedSupperPrep is not null && storedSupperPrep.ServingVersion != body.ExpectedServingVersion)
@@ -77,7 +73,6 @@ public sealed class SchedulePreparationService(
             if (transaction is not null) await transaction.CommitAsync(ct);
             result = new(entry.Id, recipe.Id, date, new DishPreparationDto(dish.PreparedOn.Value, dish.PreparedAtUtc.Value), false, ScheduleHelpers.Preparation(entry));
         }
-        // The persisted receipt is authoritative; a publication failure cannot undo it.
         var monday = ScheduleHelpers.GetMonday(date);
         var weekOffset = (monday.DayNumber - context.ReferenceWeekStartDate.DayNumber) / 7;
         try { await publisher.PublishWeekUpdatedAsync(await scheduleRead.ReadScheduleAsync(weekOffset, context), excludeConnectionId); }

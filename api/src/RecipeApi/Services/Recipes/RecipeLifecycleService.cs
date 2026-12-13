@@ -20,7 +20,6 @@ public sealed class RecipeLifecycleService(
     RecipesRootResolver recipesRoot,
     DeploymentCalendar? calendar = null)
 {
-    /// <summary>Deletes a recipe from disk and database.</summary>
     public async Task DeleteRecipe(Guid id)
     {
         var outcome = await RecipePhysicalLifecycle.DeleteAsync(db, id, "delete", clock, recipesRoot,
@@ -29,19 +28,12 @@ public sealed class RecipeLifecycleService(
         if (!outcome.Deleted) throw new KeyNotFoundException($"Recipe {id} not found.");
     }
 
-    /// <summary>
-    /// Soft-deletes a recipe. Returns the updated recipe with DeletedAt set.
-    /// </summary>
     public async Task<(RecipeDetailResponseDto Recipe, List<string> AssignedDays)> SoftDeleteRecipe(Guid id, Guid deletedBy)
     {
         var (recipe, assignedDays, _) = await SoftDeleteRecipeWithContextAsync(id, deletedBy);
         return (recipe, assignedDays);
     }
 
-    /// <summary>
-    /// Soft-deletes a recipe under the shared schedule lock so it cannot race hosting Choose.
-    /// Returns structured hosting conflict metadata when blocked by an upcoming hosting dish.
-    /// </summary>
     public async Task<(RecipeDetailResponseDto Recipe, List<string> AssignedDays, HostingDeleteConflict? HostingConflict)> SoftDeleteRecipeWithContextAsync(
         Guid id,
         Guid deletedBy)
@@ -108,7 +100,6 @@ public sealed class RecipeLifecycleService(
         return (RecipeMapper.MapToDetailResponse(clock, recipe), [], null);
     }
 
-    /// <summary>Returns all soft-deleted recipes for the Recycle Bin.</summary>
     public async Task<List<RecipeTrashItemDto>> GetTrash()
     {
         return await db.Recipes
@@ -126,7 +117,6 @@ public sealed class RecipeLifecycleService(
             .ToListAsync();
     }
 
-    /// <summary>Restores a soft-deleted recipe and re-includes it in all active surfaces.</summary>
     public async Task<RecipeDetailResponseDto> RestoreRecipe(Guid id)
     {
         var recipe = await db.Recipes
@@ -139,9 +129,6 @@ public sealed class RecipeLifecycleService(
         recipe.UpdatedAt = clock.UtcNow;
         await db.SaveChangesAsync();
 
-        // Re-enqueue search index when restored.
-        // We wrap in try-catch because indexing is a non-critical side effect;
-        // failure here should not revert the restoration.
         try
         {
             await orchestrator.TriggerAsync("index-recipe-search", new Dictionary<string, string>

@@ -135,7 +135,7 @@ public sealed class FoodVocabularyReadConnectionsPostgresTests(ITestOutputHelper
 
     private Task WithDatabase(Func<IServiceProvider, PhysicalOpenCounter, Task> check) => new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
     {
-        Assert.False(settings.Pooling); // Existing real-PG fixture policy is unchanged.
+        Assert.False(settings.Pooling);
         var counter = new PhysicalOpenCounter();
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(configurationOverrides: new()
         { ["Tests:PostgresConnectionString"] = settings.ConnectionString },

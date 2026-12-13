@@ -48,7 +48,6 @@ public partial class PreparedSupperPostgresTests
                     return mock.Object;
                 }));
             var recipe = await Seed(app); using var client = app.CreateAuthenticatedClient();
-            // Typed non-cooking retains its existing Serializable boundary, which must end before follow-up reads.
             using var typed = await client.PostAsJsonAsync("/api/schedule/day/2026-10-17/validate", new {status=3,nonCooking=new {kind="order_in"}});
             Assert.Equal(HttpStatusCode.OK,typed.StatusCode);
             using var plain = await client.PostAsJsonAsync("/api/schedule/day/2026-10-18/validate",new {status=3}); Assert.Equal(HttpStatusCode.OK,plain.StatusCode);
@@ -60,7 +59,6 @@ public partial class PreparedSupperPostgresTests
             db.ChangeTracker.Clear();Assert.Equal(Tuesday,(await db.Recipes.AsNoTracking().SingleAsync(x=>x.Id==viewed.Id)).LastCookedDate);
             Assert.Equal(today.Status,(await db.CalendarEvents.AsNoTracking().SingleAsync(x=>x.Id==today.Id)).Status);
             Assert.Equal(today.HeadlineRecipeId(),(await db.CalendarEvents.AsNoTracking().Include(x=>x.Dishes).SingleAsync(x=>x.Id==today.Id)).HeadlineRecipeId());
-            // A recipe-specific completion on an empty date creates no calendar entry. Losing publication cannot roll it back.
             clock.UtcNow=Tuesday.AddMinutes(2);failPublication=true;
             using var lost=await client.PostAsJsonAsync("/api/schedule/day/2026-10-19/validate",new {status=2,recipeId=viewed.Id});Assert.Equal(HttpStatusCode.InternalServerError,lost.StatusCode);
             Assert.Equal(Tuesday.AddMinutes(2),(await db.Recipes.AsNoTracking().SingleAsync(x=>x.Id==viewed.Id)).LastCookedDate);
@@ -140,7 +138,6 @@ public partial class PreparedSupperPostgresTests
         using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         if(!keepEarlierPreparation)db.CalendarEvents.Remove(await db.CalendarEvents.SingleAsync(x=>x.Date==Friday));
         (await db.CalendarEvents.SingleAsync(x=>x.Date==Friday.AddDays(-2))).Status=CalendarEventStatus.Cooked;
-        // Neither a later legacy calendar fallback nor prior standalone history redefines this explicit legacy action time.
         (await db.Recipes.SingleAsync(x=>x.Id==recipe)).LastCookedDate=Tuesday.AddDays(1);await db.SaveChangesAsync();clock.UtcNow=Tuesday;
         using var result=await client.PostAsJsonAsync("/api/schedule/day/2026-10-13/validate",new {status=2,recipeId=recipe});Assert.Equal(HttpStatusCode.OK,result.StatusCode);
         Assert.False(JsonDocument.Parse(await result.Content.ReadAsStringAsync()).RootElement.GetProperty("data").GetProperty("mealMarkedCooked").GetBoolean());
@@ -190,7 +187,6 @@ public partial class PreparedSupperPostgresTests
                 Assert.Equal(legacyStatus == 2 ? Tuesday : (DateTimeOffset?)null, history);
             }
 
-            // Reverse order: preparation wins first, then legacy must read the stored receipt.
             var tracked = await db.CalendarEvents.SingleAsync(x => x.Date == Friday);
             tracked.Status = CalendarEventStatus.Planned;
             var trackedRecipe = await db.Recipes.SingleAsync(x => x.Id == recipe); trackedRecipe.LastCookedDate = null;
@@ -221,7 +217,6 @@ public partial class PreparedSupperPostgresTests
                 query.Parameters.AddWithValue("owner", owner);
                 if ((bool)(await query.ExecuteScalarAsync(timeout.Token))!) return "preparation-blocked-on-legacy";
             }
-            // Poll only for positive lock evidence or an actual HTTP receipt. Elapsed time never passes a case.
             await Task.WhenAny(preparation, Task.Delay(20, timeout.Token)).WaitAsync(timeout.Token);
         }
         return "preparation-receipt";

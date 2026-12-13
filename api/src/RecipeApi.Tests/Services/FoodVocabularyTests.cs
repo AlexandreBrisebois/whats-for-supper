@@ -20,7 +20,7 @@ public sealed class FoodVocabularyTests
         Assert.Equal(Guid.Parse("ac9818ee-4c30-4f91-a4ea-0aa4fc7265ee"), definitions.Resolve("  OIGNON  ")?.Food.Id);
         Assert.Equal(Guid.Parse("031a0c4b-2d73-4a70-88aa-8ad3dd680ebb"), definitions.Resolve("canned tomatoes")?.Food.Id);
         Assert.NotEqual(definitions.Resolve("tomato")?.Food.Id, definitions.Resolve("canned tomato")?.Food.Id);
-        Assert.Null(definitions.Resolve("Fresh bulb onion")); // A label is not an alias.
+        Assert.Null(definitions.Resolve("Fresh bulb onion"));
         Assert.Null(definitions.Resolve("canned tomatoes with basil"));
     }
 
@@ -84,8 +84,8 @@ public sealed class FoodVocabularyTests
         node["revision"] = "fixture-three-anchor-v2";
         node["releases"]![0]!["revision"] = "fixture-three-anchor-v2";
         node["releases"]![0]!["foods"]![0]!["revision"] = "fixture-three-anchor-v2/food-1";
-        node["releases"]![0]!["foods"]![0]!["aliases"]!.AsArray().RemoveAt(0); // Remove "onion" from active.
-        node["releases"]!.AsArray().Insert(0, old); // History occurs first deliberately.
+        node["releases"]![0]!["foods"]![0]!["aliases"]!.AsArray().RemoveAt(0);
+        node["releases"]!.AsArray().Insert(0, old);
         var definitions = FoodVocabularyDefinitions.Read(Encoding.UTF8.GetBytes(node.ToJsonString()));
         Assert.Null(definitions.Resolve("onion"));
         Assert.Equal("fixture-three-anchor-v2", definitions.Resolve("oignon")!.DictionaryRevision);
@@ -177,8 +177,6 @@ public sealed class FoodVocabularyTests
             Assert.True((bool)validateOperation.Invoke(null, [operation])!);
             Assert.Equal(before, operation.OriginalRequest + "\n" + operation.Result + "\n" + operation.InputHash);
         }
-        // This consumes actual old-producer records for pure validation. It does
-        // not claim a fresh old binary execution, row installation or DV replay.
     }
 
     [Theory]

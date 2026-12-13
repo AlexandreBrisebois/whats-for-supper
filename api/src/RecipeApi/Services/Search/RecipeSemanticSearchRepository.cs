@@ -6,7 +6,6 @@ using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services;
 
-/// <summary>Bounded PostgreSQL nearest-vector retrieval over current canonical documents.</summary>
 public class RecipeSemanticSearchRepository(RecipeDbContext db, IClock clock, GoToService? goToService = null)
 {
     public virtual async Task<IReadOnlyList<RecipeSemanticCandidate>> SearchAsync(

@@ -50,8 +50,6 @@ internal static class StructuredRecipeEditPlanner
                     throw new ArgumentException("Shopping association changes require qualified mapping validation.");
                 if (old is null && row.Shopping.FoodId is not null)
                     throw new ArgumentException("New food mappings require qualified mapping validation.");
-                // Literal package facts need no registry. A declared definition
-                // may only retain its exact previously saved unit at that path.
                 if (row.Unit?.DefinitionId is not null && row.Unit != old?.Unit ||
                     row.Package?.CountUnit.DefinitionId is not null && row.Package.CountUnit != old?.Package?.CountUnit ||
                     row.Package?.Capacity.Unit.DefinitionId is not null && row.Package.Capacity.Unit != old?.Package?.Capacity.Unit)

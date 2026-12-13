@@ -47,13 +47,10 @@ public sealed partial class WorkflowWorkerAuthorityTests
         await using var db = fixture.CreateDb();
         var task = await fixture.AddAsync(db, status, processor);
         await db.SaveChangesAsync();
-        // Compare committed facts; PostgreSQL owns JSONB representation.
         var before = Snapshot(await db.WorkflowTasks.AsNoTracking().Include(t => t.Instance)
             .SingleAsync(t => t.TaskId == task.TaskId));
         if (db.Database.IsRelational())
         {
-            // Exercise the raw PostgreSQL owner directly: the worker's fallback
-            // must not hide a malformed locking query as a passing database test.
             var query = typeof(WorkflowWorker).GetMethod("QueryBatchWithSkipLocked", BindingFlags.NonPublic | BindingFlags.Static)!;
             var selected = await (Task<List<WorkflowTask>>)query.Invoke(null, [db, fixture.Clock.UtcNow, Array.Empty<Guid>(), CancellationToken.None])!;
             Assert.Equal(executes ? new[] { task.TaskId } : [], selected.Select(t => t.TaskId).ToArray());
@@ -266,7 +263,6 @@ public sealed partial class WorkflowWorkerAuthorityTests
             if (recipeId is { } storedId)
                 await storage.SaveAsync("recipes", $"{storedId}/recipe.info",
                     JsonSerializer.Serialize(new RecipeInfo { Id = storedId }, JsonDefaults.CamelCase));
-            // No publication launch capture required.
             return task;
         }
 

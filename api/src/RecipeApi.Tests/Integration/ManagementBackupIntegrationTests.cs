@@ -12,11 +12,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for ManagementService.BackupAsync():
-///   1. Ready recipes (Name + ImageCount > 0) are always backed up, even with no metadata/notes/rating.
-///   2. Unready recipes with no payload continue to be skipped.
-/// </summary>
 public class ManagementBackupIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -228,7 +223,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             Assert.False(doc.RootElement.TryGetProperty("backupContentVersion", out _));
         }
 
-        // Mutate existing structured recipe in DB, then RestoreAsync must merge-update without conflict errors
         var existing = await _db.Recipes.SingleAsync(r => r.Id == recipeId);
         existing.Notes = "Mutated in DB";
         await _db.SaveChangesAsync();
@@ -248,12 +242,10 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         var store = _scope.ServiceProvider.GetRequiredService<IRecipeStore>();
         var webJson = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
 
-        // 1. Retired backupContentVersion: 1 wrapper
         var v1Id = Guid.Parse("00000001-0000-0000-0000-000000000001");
         await store.WriteInfoAsync(new RecipeInfo { Id = v1Id, Name = "Retired V1", IsReady = true });
         await store.WriteRecipeJsonAsync(v1Id, """{"backupContentVersion":1,"rawMetadata":"{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"1 cup rice\"]}","ingredients":"[\"1 cup rice\"]","servings":4}""");
 
-        // 2. Retired wfs-recipe v2 wrapper
         var v2Id = Guid.Parse("00000002-0000-0000-0000-000000000002");
         const string v2Raw = """{"@context":"https://schema.org/","@type":"Recipe","name":"Retired V2","recipeYield":"4 portions","recipeIngredient":["400 g chicken"]}""";
         var (v2Content, _) = StructuredRecipeContentStore.FromSchemaOrg(v2Id, v2Raw, null, null, Guid.NewGuid(), "source");
@@ -270,12 +262,10 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         }.ToJsonString();
         await store.WriteRecipeJsonAsync(v2Id, v2Envelope);
 
-        // 3. Unknown wrapper envelope
         var unknownId = Guid.Parse("00000003-0000-0000-0000-000000000003");
         await store.WriteInfoAsync(new RecipeInfo { Id = unknownId, Name = "Unknown Wrapper", IsReady = true });
         await store.WriteRecipeJsonAsync(unknownId, """{"format":"custom-wrapper","version":9,"recipeIngredient":["1 cup milk"]}""");
 
-        // 4. Subsequent valid top-level https://schema.org/Recipe document
         var validId = Guid.Parse("00000004-0000-0000-0000-000000000004");
         await store.WriteInfoAsync(new RecipeInfo { Id = validId, Name = "Valid Schema.org Soup", IsReady = true });
         await store.WriteRecipeJsonAsync(validId, """
@@ -289,12 +279,10 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             }
             """);
 
-        // 5. Unversioned legacy ingredients array (no wrapper keys)
         var legacyArrayId = Guid.Parse("00000005-0000-0000-0000-000000000005");
         await store.WriteInfoAsync(new RecipeInfo { Id = legacyArrayId, Name = "Legacy Array", IsReady = true });
         await store.WriteRecipeJsonAsync(legacyArrayId, """{"ingredients":["2 cups flour","1 tsp salt"]}""");
 
-        // 6. Retired serialized ingredients JSON-array string (no wrapper keys)
         var legacyStringId = Guid.Parse("00000006-0000-0000-0000-000000000006");
         await store.WriteInfoAsync(new RecipeInfo { Id = legacyStringId, Name = "Legacy Serialized", IsReady = true });
         await store.WriteRecipeJsonAsync(legacyStringId, """{"ingredients":"[\"1 cup sugar\"]"}""");
@@ -381,7 +369,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         await categorize.ExecuteAsync(new WorkflowTask { TaskId = Guid.NewGuid(), Payload = payload }, CancellationToken.None);
         await ready.ExecuteAsync(new WorkflowTask { TaskId = Guid.NewGuid(), Payload = payload }, CancellationToken.None);
 
-        // Simulate restore before any BackupAsync has run.
         _db.Recipes.RemoveRange(_db.Recipes.Where(r => r.Id == recipeId));
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -422,7 +409,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
 
-        // Unbacked-up RotationVersion 0 recipe.info on disk with all-null classification fields.
         await store.WriteInfoAsync(new RecipeInfo
         {
             Id = recipeId,

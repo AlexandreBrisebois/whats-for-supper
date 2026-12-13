@@ -107,7 +107,6 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 await Assert.ThrowsAsync<IOException>(() => scope.ServiceProvider.GetRequiredService<GroceryMutationService>().ToggleGroceryItemAsync(0, "Committed", true));
                 Assert.True((await ReadChecks(firstHost))["Committed"]);
             }
-            // Recreate the host/gate against the same relational database, without replay.
             await using var restarted = await Factory(settings.ConnectionString);
             Assert.True((await ReadChecks(restarted))["Committed"]);
             using var fresh = restarted.Services.CreateScope();

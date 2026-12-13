@@ -11,7 +11,6 @@ internal static class TestGroceryCoordinator
 {
     private static readonly ConditionalWeakTable<DbContextOptions<RecipeDbContext>, GroceryCheckCoordinator> Coordinators = new();
 
-    // Direct service tests keep their database/options while operations get fresh contexts.
     internal static GroceryCheckCoordinator For(RecipeDbContext db)
     {
         var options = (DbContextOptions<RecipeDbContext>)db.GetService<IDbContextOptions>();

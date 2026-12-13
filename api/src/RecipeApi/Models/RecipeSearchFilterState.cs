@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-/// <summary>One replaceable household snapshot for filter-discovery cuisine metadata.</summary>
 [Table("recipe_search_filter_state")]
 public class RecipeSearchFilterState
 {

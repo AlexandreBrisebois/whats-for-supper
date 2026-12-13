@@ -98,7 +98,6 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
                 openResponse.EnsureSuccessStatusCode();
             foreach (var recipe in recipes.Take(3))
             {
-                // Four household members still require the existing strict majority of three.
                 foreach (var member in members)
                 {
                     client.DefaultRequestHeaders.Remove("X-Family-Member-Id");
@@ -172,8 +171,6 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         Assert.Equal("converged", latched.GetProperty("phase").GetString());
         Assert.Equal(2, latched.GetProperty("coveredSlots").GetInt32());
 
-        // Recreate only the host-local singleton; the HTTP test factory always seeds a new member.
-        // Keeping its scoped database provider preserves the household while discarding the latch.
         using var restarted = new VotingSession(app.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<VotingSession>.Instance);
         var recovered = await restarted.ReadAsync();
         Assert.Equal("collecting", recovered.Phase);
@@ -256,7 +253,6 @@ public class VotingSessionPostgresTests(Xunit.Abstractions.ITestOutputHelper out
         var close = $"/api/schedule/lock?weekOffset=1&referenceWeekStartDate=2026-10-12&votingRoundId={round}";
         using (var closeResponse = await client.PostAsync(close, null)) closeResponse.EnsureSuccessStatusCode();
         await Vote(client, members[0], recipes[3].Id);
-        // Replaying a lost response cannot clear this next-round early vote or recapture history.
         using (var replayResponse = await client.PostAsync(close, null)) replayResponse.EnsureSuccessStatusCode();
         Assert.Equal(1, await db.RecipeVotes.CountAsync());
         Assert.Equal(3, await db.WeeklyHouseholdInterests.CountAsync());

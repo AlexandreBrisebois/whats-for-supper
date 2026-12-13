@@ -10,7 +10,6 @@ namespace RecipeApi.Services;
 
 public class RecipeImportReportService
 {
-    // This is intentionally in-process only; adding concurrent API replicas needs a new durability design.
     private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> RecipeLocks = new();
     private static readonly HashSet<string> AllowedReasons = ["ingredients", "steps", "duplicate"];
 
@@ -87,8 +86,6 @@ public class RecipeImportReportService
             if (active && (!matchingPriorFeedback || materiallyChanged))
                 throw new RecipeImportReportActiveException("This report cannot change while re-import is active.");
 
-            // Unchanged feedback cannot invent a repair command. Existing captured
-            // commands still use their original retry/reconciliation path below.
             if (report is not null && !materiallyChanged && !active &&
                 (report.Status == RecipeImportReportStatus.ReadyToReview && report.RepairIntentId is null
                     || !RecipeImportReportMapper.IsEligible(recipe, reasons, note)))
@@ -116,8 +113,6 @@ public class RecipeImportReportService
                     }
                     catch (Exception)
                     {
-                        // Capture failure is retained explicitly as a non-executable
-                        // command. An unchanged retry must never recapture today's state.
                         intent = RecipeReportRepairIntent.Create(id, recipeId, workflowId, parameters, null, _clock.UtcNow);
                     }
                     _db.RecipeRepairIntents.Add(intent);
@@ -146,8 +141,6 @@ public class RecipeImportReportService
     private async Task<RecipeImportReportSubmissionResponseDto> LaunchSavedAsync(Recipe recipe,
         RecipeImportReport report, RecipeRepairIntent intent, string[] reasons, string? note)
     {
-        // Reuse the identity saved with feedback so a lost acknowledgement
-        // can be reconciled without deleting accepted work.
         var command = RecipeReportRepairIntent.Read(intent);
         var instanceId = command.Id;
         try
@@ -162,8 +155,6 @@ public class RecipeImportReportService
             var committedReport = await _db.RecipeImportReports.AsNoTracking().SingleAsync(x => x.RecipeId == recipe.Id);
             if (committed is not null || committedReport.LastWorkflowInstanceId == instanceId)
             {
-                // An unavailable/inconsistent read is not evidence of rollback.
-                // Do not compensate by removing an independently running child.
                 if (committed is null || committedReport.LastWorkflowInstanceId != instanceId
                     || !RecipeImportReportMapper.MatchesSnapshot(committed, reasons, note))
                     throw new InvalidDataException("Report acceptance has an inconsistent committed association.");
@@ -171,15 +162,11 @@ public class RecipeImportReportService
                 return await ToSubmissionResponseAsync(recipe, committedReport, true, instanceId, false);
             }
 
-            // Rollback can leave the request context tracking the attempted
-            // child and report update. Do not accidentally save either again.
             foreach (var entry in _db.ChangeTracker.Entries<WorkflowTask>().Where(x => x.Entity.InstanceId == instanceId).ToList())
                 entry.State = EntityState.Detached;
             foreach (var entry in _db.ChangeTracker.Entries<WorkflowInstance>().Where(x => x.Entity.Id == instanceId).ToList())
                 entry.State = EntityState.Detached;
             await _db.Entry(report).ReloadAsync();
-            // Association and launch roll back together. There is nothing
-            // to clear, and a different accepted attempt must stay intact.
             return await ToSubmissionResponseAsync(recipe, report, false, null, true);
         }
     }
@@ -212,8 +199,6 @@ public class RecipeImportReportService
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
-                // Missing/divergent authority is retained for reconciliation;
-                // it cannot be repaired by recapturing current recipe/files.
                 _logger?.LogWarning(ex, "Could not reconcile original repair intent for recipe {RecipeId}", recipeId);
             }
             finally { gate.Release(); }

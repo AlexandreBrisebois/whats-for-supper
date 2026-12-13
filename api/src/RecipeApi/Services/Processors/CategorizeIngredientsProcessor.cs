@@ -9,11 +9,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-/// <summary>
-/// Workflow processor that categorizes recipe ingredients into grocery sections using an LLM.
-/// Checks the <c>ingredient_categories</c> cache first; only uncached names are sent to the LLM
-/// in a single batch call. Results are upserted with <c>source='llm'</c>.
-/// </summary>
 public class CategorizeIngredientsProcessor(
     IClock clock,
     RecipeDbContext db,
@@ -32,16 +27,12 @@ public class CategorizeIngredientsProcessor(
         PropertyNameCaseInsensitive = true
     };
 
-    // The exact section strings sent to the LLM — Meat and Seafood are separate entries.
-    // "Dairy & Eggs" maps to DairyAndEggs; all others are direct name matches.
     private static readonly string[] LlmSections =
     [
         "Produce", "Meat", "Seafood", "Dairy & Eggs", "Frozen",
         "Bakery", "Pantry", "Beverages", "Deli", "Grocery"
     ];
 
-    // Maps the string values the LLM returns to GrocerySection enum values.
-    // Also accepts "Uncategorized" as a legacy alias for "Grocery".
     private static readonly Dictionary<string, GrocerySection> SectionStringToEnum =
         new(StringComparer.OrdinalIgnoreCase)
         {
@@ -55,10 +46,9 @@ public class CategorizeIngredientsProcessor(
             ["Beverages"] = GrocerySection.Beverages,
             ["Deli"] = GrocerySection.Deli,
             ["Grocery"] = GrocerySection.Grocery,
-            ["Uncategorized"] = GrocerySection.Grocery, // legacy alias
+            ["Uncategorized"] = GrocerySection.Grocery,
         };
 
-    // Maps GrocerySection enum values back to the canonical display strings stored in the DB.
     private static readonly Dictionary<GrocerySection, string> SectionEnumToString = new()
     {
         [GrocerySection.Produce] = "Produce",
@@ -83,7 +73,6 @@ public class CategorizeIngredientsProcessor(
         }
         catch (Exception ex)
         {
-            // Per spec: if LLM call fails, log and complete without throwing — workflow continues.
             logger.LogError(ex, "CategorizeIngredients: unexpected error for recipe {RecipeId} — workflow continues", recipeId);
         }
 
@@ -112,16 +101,11 @@ public class CategorizeIngredientsProcessor(
             || !result.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.String
             || message.GetString() != CompletionMessage(recipeId))
             throw new InvalidDataException("Original category completion receipt differs from its invocation.");
-        // Empty input, cached entries, no result and caught failure all emit
-        // this same text. It proves no original dictionary facts or publication.
-        // Unknown result extensions remain retained, without qualification.
         return recipeId;
     }
 
     private async Task CategorizeAsync(Guid recipeId, CancellationToken ct)
     {
-        // Current shopping associations own category names after canonical publication.
-        // Only unconverted recipes use their retained source supply adapter.
         var recipe = await db.Recipes.FindAsync([recipeId], ct);
         if (recipe is null)
         {
@@ -133,12 +117,10 @@ public class CategorizeIngredientsProcessor(
         if (supplyNames is null || supplyNames.Count == 0)
             return;
 
-        // 2 & 3. Normalize each name and filter out already-cached entries.
         var uncachedNames = await FindUncachedNamesAsync(supplyNames, recipeId, ct);
         if (uncachedNames.Count == 0)
             return;
 
-        // 4. Send uncached names to LLM in a single batch call.
         var llmResults = await CallLlmAsync(uncachedNames, ct);
         if (llmResults is null || llmResults.Count == 0)
         {
@@ -146,7 +128,6 @@ public class CategorizeIngredientsProcessor(
             return;
         }
 
-        // 5. Validate each returned section and upsert valid results.
         await UpsertCategoriesAsync(llmResults, uncachedNames, recipeId, ct);
     }
 
@@ -236,7 +217,6 @@ public class CategorizeIngredientsProcessor(
             var existing = await db.IngredientCategories.FindAsync([normalizedKey], ct);
             if (existing is not null)
             {
-                // Only overwrite if source is 'llm' — never overwrite 'manual' entries.
                 if (existing.Source == "manual")
                 {
                     logger.LogDebug(
@@ -275,10 +255,6 @@ public class CategorizeIngredientsProcessor(
         }
     }
 
-    /// <summary>
-    /// Sends a batch of normalized ingredient names to the LLM and returns the categorization results.
-    /// Returns null if the LLM call fails.
-    /// </summary>
     private async Task<List<LlmCategoryResult>?> CallLlmAsync(List<string> ingredientNames, CancellationToken ct)
     {
         var requestPayload = new
@@ -313,7 +289,6 @@ public class CategorizeIngredientsProcessor(
         }
         catch (Exception ex)
         {
-            // Per spec: if LLM call fails, log and return null — workflow continues.
             logger.LogError(ex, "CategorizeIngredients: LLM call failed — ingredients will fall back to AisleMapper at recompute time");
             return null;
         }
@@ -331,9 +306,6 @@ public class CategorizeIngredientsProcessor(
             : responseText;
     }
 
-    /// <summary>
-    /// Extracts the raw supply names from a recipe's <c>raw_metadata</c> JSON string.
-    /// </summary>
     private List<string> ExtractSupplyNames(string rawMetadata, Guid recipeId)
     {
         var results = new List<string>();
@@ -367,7 +339,6 @@ public class CategorizeIngredientsProcessor(
         return results;
     }
 
-    // ── Private DTOs ─────────────────────────────────────────────────────────
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record LlmCategoryResult(

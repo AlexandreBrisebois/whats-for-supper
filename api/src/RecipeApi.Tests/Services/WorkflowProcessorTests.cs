@@ -28,7 +28,6 @@ public class WorkflowProcessorTests : IDisposable
     [Fact]
     public async Task StartWorkflow_WithoutSchedule_TriggersImmediateWorkflow()
     {
-        // Arrange
         await SaveWorkflowAsync("child");
         var processor = CreateProcessor();
         var task = new WorkflowTask
@@ -41,10 +40,8 @@ public class WorkflowProcessorTests : IDisposable
         };
 
         await SaveParentAsync(task);
-        // Act
         var result = await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert
         var child = Assert.IsType<StartedWorkflowResult>(result);
         Assert.Equal("child", child.WorkflowId);
         Assert.Null(child.ScheduledAt);
@@ -57,7 +54,6 @@ public class WorkflowProcessorTests : IDisposable
     [Fact]
     public async Task StartWorkflow_WithCronSchedule_TriggersWorkflowWithScheduledRootTask()
     {
-        // Arrange
         await SaveWorkflowAsync("dreaming");
         var processor = CreateProcessor(new Dictionary<string, string?>
         {
@@ -76,10 +72,8 @@ public class WorkflowProcessorTests : IDisposable
         };
 
         await SaveParentAsync(task);
-        // Act
         var result = await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert
         var child = Assert.IsType<StartedWorkflowResult>(result);
         Assert.Equal("dreaming", child.WorkflowId);
         Assert.Equal(new DateTimeOffset(2026, 5, 9, 4, 30, 0, TimeSpan.Zero), child.ScheduledAt);

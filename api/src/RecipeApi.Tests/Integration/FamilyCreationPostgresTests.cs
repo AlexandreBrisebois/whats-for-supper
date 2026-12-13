@@ -31,25 +31,20 @@ public sealed class FamilyCreationPostgresTests
             });
             using var client = factory.CreateClient();
 
-            // 1. Initial creation succeeds
             var response1 = await client.PostAsJsonAsync("/api/family", new { name = "Alex" });
             Assert.Equal(HttpStatusCode.Created, response1.StatusCode);
 
-            // 2. Exact duplicate rejected with 409
             var responseExact = await client.PostAsJsonAsync("/api/family", new { name = "Alex" });
             Assert.Equal(HttpStatusCode.Conflict, responseExact.StatusCode);
             using var docExact = JsonDocument.Parse(await responseExact.Content.ReadAsStringAsync());
             Assert.Equal(409, docExact.RootElement.GetProperty("status").GetInt32());
 
-            // 3. Case variant rejected with 409
             var responseCase = await client.PostAsJsonAsync("/api/family", new { name = "alex" });
             Assert.Equal(HttpStatusCode.Conflict, responseCase.StatusCode);
 
-            // 4. Whitespace variant rejected with 409
             var responseWs = await client.PostAsJsonAsync("/api/family", new { name = "  Alex  " });
             Assert.Equal(HttpStatusCode.Conflict, responseWs.StatusCode);
 
-            // 5. Concurrent creation with equivalent names only creates at most one
             var t1 = client.PostAsJsonAsync("/api/family", new { name = "Sam" });
             var t2 = client.PostAsJsonAsync("/api/family", new { name = " sam " });
             var results = await Task.WhenAll(t1, t2);
@@ -57,7 +52,6 @@ public sealed class FamilyCreationPostgresTests
             Assert.Contains(HttpStatusCode.Created, statusCodes);
             Assert.Contains(HttpStatusCode.Conflict, statusCodes);
 
-            // Independent connection confirms the database state
             await using var persisted = new NpgsqlConnection(settings.ConnectionString);
             await persisted.OpenAsync();
             await using var qAlex = new NpgsqlCommand("SELECT count(*) FROM family_members WHERE lower(trim(name)) = 'alex'", persisted);

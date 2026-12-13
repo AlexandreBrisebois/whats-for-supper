@@ -4,7 +4,6 @@ using Microsoft.OpenApi;
 
 namespace RecipeApi.Infrastructure;
 
-/// <summary>The manual, bounded form reader owns validation; publish its exact approved wire shape.</summary>
 public static class PdfCaptureOpenApi
 {
     public static void AddServices(IServiceCollection services) =>

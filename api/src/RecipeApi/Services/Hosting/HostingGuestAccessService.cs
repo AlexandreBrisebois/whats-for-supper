@@ -164,7 +164,6 @@ public sealed class HostingGuestAccessService(HostingSharedContext ctx)
             return ExpiredGuestView("supperPassed", title, occasion.SupperDate, name);
         }
 
-        // First active open stamps firstOpenedAt & issuedForDate once under lock.
         if (participant.FirstOpenedAt is null || participant.IssuedForDate is null)
         {
             var transitionedFirstOpen = false;

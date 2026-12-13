@@ -8,7 +8,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Opt-in isolated PostgreSQL coverage for SFD-3 materialization and DDL transitions.</summary>
 public class RecipeSearchFilterMaterializerPostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";

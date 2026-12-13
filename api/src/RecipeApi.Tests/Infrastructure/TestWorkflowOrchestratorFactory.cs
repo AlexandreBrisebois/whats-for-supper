@@ -33,7 +33,6 @@ internal static class TestWorkflowOrchestratorFactory
                     UpdatedAt = DateTimeOffset.UtcNow
                 };
 
-                // Use a scope to access the DB from the singleton orchestrator mock
                 using (var scope = getServices().CreateScope())
                 {
                     var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

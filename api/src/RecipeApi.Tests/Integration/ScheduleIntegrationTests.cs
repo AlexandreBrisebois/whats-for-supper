@@ -14,11 +14,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for the Phase 10 Planner Full-Cycle workflow.
-/// Verifies the complete state machine: Draft → VotingOpen → Locked → Cooked,
-/// including vote purging, recipe validation, and persistence.
-/// </summary>
 public class ScheduleIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -83,9 +78,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     private static IReadOnlyList<GroceryLineItemDto> ReadGroceryItems(WeeklyPlan plan) =>
         JsonSerializer.Deserialize<List<GroceryLineItemDto>>(plan.GroceryItems ?? "[]") ?? [];
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Today Slot Persistence Tests (Tasks 1–3)
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task NonCookingValidation_RoundTripsAndRejectsRecipeConflict()
@@ -146,16 +138,13 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task AssignRecipe_CreatesCalendarEvent_WhenNoneExists()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Test Recipe" };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();
 
-        // Act
         await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
 
-        // Assert: a CalendarEvent exists with the correct RecipeId and today's Monday date
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
         var monday = today.AddDays(-daysToMonday);
@@ -169,7 +158,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task AssignRecipe_UpdatesExistingCalendarEvent_WhenOneExists()
     {
-        // Arrange: create two recipes and a CalendarEvent for today's Monday slot
         var originalRecipeId = Guid.NewGuid();
         var newRecipeId = Guid.NewGuid();
 
@@ -190,10 +178,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act: assign a different recipe to the same slot
         await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
 
-        // Assert: still only one CalendarEvent for that date, with the new RecipeId
         var eventsForDate = _db.CalendarEvents.Include(e => e.Dishes).Where(e => e.Date == monday).ToList();
         Assert.Single(eventsForDate);
         Assert.Equal(newRecipeId, eventsForDate[0].HeadlineRecipeId());
@@ -202,7 +188,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task AssignRecipe_ReopensSkippedCalendarEvent_WhenReplacingOrderedInSlot()
     {
-        // Arrange: existing skipped slot with no recipe assigned yet
         var newRecipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = newRecipeId, Name = "Changed Mind Recipe" });
 
@@ -218,10 +203,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act: assign a real recipe back into that skipped slot
         await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, newRecipeId));
 
-        // Assert: same slot now carries the recipe and is back to Planned
         var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == monday);
         Assert.Equal(newRecipeId, calendarEvent.HeadlineRecipeId());
         Assert.Equal(CalendarEventStatus.Planned, calendarEvent.Status);
@@ -230,14 +213,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ValidateDay_OrderedIn_WithNoExistingEvent_CreatesSkippedEvent()
     {
-        // Arrange: no CalendarEvent for today
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
 
-        // Act: validate with status 3 (Skipped / Ordered In) — no event exists
-        // EXPECTED OUTCOME on unfixed code: throws "No meal planned for this date"
         await _service.Lifecycle.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
 
-        // Assert: a CalendarEvent exists for today with Status == Skipped
         var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
         Assert.NotNull(calendarEvent);
         Assert.Equal(CalendarEventStatus.Skipped, calendarEvent.Status);
@@ -247,7 +226,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ValidateDay_OrderedIn_WithExistingEvent_MarksSkipped()
     {
-        // Arrange: create a Recipe and a CalendarEvent for today with Status = Planned
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Test Recipe" };
         _db.Recipes.Add(recipe);
@@ -262,20 +240,17 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act: validate with status 3 (Ordered In / Skipped) — event already exists
         await _service.Lifecycle.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(3));
 
-        // Assert: the existing CalendarEvent has Status == Skipped
         var calendarEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == today);
         Assert.NotNull(calendarEvent);
         Assert.Equal(CalendarEventStatus.Skipped, calendarEvent.Status);
-        Assert.Equal(recipeId, calendarEvent.HeadlineRecipeId()); // original recipe preserved
+        Assert.Equal(recipeId, calendarEvent.HeadlineRecipeId());
     }
 
     [Fact]
     public async Task OrderIn_Then_MoveToTomorrow_Through_Http_EndPoints_Succeeds()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "HTTP Flow Recipe" });
 
@@ -289,7 +264,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act: mirror the Home recovery flow through the actual HTTP endpoints
         var validateResponse = await _client.PostAsJsonAsync($"/api/schedule/day/{today:yyyy-MM-dd}/validate", new
         {
             status = 3,
@@ -304,7 +278,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             intent = "tomorrow",
         });
 
-        // Assert
         Assert.Equal(HttpStatusCode.OK, validateResponse.StatusCode);
         Assert.Equal(HttpStatusCode.OK, moveResponse.StatusCode);
 
@@ -325,7 +298,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task OrderIn_Then_MoveToTomorrow_Uses_FromIndex_When_Recipe_Is_Duplicated_Elsewhere()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Duplicated HTTP Flow Recipe" });
 
@@ -349,7 +321,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
 
         var todayIndex = ((int)today.DayOfWeek + 6) % 7;
 
-        // Act
         var validateResponse = await _client.PostAsJsonAsync($"/api/schedule/day/{today:yyyy-MM-dd}/validate", new
         {
             status = 3,
@@ -363,7 +334,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             intent = "tomorrow",
         });
 
-        // Assert
         Assert.Equal(HttpStatusCode.OK, validateResponse.StatusCode);
         Assert.Equal(HttpStatusCode.OK, moveResponse.StatusCode);
 
@@ -384,23 +354,17 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Equal(recipeId, tomorrowEvent!.HeadlineRecipeId());
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Phase 10 State Machine Tests
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task State_Transition_Draft_To_VotingOpen()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Pasta Carbonara" };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();
 
-        // Act: Open voting for week 0
         await _voting.OpenVotingAsync(0);
 
-        // Assert
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
         var monday = today.AddDays(-daysToMonday);
@@ -413,18 +377,15 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task State_Transition_VotingOpen_To_Locked_Purges_Votes()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var memberId = _factory.DefaultFamilyMemberId;
 
         var recipe = new Recipe { Id = recipeId, Name = "Pad Thai" };
         _db.Recipes.Add(recipe);
 
-        // Open voting first
         await _voting.OpenVotingAsync(0);
         await _db.SaveChangesAsync();
 
-        // Add votes while voting is open
         var vote1 = new RecipeVote { RecipeId = recipeId, FamilyMemberId = memberId, Vote = VoteType.Like };
         _db.RecipeVotes.Add(vote1);
         await _db.SaveChangesAsync();
@@ -432,14 +393,11 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var votesBeforeLock = _db.RecipeVotes.Count();
         Assert.Equal(1, votesBeforeLock);
 
-        // Act: Lock the schedule (Menu's In!)
         await _voting.LockScheduleAsync(0);
 
-        // Assert
         var plan = _db.WeeklyPlans.FirstOrDefault();
         Assert.Equal(WeeklyPlanStatus.Locked, plan?.Status);
 
-        // Votes must be purged
         var votesAfterLock = _db.RecipeVotes.Count();
         Assert.Equal(0, votesAfterLock);
     }
@@ -447,7 +405,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Recipe_LastCookedDate_NOT_Updated_On_Lock()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Grilled Fish", LastCookedDate = null };
         _db.Recipes.Add(recipe);
@@ -464,11 +421,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         );
         await _db.SaveChangesAsync();
 
-        // Act: Lock the schedule (Menu's In!)
-        // This should NOT update LastCookedDate yet
         await _voting.LockScheduleAsync(0);
 
-        // Assert
         var updatedRecipe = _db.Recipes.Find(recipeId);
         Assert.NotNull(updatedRecipe);
         Assert.Null(updatedRecipe.LastCookedDate);
@@ -477,7 +431,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Recipe_LastCookedDate_Updated_On_Cooked_Validation()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Risotto" };
         _db.Recipes.Add(recipe);
@@ -494,10 +447,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         );
         await _db.SaveChangesAsync();
 
-        // Act: Validate the day as "Cooked" (status = 2)
         await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
-        // Assert
         var updatedRecipe = _db.Recipes.Find(recipeId);
         Assert.NotNull(updatedRecipe?.LastCookedDate);
         var lastCookedDate = DateOnly.FromDateTime(updatedRecipe.LastCookedDate.Value.DateTime);
@@ -512,16 +463,13 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Vote_Polling_Reflects_Real_Time_Updates()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Steak" };
         _db.Recipes.Add(recipe);
 
-        // Open voting
         await _voting.OpenVotingAsync(0);
         await _db.SaveChangesAsync();
 
-        // Act: Add votes incrementally and verify count increases
         var member1 = Guid.NewGuid();
         var member2 = Guid.NewGuid();
         _db.AddMembers(member1, member2);
@@ -541,9 +489,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Equal(2, countAfterVote2);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Planner Grocery Persistence Tests
-    // ──────────────────────────────────────────────────────────────────────────────
 
     private async Task<string> CheckPersistedRowAsync(DateOnly monday)
     {
@@ -700,14 +645,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         Assert.Contains(ReadGroceryItems(target), item => item.NormalizedKey == "cross week cabbage" && item.RecipeIds.Contains(recipeId));
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Cook's Mode Persistence Tests
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task GroceryState_Persists_And_Can_Be_Retrieved()
     {
-        // Arrange
         var date = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)date.DayOfWeek - 1 + 7) % 7;
         var monday = date.AddDays(-daysToMonday);
@@ -723,27 +664,21 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.WeeklyPlans.Add(plan);
         await _db.SaveChangesAsync();
 
-        // Act: Retrieve the plan and check persistence
         var retrievedPlan = _db.WeeklyPlans.FirstOrDefault(p => p.Id == plan.Id);
 
-        // Assert
         Assert.NotNull(retrievedPlan);
         Assert.Equal(groceryStateJson, retrievedPlan.GroceryState);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Meal Skip & Recovery Tests
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task Skip_Meal_Removes_CalendarEvent_And_Marks_Skipped()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Soup" };
         _db.Recipes.Add(recipe);
 
-        var date = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc)).AddDays(1); // Tomorrow
+        var date = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc)).AddDays(1);
         var skipEvent = new CalendarEvent
         {
             Id = Guid.NewGuid(),
@@ -754,12 +689,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(skipEvent);
         await _db.SaveChangesAsync();
 
-        // Act: Skip the meal (remove via API or service)
         var eventToRemove = _db.CalendarEvents.First();
         _db.CalendarEvents.Remove(eventToRemove);
         await _db.SaveChangesAsync();
 
-        // Assert
         var remainingEvents = _db.CalendarEvents.Where(e => e.Date == date).ToList();
         Assert.Empty(remainingEvents);
     }
@@ -767,7 +700,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Move_To_Next_Week_Creates_New_WeeklyPlan_In_Draft_Status()
     {
-        // Arrange
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
         var monday = today.AddDays(-daysToMonday);
@@ -781,8 +713,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.WeeklyPlans.Add(currentPlan);
         await _db.SaveChangesAsync();
 
-        // Act: Move to next week (weekOffset = 1)
-        // This simulates opening the planner for the next week
         var nextMonday = monday.AddDays(7);
         var nextPlan = new WeeklyPlan
         {
@@ -793,21 +723,16 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.WeeklyPlans.Add(nextPlan);
         await _db.SaveChangesAsync();
 
-        // Assert
         var plans = _db.WeeklyPlans.OrderBy(p => p.WeekStartDate).ToList();
         Assert.Equal(2, plans.Count);
         Assert.Equal(WeeklyPlanStatus.Locked, plans[0].Status);
         Assert.Equal(WeeklyPlanStatus.Draft, plans[1].Status);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Grocery State Persistence Tests (Phase 10 Integration)
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task UpdateGroceryStateAsync_Persists_State_To_Database()
     {
-        // Arrange
         var date = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)date.DayOfWeek - 1 + 7) % 7;
         var monday = date.AddDays(-daysToMonday);
@@ -822,7 +747,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.WeeklyPlans.Add(plan);
         await _db.SaveChangesAsync();
 
-        // Act: Update via service
         var groceryState = new Dictionary<string, bool>
         {
             { "tomatoes", true },
@@ -830,7 +754,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         };
         await _groceryMutations.UpdateGroceryStateAsync(0, groceryState);
 
-        // Assert
         var retrieved = _db.WeeklyPlans.FirstOrDefault(p => p.Id == plan.Id);
         Assert.NotNull(retrieved);
         Assert.Contains("tomatoes", retrieved.GroceryState);
@@ -839,7 +762,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task UpdateGroceryState_PublishesGroceryUpdatedEvent()
     {
-        // Arrange
         var date = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)date.DayOfWeek - 1 + 7) % 7;
         var monday = date.AddDays(-daysToMonday);
@@ -860,10 +782,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             { "milk", false },
         };
 
-        // Act
         await _groceryMutations.UpdateGroceryStateAsync(0, groceryState);
 
-        // Assert: grocery_updated published with weekOffset 0 and the grocery state
         _publisherMock.Verify(
             p => p.PublishGroceryUpdatedAsync(
                 0,
@@ -874,14 +794,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             Times.Once);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Consensus Workflow Tests
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task Await_Consensus_Status_Represents_Voting_In_Progress()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Tacos" };
         _db.Recipes.Add(recipe);
@@ -897,7 +813,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(consensusEvent);
         await _db.SaveChangesAsync();
 
-        // Act: Add votes
         var member1 = Guid.NewGuid();
         _db.AddMembers(member1);
         _db.RecipeVotes.Add(
@@ -905,32 +820,24 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         );
         await _db.SaveChangesAsync();
 
-        // Assert
         var votes = _db.RecipeVotes.Where(v => v.RecipeId == recipeId).ToList();
         Assert.Single(votes);
 
-        // Validate the day (reach consensus)
-        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(1)); // 1 = Locked/Consensus reached
+        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(1));
 
-        // Votes should be purged after consensus
         var votesAfter = _db.RecipeVotes.Where(v => v.RecipeId == recipeId).ToList();
         Assert.Empty(votesAfter);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // Edge Case: Full Workflow Round-Trip
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task Complete_Workflow_Draft_To_Cooked_With_Votes_And_Persistence()
     {
-        // Arrange: Create initial recipe and calendar event
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "BBQ Ribs" };
         _db.Recipes.Add(recipe);
 
-        // Use a fixed date that we know exists for the event
-        var eventDate = new DateOnly(2026, 4, 27); // Monday
+        var eventDate = new DateOnly(2026, 4, 27);
         var calendarEvent = new CalendarEvent
         {
             Id = Guid.NewGuid(),
@@ -941,13 +848,11 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(calendarEvent);
         await _db.SaveChangesAsync();
 
-        // Step 1: Open voting
         await _voting.OpenVotingAsync(0);
         var planAfterVotingOpen = _db.WeeklyPlans.FirstOrDefault();
         Assert.NotNull(planAfterVotingOpen);
         Assert.Equal(WeeklyPlanStatus.VotingOpen, planAfterVotingOpen.Status);
 
-        // Step 2: Add votes
         var member1 = Guid.NewGuid();
         var member2 = Guid.NewGuid();
         _db.AddMembers(member1, member2);
@@ -958,60 +863,45 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         var votesBeforeLock = _db.RecipeVotes.Count();
         Assert.Equal(2, votesBeforeLock);
 
-        // Step 3: Note — Cook's Mode state is managed client-side (localStorage/IndexedDB)
-        // The server-side persistence is handled via grocery state in GroceryState column
 
-        // Step 4: Lock the schedule (Menu's In!)
         await _voting.LockScheduleAsync(0);
         var planAfterLock = _db.WeeklyPlans.FirstOrDefault();
         Assert.NotNull(planAfterLock);
         Assert.Equal(WeeklyPlanStatus.Locked, planAfterLock.Status);
 
-        // Verify votes purged
         var votesAfterLock = _db.RecipeVotes.Count();
         Assert.Equal(0, votesAfterLock);
 
-        // Verify LastCookedDate NOT updated yet
         var recipeAfterLock = _db.Recipes.Find(recipeId);
         Assert.Null(recipeAfterLock?.LastCookedDate);
 
-        // Step 5: Validate as Cooked
         await _service.Lifecycle.ValidateDayAsync(eventDate.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
-        // Verify LastCookedDate updated (set to today, not the event date)
         var recipeAfterCooked = _db.Recipes.Find(recipeId);
         Assert.NotNull(recipeAfterCooked?.LastCookedDate);
         var cookedDateOnly = DateOnly.FromDateTime(recipeAfterCooked.LastCookedDate.Value.DateTime);
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         Assert.Equal(today, cookedDateOnly);
 
-        // Verify event status updated
         var eventAfterCooked = _db.CalendarEvents.First();
         Assert.Equal(CalendarEventStatus.Cooked, eventAfterCooked.Status);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // SSE Publisher Integration Tests (Task 6)
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task AssignRecipe_PublishesWeekUpdatedAndFillTheGapEvents()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Lasagna" };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();
 
-        // Act
         await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
 
-        // Assert: week_updated published once
         _publisherMock.Verify(
             p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>()),
             Times.Once);
 
-        // Assert: fill_the_gap_invalidated published for weekOffset 0
         _publisherMock.Verify(
             p => p.PublishFillTheGapInvalidatedAsync(0, new DateOnly(2026, 10, 12)),
             Times.Once);
@@ -1020,7 +910,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task ValidateDay_PublishesSlotUpdatedEvent()
     {
-        // Arrange: create a recipe and calendar event for today
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Pasta" };
         _db.Recipes.Add(recipe);
@@ -1035,10 +924,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act: validate as Cooked (status = 2)
         await _service.Lifecycle.ValidateDayAsync(today.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
-        // Assert: slot_updated published with status 2
         _publisherMock.Verify(
             p => p.PublishSlotUpdatedAsync(
                 today,
@@ -1053,16 +940,13 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task LockSchedule_PublishesWeekUpdatedEvent()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Stir Fry" };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();
 
-        // Act
         await _voting.LockScheduleAsync(0);
 
-        // Assert: week_updated published once
         _publisherMock.Verify(
             p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>()),
             Times.Once);
@@ -1071,7 +955,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RemoveRecipe_PublishesWeekUpdatedAndFillTheGapEvents()
     {
-        // Arrange: create a recipe and calendar event for today
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Tacos" };
         _db.Recipes.Add(recipe);
@@ -1086,28 +969,21 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act
         await _assignment.RemoveRecipeAsync(today);
 
-        // Assert: week_updated published once
         _publisherMock.Verify(
             p => p.PublishWeekUpdatedAsync(It.IsAny<ScheduleDays>()),
             Times.Once);
 
-        // Assert: fill_the_gap_invalidated published
         _publisherMock.Verify(
             p => p.PublishFillTheGapInvalidatedAsync(It.IsAny<int>(), It.IsAny<DateOnly>()),
             Times.Once);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // SSE Publisher Integration Tests (Task 7) — Vote events from DiscoveryService
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task Vote_PublishesVoteUpdatedEvent()
     {
-        // Arrange: one family member, one recipe
         var memberId = Guid.NewGuid();
         var recipeId = Guid.NewGuid();
 
@@ -1115,10 +991,8 @@ public class ScheduleIntegrationTests : IAsyncLifetime
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta" });
         await _db.SaveChangesAsync();
 
-        // Act
         await _discoveryService.SubmitVoteAsync(recipeId, memberId, VoteType.Like);
 
-        // Assert: vote_updated published with the recipe ID and like count of 1
         _publisherMock.Verify(
             p => p.PublishVoteUpdatedAsync(recipeId, 1),
             Times.Once);
@@ -1127,8 +1001,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task VoteThresholdCrossed_PublishesSmartDefaultsUpdatedEvent()
     {
-        // Arrange: 2 family members → threshold = ceil((2+1)/2) = 2
-        // The threshold is crossed when the 2nd like vote is cast.
         var member1 = Guid.NewGuid();
         var member2 = Guid.NewGuid();
         var recipeId = Guid.NewGuid();
@@ -1138,21 +1010,16 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             new FamilyMember { Id = member2, Name = "Jordan" });
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Lasagna" });
 
-        // First vote — count becomes 1, threshold is 2, so (1 == 2) is false and (1 == 1) is true
-        // → smart_defaults_updated IS published on the first vote (count == threshold - 1)
         await _db.SaveChangesAsync();
 
-        // Act: cast first vote (count = 1, threshold - 1 = 1 → boundary hit)
         await _discoveryService.SubmitVoteAsync(recipeId, member1, VoteType.Like);
 
         _publisherMock.Verify(
             p => p.PublishSmartDefaultsUpdatedAsync(0, It.IsAny<SmartDefaultsDto>()),
             Times.Once);
 
-        // Reset mock to isolate the second vote assertion
         _publisherMock.Reset();
 
-        // Act: cast second vote (count = 2, threshold = 2 → boundary hit again)
         await _discoveryService.SubmitVoteAsync(recipeId, member2, VoteType.Like);
 
         _publisherMock.Verify(
@@ -1160,14 +1027,10 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             Times.Once);
     }
 
-    // ──────────────────────────────────────────────────────────────────────────────
-    // SSE Publisher Integration Tests (Task 8) — recipe_ready from RecipeReadyProcessor
-    // ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task RecipeReady_PublishesRecipeReadyEvent()
     {
-        // Arrange: a synthesized recipe that is ready
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe
         {
@@ -1196,11 +1059,9 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             UpdatedAt = new DateTimeOffset(2026, 10, 12, 1, 30, 0, TimeSpan.Zero),
         };
 
-        // Act
         var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, publisherMock.Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert: PublishRecipeReadyAsync called with the correct recipeId
         publisherMock.Verify(
             p => p.PublishRecipeReadyAsync(recipeId, It.IsAny<string>(), It.IsAny<string?>()),
             Times.Once);
@@ -1209,7 +1070,6 @@ public class ScheduleIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RecipeReady_PublishesEnrichedPayload()
     {
-        // Arrange: a recipe with a name and image
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe
         {
@@ -1238,11 +1098,9 @@ public class ScheduleIntegrationTests : IAsyncLifetime
             UpdatedAt = new DateTimeOffset(2026, 10, 12, 1, 30, 0, TimeSpan.Zero),
         };
 
-        // Act
         var processor = await RecipeApi.Tests.Services.RecipeServingsTests.ReadyProcessor(_db, publisherMock.Object);
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert: enriched payload — name and imageUrl are included
         publisherMock.Verify(
             p => p.PublishRecipeReadyAsync(
                 recipeId,

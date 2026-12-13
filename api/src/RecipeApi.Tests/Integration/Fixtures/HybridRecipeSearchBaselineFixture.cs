@@ -5,10 +5,6 @@ using System.Text.RegularExpressions;
 
 namespace RecipeApi.Tests.Integration.Fixtures;
 
-/// <summary>
-/// Versioned, source-owned corpus for the hybrid-search baseline. It deliberately
-/// models facts only; it neither changes serving behavior nor supplies aliases.
-/// </summary>
 public static partial class HybridRecipeSearchBaselineFixture
 {
     public const string Version = "2026.09.26.1";
@@ -18,7 +14,6 @@ public static partial class HybridRecipeSearchBaselineFixture
         Recipe("11111111-1111-1111-1111-111111111111", "Fresh Salmon with Vegetables", ["salmon", "zucchini", "tomato"], "Mediterranean", ["Supper"], "Main", "PT25M", "fresh-vegetables-fish", "{\"keywords\":[\"weeknight\"]}"),
         Recipe("22222222-2222-2222-2222-222222222222", "Saumon frais aux légumes", ["saumon", "courgette", "tomate"], "French", ["Dinner"], "Main", "30 mins", "fresh-vegetables-fish"),
         Recipe("33333333-3333-3333-3333-333333333333", "Hearty Beef Stew", ["beef", "potato", "carrot"], "Canadian", ["Supper"], "Stew", "PT1H30M", "hearty-cold-evening"),
-        // Representative French source shape copied from data/recipes/25f38bfb-33aa-4db6-abbd-e1545cab9090.
         Recipe("44444444-4444-4444-4444-444444444444", "Riz au four au consommé de bœuf et curcuma", ["0.25 tasse d'huile végétale", "1.5 tasses de riz blanc", "1 boîte (284 ml) de consommé de bœuf", "1.5 tasses d'eau chaude", "1 pincée de sel", "1 pincée de poivre", "0.5 c. à thé de sel d'oignon", "0.5 c. à thé de sel d'ail", "1 c. à thé de curcuma"], "French-Canadian", ["Dinner"], "Main", "PT1H5M", "hearty-cold-evening"),
         Recipe("55555555-5555-5555-5555-555555555555", "Lemon Chicken", ["chicken", "lemon", "rice"], "Mediterranean", ["Supper"], "Main", "25m", "chicken"),
         Recipe("66666666-6666-6666-6666-666666666666", "Poulet citronné", ["poulet", "citron", "riz"], "French", ["Dinner"], "Main", "PT25M", "chicken"),
@@ -37,8 +32,6 @@ public static partial class HybridRecipeSearchBaselineFixture
         Case("salmon", ["11111111-1111-1111-1111-111111111111"], "fresh-vegetables-fish", new("Mediterranean", 30)),
     ];
 
-    // Similar cases use pairwise and top-N relevance, rather than a universal exact order.
-    // SemanticGroup supplies the precomputed cross-language fixture embedding relation.
     public static readonly IReadOnlyList<SimilarFixtureCase> SimilarCases =
     [
         SimilarCase("11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333", 3),
@@ -46,8 +39,6 @@ public static partial class HybridRecipeSearchBaselineFixture
         SimilarCase("44444444-4444-4444-4444-444444444444", "33333333-3333-3333-3333-333333333333", "77777777-7777-7777-7777-777777777777", 3),
     ];
 
-    // This is a fixture embedding output table, not a word-to-word alias map.
-    // The production provider remains the owner of cross-language similarity.
     public static float[] EmbeddingFor(string semanticGroup)
     {
         var vector = new float[1536];

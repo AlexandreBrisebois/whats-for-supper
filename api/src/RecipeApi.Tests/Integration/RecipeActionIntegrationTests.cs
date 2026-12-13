@@ -39,7 +39,6 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task UploadOriginal_IncrementsImageCount_AndTriggersRegeneration()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe
         {
@@ -51,32 +50,26 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Seed the IRecipeStore as well (since ImageService uses it to find the next index)
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         await store.WriteInfoAsync(new RecipeInfo { Id = recipeId, ImageCount = 2 });
 
-        // Create a valid image file for upload
         using var content = new MultipartFormDataContent();
         using var fileContent = new ByteArrayContent(CreateSolidJpeg(100, 80));
         fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
         content.Add(fileContent, "file", "photo.jpg");
 
-        // Act
         var response = await _client.PostAsync($"/api/recipes/{recipeId}/originals", content);
 
-        // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var data = body.GetProperty("data");
-        Assert.Equal(2, data.GetProperty("id").GetInt32()); // Next index for Count=2 is 2
+        Assert.Equal(2, data.GetProperty("id").GetInt32());
 
-        // Verify DB update
         var recipe = await _db.Recipes.FindAsync(recipeId);
         _db.Entry(recipe!).Reload();
         Assert.Equal(3, recipe!.ImageCount);
 
-        // Verify Workflow Trigger
         _factory.WorkflowOrchestratorMock.Verify(o => o.TriggerAsync(
             "recipe-hero-regeneration",
             It.Is<Dictionary<string, string>>(p => p["recipeId"] == recipeId.ToString()),
@@ -93,7 +86,6 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task RegenerateHero_TriggersRegenerationWorkflow()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe
         {
@@ -105,13 +97,10 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
 
-        // Act
         var response = await _client.PostAsync($"/api/recipes/{recipeId}/hero/regenerate", null);
 
-        // Assert
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
-        // Verify Workflow Trigger
         _factory.WorkflowOrchestratorMock.Verify(o => o.TriggerAsync(
             "recipe-hero-regeneration",
             It.Is<Dictionary<string, string>>(d => d["recipeId"] == recipeId.ToString())),
@@ -126,17 +115,14 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task UploadOriginal_Returns404_ForMissingRecipe()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         using var content = new MultipartFormDataContent();
         using var fileContent = new ByteArrayContent(new byte[] { 0x01 });
         fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
         content.Add(fileContent, "file", "photo.jpg");
 
-        // Act
         var response = await _client.PostAsync($"/api/recipes/{recipeId}/originals", content);
 
-        // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
@@ -157,7 +143,6 @@ public class RecipeActionIntegrationTests : IAsyncLifetime
         var store = _factory.Services.GetRequiredService<IRecipeStore>();
         await store.WriteInfoAsync(new RecipeInfo { Id = recipeId, ImageCount = 2 });
 
-        // 2800x2000 raw pixels with EXIF Orientation 6 (90° CW -> upright 2000x2800 -> downscaled to 1571x2200)
         var rotated = InjectExifOrientation(CreateSolidJpeg(2800, 2000), orientation: 6);
         using var content = new MultipartFormDataContent();
         using var fileContent = new ByteArrayContent(rotated);

@@ -26,25 +26,19 @@ internal sealed class ManagementBackupService(
         Func<string, CancellationToken, bool, Task> exportInterestAsync)
     {
         await using var snapshotTransaction = await VotingBoundary.BeginAsync(db);
-        // EXCLUSIVE also drains cooperating FOR UPDATE/SHARE file publishers.
-        // SHARE alone excludes SQL updates but still permits their row-lock phase.
-        // Ordinary SELECT reads remain available during this existing backup boundary.
         await db.Database.ExecuteSqlRawAsync("LOCK TABLE recipes IN EXCLUSIVE MODE");
         if (await db.RecipePhysicalDeletions.AsNoTracking().AnyAsync(x => x.CompletedAt == null))
             throw new RecoveryBusyException("Complete or reconcile pending recipe physical retirement before backing up live recipe files.");
 
-        // 1. Refresh current member values and membership, including an empty household.
         var dbMembers = await db.FamilyMembers.AsNoTracking().ToListAsync();
         await ManagementSharedHelpers.WriteJsonAsync(Path.Combine(DataRoot, "family-members.json"), dbMembers, CancellationToken.None);
 
-        // 2. Backup Recipes (Update notes/rating or create missing)
         var historyRecipeIds = await db.WeeklyHouseholdInterests.Select(h => h.RecipeId).Distinct().ToArrayAsync();
         var recipes = await db.Recipes.IgnoreQueryFilters().AsNoTracking().Where(r => r.DeletedAt == null || historyRecipeIds.Contains(r.Id)).ToListAsync();
         int backedUpCount = 0;
         foreach (var recipe in recipes)
         {
             await using var pdfSource = await recipeStore.ReadSourcePdfAsync(recipe.Id);
-            // Skip if recipe is not ready and has no payload worth persisting
             var isReady = (!string.IsNullOrEmpty(recipe.Name) && recipe.ImageCount > 0)
                        || (!string.IsNullOrEmpty(recipe.Name) && recipe.IsSynthesized);
             if (!historyRecipeIds.Contains(recipe.Id) && pdfSource is null && !isReady &&
@@ -56,7 +50,6 @@ internal sealed class ManagementBackupService(
                 continue;
             }
 
-            // recipe.info — update if exists, create if missing
             var existing = await recipeStore.ReadInfoAsync(recipe.Id);
             if (existing != null)
             {
@@ -123,13 +116,11 @@ internal sealed class ManagementBackupService(
                 await recipeStore.WriteInfoAsync(info);
             }
 
-            // Refresh supported content, including cleared values, without touching media.
             await recipeStore.WriteRecipeJsonAsync(recipe.Id, ManagementSharedHelpers.SerializeRecipeBackup(recipe));
 
             backedUpCount++;
         }
 
-        // 3. Backup Weekly Plans
         var weeklyPlans = await db.WeeklyPlans.AsNoTracking().ToListAsync();
         foreach (var plan in weeklyPlans)
         {
@@ -143,7 +134,6 @@ internal sealed class ManagementBackupService(
             logger.LogInformation("Backed up {Count} weekly plans to {Path}", weeklyPlans.Count, plansPath);
         }
 
-        // 4. Backup Calendar Events
         var calendarEvents = await db.CalendarEvents.AsNoTracking().ToListAsync();
         {
             var eventsPath = Path.Combine(DataRoot, "calendar-events.json");
@@ -152,7 +142,6 @@ internal sealed class ManagementBackupService(
             logger.LogInformation("Backed up {Count} calendar events to {Path}", calendarEvents.Count, eventsPath);
         }
 
-        // 4a. Backup Supper Dishes
         var supperDishes = (await db.SupperDishes
                 .AsNoTracking()
                 .OrderBy(d => d.OccurrenceId)
@@ -164,7 +153,6 @@ internal sealed class ManagementBackupService(
         await ManagementSharedHelpers.WriteJsonAsync(SupperDishesBackupPath, supperDishes, CancellationToken.None);
         logger.LogInformation("Backed up {Count} supper dishes to {Path}", supperDishes.Count, SupperDishesBackupPath);
 
-        // 4b. Backup Hosting Occasions & Guest Tokens (always overwrite, including empty arrays)
         var hostingOccasions = (await db.HostingOccasions
                 .AsNoTracking()
                 .OrderBy(o => o.SupperDate)
@@ -187,7 +175,6 @@ internal sealed class ManagementBackupService(
         await ManagementSharedHelpers.WriteJsonAsync(HostingGuestTokensBackupPath, hostingGuestTokens, CancellationToken.None);
         logger.LogInformation("Backed up {Count} hosting guest tokens to {Path}", hostingGuestTokens.Count, HostingGuestTokensBackupPath);
 
-        // 5. Backup Ingredient Categories
         var ingredientCategories = await db.IngredientCategories.AsNoTracking().ToListAsync();
         var categoriesPath = Path.Combine(DataRoot, "ingredient-categories.csv");
         var csvLines = new List<string>(ingredientCategories.Count + 1)
@@ -202,12 +189,8 @@ internal sealed class ManagementBackupService(
         await File.WriteAllLinesAsync(categoriesPath, csvLines);
         logger.LogInformation("Backed up {Count} ingredient categories to {Path}", ingredientCategories.Count, categoriesPath);
 
-        // 6. Backup search index sidecars (only for recipes with index_status = 'ready')
         await searchService.ExportReadySidecarsAsync();
 
-        // 7. Backup active recipe import reports. Always overwrite the artifact,
-        // including with an empty array, so resolved reports cannot be resurrected
-        // from a stale backup during disaster recovery.
         var importReports = (await db.RecipeImportReports
                 .AsNoTracking()
                 .OrderBy(report => report.RecipeId)

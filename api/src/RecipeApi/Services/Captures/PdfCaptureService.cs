@@ -4,7 +4,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>Acceptance only. PDF validity and page rendering belong to recipe-import.</summary>
 public sealed class PdfCaptureService(
     IClock clock,
     RecipeDbContext db,
@@ -16,7 +15,6 @@ public sealed class PdfCaptureService(
 
     public async Task<Guid> AcceptAsync(Guid memberId, IFormFile file, int rating, string? notes, CancellationToken ct)
     {
-        // Read the bounded upload completely before creating an aggregate. Never use the filename as a path.
         await using var source = file.OpenReadStream();
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
@@ -62,7 +60,6 @@ public sealed class PdfCaptureService(
         db.RecipeSearchDocuments.Add(new RecipeSearchDocument { RecipeId = id });
         await db.SaveChangesAsync(ct);
 
-        // Preserve the existing acceptance/enqueue boundary: persisted ID is not a delivery guarantee.
         try
         {
             await orchestrator.TriggerAsync("recipe-import", new Dictionary<string, string>

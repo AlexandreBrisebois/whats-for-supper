@@ -7,10 +7,8 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Tests.Infrastructure;
 
-/// <summary>Seeds rows in the shape PostgreSQL requires.</summary>
 public static class DatabaseSeeds
 {
-    /// <summary>Publishes the search document that indexing would produce, which lexical search reads.</summary>
     public static void IndexForSearch(this RecipeDbContext db, params Recipe[] recipes)
     {
         var builder = new RecipeSearchDocumentBuilder();
@@ -29,7 +27,6 @@ public static class DatabaseSeeds
         }
     }
 
-    /// <summary>The database only accepts a change to canonical recipe data under a new content revision.</summary>
     public static void AdvanceContentRevision(Recipe recipe)
     {
         if (recipe.StructuredContent is null) return;
@@ -38,7 +35,6 @@ public static class DatabaseSeeds
         recipe.StructuredContent = content.ToJsonString();
     }
 
-    /// <summary>jsonb normalizes whitespace and key order, so stored documents compare by value.</summary>
     public static void AssertSameJson(string? expected, string? actual)
     {
         Assert.NotNull(expected);
@@ -46,7 +42,6 @@ public static class DatabaseSeeds
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(actual)), $"Expected JSON {expected} but was {actual}");
     }
 
-    /// <summary>The current time at PostgreSQL's microsecond precision, so it survives a round trip.</summary>
     public static DateTimeOffset Now()
     {
         var now = DateTimeOffset.UtcNow;
@@ -55,7 +50,6 @@ public static class DatabaseSeeds
 
     private const int EmbeddingDimensions = 1536;
 
-    /// <summary>The leading values followed by zeros, as wide as the vector column.</summary>
     public static float[] Embedding(params float[] leading)
     {
         var vector = new float[EmbeddingDimensions];
@@ -66,10 +60,6 @@ public static class DatabaseSeeds
     public static string EmbeddingJson(params float[] leading) =>
         "[" + string.Join(',', Embedding(leading).Select(value => value.ToString(CultureInfo.InvariantCulture))) + "]";
 
-    /// <summary>
-    /// The discovery projection is a view, so a test arranges the recipe behind it. A recipe already
-    /// added under the same id is made eligible; otherwise one is created from the expected projection.
-    /// </summary>
     public static void AddDiscoverable(this RecipeDbContext db, params DiscoveryRecipe[] rows)
     {
         foreach (var row in rows)
@@ -89,7 +79,6 @@ public static class DatabaseSeeds
         }
     }
 
-    /// <summary>Adds a household member for each id that does not have one yet.</summary>
     public static void AddMembers(this RecipeDbContext db, params Guid[] ids)
     {
         foreach (var id in ids.Distinct())

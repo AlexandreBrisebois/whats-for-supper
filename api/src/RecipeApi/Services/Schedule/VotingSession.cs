@@ -6,7 +6,6 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services;
 
-/// <summary>Host-local, serialized projection. Persisted voting ownership remains with VotingBoundary.</summary>
 public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSession> logger) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -60,7 +59,6 @@ public sealed class VotingSession(IServiceScopeFactory scopes, ILogger<VotingSes
                     defaults = await new SmartDefaultsReader(db).ReadAsync(offset, context);
                 }
                 var consensusThreshold = FamilyMatchRule.RequiredLikes(await db.FamilyMembers.CountAsync(cancellationToken));
-                // Only successful coherent reads may advance the host-local projection.
                 var required = defaults is null ? (int?)null : defaults.PreSelectedRecipes.Count + defaults.OpenSlots.Count;
                 var covered = defaults is null ? (int?)null : Math.Min(required!.Value, defaults.ConsensusRecipesCount);
                 var converged = _roundId == round && _converged;

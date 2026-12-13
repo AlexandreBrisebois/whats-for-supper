@@ -52,7 +52,6 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task Patch_RejectsRetiredFreeTextInstructions_AndLeavesTheRecipeUnchanged()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var initialInstructions = new[] { "Step 1", "Step 2" };
         var recipe = new Recipe
@@ -76,10 +75,8 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             recipeInstructions = newInstructions
         };
 
-        // Act
         var response = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", updateDto);
 
-        // Assert
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var unchanged = await _db.Recipes.FindAsync(recipeId);
         await _db.Entry(unchanged!).ReloadAsync();
@@ -219,14 +216,12 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
         await store.WriteInfoAsync(new RecipeInfo { Id = recipeId, Name = "Quick Tacos", TotalTime = "PT20M", IsReady = true });
         await store.WriteRecipeJsonAsync(recipeId, initialRaw);
 
-        // 1. Omitting totalTime preserves existing value
         var omitResponse = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new { name = "Quick Beef Tacos" });
         Assert.Equal(HttpStatusCode.OK, omitResponse.StatusCode);
         _db.ChangeTracker.Clear();
         Assert.Equal("PT20M", (await _db.Recipes.FindAsync(recipeId))!.TotalTime);
         Assert.Equal("PT20M", (await store.ReadInfoAsync(recipeId))!.TotalTime);
 
-        // 2. Updating totalTime persists to DB, detail DTO, recipe.info, and recipe.json
         var updateResponse = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new { totalTime = "PT45M" });
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         using (var updateBody = JsonDocument.Parse(await updateResponse.Content.ReadAsStringAsync()))
@@ -241,7 +236,6 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             Assert.Equal("PT45M", diskDoc.RootElement.GetProperty("totalTime").GetString());
         }
 
-        // 3. Clearing totalTime with null clears DB, detail DTO, recipe.info, and recipe.json
         var clearResponse = await _client.PatchAsJsonAsync($"/api/recipes/{recipeId}", new { totalTime = (string?)null });
         Assert.Equal(HttpStatusCode.OK, clearResponse.StatusCode);
         _db.ChangeTracker.Clear();

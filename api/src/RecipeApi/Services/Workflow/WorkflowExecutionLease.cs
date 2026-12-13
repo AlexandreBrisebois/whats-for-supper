@@ -4,9 +4,6 @@ using RecipeApi.Data;
 
 namespace RecipeApi.Services;
 
-// Own the task from its final eligibility read through processor/result handling.
-// A timestamp is not liveness proof. No transaction is held across the processor:
-// its child/publication commits use their existing independent scopes/locks.
 internal sealed class WorkflowExecutionLease : IAsyncDisposable
 {
     private sealed class Gate : IDisposable
@@ -42,8 +39,6 @@ internal sealed class WorkflowExecutionLease : IAsyncDisposable
             acquired = await gate.Semaphore.WaitAsync(wait ? Timeout.Infinite : 0, ct);
             if (!acquired) return null;
             lease = new WorkflowExecutionLease(id, gate);
-            // A dedicated unpooled session makes disposal release ownership even
-            // after cancellation/failed unlock, without returning a locked pool slot.
             var settings = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString()) { Pooling = false };
             lease.connection = new NpgsqlConnection(settings.ConnectionString);
             await lease.connection.OpenAsync(ct);

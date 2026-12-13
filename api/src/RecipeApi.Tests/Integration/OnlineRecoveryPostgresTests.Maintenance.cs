@@ -26,7 +26,6 @@ public partial class OnlineRecoveryPostgresTests
         await using (await gate.EnterAsync(RecoveryAccess.Publish, CancellationToken.None))
             await File.WriteAllTextAsync(path, "{\"operationId\":\"maintenance-test\",\"candidate\":\"selected-commit\"}");
 
-        // The durable intent, not the lifetime of an operator's DB session, owns the hold.
         using var freshScope = app.Services.CreateScope();
         var fresh = freshScope.ServiceProvider.GetRequiredService<RecoveryBoundary>();
         await Assert.ThrowsAsync<RecoveryBusyException>(() => fresh.EnterAsync(RecoveryAccess.Write, CancellationToken.None));
@@ -47,7 +46,6 @@ public partial class OnlineRecoveryPostgresTests
             .ReconcileActivationAsync(fresh, services.GetRequiredService<RecoverySnapshotService>(), CancellationToken.None));
         Assert.Equal(before, await db.FamilyMembers.AsNoTracking().OrderBy(x => x.Id).Select(x => new { x.Id, x.Name }).ToListAsync());
 
-        // Operator removal is allowed only after stopped-app read-back; no timer clears it.
         File.Delete(path);
         await using (await fresh.EnterAsync(RecoveryAccess.Write, CancellationToken.None)) { }
         await services.GetRequiredService<SupperProjectionInvalidation>()

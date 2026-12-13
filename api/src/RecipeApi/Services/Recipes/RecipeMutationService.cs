@@ -20,15 +20,10 @@ public sealed class RecipeMutationService(
     IScheduleEventPublisher? publisher = null,
     StructuredRecipeContentStore? structuredEditor = null)
 {
-    /// <summary>
-    /// Applies a partial update to a recipe's user-editable fields.
-    /// Persists changes to both the database and the recipe.info file on disk.
-    /// </summary>
     public async Task<RecipeDetailResponseDto> UpdateRecipe(Guid id, UpdateRecipeDto dto)
     {
         if (dto.HasServings && (dto.Servings is null || dto.Servings <= 0))
             throw new ArgumentException("Servings must be a whole number from 1 to 2147483647.");
-        // Recipe content is only written by the guarded canonical owner.
         if (structuredEditor is not null && (dto.HasStructuredContent ||
             dto.HasServings && dto.Ingredients is null && dto.RecipeInstructions is null))
         {
@@ -41,8 +36,6 @@ public sealed class RecipeMutationService(
                 var saved = await db.Recipes.SingleAsync(x => x.Id == id);
                 if (dto.HasServings || dto.IngredientLines.ValueKind != JsonValueKind.Undefined)
                     await projectionPublisher.PublishAsync(await projectionInvalidation.AffectedWeeksAsync(id));
-                // Capture the operation's authoritative snapshot before metadata
-                // synchronization reloads the row under its own coordination.
                 var response = new RecipeDetailResponseDto
                 {
                     UpdatedAt = saved.UpdatedAt,
@@ -57,8 +50,6 @@ public sealed class RecipeMutationService(
         var recipe = await db.Recipes.FindAsync(id)
             ?? throw new KeyNotFoundException($"Recipe {id} not found.");
 
-        // Free-text ingredients and instructions belong to the retired content format.
-        // Check before mutating ANY tracked or disk field.
         RecipeContentInput.Validate(dto);
         if (dto.HasStructuredContent || dto.Ingredients is not null || dto.RecipeInstructions is not null
             || recipe.StructuredContent is not null && dto.HasServings)
@@ -112,7 +103,6 @@ public sealed class RecipeMutationService(
         if (dto.HasServings)
             await projectionPublisher.PublishAsync(affectedWeeks);
 
-        // Re-enqueue search index after the recipe and pending sidecar commit.
         if (searchRelevantChanged)
         {
             try
@@ -135,7 +125,6 @@ public sealed class RecipeMutationService(
         };
     }
 
-    // Shared ordinary field semantics for legacy and isolated canonical transactions.
     internal static void ApplyEditableDetailFields(Recipe recipe, UpdateRecipeDto dto, IValidationService validation)
     {
         if (dto.Rating.HasValue) validation.ValidateRating(dto.Rating.Value);
@@ -182,7 +171,6 @@ public sealed class RecipeMutationService(
 
     private async Task SynchronizeDetailMetadata(Guid id, UpdateRecipeDto dto, Recipe recipe)
     {
-        // Keep recipe.info on disk in sync with the DB
         await using var metadataTransaction = await RecipeRotation.LockAsync(db, id);
         await images.UpdateRecipeInfo(
             id,
@@ -196,7 +184,6 @@ public sealed class RecipeMutationService(
 
         if (dto.IsDiscoverable.HasValue || dto.MealTypes is not null)
         {
-            // The lock reloads the current row; an older request must not replace newer intent on disk.
             var info = await recipeStore.ReadInfoAsync(id) ?? new RecipeInfo { Id = id };
             info.IsDiscoverable = recipe.IsDiscoverable;
             info.RotationVersion = 1;

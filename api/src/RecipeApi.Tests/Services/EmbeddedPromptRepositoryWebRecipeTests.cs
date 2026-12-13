@@ -3,12 +3,8 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-/// <summary>
-/// Tests for EmbeddedPromptRepository loading of WebRecipeExtraction and the extract-web-recipe.md prompt.
-/// </summary>
 public class EmbeddedPromptRepositoryWebRecipeTests
 {
-    // ── GetPrompt ─────────────────────────────────────────────────────────────
 
     [Fact]
     public void GetPrompt_WebRecipeExtraction_ReturnsNonEmptyString()
@@ -21,7 +17,6 @@ public class EmbeddedPromptRepositoryWebRecipeTests
         Assert.NotEmpty(prompt);
     }
 
-    // ── Prompt content ────────────────────────────────────────────────────────
 
     [Fact]
     public void PromptText_ContainsJsonLdInstruction()

@@ -74,7 +74,6 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
         var sourceMonday = new DateOnly(2026, 10, 12);
         var moved = new Recipe { Id = Guid.NewGuid(), Name = "Move this", Ingredients = "[\"carrots\"]",
             StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildCanonicalContent([("carrots", null, null)]) };
-        // Unsupported metadata is intentionally unresolved, not a grocery infrastructure failure.
         var malformed = new Recipe { Id = Guid.NewGuid(), Name = "Existing bad metadata", RawMetadata = "[]",
             StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildCanonicalContent([]) };
         _db.Recipes.AddRange(moved, malformed);
@@ -164,10 +163,8 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Open_Voting_And_Create_WeeklyPlan()
     {
-        // Act
         await _voting.OpenVotingAsync(0);
 
-        // Assert
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
         var monday = today.AddDays(-daysToMonday);
@@ -180,17 +177,14 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Purge_Votes_On_Lock()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var memberId = _factory.DefaultFamilyMemberId;
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Test" });
         _db.RecipeVotes.Add(new RecipeVote { RecipeId = recipeId, FamilyMemberId = memberId, Vote = VoteType.Like });
         await _db.SaveChangesAsync();
 
-        // Act
         await _voting.LockScheduleAsync(0);
 
-        // Assert
         Assert.Empty(_db.RecipeVotes);
         var plan = _db.WeeklyPlans.FirstOrDefault();
         Assert.Equal(WeeklyPlanStatus.Locked, plan?.Status);
@@ -199,7 +193,6 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Update_LastCookedDate_On_Validation()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe { Id = recipeId, Name = "Test" };
         _db.Recipes.Add(recipe);
@@ -207,10 +200,8 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipeId), Date = date, Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
 
-        // Act
-        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2)); // 2 = Cooked
+        await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(2));
 
-        // Assert
         var updatedRecipe = _db.Recipes.Find(recipeId);
         Assert.NotNull(updatedRecipe?.LastCookedDate);
         var updatedEvent = _db.CalendarEvents.First();

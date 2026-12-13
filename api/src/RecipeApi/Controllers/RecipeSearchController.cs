@@ -12,7 +12,6 @@ public class RecipeSearchController(
     RecipeSearchFilterService searchFilterService,
     SearchReconciliationWorkflow searchReconciliation) : ControllerBase
 {
-    /// <summary>GET /api/recipes/search/filters — configured and materialized search vocabulary.</summary>
     [HttpGet("search/filters")]
     [SkipWrapping]
     public async Task<IActionResult> GetSearchFilters(CancellationToken ct)
@@ -21,7 +20,6 @@ public class RecipeSearchController(
         return Ok(result);
     }
 
-    /// <summary>POST /api/recipes/search — deterministic hybrid recipe search.</summary>
     [HttpPost("search")]
     [SkipWrapping]
     public async Task<IActionResult> Search([FromBody] RecipeSearchRequestDto dto, CancellationToken ct)
@@ -46,7 +44,6 @@ public class RecipeSearchController(
         }
     }
 
-    /// <summary>POST /api/recipes/{id}/reindex — queue search index refresh for a single ready recipe.</summary>
     [HttpPost("{id:guid}/reindex")]
     [SkipWrapping]
     public async Task<IActionResult> Reindex(Guid id, CancellationToken ct)

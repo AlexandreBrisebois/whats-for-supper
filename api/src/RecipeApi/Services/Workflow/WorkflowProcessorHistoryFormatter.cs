@@ -7,9 +7,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Workflow;
 
-/// <summary>
-/// Pure snapshot, serialization, hashing, and validation helpers for <see cref="WorkflowProcessorHistory"/>.
-/// </summary>
 internal static class WorkflowProcessorHistoryFormatter
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -27,8 +24,6 @@ internal static class WorkflowProcessorHistoryFormatter
     internal sealed record Request(int Version, Guid Id, string WorkflowId, string? Parameters,
         string? Capture, WorkflowStatus ParentStatus, TaskFacts Task);
 
-    // Nullable observations are required constructor fields: omission does not
-    // prove that preparation/acceptance had not happened.
     internal sealed record ChildFacts(Guid Id, Guid ParentTaskId, string Request, string RequestHash,
         string? Prepared, string? PreparedHash, DateTimeOffset? AcceptedAt, DateTimeOffset CreatedAt)
     {
@@ -211,8 +206,6 @@ internal static class WorkflowProcessorHistoryFormatter
 
     private static void ValidateChildCommand(string rawOutcome, Request request, Outcome outcome)
     {
-        // Version 1 never captured the command. Its selected ID stays an
-        // unqualified observation, rather than borrowing today's child graph.
         if (outcome.Version == 1)
         {
             Require(outcome.ChildCommand is null);
@@ -295,9 +288,6 @@ internal static class WorkflowProcessorHistoryFormatter
             ValidateRecipeAssociation(request, operation.RecipeId);
             var result = StructuredRecipeContentStore.ReadValidatedRetainedResult(operation);
             Require(result.Content is not null && result.CreatedIds is not null);
-            // Validate retained content without comparing it to a current recipe.
-            // This does not supply missing original request/evidence/dictionary
-            // authority or certify that the processor computed the right result.
             StructuredRecipeContentStore.ValidateContent(result.Content);
             var ids = result.Content.IngredientLines.Select(x => x.Id)
                 .Concat(result.Content.InstructionSections.Select(x => x.Id))

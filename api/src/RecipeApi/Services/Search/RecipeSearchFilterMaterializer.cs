@@ -10,7 +10,6 @@ public sealed record RecipeSearchFilterSnapshot(
     IReadOnlyList<string> PromotedCuisines,
     IReadOnlyList<string> AllCuisines);
 
-/// <summary>Builds the durable Dreaming-only facts consumed later by Search and filter serving.</summary>
 public class RecipeSearchFilterMaterializer(RecipeDbContext db, IClock clock)
 {
     private const int PromotedCuisineLimit = 6;
@@ -109,7 +108,6 @@ public class RecipeSearchFilterMaterializer(RecipeDbContext db, IClock clock)
     private sealed record CuisinePayload(IReadOnlyList<string> Promoted, IReadOnlyList<string> All);
 }
 
-/// <summary>Startup-only retryable initialization; Search never invokes this path.</summary>
 public class RecipeSearchFilterBackfillService(ScheduleLifecycleService scheduleLifecycle, RecipeSearchFilterMaterializer materializer)
 {
     public async Task InitializeAsync(CancellationToken ct)

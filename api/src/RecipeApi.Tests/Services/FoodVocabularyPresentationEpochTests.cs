@@ -25,8 +25,6 @@ public sealed class FoodVocabularyPresentationEpochTests
         var membership = (await fixture.Db.FamilySettings.AsNoTracking().SingleAsync()).Value.GetRawText();
         var before = await fixture.Store.CapturePresentationAsync([]);
 
-        // Exercise the presentation boundary with the actual root pointer and
-        // retained older facts. This is not a qualification of the restore engine.
         var nextGeneration = Guid.NewGuid(); fixture.SelectGeneration(nextGeneration);
         row.PresentationSequence = "4"; await fixture.Db.SaveChangesAsync();
         var after = await fixture.Store.CapturePresentationAsync([]);

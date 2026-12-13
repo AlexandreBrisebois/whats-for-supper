@@ -15,23 +15,17 @@ public sealed class RecipeImportAndStatusService(
     IRecipeImageOptimizer imageOptimizer,
     ILogger<RecipeImportAndStatusService> logger)
 {
-    /// <summary>
-    /// Creates a new recipe from a multipart upload.
-    /// Validates images and form fields, saves to disk and DB, writes recipe.info.
-    /// </summary>
     public async Task<Guid> CreateRecipe(
         Guid familyMemberId,
         IFormFileCollection files,
         CreateRecipeDto request)
     {
-        // 1. Verify family member exists (prevent FK violation and 500 error)
         var memberExists = await db.FamilyMembers.AnyAsync(m => m.Id == familyMemberId);
         if (!memberExists)
         {
             throw new KeyNotFoundException($"Family member with ID {familyMemberId} not found. Your session may be stale.");
         }
 
-        // 2. Validate inputs
         validation.ValidateImageCount(files.Count);
         foreach (var file in files)
             validation.ValidateImage(file);
@@ -91,8 +85,6 @@ public sealed class RecipeImportAndStatusService(
         db.RecipeSearchDocuments.Add(new RecipeSearchDocument { RecipeId = recipeId });
         await db.SaveChangesAsync();
 
-        // Trigger the recipe-import workflow asynchronously.
-        // This queues the background extraction (OCR/AI) of the recipe content from photos.
         try
         {
             await orchestrator.TriggerAsync("recipe-import", new Dictionary<string, string>
@@ -109,11 +101,6 @@ public sealed class RecipeImportAndStatusService(
         return recipeId;
     }
 
-    /// <summary>
-    /// Creates a stub recipe from a text description.
-    /// Sets ImageCount = 0, IsDiscoverable = false.
-    /// Triggers the goto-synthesis workflow to synthesise the full recipe via AI.
-    /// </summary>
     public async Task<RecipeDto> DescribeRecipe(DescribeRecipeDto dto, Guid? familyMemberId = null)
     {
         var recipeId = Guid.NewGuid();
@@ -147,8 +134,6 @@ public sealed class RecipeImportAndStatusService(
             CreatedAt = now
         });
 
-        // Trigger the goto-synthesis workflow asynchronously.
-        // Failure to trigger is non-fatal — the recipe row exists and status stays "pending".
         try
         {
             await orchestrator.TriggerAsync("goto-synthesis", new Dictionary<string, string>
@@ -165,10 +150,6 @@ public sealed class RecipeImportAndStatusService(
         return RecipeMapper.MapToDto(recipe);
     }
 
-    /// <summary>
-    /// Enqueues a URL for background acquisition and extraction.
-    /// Triggers the url-import workflow.
-    /// </summary>
     public async Task<Guid> CaptureUrl(CaptureUrlDto dto, Guid familyMemberId)
     {
         var recipeId = Guid.NewGuid();
@@ -205,7 +186,6 @@ public sealed class RecipeImportAndStatusService(
         db.RecipeSearchDocuments.Add(new RecipeSearchDocument { RecipeId = recipeId });
         await db.SaveChangesAsync();
 
-        // Trigger the url-import workflow
         try
         {
             await orchestrator.InitializeUrlCaptureAsync(initialization.Id);
@@ -218,10 +198,6 @@ public sealed class RecipeImportAndStatusService(
         return recipeId;
     }
 
-    /// <summary>
-    /// Returns the synthesis status of a recipe.
-    /// "ready" when Name is set and ImageCount > 0; "pending" otherwise.
-    /// </summary>
     public async Task<RecipeStatusDto> GetRecipeStatus(Guid id)
     {
         var recipe = await db.Recipes.FindAsync(id)

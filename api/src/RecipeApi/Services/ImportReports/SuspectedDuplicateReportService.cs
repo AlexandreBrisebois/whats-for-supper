@@ -4,9 +4,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.ImportReports;
 
-/// <summary>
-/// Detects and records suspected duplicate recipe import reports.
-/// </summary>
 public sealed class SuspectedDuplicateReportService
 {
     private readonly IClock _clock;

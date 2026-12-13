@@ -333,7 +333,6 @@ public sealed class CaptureFailureActivityPostgresTests : IAsyncLifetime, IDispo
         Assert.Equal(5, items.Count);
         Assert.DoesNotContain(items, i => i.WorkflowInstanceId == completedInstanceId);
 
-        // Priority: failed (sorted desc by task/instance UpdatedAt) -> preparing -> enriching
         Assert.Equal(failedInstanceId, items[0].WorkflowInstanceId);
         Assert.Equal("failed", items[0].Stage);
         Assert.Equal("extract_recipe", items[0].StepName);

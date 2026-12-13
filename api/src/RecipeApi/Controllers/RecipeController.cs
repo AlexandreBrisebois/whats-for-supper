@@ -17,10 +17,9 @@ public class RecipeController(
     RecipePurgeService recipePurgeService,
     ILogger<RecipeController> logger) : ControllerBase
 {
-    /// <summary>POST /api/recipes — upload images and create a new recipe.</summary>
     [HttpPost]
     [DemoAiAction]
-    [RequestSizeLimit(500 * 1024 * 1024)] // 500 MB outer limit (20 images × 20 MB)
+    [RequestSizeLimit(500 * 1024 * 1024)]
     public async Task<IActionResult> Create(
         [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId,
         [FromForm] CreateRecipeDto dto,
@@ -33,7 +32,6 @@ public class RecipeController(
         return Accepted(new { id = recipeId });
     }
 
-    /// <summary>GET /api/recipes — paginated list. Default: newest first. order=explore: lastCookedDate ASC NULLS FIRST.</summary>
     [HttpGet]
     [SkipWrapping]
     public async Task<IActionResult> List(
@@ -63,7 +61,6 @@ public class RecipeController(
         }
     }
 
-    /// <summary>GET /api/recipes/library-summary — lightweight library health counts.</summary>
     [HttpGet("library-summary")]
     public async Task<IActionResult> GetLibrarySummary()
     {
@@ -71,7 +68,6 @@ public class RecipeController(
         return Ok(new { data = result });
     }
 
-    /// <summary>GET /api/recipes/{id} — full detail for a single recipe.</summary>
     [HttpGet("{id:guid}")]
     [SkipWrapping]
     public async Task<IActionResult> Detail(Guid id)
@@ -108,7 +104,6 @@ public class RecipeController(
         catch (OverflowException) { return BadRequest(new { message = "Choose a supported week." }); }
     }
 
-    /// <summary>GET /api/recipes/{id}/share — export a privacy-scrubbed recipe bundle.</summary>
     [HttpGet("{id:guid}/share")]
     public async Task<IActionResult> Share(
         Guid id,
@@ -141,11 +136,6 @@ public class RecipeController(
         }
     }
 
-    /// <summary>
-    /// PATCH /api/recipes/{id} — partial update for notes and/or rating.
-    /// Changes are persisted to both the database and the recipe.info file on disk.
-    /// Only fields included in the request body are applied; null fields are ignored.
-    /// </summary>
     [HttpPatch("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateRecipeDto dto)
     {
@@ -161,7 +151,6 @@ public class RecipeController(
         }
     }
 
-    /// <summary>DELETE /api/recipes/{id} — soft-delete a recipe (sets deleted_at). Returns 409 if in an active planner slot.</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(
         Guid id,
@@ -206,7 +195,6 @@ public class RecipeController(
         }
     }
 
-    /// <summary>GET /api/recipes/trash — list soft-deleted recipes (Recycle Bin).</summary>
     [HttpGet("trash")]
     public async Task<IActionResult> GetTrash()
     {
@@ -214,7 +202,6 @@ public class RecipeController(
         return Ok(new { data = new { items } });
     }
 
-    /// <summary>POST /api/recipes/{id}/restore — restore a soft-deleted recipe.</summary>
     [HttpPost("{id:guid}/restore")]
     public async Task<IActionResult> Restore(Guid id)
     {
@@ -229,7 +216,6 @@ public class RecipeController(
         }
     }
 
-    /// <summary>DELETE /api/recipes/{id}/purge — hard-delete a soft-deleted recipe from the Recycle Bin.</summary>
     [HttpDelete("{id:guid}/purge")]
     public async Task<IActionResult> Purge(
         Guid id,

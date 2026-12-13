@@ -39,7 +39,6 @@ public class CategorizeRecipeProcessor(
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
-        // Demo refusal must not fall through to heuristic replacement facts.
         categorizer.EnsureAiAvailable();
         var recipeId = ReadRecipeId(task.Payload);
 
@@ -85,15 +84,11 @@ public class CategorizeRecipeProcessor(
             || !result.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.String
             || message.GetString() is not { } text || (text != MissingMessage(recipeId) && text != CompletionMessage(recipeId)))
             throw new InvalidDataException("Original recipe categorization receipt differs from its invocation.");
-        // Completion also follows caught failures and fallback categorization.
-        // Neither message certifies historical source, provider or row state.
-        // Unknown extensions are preserved without qualifying their meaning.
         return recipeId;
     }
 
     private async Task CategorizeAsync(Recipe recipe, CancellationToken ct)
     {
-        // 1. Call LLM outside the DB row lock
         var categorization = await categorizer.CategorizeAsync(recipe, ct);
         if (!categorization.Succeeded)
         {
@@ -114,8 +109,6 @@ public class CategorizeRecipeProcessor(
         var previousDiscoverable = tracked.IsDiscoverable;
         tracked.CuisineType = categorization.CuisineType;
         tracked.MealTypes = categorization.MealTypes;
-        // Only a concrete response changes the WFS-owned fact. A failed or malformed
-        // result must not turn unknown into false or overwrite a valid prior result.
         if (categorization.IsVegetarian is bool classifiedVegetarian)
         {
             tracked.IsVegetarian = classifiedVegetarian;

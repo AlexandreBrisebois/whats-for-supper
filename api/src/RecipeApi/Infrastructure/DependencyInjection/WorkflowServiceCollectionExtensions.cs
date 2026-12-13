@@ -10,9 +10,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
-/// <summary>
-/// Registers workflow orchestration, workflow processors, and background hosted workers.
-/// </summary>
 public static class WorkflowServiceCollectionExtensions
 {
     private static readonly string[] DemoBypassProcessorNames =

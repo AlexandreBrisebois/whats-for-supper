@@ -82,8 +82,6 @@ public partial class GroceryRecomputeServiceTests
         await SetRangeAsync(recipe, "2", "g");
         await SetChecksAsync(("pasta", true));
         var before = Assert.Single(await GetGroceryItemsAsync(TestMonday));
-        // A current-format row can predate contributor evidence. RecipeIds are
-        // disclosure, not proof of which saved ingredient/occurrence continued.
         var plan = await GetWeeklyPlanAsync(TestMonday);
         plan.GroceryDemandEvidence = "{}";
         await _db.SaveChangesAsync();

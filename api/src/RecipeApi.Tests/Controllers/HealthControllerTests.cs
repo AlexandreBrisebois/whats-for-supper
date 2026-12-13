@@ -22,7 +22,6 @@ public class HealthControllerTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
-    // ── GET /health ───────────────────────────────────────────────────────────
 
     [Fact]
     public async Task Health_Returns_Ok_With_Healthy_Status()

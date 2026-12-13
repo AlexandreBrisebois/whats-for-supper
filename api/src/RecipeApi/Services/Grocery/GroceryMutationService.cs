@@ -7,9 +7,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Owns optimistic-concurrency grocery row and check-state mutations.
-/// </summary>
 public sealed class GroceryMutationService(
     RecipeDbContext dbContext,
     ILogger<GroceryMutationService> logger,
@@ -77,8 +74,6 @@ public sealed class GroceryMutationService(
             throw new GroceryMutationConflictException("week_conflict");
         var boundary = groceryRecoveryBoundary ?? throw new InvalidOperationException("Grocery mutations require recovery coordination.");
         var vocabulary = groceryVocabulary ?? throw new InvalidOperationException("Grocery mutations require the presentation authority.");
-        // Service-direct calls need the same publication fence as HTTP calls.
-        // Keep it through receipt lookup, mutation, commit and response decoration.
         await using var writeLease = await boundary.EnterAsync(RecoveryAccess.Write, ct);
         using var binding = boundary.BindLease(writeLease);
         var presentation = await vocabulary.CapturePresentationAsync([], ct);
@@ -112,7 +107,6 @@ public sealed class GroceryMutationService(
                     if (!checks.GetValueOrDefault(row.RowId)) baselines.Remove(row.RowId);
                     else if (!priorChecks.GetValueOrDefault(row.RowId))
                         baselines[row.RowId] = GroceryCheckedDemand.Capture(row, row.RowVersion, evidence.GetValueOrDefault(row.RowId)?.InputFingerprint);
-                    // A missing baseline on an already checked row stays unknown.
                 }
                 plan.GroceryCheckedDemandBaselines = JsonSerializer.Serialize(baselines);
                 authoritativePlan = plan;

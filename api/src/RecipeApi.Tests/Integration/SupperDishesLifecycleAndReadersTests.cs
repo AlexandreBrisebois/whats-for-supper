@@ -16,7 +16,6 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
 {
     private const string ValidPin = "slice5-purge-pin";
 
-    // Wednesday 2026-10-14 12:00 UTC
     private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-14T12:00:00Z");
     private static readonly DateOnly Monday = new(2026, 10, 12);
     private static readonly DateOnly Friday = new(2026, 10, 16);
@@ -102,8 +101,6 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
     [Fact]
     public async Task SoftDelete_SidePlannedOnDeploymentLocalToday_LateEveningUtcTomorrow_Returns409Conflict()
     {
-        // 2026-10-17T02:30:00Z is Friday 2026-10-16 22:30 in America/Toronto (EDT = UTC-4),
-        // while UTC date is already Saturday 2026-10-17.
         var lateEveningUtc = DateTimeOffset.Parse("2026-10-17T02:30:00Z");
         await using var torontoFactory = await TestWebApplicationFactory.CreateWithAuthAsync(
             new FixedClock(lateEveningUtc),
@@ -118,7 +115,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             db.Recipes.AddRange(lasagna, caesar);
             db.CalendarEvents.Add(BuildMultiDishEvent(
-                Friday, // 2026-10-16 = deployment-local today, even though UTC is 2026-10-17
+                Friday,
                 CalendarEventStatus.Planned,
                 (lasagna, "main", 0),
                 (caesar, "side", 1)));
@@ -186,10 +183,8 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             Assert.Null(await db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(r => r.Id == caesar.Id));
 
-            // Monday's supper (where Caesar Salad was sole dish) is removed
             Assert.Null(await db.CalendarEvents.SingleOrDefaultAsync(e => e.Date == Monday));
 
-            // Saturday's supper is kept with only Lasagna as headline
             var sat = await db.CalendarEvents.Include(e => e.Dishes).SingleOrDefaultAsync(e => e.Date == Saturday);
             Assert.NotNull(sat);
             Assert.Single(sat.Dishes);
@@ -197,7 +192,6 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             Assert.Equal(0, sat.Dishes[0].Position);
             Assert.Equal(lasagna.Id, sat.HeadlineRecipeId());
 
-            // Saturday's week groceries no longer contain Caesar Salad's ingredients, but still have Lasagna's
             var planAfter = await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Monday);
             Assert.DoesNotContain("romaine lettuce", planAfter.GroceryItems, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("pasta sheets", planAfter.GroceryItems, StringComparison.OrdinalIgnoreCase);
@@ -294,7 +288,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
     {
         var member = new FamilyMember { Id = Guid.NewGuid(), Name = "Alex" };
         var lasagna = BuildRecipe("Lasagna", ["Supper"]);
-        var caesar = BuildRecipe("Caesar Salad", ["Supper"]); // supper-suitable so it would otherwise appear in voting/discovery
+        var caesar = BuildRecipe("Caesar Salad", ["Supper"]);
         var curry = BuildRecipe("Curry", ["Supper"]);
 
         using var scope = _factory.Services.CreateScope();
@@ -331,27 +325,21 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
         }
         await db.SaveChangesAsync();
 
-        // 1. SmartDefaultsReader excludes Caesar Salad (planned as side), includes Curry
         var smartDefaults = await scheduleRead.GetSmartDefaultsAsync(0, Monday);
         Assert.DoesNotContain(smartDefaults.PreSelectedRecipes, r => r.RecipeId == caesar.Id);
         Assert.Contains(smartDefaults.PreSelectedRecipes, r => r.RecipeId == curry.Id);
 
-        // 2. FillTheGapAsync excludes Caesar Salad (planned as side), includes Curry
         var fillTheGap = await gapFill.FillTheGapAsync(0, Monday);
         Assert.DoesNotContain(fillTheGap, r => r.Id == caesar.Id);
         Assert.Contains(fillTheGap, r => r.Id == curry.Id);
 
-        // Remove votes so DiscoveryService and VotingSession evaluate unvoted eligible recipes
         db.RecipeVotes.RemoveRange(db.RecipeVotes);
         await db.SaveChangesAsync();
 
-        // 3. DiscoveryService excludes Caesar Salad (planned as side), includes Curry
         var queue = await discovery.GetRecipesForDiscoveryAsync(member.Id);
         Assert.DoesNotContain(queue, r => r.Id == caesar.Id);
         Assert.Contains(queue, r => r.Id == curry.Id);
 
-        // 4. VotingSession: once member votes on Curry (the only unplanned eligible recipe),
-        // member is no longer pending even without voting on Caesar Salad (planned as side).
         await scope.ServiceProvider.GetRequiredService<ScheduleVotingService>().OpenVotingAsync(0, referenceWeekStartDate: Monday);
         db.RecipeVotes.Add(new RecipeVote { RecipeId = curry.Id, FamilyMemberId = member.Id, Vote = VoteType.Like });
         await db.SaveChangesAsync();
@@ -374,13 +362,11 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
         var clock = scope.ServiceProvider.GetRequiredService<IClock>();
 
         db.Recipes.AddRange(lasagna, caesar, curry);
-        // Past cooked supper where Caesar Salad was a side
         db.CalendarEvents.Add(BuildMultiDishEvent(
             new DateOnly(2026, 8, 1),
             CalendarEventStatus.Cooked,
             (lasagna, "main", 0),
             (caesar, "side", 1)));
-        // Future planned supper where Caesar Salad is a side
         db.CalendarEvents.Add(BuildMultiDishEvent(
             Saturday,
             CalendarEventStatus.Planned,
@@ -388,15 +374,12 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             (caesar, "side", 1)));
         await db.SaveChangesAsync();
 
-        // 1. RecipeSearchFilterMaterializer records cooked evidence for Caesar Salad (side)
         await new RecipeSearchFilterMaterializer(db, clock).MaterializeAsync(CancellationToken.None);
         var caesarFact = await db.RecipeSearchAffinityFacts.AsNoTracking().SingleOrDefaultAsync(f => f.RecipeId == caesar.Id);
         Assert.NotNull(caesarFact);
         Assert.True(caesarFact.Affinity >= 1);
         Assert.Equal(new DateOnly(2026, 8, 1), caesarFact.LastCookedOn);
 
-        // Give Caesar Salad higher affinity than Curry, both old enough for rediscovery,
-        // and verify RecipeSearchService blocks Caesar Salad because it is planned as a side on Saturday.
         var trackedCaesarFact = await db.RecipeSearchAffinityFacts.SingleAsync(f => f.RecipeId == caesar.Id);
         trackedCaesarFact.Affinity = 10;
         var trackedCurryFact = await db.RecipeSearchAffinityFacts.SingleAsync(f => f.RecipeId == curry.Id);
@@ -471,14 +454,12 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             (caesar, "side", 1)));
         await db.SaveChangesAsync();
 
-        // 1. SupperProjectionInvalidation finds Saturday's week for non-headline Caesar Salad
         var affected = await invalidation.AffectedWeeksAsync(caesar.Id);
         Assert.Equal([Monday], affected);
 
         var enlisted = await invalidation.EnlistRecipeAsync(caesar.Id, CancellationToken.None);
         Assert.Equal([Monday], enlisted);
 
-        // 2. GroceryRecomputeService.RecomputeForFoodAsync finds Saturday's week via Caesar Salad's onionFoodId
         var planBefore = await db.WeeklyPlans.AsNoTracking().SingleAsync(p => p.WeekStartDate == Monday);
         Assert.True(string.IsNullOrWhiteSpace(planBefore.GroceryItems) || planBefore.GroceryItems == "[]");
 

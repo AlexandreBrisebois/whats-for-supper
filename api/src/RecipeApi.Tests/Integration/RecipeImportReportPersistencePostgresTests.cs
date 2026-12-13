@@ -11,7 +11,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-// Each case owns one disposable database; durable state is read through a separate connection.
 public class RecipeImportReportPersistencePostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string _databaseName = $"wfs_report_persistence_{Guid.NewGuid():N}";

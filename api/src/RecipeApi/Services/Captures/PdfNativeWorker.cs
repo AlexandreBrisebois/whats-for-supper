@@ -6,7 +6,6 @@ using SkiaSharp;
 
 namespace RecipeApi.Services;
 
-/// <summary>Runs only in the isolated --render-pdf process. No host services are started.</summary>
 public static class PdfNativeWorker
 {
     public static int Run(string[] args)
@@ -27,8 +26,6 @@ public static class PdfNativeWorker
         {
             var limits = JsonSerializer.Deserialize<PdfRenderLimits>(args[3])
                 ?? throw new InvalidDataException("Missing render limits.");
-            // Detect encryption even when the user password is empty. PDFium's security
-            // revision is authoritative; scanning PDF text for /Encrypt is not reliable.
             Pdfium.FPDF_InitLibrary();
             var document = IntPtr.Zero;
             try
@@ -68,7 +65,6 @@ public static class PdfNativeWorker
         }
         catch
         {
-            // No document text, filename or native diagnostic in browser feedback/logs.
             Console.Error.WriteLine("PDF rendering failed.");
             return 1;
         }

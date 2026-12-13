@@ -8,7 +8,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>Effective ingredient inputs, independent of optimistic portions-save versions.</summary>
 internal static class SupperProjectionInputs
 {
     internal sealed record Occurrence(CalendarEvent Event, IReadOnlyList<IngredientProjectionLineDto> Lines, string Version, int? Basis, int? Target)
@@ -20,13 +19,8 @@ internal static class SupperProjectionInputs
 
     private static string IngredientVersion(Guid recipeId, int? basis, int? target, IReadOnlyList<IngredientProjectionLineDto> lines)
     {
-        // Preserve the original semantic shape independently of derived presentation fields.
         var stableLines = lines.Select(line => new { line.OriginalText, line.Name, line.Quantity, line.UnitText, line.Status, line.Issues });
         var groceryOperands = lines.Select(line => line.GroceryObservation);
-        // Saved FoodId changes purchase meaning even when source wording and
-        // amount stay identical. Mapping/content/label revisions are not operands:
-        // immutable vocabulary compatibility fixes qualifiers for each stable ID.
-        // Keep the exact pre-identity bytes for wholly unmapped legacy inputs.
         if (lines.Any(line => line.GroceryFoodId is not null))
             return Hash(new
             {

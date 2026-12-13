@@ -11,8 +11,6 @@ internal static class CookingStepAllocationGroupResolver
             ? binding.Role != "perItem" && ResolveGroup(content, binding) is not null
             : binding.Role != "remainder";
 
-    // Membership is explicit and closed. A terminal remainder is total minus its
-    // exact ordered predecessors, never a sum inferred from ingredient mentions.
     internal static Dictionary<Guid, GroceryQuantity>? ResolveGroup(StructuredRecipeContent content, Binding binding)
     {
         var group = ReadGroup(binding);
@@ -99,8 +97,6 @@ internal static class CookingStepAllocationGroupResolver
             return null;
         }
 
-        // Fractions share the canonical total. Subtract that coefficient
-        // first, then known scalar uses: no independent interval subtraction.
         var coefficient = QuantityMath.SubtractScalar(QuantityMath.Parse("1"), fractions);
         return coefficient is null
             ? null

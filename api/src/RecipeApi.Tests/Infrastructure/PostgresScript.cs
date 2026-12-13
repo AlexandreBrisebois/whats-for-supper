@@ -13,8 +13,6 @@ internal static class PostgresScript
             throw new ArgumentException($"Invalid SQL identifier '{identifier}'.", nameof(identifier));
     }
 
-    // A maintained SQL file is literal SQL, including regex braces; EF's
-    // ExecuteSqlRaw overload applies composite formatting to parameter syntax.
     [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities",
         Justification = "Test helper executes static or repository-owned DDL/migration scripts.")]
     internal static async Task ExecuteAsync(DbContext db, string sql)

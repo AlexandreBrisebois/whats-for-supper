@@ -45,7 +45,7 @@ internal sealed class ManagementMaintenanceService(
             {
                 if (transaction is not null)
                 {
-                    try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* Reconcile without compensation. */ }
+                    try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
                     await transaction.DisposeAsync();
                 }
                 await WorkflowLifecycle.ReloadAttemptAsync(db, candidate.Id);
@@ -127,12 +127,7 @@ internal sealed class ManagementMaintenanceService(
         var attempted = new HashSet<Guid>();
         try
         {
-            // Drain terminal writers before observing final command/result facts.
-            // Keep the same bounded batch and completion-clock policy.
             await db.Database.ExecuteSqlRawAsync("LOCK TABLE maintenance_commands IN SHARE ROW EXCLUSIVE MODE", ct);
-            // Legacy terminal rows and recovery-invalidated rows from older releases did
-            // not always have a completion time. Start their retention clock now rather
-            // than treating an old creation time as evidence that they are safe to erase.
             var missingCompletionTimes = await db.MaintenanceCommands
                 .Where(c =>
                     (c.Status == "completed" || c.Status == "skipped")
@@ -189,7 +184,7 @@ internal sealed class ManagementMaintenanceService(
         {
             if (transaction is not null)
             {
-                try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* Read back an uncertain commit; never compensate. */ }
+                try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
                 await transaction.DisposeAsync();
             }
             await MaintenanceCommandLifecycle.ReloadAttemptAsync(db, attempted);
@@ -230,8 +225,6 @@ internal sealed class ManagementMaintenanceService(
                 }
                 catch
                 {
-                    // A lost final commit acknowledgement is reconciled only from
-                    // this original command's independently committed physical receipt.
                     var receipt = await db.RecipePhysicalDeletions.AsNoTracking().SingleOrDefaultAsync(
                         x => x.RecipeId == recipeId && x.OperationId == command.Id && x.CompletedAt != null,
                         CancellationToken.None);
@@ -241,7 +234,6 @@ internal sealed class ManagementMaintenanceService(
             }
             if (!physical.Deleted)
             {
-                // Skipped/missing recipes retain the original workflow cleanup behavior.
                 await using var retirement = await SupperServingsService.BeginAsync(db, ct);
                 try
                 {

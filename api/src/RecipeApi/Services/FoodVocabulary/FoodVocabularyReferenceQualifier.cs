@@ -2,8 +2,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-// No database, storage, identity allocation or current-head lookup belongs here.
-// Each retained format is interpreted exclusively by its existing typed owner.
 internal static class FoodVocabularyReferenceQualifier
 {
     internal static IReadOnlyList<FoodVocabularyReferenceOrigin> ContextReferences(FoodVocabularyContextFacts context)
@@ -49,7 +47,6 @@ internal static class FoodVocabularyReferenceQualifier
         foreach (var recipe in facts.Recipes) Add(RecipeReferences(recipe), "recipe", recipe.RecipeId.ToString("D"));
         foreach (var operation in facts.StructuredOperations)
             Add(StructuredRecipeContentStore.VocabularyReferences(operation),
-                // Persisted snapshot wire identifier ("canonical-operation").
                 "canonical-operation", $"{operation.RecipeId:D}/{operation.OperationId:D}");
         foreach (var launch in history.Launches)
             Add(WorkflowOrchestrator.VocabularyReferences(launch), "launch", launch.Id.ToString("D"));

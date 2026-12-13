@@ -10,8 +10,6 @@ public sealed record RecipeFoodMappingEvidence(int Version, Guid RecipeId, Recip
     RecipeFoodNameDecision[] NameDecisions);
 public sealed record FoodMappingPreparation(StructuredRecipeExport Export, string? Evidence, RecipeFoodNameDecision[] Decisions);
 
-// One pure qualification owner. No file, settings, provider or today's-head
-// lookup is possible while validating an accepted operation's captured inputs.
 public static class FoodMappingQualification
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -78,10 +76,6 @@ public static class FoodMappingQualification
         Guid operationId, StructuredRecipeContent? priorContent = null, string? priorEvidence = null)
         => PrepareCore(export, authority, operationId, priorContent, priorEvidence, requalifyCapturedRepair: false);
 
-    // The guarded photo repair owner independently reconstructs source rows and
-    // the complete protected merge. This entrypoint requalifies only an existing
-    // unchanged shopping decision against its captured dictionary proof; it
-    // never reruns matching for a private name, identity clear or override.
     internal static FoodMappingPreparation PrepareCapturedPhotoRepair(StructuredRecipeExport export, FoodVocabularyAuthority authority,
         Guid operationId, StructuredRecipeContent priorContent, string? priorEvidence, string? sourceUrl = null)
     {
@@ -152,14 +146,9 @@ public static class FoodMappingQualification
                 });
                 return line;
             }
-            // A quantity/description edit's coarse human row provenance is not
-            // evidence of a Name edit. Without a prior fine decision, an
-            // unchanged historical Name retains conservative authority.
             var kind = old is not null && old.Shopping.Name == line.Shopping.Name ? "legacy_ambiguous"
                 : old is not null || line.Provenance.Origin == "human" ? "explicit_private"
                 : line.Provenance.Origin == "source" ? "source" : "legacy_ambiguous";
-            // Nulling an existing identity is an explicit durable clear, including
-            // an unchanged name. It is never a request to run source matching again.
             if (old?.Shopping.FoodId is not null && line.Shopping.FoodId is null) kind = "protected_clear";
             FoodVocabularyMatch? match = null;
             if (kind == "source" && SourceAligned(export, line)) match = active?.Resolve(line.Shopping.Name);

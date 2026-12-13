@@ -15,10 +15,10 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class SupperDishesIntegrationTests : IAsyncLifetime
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-14T12:00:00Z"); // Wednesday 2026-10-14
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-14T12:00:00Z");
     private static readonly DateOnly Monday = new(2026, 10, 12);
-    private static readonly DateOnly Tuesday = new(2026, 10, 13);   // past
-    private static readonly DateOnly Wednesday = new(2026, 10, 14); // today
+    private static readonly DateOnly Tuesday = new(2026, 10, 13);
+    private static readonly DateOnly Wednesday = new(2026, 10, 14);
     private static readonly DateOnly Thursday = new(2026, 10, 15);
     private static readonly DateOnly Friday = new(2026, 10, 16);
     private static readonly DateOnly Saturday = new(2026, 10, 17);
@@ -134,7 +134,6 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
         var shakshuka = await SeedRecipeAsync("Shakshuka", ["Supper"]);
         var sunOccId = await AssignDayAsync(Sunday, eggs.Id);
 
-        // Two mains: Breakfast (main) + Supper (main) keeps Eggs Benedict first
         var addShak = await _client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{shakshuka.Id}", new { occurrenceId = sunOccId });
         Assert.Equal(HttpStatusCode.OK, addShak.StatusCode);
         var sunDishes = (await addShak.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("plan").GetProperty("dishes");
@@ -142,15 +141,13 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
             new[] { (eggs.Id, "main"), (shakshuka.Id, "main") },
             sunDishes.EnumerateArray().Select(x => (x.GetProperty("recipe").GetProperty("id").GetGuid(), x.GetProperty("role").GetString()!)).ToArray());
 
-        // headline: true promotes Shakshuka to headline
         var promote = await _client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{shakshuka.Id}", new { occurrenceId = sunOccId, headline = true });
         Assert.Equal(HttpStatusCode.OK, promote.StatusCode);
         var promotedDishes = (await promote.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("plan").GetProperty("dishes");
         Assert.Equal(new[] { shakshuka.Id, eggs.Id }, promotedDishes.EnumerateArray().Select(x => x.GetProperty("recipe").GetProperty("id").GetGuid()).ToArray());
 
-        // Non-main headline (side) + main -> promotes main automatically
         var caesar = await SeedRecipeAsync("Caesar Salad", ["Sides"]);
-        var curry = await SeedRecipeAsync("Curry", null); // untagged -> main
+        var curry = await SeedRecipeAsync("Curry", null);
         var thuOccId = await AssignDayAsync(Thursday, caesar.Id);
         var addCurry = await _client.PutAsJsonAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{curry.Id}", new { occurrenceId = thuOccId });
         Assert.Equal(HttpStatusCode.OK, addCurry.StatusCode);
@@ -168,7 +165,6 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
         var roast = await SeedRecipeAsync("Roast Chicken", ["Supper"]);
         var tiramisu = await SeedRecipeAsync("Tiramisu", ["Dessert"]);
 
-        // Case 1: Lasagna + Caesar + Roast Chicken -> remove Lasagna -> Roast Chicken becomes headline
         var satOccId = await AssignDayAsync(Saturday, lasagna.Id);
         await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = satOccId });
         await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{roast.Id}", new { occurrenceId = satOccId });
@@ -178,7 +174,6 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
         var satAfter = (await removeMain.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("plan").GetProperty("dishes");
         Assert.Equal(new[] { roast.Id, caesar.Id }, satAfter.EnumerateArray().Select(x => x.GetProperty("recipe").GetProperty("id").GetGuid()).ToArray());
 
-        // Case 2: No main left: Lasagna + Tiramisu + Caesar -> remove Lasagna -> Caesar (side) beats Tiramisu (dessert)
         var thuOccId = await AssignDayAsync(Thursday, lasagna.Id);
         await _client.PutAsJsonAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{tiramisu.Id}", new { occurrenceId = thuOccId });
         await _client.PutAsJsonAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = thuOccId });
@@ -187,7 +182,6 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
         var thuAfter = (await removeLasagna.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("plan").GetProperty("dishes");
         Assert.Equal(new[] { caesar.Id, tiramisu.Id }, thuAfter.EnumerateArray().Select(x => x.GetProperty("recipe").GetProperty("id").GetGuid()).ToArray());
 
-        // Removing down to 1 dish works, then removing last dish returns 409
         var removeTiramisu = await _client.DeleteAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{tiramisu.Id}?occurrenceId={thuOccId}");
         Assert.Equal(HttpStatusCode.OK, removeTiramisu.StatusCode);
         var removeLast = await _client.DeleteAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{caesar.Id}?occurrenceId={thuOccId}");
@@ -207,11 +201,9 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
         var revBefore = (await GetScheduleAsync()).GetProperty("revision").GetInt64();
         _publisherMock.Invocations.Clear();
 
-        // Repeated add without headline promotion
         var repeatAdd = await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = satOccId });
         Assert.Equal(HttpStatusCode.OK, repeatAdd.StatusCode);
 
-        // headline: true on current headline (Lasagna)
         var repeatHeadline = await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{lasagna.Id}", new { occurrenceId = satOccId, headline = true });
         Assert.Equal(HttpStatusCode.OK, repeatHeadline.StatusCode);
 
@@ -241,26 +233,22 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
         friEvt.PreparationServingVersion = new string('A', 64);
         await _db.SaveChangesAsync();
 
-        // Order In on Wednesday
         await _client.PostAsJsonAsync($"/api/schedule/day/{Wednesday:yyyy-MM-dd}/validate", new { status = 3, nonCooking = new { kind = "order_in" } });
         var orderInOcc = (await _db.CalendarEvents.AsNoTracking().SingleAsync(e => e.Date == Wednesday)).Id;
 
         var satOcc = await AssignDayAsync(Saturday, lasagna.Id);
 
-        // 409 cases on PUT
         Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Tuesday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = pastOcc })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = cookedOcc })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Friday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = preparedOcc })).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = satOcc })).StatusCode); // empty date
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Wednesday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = orderInOcc })).StatusCode); // non-cooking
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = Guid.NewGuid() })).StatusCode); // stale occurrenceId
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Sunday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = satOcc })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Wednesday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = orderInOcc })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = Guid.NewGuid() })).StatusCode);
 
-        // 404 cases on PUT and DELETE
         Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{Guid.NewGuid()}", new { occurrenceId = satOcc })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{deleted.Id}", new { occurrenceId = satOcc })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{caesar.Id}?occurrenceId={satOcc}")).StatusCode);
 
-        // 409 cases on DELETE
         Assert.Equal(HttpStatusCode.Conflict, (await _client.DeleteAsync($"/api/schedule/day/{Tuesday:yyyy-MM-dd}/dishes/{lasagna.Id}?occurrenceId={pastOcc}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await _client.DeleteAsync($"/api/schedule/day/{Thursday:yyyy-MM-dd}/dishes/{lasagna.Id}?occurrenceId={cookedOcc}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await _client.DeleteAsync($"/api/schedule/day/{Friday:yyyy-MM-dd}/dishes/{lasagna.Id}?occurrenceId={preparedOcc}")).StatusCode);
@@ -298,18 +286,15 @@ public sealed class SupperDishesIntegrationTests : IAsyncLifetime
         var afterAddToken = afterAdd.GetProperty("days")[5].GetProperty("removalToken").GetString()!;
         Assert.NotEqual(beforeToken, afterAddToken);
 
-        // Groceries scaled all dishes to 8 portions
         var items = afterAdd.GetProperty("groceryItems").EnumerateArray().ToList();
         Assert.Equal(800, items.Single(i => i.GetProperty("normalizedKey").GetString() == "pasta sheets").GetProperty("quantity").ExactScalar(), 3);
         Assert.Equal(4, items.Single(i => i.GetProperty("normalizedKey").GetString() == "romaine lettuce").GetProperty("quantity").ExactScalar(), 3);
         Assert.Equal(400, items.Single(i => i.GetProperty("normalizedKey").GetString() == "mascarpone").GetProperty("quantity").ExactScalar(), 3);
 
-        // Promoting Roast Chicken changes removalToken
         await _client.PutAsJsonAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/dishes/{roast.Id}", new { occurrenceId = satOccId, headline = true });
         var afterPromoteToken = (await GetScheduleAsync()).GetProperty("days")[5].GetProperty("removalToken").GetString()!;
         Assert.NotEqual(afterAddToken, afterPromoteToken);
 
-        // Stale removal token is rejected with 409; current removal token succeeds
         Assert.Equal(HttpStatusCode.Conflict, (await _client.DeleteAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/remove?expectedPlanToken={afterAddToken}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/schedule/day/{Saturday:yyyy-MM-dd}/remove?expectedPlanToken={afterPromoteToken}")).StatusCode);
     }

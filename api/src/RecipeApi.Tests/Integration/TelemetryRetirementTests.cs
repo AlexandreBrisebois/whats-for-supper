@@ -57,7 +57,6 @@ public class TelemetryRetirementTests
         string[] registrations = [];
         try
         {
-            // Positive control: absence below cannot be explained by an unreachable sink.
             using (var probe = new HttpClient()) Assert.True((await probe.GetAsync(origin + "probe")).IsSuccessStatusCode);
             await using var baseFactory = new WebApplicationFactory<Program>();
             await using (var factory = baseFactory.WithWebHostBuilder(builder =>
@@ -79,7 +78,6 @@ public class TelemetryRetirementTests
                 }));
                 builder.ConfigureServices(services =>
                 {
-                    // Replace only external database/background-business effects, never telemetry registrations.
                     var businessWorkers = new HashSet<string>
                     {
                         "RecoveryReconciler", "DreamingWorkflowSeederHostedService", "RecipeSearchFilterBackfillHostedService",
@@ -107,7 +105,7 @@ public class TelemetryRetirementTests
                     scope.ServiceProvider.GetRequiredService<ISearchTelemetry>().Emit("synthetic_search_diagnostic", new() { ["resultCount"] = 0 });
                 }
                 Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/health")).StatusCode);
-                await Task.Delay(1500); // Existing batching interval is one second; shutdown also flushes its old providers.
+                await Task.Delay(1500);
             }
             Assert.Contains(sink.Events, e => e.RenderMessage().Contains("Synthetic ordinary diagnostic"));
             Assert.Contains(sink.Events, e => e.Level == LogEventLevel.Warning && e.RenderMessage().Contains("Synthetic ordinary warning"));

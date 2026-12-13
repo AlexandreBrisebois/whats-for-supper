@@ -45,7 +45,6 @@ public class RecipeSearchService(
             ["hasFilters"] = hasEffectiveFilters
         });
 
-        // 1. Build Base Query with Filters
         var recipesQuery = db.Recipes
             .AsNoTracking()
             .Where(recipe =>
@@ -64,7 +63,6 @@ public class RecipeSearchService(
         if (string.IsNullOrWhiteSpace(semanticQuery) && searchMode == "explicit")
             return await browseService.FilterOnlyAsync(recipesQuery, appliedFilters, limit, continuationFingerprint, ct, dto.WeekOffset, normalizedOrder);
 
-        // 2. Hybrid Retrieval
         var retrieval = await retrievalService.RetrieveAsync(recipesQuery, query, semanticQuery, appliedFilters, gotoRecipeIds, ct);
         if (retrieval.FailureClass is not null)
         {
@@ -80,7 +78,6 @@ public class RecipeSearchService(
         if (searchMode == "explicit" && !string.IsNullOrWhiteSpace(query))
             candidates = RecipeSearchRanking.ApplyIngredientOverlapScoring(candidates, query);
 
-        // 3. Strict-mode ordering. Discovery returns above through its separately personalized browse pipeline.
         var finalCandidates = RecipeSearchRanking.OrderStrictCandidates(candidates, searchMode, appliedFilters, normalizedOrder);
         var reportStatuses = await browseService.GetReportStatusesAsync(finalCandidates.Select(candidate => candidate.Recipe.Id), ct);
 

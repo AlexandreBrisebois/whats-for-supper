@@ -3,7 +3,6 @@ using System.Text.Json;
 
 namespace RecipeApi.Services;
 
-/// <summary>One disposable native subprocess, with a parent-enforced timeout and resource monitoring.</summary>
 public sealed class PdfProcessRenderer(PdfRenderLimits? renderLimits = null) : IPdfPageRenderer
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
@@ -28,7 +27,6 @@ public sealed class PdfProcessRenderer(PdfRenderLimits? renderLimits = null) : I
             start.ArgumentList.Add(pages);
             start.ArgumentList.Add(JsonSerializer.Serialize(limits));
             process = Process.Start(start) ?? throw new InvalidOperationException("PDF worker did not start.");
-            // Drain output to avoid pipe deadlock; never log user PDF content.
             var stdout = process.StandardOutput.ReadToEndAsync(ct);
             var stderr = process.StandardError.ReadToEndAsync(ct);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -65,7 +63,6 @@ public sealed class PdfProcessRenderer(PdfRenderLimits? renderLimits = null) : I
         }
         finally
         {
-            // Cancellation does not stop PDFium: explicitly kill and reap the child before cleanup/releasing the gate.
             try
             {
                 if (process is not null)

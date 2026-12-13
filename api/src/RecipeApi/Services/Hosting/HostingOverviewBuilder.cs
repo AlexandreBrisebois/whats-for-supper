@@ -6,7 +6,6 @@ using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services.Hosting;
 
-/// <summary>Projects one occasion into the overview the host sees.</summary>
 internal static class HostingOverviewBuilder
 {
     public static async Task<HostingOverviewDto> BuildAsync(

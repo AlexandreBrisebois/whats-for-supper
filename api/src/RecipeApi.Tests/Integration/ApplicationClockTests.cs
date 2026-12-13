@@ -151,9 +151,6 @@ public class ApplicationClockTests
         var root = services.GetRequiredService<DataRootResolver>().Root;
         var memberId = Guid.NewGuid();
         var members = JsonSerializer.Serialize(new[] { new { id = memberId, name = "Legacy clock member" } });
-        // Prepared demo snapshots require complete version-2 inventories; legacy rejection
-        // is covered by DemoShowcaseLoopPostgresTests. Ordinary backup merge retains
-        // its historical missing-timestamp compatibility.
         await File.WriteAllTextAsync(Path.Combine(root, "family-members.json"), members);
         await management.RestoreAsync();
         await management.BackupAsync();

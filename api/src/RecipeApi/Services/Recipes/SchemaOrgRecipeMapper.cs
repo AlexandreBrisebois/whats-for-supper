@@ -7,9 +7,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Pure Schema.org JSON-LD mapping, tolerant ingredient line parsing, and canonical content validation.
-/// </summary>
 public static partial class SchemaOrgRecipeMapper
 {
     private static readonly JsonSerializerOptions IndentedCamelJson = new(JsonDefaults.CamelCase)

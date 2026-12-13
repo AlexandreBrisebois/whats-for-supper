@@ -12,7 +12,6 @@ namespace RecipeApi.Services;
 
 public sealed class ServingConflictException() : Exception("Portions changed. Review the saved values before saving again.");
 
-/// <summary>Owns date-based portions and their durable grocery-refresh obligation.</summary>
 public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentCalendar calendar, SupperProjectionInvalidation projectionInvalidation)
 {
     public const string DefaultKey = "supper_servings_default";
@@ -22,7 +21,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         var transaction = await db.Database.BeginTransactionAsync(ct);
         try
         {
-            // Same leading table order as calendar writers; keeps input read, totals and checks coherent.
             await db.Database.ExecuteSqlRawAsync("LOCK TABLE weekly_plans, calendar_events, supper_dishes, supper_servings, family_settings, family_members IN SHARE ROW EXCLUSIVE MODE", ct);
             return transaction;
         }
@@ -31,8 +29,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
 
     internal sealed record UsualSnapshot(int? SavedCount, int? Count, string Source, string Identity);
 
-    // Every caller reads the stored choice and, only in automatic mode, the persisted roster.
-    // The caller owns either the guarded write transaction or a coherent read snapshot.
     internal static async Task<UsualSnapshot> ReadUsualAsync(RecipeDbContext db, CancellationToken ct)
     {
         var setting = await db.FamilySettings.AsNoTracking().SingleOrDefaultAsync(x => x.Key == DefaultKey, ct);
@@ -47,8 +43,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
             + string.Join('|', events.Where(x => x.PreparedAtUtc is not null || x.Status is CalendarEventStatus.Cooked or CalendarEventStatus.Skipped)
                 .OrderBy(x => x.Date).Select(x => $"{x.Date:yyyy-MM-dd}:{x.Status}:{x.Id}:{string.Join(',', SupperDishes.Order(x.Dishes).Select(d => d.RecipeId))}:{x.PreparedAtUtc:O}:{x.PreparedServings}")))));
 
-    // Updates only editable inherited snapshots; historical original/null, preparation and overrides are facts.
-    // An empty date with a saved portions row remains editable before food is selected.
     internal static async Task<IReadOnlyList<DateOnly>> MaterializeInheritedAsync(RecipeDbContext db, IClock clock,
         DeploymentCalendar calendar, int? usual, CancellationToken ct, IReadOnlyCollection<DateOnly>? weeks = null, bool preserveOverrides = true)
     {
@@ -64,7 +58,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
             if (evt?.PreparedAtUtc is not null || evt?.Status is CalendarEventStatus.Cooked or CalendarEventStatus.Skipped) continue;
             var row = rows.SingleOrDefault(x => x.Date == date);
             if (preserveOverrides && row?.OverrideServings is not null) continue;
-            // Semantic input may change even when a restored snapshot already holds the new count.
             affected.Add(monday);
             if (row is null)
             {
@@ -92,7 +85,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
 
     public async Task<SupperServingsDto> ReadAsync(int offset, DateOnly? reference, CancellationToken ct)
     {
-        // A standalone read observes one committed batch; callers already owning a transaction retain it.
         await using var transaction = db.Database.CurrentTransaction is null
             ? await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct) : null;
         var result = await ReadSnapshotAsync(offset, reference, ct);
@@ -104,7 +96,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
     {
         var context = calendar.Capture(clock.UtcNow, reference);
         var monday = context.WeekStart(offset);
-        // Validate the complete captured week before EF evaluates date expressions.
         var sunday = monday.AddDays(6);
         var rows = await db.SupperServings.AsNoTracking().Where(x => x.Date >= monday && x.Date <= sunday).ToListAsync(ct);
         var usualSnapshot = await ReadUsualAsync(db, ct);
@@ -166,7 +157,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         var monday = request.ReferenceWeekStartDate.AddDays(checked(request.WeekOffset * 7));
         var edits = request.Days.Select(x => (x.Date, Count: Count(x.Servings))).ToList();
         if (edits.Select(x => x.Date).Distinct().Count() != edits.Count || edits.Any(x => x.Date < monday || x.Date > monday.AddDays(6))) throw new ArgumentException("Each edited date must occur once in the captured week.");
-        // Validate optional null separately from omission before changing tracked entities.
         var changesDefault = request.DefaultServings.ValueKind != JsonValueKind.Undefined;
         var newDefault = changesDefault ? Count(request.DefaultServings) : null;
         await using var transaction = await BeginAsync(db, ct);
@@ -180,7 +170,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         {
             var setting = await db.FamilySettings.SingleOrDefaultAsync(x => x.Key == DefaultKey, ct);
             if (setting is null) { setting = new FamilySetting { Key = DefaultKey }; db.FamilySettings.Add(setting); }
-            // Persist the choice, never the derived family count.
             setting.Value = JsonSerializer.SerializeToElement(new { servings = newDefault, version = Guid.NewGuid() }); setting.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
         }
@@ -197,8 +186,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         foreach (var edit in edits)
         {
             var previous = rows.SingleOrDefault(x => x.Date == edit.Date);
-            // Eligibility is already guarded and ordinary inherited dates were materialized above.
-            // A deliberate reset can still correct today's frozen Cooked count without an override.
             var resetsFrozenInherited = edit.Count is null && previous?.OverrideServings is null
                 && previous?.InheritedServings != usual && before.Days.Single(d => d.Date == edit.Date).Servings != usual;
             if (previous?.OverrideServings == edit.Count && !resetsFrozenInherited) continue;
@@ -209,7 +196,6 @@ public class SupperServingsService(RecipeDbContext db, IClock clock, DeploymentC
         }
         await db.SaveChangesAsync(ct);
         await projectionInvalidation.EnlistWeeksAsync(affected, ct);
-        // Read the final acknowledgement while its transaction is still usable, before commit/disposal.
         var after = await ReadSnapshotAsync(request.WeekOffset, request.ReferenceWeekStartDate, ct);
         await ScheduleRevisionClock.BumpAsync(db, ct);
         if (transaction is not null) await transaction.CommitAsync(ct);

@@ -23,7 +23,6 @@ public class ScheduleGapFillServiceTests
         var service = new ScheduleGapFillService(ctx, clock, calendar,
             TestHistoricalInterest.Create(ctx, clock, calendar));
 
-        // The liked recipe was cooked recently, so only a match can put it ahead of the never-cooked one.
         var liked = new Recipe { Id = Guid.NewGuid(), Name = "Liked", IsReady = true, IsDiscoverable = true,
             LastCookedDate = clock.UtcNow.AddDays(-1) };
         var neverCooked = new Recipe { Id = Guid.NewGuid(), Name = "Never cooked", IsReady = true, IsDiscoverable = true };

@@ -49,7 +49,6 @@ public class DiscoveryRecipe
     [Column("supper_suitable")]
     public bool? SupperSuitable { get; set; }
 
-    // Map to Recipe for easy conversion if needed
     public Recipe ToRecipe() => new()
     {
         Id = Id,

@@ -127,7 +127,6 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         var entries = await db.CalendarEvents.OrderBy(x => x.Date).ToListAsync();
         Assert.Equal(CalendarEventStatus.Locked, entries[0].Status); Assert.Equal(CalendarEventStatus.Planned, entries[1].Status); Assert.Equal(CalendarEventStatus.Cooked, entries[2].Status);
         Assert.Equal(Tuesday, (await db.Recipes.FindAsync(recipe))!.LastCookedDate);
-        // Change the default after the receipt; exact retry must return the original outcome.
         var setting = await db.FamilySettings.SingleAsync(); setting.Value = JsonSerializer.SerializeToElement(new { servings = 9 }); await db.SaveChangesAsync();
         Assert.Equal(prepared.GetRawText(), (await Prepare(client, request)).GetProperty("preparation").GetRawText());
         var projection = await Projection(client, recipe, (Guid)request["expectedOccurrenceId"]);
@@ -172,7 +171,6 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings => {
             await using var app = await Factory(settings.ConnectionString); var recipe = await Seed(app, false);
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            // Preserve the original/unavailable preparation journey with an honestly empty roster.
             db.FamilyMembers.RemoveRange(await db.FamilyMembers.ToListAsync()); await db.SaveChangesAsync();
             using var client = app.CreateAuthenticatedClient();
             var usual = JsonDocument.Parse(await client.GetStringAsync("/api/schedule/servings?referenceWeekStartDate=2026-10-12")).RootElement.GetProperty("data");

@@ -171,17 +171,14 @@ public sealed class SupperDishServiceTests : ScheduleServiceTestBase
         var entry = await AddPlannedSupperAsync(FutureDate, (side, "side", 0, null));
         var sut = CreateSupperDishService();
 
-        // Adding a main dish to a side-only supper automatically promotes the main to headline.
         var afterMain = await sut.UpsertSupperDishAsync(FutureDate, main.Id, new UpsertSupperDishDto(entry.Id));
         var mealAfterMain = Assert.IsType<MealPlan>(afterMain.Plan);
         Assert.Equal([main.Id, side.Id], mealAfterMain.Dishes.Select(d => d.Recipe.Id));
 
-        // Adding a dessert with Headline = true promotes it to position 0.
         var afterDessert = await sut.UpsertSupperDishAsync(FutureDate, dessert.Id, new UpsertSupperDishDto(entry.Id, Headline: true));
         var mealAfterDessert = Assert.IsType<MealPlan>(afterDessert.Plan);
         Assert.Equal(dessert.Id, mealAfterDessert.Dishes[0].Recipe.Id);
 
-        // Promoting an existing non-headline dish moves it back to position 0.
         var afterPromoteMain = await sut.UpsertSupperDishAsync(FutureDate, main.Id, new UpsertSupperDishDto(entry.Id, Headline: true));
         var mealAfterPromote = Assert.IsType<MealPlan>(afterPromoteMain.Plan);
         Assert.Equal(main.Id, mealAfterPromote.Dishes[0].Recipe.Id);
@@ -241,7 +238,6 @@ public sealed class SupperDishServiceTests : ScheduleServiceTestBase
         await Assert.ThrowsAsync<DishConflictException>(() =>
             sut.UpsertSupperDishAsync(FutureDate.AddDays(1), otherMain.Id, new UpsertSupperDishDto(chosenEntry.Id, Headline: true)));
 
-        // Even when adding a main dish to a chosen hosting supper, it must not replace the chosen headline.
         var day = await sut.UpsertSupperDishAsync(FutureDate.AddDays(1), otherMain.Id, new UpsertSupperDishDto(chosenEntry.Id));
         var hostingPlan = Assert.IsType<HostingPlanDto>(day.Plan);
         Assert.NotNull(hostingPlan.Dishes);
@@ -285,7 +281,6 @@ public sealed class SupperDishServiceTests : ScheduleServiceTestBase
         await Assert.ThrowsAsync<DishConflictException>(() =>
             sut.RemoveSupperDishAsync(FutureDate.AddDays(1), main.Id, chosenEntry.Id));
 
-        // Removing the side on a chosen hosting occasion succeeds and bumps version.
         var day = await sut.RemoveSupperDishAsync(FutureDate.AddDays(1), side.Id, chosenEntry.Id);
         var hostingPlan = Assert.IsType<HostingPlanDto>(day.Plan);
         Assert.Single(hostingPlan.Dishes!);
@@ -307,12 +302,10 @@ public sealed class SupperDishServiceTests : ScheduleServiceTestBase
             (dessert, "dessert", 3, null));
         var sut = CreateSupperDishService();
 
-        // Removing headline main1 promotes main2 (not side) to position 0.
         var afterFirstRemove = await sut.RemoveSupperDishAsync(FutureDate, main1.Id, entry.Id);
         var meal1 = Assert.IsType<MealPlan>(afterFirstRemove.Plan);
         Assert.Equal(main2.Id, meal1.Dishes[0].Recipe.Id);
 
-        // Removing headline main2 when no main remains promotes by CourseRank (side before dessert).
         var afterSecondRemove = await sut.RemoveSupperDishAsync(FutureDate, main2.Id, entry.Id);
         var meal2 = Assert.IsType<MealPlan>(afterSecondRemove.Plan);
         Assert.Equal([side.Id, dessert.Id], meal2.Dishes.Select(d => d.Recipe.Id));

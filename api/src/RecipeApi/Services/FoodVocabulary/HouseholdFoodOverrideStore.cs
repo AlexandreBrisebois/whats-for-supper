@@ -14,16 +14,12 @@ public sealed class FoodCategoryConflictException(string code, string? revision 
 public sealed class HouseholdFoodOverrideStore(RecipeDbContext db, IClock clock, FoodVocabularyStore vocabulary,
     RecoveryBoundary boundary, GroceryRecomputeService groceries)
 {
-    // The caller supplies the captured manifest's actual singleton-household ID.
-    // Recovery validates that binding against its source/destination household owner.
     public async Task<HouseholdFoodOverrideFeed> ReadRecoveryFeedAsync(Guid householdId, CancellationToken ct = default)
     {
         if (householdId == Guid.Empty) throw new InvalidDataException("Recovery household identity is absent.");
         return new(1, householdId, await ReadRecoveryRowsAsync(ct));
     }
 
-    // Ordinary recovery binds these validated rows to its captured database
-    // snapshot/generation; that format has no household identity to invent.
     public async Task<HouseholdFoodOverrideSnapshot[]> ReadRecoveryRowsAsync(CancellationToken ct = default)
     {
         var capture = await vocabulary.CapturePresentationAsync([], ct);
@@ -77,7 +73,7 @@ public sealed class HouseholdFoodOverrideStore(RecipeDbContext db, IClock clock,
                 row = new() { Id = Guid.NewGuid(), FoodId = foodId, CreatedAt = clock.UtcNow };
                 db.HouseholdFoodOverrides.Add(row);
             }
-            row.Revision = Guid.NewGuid().ToString("D"); // Opaque; never an ordering operand.
+            row.Revision = Guid.NewGuid().ToString("D");
             row.PresentationSequence = (maximum + 1).ToString(CultureInfo.InvariantCulture);
             row.DictionaryRevision = qualified.Facts.DictionaryRevision;
             row.DocumentRevision = qualified.VocabularyRevision;
@@ -88,8 +84,6 @@ public sealed class HouseholdFoodOverrideStore(RecipeDbContext db, IClock clock,
             await db.SaveChangesAsync(ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
         }
-        // The independent presentation lock is released before recompute/SSE
-        // snapshots; the recovery write lease still covers the full operation.
         await groceries.RecomputeForFoodAsync(foodId, ct);
     }
 }

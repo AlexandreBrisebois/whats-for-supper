@@ -22,7 +22,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
     [Fact]
     public async Task Worker_PicksUpPendingTasks_WhenScheduled()
     {
-        // Arrange: Create workflow instance and pending task
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
         {
@@ -50,17 +49,12 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         _db.WorkflowTasks.Add(task);
         await AcceptLaunchAsync(_db);
 
-        // Ensure throttles are initialized by doing a dummy call first
-        // This initializes the semaphores and everything else needed
         using var initScope = _serviceProvider.CreateScope();
         var initDb = initScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var initTasks = await initDb.WorkflowTasks.Take(0).ToListAsync();  // Query that returns nothing
+        var initTasks = await initDb.WorkflowTasks.Take(0).ToListAsync();
 
-        // Act: Process the task
         await _worker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Assert: Task should be completed
-        // Use a fresh context to ensure we see the updated data from the worker's changes
         using var queryScope = _serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var updatedTask = await queryDb.WorkflowTasks.FirstOrDefaultAsync(t => t.TaskId == taskId);
@@ -73,7 +67,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
     [Fact]
     public async Task Worker_SkipsLockedTasks_HighConcurrency()
     {
-        // Arrange: Create 5 pending tasks
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "test", Status = WorkflowStatus.Processing };
         _db.WorkflowInstances.Add(instance);
 
@@ -97,18 +90,16 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         }
         await AcceptLaunchAsync(_db);
 
-        // Act: Simulate two workers running concurrently
         using var cts1 = new CancellationTokenSource();
         using var cts2 = new CancellationTokenSource();
 
         var worker1Task = _worker.StartAsync(cts1.Token);
         var worker2Task = _worker.StartAsync(cts2.Token);
 
-        // Wait for the work rather than a fixed delay: a loaded database server is slower.
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline && await _db.WorkflowTasks.CountAsync(t => t.Status == TaskStatus.Completed) < 5)
             await Task.Delay(100);
-        await Task.Delay(300); // leave room for a duplicate execution to surface
+        await Task.Delay(300);
         cts1.Cancel();
         cts2.Cancel();
 
@@ -117,7 +108,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
         await Task.Delay(200);
 
-        // Assert: Verify all 5 distinct tasks were processed without duplication
         var processedTasks = await _db.WorkflowTasks
             .Where(t => t.Status == TaskStatus.Completed)
             .ToListAsync();
@@ -131,7 +121,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
     [Fact]
     public async Task Worker_RespectsSemaphoreThrottle_OneConcurrentExtractRecipe()
     {
-        // Arrange: Create separate ServiceCollection with concurrency-tracking processor
         var services = new ServiceCollection();
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -171,7 +160,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
                 QuietWindowEndHour = 5
             }));
 
-        // Create 3 pending ExtractRecipe tasks
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "test", Status = WorkflowStatus.Processing };
         db.WorkflowInstances.Add(instance);
 
@@ -193,7 +181,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         }
         await AcceptLaunchAsync(db);
 
-        // Act: Run worker
         using var cts = new CancellationTokenSource();
         var workerTask = testWorker.StartAsync(cts.Token);
         await Task.Delay(1500);
@@ -203,7 +190,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
         await Task.Delay(200);
 
-        // Assert: Verify that tasks were processed sequentially (max concurrent = 1) and all 3 completed
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var completedCount = await queryDb.WorkflowTasks
@@ -218,7 +204,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
     [Fact]
     public async Task Worker_IgnoresUnscheduledTasks()
     {
-        // Arrange: Create task scheduled in the future
         var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "test", Status = WorkflowStatus.Processing };
         _db.WorkflowInstances.Add(instance);
 
@@ -235,14 +220,12 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         _db.WorkflowTasks.Add(task);
         await AcceptLaunchAsync(_db);
 
-        // Act: Run worker
         var workerTask = _worker.StartAsync(_cts.Token);
         await Task.Delay(300);
         _cts.Cancel();
 
         try { await workerTask; } catch (OperationCanceledException) { }
 
-        // Assert: Task should still be Pending
         var updatedTask = await _db.WorkflowTasks.FirstAsync();
         Assert.Equal(TaskStatus.Pending, updatedTask.Status);
         Assert.Empty(_executedProcessorNames);
@@ -251,7 +234,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
     [Fact]
     public async Task Worker_TransientError_RetriesWithConfiguredSchedule()
     {
-        // Arrange: Create separate ServiceCollection with throwing processor
         var services = new ServiceCollection();
 
         var config = new ConfigurationBuilder()
@@ -268,8 +250,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
             .Build();
         services.AddSingleton<IConfiguration>(config);
 
-        // Use a constant database name so all DbContext instances from this service provider
-        // use the SAME shared in-memory database store
         var transientTestDbName = $"TransientErrorTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
             opts.UseTestDatabase(transientTestDbName));
@@ -295,14 +275,12 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        // Initialize worker by starting and immediately cancelling
         using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);  // Allow InitializeThrottles to complete
+        await Task.Delay(200);
         initCts.Cancel();
         try { await initTask; } catch (OperationCanceledException) { }
 
-        // Create instance and task
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
         {
@@ -332,11 +310,8 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
         var taskId = task.TaskId;
 
-        // Act: First execution — should retry with 2 minute backoff
         await testWorker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Assert: Task should be Pending again, RetryCount=1, ScheduledAt ≈ now + 2 minutes
-        // Use a fresh context to ensure we see the updated data from the worker's changes
         using var queryScope1 = serviceProvider.CreateScope();
         var queryDb1 = queryScope1.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var updatedTask = await queryDb1.WorkflowTasks.FirstAsync(t => t.TaskId == taskId);
@@ -347,15 +322,12 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         Assert.True(Math.Abs((updatedTask.ScheduledAt.Value - expectedSchedule).TotalMinutes) < 0.1,
             $"ScheduledAt {updatedTask.ScheduledAt} not within 0.1 min of {expectedSchedule}");
 
-        // Act: Manually set ScheduledAt to past, execute again — should retry with 4 minute backoff
         var beforeSecondTry = _clock.UtcNow;
         updatedTask.ScheduledAt = now.AddSeconds(-1);
         await queryDb1.SaveChangesAsync();
 
         await testWorker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Assert: RetryCount=2, ScheduledAt ≈ now + 4 minutes
-        // Use another fresh context to ensure we see the updated data
         using var queryScope2 = serviceProvider.CreateScope();
         var queryDb2 = queryScope2.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var secondRetry = await queryDb2.WorkflowTasks.FirstAsync(t => t.TaskId == taskId);
@@ -366,13 +338,11 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         Assert.True(Math.Abs((secondRetry.ScheduledAt.Value - expectedSchedule2).TotalMinutes) < 0.1,
             $"ScheduledAt {secondRetry.ScheduledAt} not within 0.1 min of {expectedSchedule2}");
 
-        // Cleanup handled by using declarations.
     }
 
     [Fact]
     public async Task Worker_FatalError_PausesInstance()
     {
-        // Arrange: Create separate ServiceCollection with throwing processor
         var services = new ServiceCollection();
 
         var config = new ConfigurationBuilder()
@@ -383,8 +353,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
             .Build();
         services.AddSingleton<IConfiguration>(config);
 
-        // Use a constant database name so all DbContext instances from this service provider
-        // use the SAME shared in-memory database store
         var fatalTestDbName = $"FatalErrorTest_{Guid.NewGuid():N}";
         services.AddDbContext<RecipeDbContext>(opts =>
             opts.UseTestDatabase(fatalTestDbName));
@@ -409,14 +377,12 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
             QuietWindowEndHour = 5
         }));
 
-        // Initialize worker by starting and immediately cancelling
         using var initCts = new CancellationTokenSource();
         var initTask = testWorker.StartAsync(initCts.Token);
-        await Task.Delay(200);  // Allow InitializeThrottles to complete
+        await Task.Delay(200);
         initCts.Cancel();
         try { await initTask; } catch (OperationCanceledException) { }
 
-        // Create instance and task
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
         {
@@ -446,11 +412,8 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         var taskId = task.TaskId;
         var instanceId = instance.Id;
 
-        // Act: Execute task — should handle fatal error
         await testWorker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Assert: Task should be Failed, instance should be Paused
-        // Use a fresh context to ensure we see the updated data from the worker's changes
         using var queryScope = serviceProvider.CreateScope();
         var queryDb = queryScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var failedTask = await queryDb.WorkflowTasks.FirstAsync(t => t.TaskId == taskId);
@@ -462,13 +425,11 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         var pausedInstance = await queryDb.WorkflowInstances.FirstAsync(i => i.Id == instanceId);
         Assert.Equal(WorkflowStatus.Paused, pausedInstance.Status);
 
-        // Cleanup handled by using declarations.
     }
 
     [Fact]
     public async Task DependencyPromotion_SimplestCase()
     {
-        // Arrange: Single pending task with a waiting dependent
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
         {
@@ -515,26 +476,20 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         _db.WorkflowTasks.Add(taskB);
         await AcceptLaunchAsync(_db);
 
-        // Verify: Task A is in database and pending
         var preTask = await _db.WorkflowTasks.FirstAsync(t => t.TaskId == taskAId);
         Assert.NotNull(preTask);
         Assert.Equal(TaskStatus.Pending, preTask.Status);
 
-        // Act: Process pending tasks
         await _worker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Assert: Processor should have run
         Assert.Single(_executedProcessorNames);
         Assert.Contains("ExtractRecipe", _executedProcessorNames);
 
-        // Clear change tracker so we re-query from the database
         _db.ChangeTracker.Clear();
 
-        // Assert: Task A should be completed
         var resultA = await _db.WorkflowTasks.FirstAsync(t => t.TaskId == taskAId);
         Assert.Equal(TaskStatus.Completed, resultA.Status);
 
-        // Assert: Task B should be promoted to Pending
         var resultB = await _db.WorkflowTasks.FirstAsync(t => t.TaskId == taskBId);
         Assert.Equal(TaskStatus.Pending, resultB.Status);
     }
@@ -542,7 +497,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
     [Fact]
     public async Task DependencyPromotion_LinearChain_A_B_C()
     {
-        // Arrange: Create 3-step linear chain A -> B -> C
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
         {
@@ -599,42 +553,32 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         _db.WorkflowTasks.AddRange(taskA, taskB, taskC);
         await AcceptLaunchAsync(_db);
 
-        // Verify setup: ensure tasks are saved correctly
         var savedTaskB = await _db.WorkflowTasks.FirstAsync(t => t.TaskId == taskB.TaskId);
         Assert.Equal(TaskStatus.Waiting, savedTaskB.Status);
         Assert.Single(savedTaskB.DependsOn);
         Assert.Equal("A", savedTaskB.DependsOn[0]);
 
-        // Act: Process task A (this should trigger promotion of B)
         await _worker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Ensure we're not getting cached entities from the context
         _db.ChangeTracker.Clear();
 
-        // Debug: Check if processor was executed
         Assert.NotEmpty(_executedProcessorNames);
         Assert.Contains("ExtractRecipe", _executedProcessorNames);
 
-        // Assert: First check Task A was completed
         var updatedA = await _db.WorkflowTasks.AsNoTracking().FirstAsync(t => t.TaskId == taskA.TaskId);
         Assert.Equal(TaskStatus.Completed, updatedA.Status);
 
-        // Assert: Task B should be promoted from Waiting to Pending
         var updatedB = await _db.WorkflowTasks.AsNoTracking().FirstAsync(t => t.TaskId == taskB.TaskId);
         Assert.Equal(TaskStatus.Pending, updatedB.Status);
         Assert.Equal(TaskStatus.Completed, (await _db.WorkflowTasks.AsNoTracking().FirstAsync(t => t.TaskId == taskA.TaskId)).Status);
 
-        // Act: Process task B (this should trigger promotion of C)
         await _worker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Clear change tracker so we re-query from the database
         _db.ChangeTracker.Clear();
 
-        // Assert: Task C should be promoted from Waiting to Pending
         var updatedC = await _db.WorkflowTasks.FirstAsync(t => t.TaskId == taskC.TaskId);
         Assert.Equal(TaskStatus.Pending, updatedC.Status);
 
-        // Verify B is also completed
         var completedB = await _db.WorkflowTasks.FirstAsync(t => t.TaskId == taskB.TaskId);
         Assert.Equal(TaskStatus.Completed, completedB.Status);
     }
@@ -642,7 +586,6 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
     [Fact]
     public async Task DependencyPromotion_DiamondDependencies()
     {
-        // Arrange: Create diamond dependency structure: A -> B, A -> C, [B,C] -> D
         var now = _clock.UtcNow;
         var instance = new WorkflowInstance
         {
@@ -713,11 +656,8 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         _db.WorkflowTasks.AddRange(taskA, taskB, taskC, taskD);
         await AcceptLaunchAsync(_db);
 
-        // Act: Process task A
         await _worker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Assert: B and C should be promoted
-        // Use a fresh context to ensure we see the updated data from the worker's changes
         using var queryScope1 = _serviceProvider.CreateScope();
         var queryDb1 = queryScope1.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var updatedB = await queryDb1.WorkflowTasks.FirstAsync(t => t.TaskId == taskB.TaskId);
@@ -726,17 +666,10 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
 
         Assert.Equal(TaskStatus.Pending, updatedB.Status);
         Assert.Equal(TaskStatus.Pending, updatedC.Status);
-        Assert.Equal(TaskStatus.Waiting, updatedD.Status); // Should NOT be promoted yet
+        Assert.Equal(TaskStatus.Waiting, updatedD.Status);
 
-        // Act: Process tasks B and C (which will complete both and promote D)
-        // The worker processes all pending tasks in a single call, so both B and C are processed.
-        // After each task completes, the worker promotes dependent tasks.
-        // After B completes: D's deps = [B(completed), C(pending)] -> D stays Waiting
-        // After C completes: D's deps = [B(completed), C(completed)] -> D promoted to Pending
         await _worker.ProcessPendingTasksAsync(_cts.Token);
 
-        // Assert: D should now be Pending (both B and C have been completed)
-        // Use another fresh context
         using var queryScope2 = _serviceProvider.CreateScope();
         var queryDb2 = queryScope2.ServiceProvider.GetRequiredService<RecipeDbContext>();
         updatedD = await queryDb2.WorkflowTasks.FirstAsync(t => t.TaskId == taskD.TaskId);

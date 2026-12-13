@@ -11,10 +11,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Contracts;
 
-/// <summary>
-/// Verifies contract parity between C# SSE emitters (<see cref="SseEventPublisher"/>
-/// and <c>StreamController</c>) and the PWA <c>useScheduleStream</c> consumer hook.
-/// </summary>
 public class SseEventContractTests
 {
     private static readonly HashSet<string> CanonicalSseEvents = new(StringComparer.Ordinal)
@@ -254,7 +250,6 @@ public class SseEventContractTests
 
     private static void AssertCamelCaseObjectKeys(JsonElement element, string? parentPropertyName, string context)
     {
-        // Dictionary<string, bool> map entries (groceryState) carry arbitrary item keys rather than DTO property names.
         if (parentPropertyName == "groceryState")
         {
             return;

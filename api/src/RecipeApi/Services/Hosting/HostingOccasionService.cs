@@ -152,7 +152,6 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                         throw new HostingConflictException("DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
                 }
 
-                // Plan displaced movement BEFORE mutating any rows so 409 validations fail cleanly.
                 (DateOnly LandingDate, List<(CalendarEvent Entry, DateOnly LandingDate)> ChainMoves)? tomorrowPlan = null;
                 DateOnly? nextWeekLanding = null;
                 if (displacedEntry is not null)
@@ -171,7 +170,6 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 var now = ctx.Clock.UtcNow;
                 if (displacedEntry is not null)
                 {
-                    // Execute displaced move BEFORE inserting the new hosting CalendarEvent so (date, meal_slot) is freed first.
                     await HostingDisplacedMovePlanner.ExecuteDisplacedMoveAsync(
                         txDb,
                         displacedEntry,
@@ -582,7 +580,6 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                         throw new HostingConflictException("TARGET_DATE_OCCUPIED", "The plan on that date changed. Refresh and try again.");
                 }
 
-                // Plan displaced movement BEFORE mutating any rows so 409 validations fail cleanly.
                 (DateOnly LandingDate, List<(CalendarEvent Entry, DateOnly LandingDate)> ChainMoves)? tomorrowPlan = null;
                 DateOnly? nextWeekLanding = null;
                 if (displacedEntry is not null)
@@ -606,7 +603,6 @@ public sealed class HostingOccasionService(HostingSharedContext ctx)
                 DateOnly? displacedDestinationDate = null;
                 if (displacedEntry is not null)
                 {
-                    // Vacate hostEntry from oldDate first so any 3-way rotation (e.g. displaced -> ... -> oldDate) never collides on (date, meal_slot).
                     if (hostEntry is not null)
                     {
                         hostEntry.Date = DateOnly.MinValue;

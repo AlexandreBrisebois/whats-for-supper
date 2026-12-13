@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-/// <summary>Original physical retirement intent and independent delivery receipt. No cascading foreign keys.</summary>
 [Table("recipe_physical_deletions")]
 public sealed class RecipePhysicalDeletion
 {

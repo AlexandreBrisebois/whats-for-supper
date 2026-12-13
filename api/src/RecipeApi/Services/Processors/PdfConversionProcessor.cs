@@ -7,7 +7,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-/// <summary>Renders PDF pages into original recipe images before extraction.</summary>
 public sealed class PdfConversionProcessor(
     IRecipeStore recipeStore,
     IPdfPageRenderer renderer,

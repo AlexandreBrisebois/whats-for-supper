@@ -9,7 +9,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-/// <summary>Coverage for the one-time, deprecated recipe-format-migration workflow.</summary>
 public sealed class RecipeFormatMigrationWorkflowTests
 {
     private static Recipe Legacy(string name, string rawMetadata, string ingredients) => new()
@@ -29,7 +28,6 @@ public sealed class RecipeFormatMigrationWorkflowTests
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync();
         var good = Legacy("Chili", """{"recipeIngredient":["500 g beef"]}""", """["500 g beef"]""");
-        // Valid to the database, but nested past the JSON reader's depth limit.
         var bad = Legacy("Broken", $$"""{"nested":{{new string('[', 100)}}{{new string(']', 100)}}}""", """["1 egg"]""");
         using (var seed = factory.Services.CreateScope())
         {

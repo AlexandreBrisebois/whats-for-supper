@@ -1,6 +1,5 @@
 namespace RecipeApi.Services;
 
-/// <summary>Shared normalization and legacy category fallback mapping for recipe meal types.</summary>
 internal static class MealTypeMapping
 {
     public static readonly string[] ValidMealTypes =

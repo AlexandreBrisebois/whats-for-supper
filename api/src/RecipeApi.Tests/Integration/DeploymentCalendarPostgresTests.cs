@@ -21,8 +21,6 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
     [PostgresFact]
     public async Task DeferRecipe_DefaultExplicitSpilloverAndRolloverPreserveRelationalState()
     {
-        // Omitted target retains reference-next week even for future sources; explicit targets
-        // follow their requested week. Each case owns an isolated relational database.
         var cases = new[] {
             (Source: "2026-10-14", Target: (int?)null, Reference: true, Occupied: 0, Status: CalendarEventStatus.Locked, Expected: "2026-10-19"),
             (Source: "2026-10-28", Target: (int?)null, Reference: true, Occupied: 0, Status: CalendarEventStatus.Planned, Expected: "2026-10-19"),
@@ -52,7 +50,6 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
                     (await db.Recipes.FindAsync(SelectedId))!.LastCookedDate = new DateTimeOffset(sourceDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
                 await db.SaveChangesAsync();
             }
-            // Advance deployment week after capturing the reference, before dispatch.
             if (item.Reference) clock.UtcNow = DateTimeOffset.Parse("2026-10-19T12:00:00Z");
             using var client = factory.CreateAuthenticatedClient();
             var query = item.Reference ? "?referenceWeekStartDate=2026-10-12" : "";

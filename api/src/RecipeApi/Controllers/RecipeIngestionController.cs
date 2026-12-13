@@ -59,9 +59,6 @@ public class RecipeIngestionController(
         }
     }
 
-    /// <summary>
-    /// GET /api/recipes/import-status — get a summary of the import pipeline's health.
-    /// </summary>
     [HttpGet("import-status")]
     [SkipWrapping]
     public async Task<IActionResult> GetImportSummary()
@@ -70,9 +67,6 @@ public class RecipeIngestionController(
         return Ok(summary);
     }
 
-    /// <summary>
-    /// POST /api/recipes/imports/bulk — queue a recipe-import workflow for every unimported recipe.
-    /// </summary>
     [HttpPost("imports/bulk")]
     [DemoAiAction]
     [SkipWrapping]
@@ -82,10 +76,6 @@ public class RecipeIngestionController(
         return Accepted(result);
     }
 
-    /// <summary>
-    /// POST /api/recipes/describe — create a stub recipe from a text description.
-    /// Triggers the goto-synthesis workflow (added in Phase C).
-    /// </summary>
     [HttpPost("describe")]
     [DemoAiAction]
     public async Task<IActionResult> Describe(
@@ -99,10 +89,6 @@ public class RecipeIngestionController(
         return Ok(result);
     }
 
-    /// <summary>
-    /// GET /api/recipes/{id}/status — synthesis status for a recipe.
-    /// Returns "pending" while the goto-synthesis workflow is running; "ready" once complete.
-    /// </summary>
     [HttpGet("{id:guid}/status")]
     public async Task<IActionResult> GetStatus(Guid id)
     {
@@ -117,10 +103,6 @@ public class RecipeIngestionController(
         }
     }
 
-    /// <summary>
-    /// POST /api/recipes/capture-url — capture a recipe from a URL.
-    /// Triggers the url-import workflow.
-    /// </summary>
     [HttpPost("capture-url")]
     [DemoAiAction]
     public async Task<IActionResult> CaptureUrl(
@@ -134,7 +116,6 @@ public class RecipeIngestionController(
         return Accepted(new { data = new { id = recipeId } });
     }
 
-    /// <summary>POST /api/recipes/import-bundle — import a reviewed recipe bundle.</summary>
     [HttpPost("import-bundle")]
     public async Task<IActionResult> ImportBundle(
         [FromBody] RecipeShareBundleDto dto,

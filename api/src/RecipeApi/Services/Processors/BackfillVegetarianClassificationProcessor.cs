@@ -6,7 +6,6 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
 
-/// <summary>Keyset-paginated migration coordinator; it never mutates recipe facts itself.</summary>
 public sealed class BackfillVegetarianClassificationProcessor(
     RecipeDbContext db,
     IWorkflowOrchestrator orchestrator) : IWorkflowProcessor

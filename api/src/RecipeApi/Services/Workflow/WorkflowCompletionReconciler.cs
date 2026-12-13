@@ -5,9 +5,6 @@ using TaskStatus = RecipeApi.Models.TaskStatus;
 
 namespace RecipeApi.Services.Workflow;
 
-/// <summary>
-/// Reconciles task promotion and workflow instance completion after a task completes.
-/// </summary>
 public sealed class WorkflowCompletionReconciler(
     IClock clock,
     ILogger<WorkflowCompletionReconciler> logger)
@@ -28,7 +25,6 @@ public sealed class WorkflowCompletionReconciler(
 
             var anyChanges = false;
 
-            // 1. Promote dependents
             foreach (var task in waitingTasks)
             {
                 if (task.DependsOn.All(d => completedTaskNames.Contains(d)))
@@ -41,7 +37,6 @@ public sealed class WorkflowCompletionReconciler(
                 }
             }
 
-            // 2. Check instance completion
             var hasActiveTasks = allTasks.Any(t =>
                 t.Status == TaskStatus.Waiting ||
                 t.Status == TaskStatus.Pending ||

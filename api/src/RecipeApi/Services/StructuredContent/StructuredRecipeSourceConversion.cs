@@ -13,8 +13,6 @@ internal static class StructuredRecipeSourceConversion
 {
     private sealed record SourceSupplyObservation(string Name, string? UnitText, GroceryQuantity? Quantity);
 
-    // This is preparation for a witnessed new source, not conversion of a saved
-    // legacy or human-owned recipe. The publication owner still guards membership.
     internal static StructuredRecipeExport PrepareFreshSource(Guid id, string normalizedJson, string? sourceUrl)
     {
         var parsed = RecipeExtractionParser.ParseAndNormalize(normalizedJson);
@@ -24,8 +22,6 @@ internal static class StructuredRecipeSourceConversion
         return new StructuredRecipeExport(id, content, normalizedJson);
     }
 
-    // A reported correction selects saved human wording from the guarded launch,
-    // never a second provider response or today's mutable recipe row.
     internal static StructuredRecipeExport PrepareReviewedSource(RecipePublicationFields saved)
     {
         if (saved.Ingredients is null || saved.RawMetadata is null || saved.StructuredContent is not null || saved.IsReady)
@@ -44,16 +40,11 @@ internal static class StructuredRecipeSourceConversion
         return result;
     }
 
-    // Version1 sharing contains text, not structured quantity or retained source
-    // authority. A new local aggregate owns these exact strings and fresh IDs.
     internal static StructuredRecipeExport PrepareSharedSource(Guid id, string rawMetadata, string? sourceUrl)
     {
         using var raw = JsonDocument.Parse(rawMetadata);
         var texts = raw.RootElement.GetProperty("recipeIngredient").Deserialize<string[]>()
             ?? throw new InvalidDataException("Shared ingredient text is missing.");
-        // A share may explicitly declare a basis even though its ingredient
-        // strings carry no structured quantity evidence. Missing/unusable basis
-        // stays unknown; never infer it from the title or instruction text.
         int? servings = raw.RootElement.TryGetProperty("servings", out var declared)
             && declared.ValueKind == JsonValueKind.Number && declared.TryGetInt32(out var count) && count > 0 ? count : null;
         var source = new Recipe { Id = id, SourceUrl = sourceUrl, RawMetadata = rawMetadata };
@@ -86,22 +77,19 @@ internal static class StructuredRecipeSourceConversion
     internal static IReadOnlyList<RecipeIngredientLineDto> ConvertLines(Recipe recipe, Func<Guid> newId)
     {
         var texts = RecipeMapper.DeserializeIngredients(recipe.Ingredients);
-        // An explicit current empty array is authoritative over retained supply.
         if (texts.Count == 0 && recipe.Ingredients is not null) return [];
         var observations = ReadSourceSupplyObservations(recipe);
         if (observations.Count != texts.Count) throw new InvalidDataException("Legacy conversion requires explicit reconciliation.");
         return texts.Select((text, index) =>
         {
             if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException("Legacy conversion requires explicit reconciliation.");
-            var observation = observations[index]; // Same captured collection, not identity matching across revisions.
+            var observation = observations[index];
             var amount = observation.Quantity;
             string? notation = null;
             var description = text;
             RecipeUnitDto? unit = null;
             if (amount is not null)
             {
-                // A proved unique source association is necessary but not sufficient.
-                // Split only a losslessly representable exact prefix; never scan arbitrary prose.
                 var suffix = string.IsNullOrWhiteSpace(observation.UnitText) ? observation.Name : $"{observation.UnitText} {observation.Name}";
                 if (!text.EndsWith(" " + suffix, StringComparison.Ordinal) ||
                     QuantityMath.Parse(text[..^(suffix.Length + 1)]) != amount)

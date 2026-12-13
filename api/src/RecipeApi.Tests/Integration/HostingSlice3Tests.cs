@@ -17,7 +17,7 @@ namespace RecipeApi.Tests.Integration;
 public sealed class HostingSlice3Tests : IDisposable
 {
     private const string ValidPin = "slice3-purge-pin";
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z"); // Monday 2026-10-05
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z");
     private static readonly DateOnly Today = new(2026, 10, 5);
     private readonly string? _initialPin;
 
@@ -163,7 +163,6 @@ public sealed class HostingSlice3Tests : IDisposable
             .Single(p => p.GetProperty("kind").GetString() == "guest")
             .GetProperty("id").GetGuid();
 
-        // Cast household vote & guest vote
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new
         {
             participantId = alexPid,
@@ -180,7 +179,6 @@ public sealed class HostingSlice3Tests : IDisposable
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Choose winner & cancel keep
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
         {
             recipeId = chicken.Id,
@@ -194,7 +192,6 @@ public sealed class HostingSlice3Tests : IDisposable
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Verify weekly voting tables were never mutated
         db.ChangeTracker.Clear();
         var storedRound = await db.VotingRoundStates.SingleAsync();
         Assert.Equal(roundState.RoundId, storedRound.RoundId);
@@ -236,12 +233,10 @@ public sealed class HostingSlice3Tests : IDisposable
         var mayaPid = participants.Single(p => p.GetProperty("displayName").GetString() == "Maya").GetProperty("id").GetGuid();
         var grandmaPid = participants.Single(p => p.GetProperty("displayName").GetString() == "Grandma").GetProperty("id").GetGuid();
 
-        // GET /{id}/votes returns 404 for excluded member, guest, and unknown participantId
         Assert.Equal(HttpStatusCode.NotFound, (await hostClient.GetAsync($"/api/hosting/{occasionId}/votes?participantId={mayaPid}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await hostClient.GetAsync($"/api/hosting/{occasionId}/votes?participantId={grandmaPid}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await hostClient.GetAsync($"/api/hosting/{occasionId}/votes?participantId={Guid.NewGuid()}")).StatusCode);
 
-        // GET /{id}/votes succeeds for included household member Sam
         var getVotesResp = await hostClient.GetAsync($"/api/hosting/{occasionId}/votes?participantId={samPid}");
         Assert.Equal(HttpStatusCode.OK, getVotesResp.StatusCode);
         var votesDto = await ReadDataAsync(getVotesResp);
@@ -249,7 +244,6 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal("Sam", votesDto.GetProperty("displayName").GetString());
         Assert.Empty(votesDto.GetProperty("votes").EnumerateObject());
 
-        // POST /{id}/votes returns 404 for non-shortlist dish or invalid participant
         Assert.Equal(HttpStatusCode.NotFound, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new
         {
             participantId = samPid,
@@ -265,7 +259,6 @@ public sealed class HostingSlice3Tests : IDisposable
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Sam votes Like on lasagna in-app
         var voteMut1 = Guid.NewGuid();
         var postVote1 = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new
         {
@@ -276,7 +269,6 @@ public sealed class HostingSlice3Tests : IDisposable
         });
         Assert.Equal(HttpStatusCode.OK, postVote1.StatusCode);
 
-        // Replay mutationId -> same outcome
         var replayVote1 = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new
         {
             participantId = samPid,
@@ -286,7 +278,6 @@ public sealed class HostingSlice3Tests : IDisposable
         });
         Assert.Equal(HttpStatusCode.OK, replayVote1.StatusCode);
 
-        // Scoped link for Sam sees in-app vote already recorded!
         var samToken = await IssueLinkAsync(hostClient, occasionId, samPid);
         using var guestClient = factory.CreateClient();
         var samLinkView = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{samToken}"));
@@ -294,7 +285,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var lasagnaDish = samLinkView.GetProperty("dishes").EnumerateArray().Single(d => d.GetProperty("recipeId").GetGuid() == lasagna.Id);
         Assert.Equal("like", lasagnaDish.GetProperty("myVote").GetString());
 
-        // Sam votes Pass on chicken via scoped link -> in-app GET /{id}/votes and Overview reflect it and At the table = voted!
         Assert.Equal(HttpStatusCode.OK, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{samToken}/votes/{chicken.Id}", new
         {
             vote = "pass",
@@ -313,7 +303,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var samRow = samOverview.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == samPid);
         Assert.Equal("voted", samRow.GetProperty("status").GetString());
 
-        // Choose winner -> POST /{id}/votes returns 409
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
         {
             recipeId = lasagna.Id,
@@ -346,7 +335,6 @@ public sealed class HostingSlice3Tests : IDisposable
             Today.AddDays(5),
             guests: [new { name = "Grandma", dietaryRestrictions = "no nuts" }]);
 
-        // Shortlist order: lasagna, chicken, tart
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = lasagna.Id, mutationId = Guid.NewGuid() });
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = chicken.Id, mutationId = Guid.NewGuid() });
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = tart.Id, mutationId = Guid.NewGuid() });
@@ -355,12 +343,10 @@ public sealed class HostingSlice3Tests : IDisposable
         var grandmaPid = created.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("kind").GetString() == "guest").GetProperty("id").GetGuid();
         var grandmaToken = await IssueLinkAsync(hostClient, occasionId, grandmaPid);
 
-        // Alex: lasagna pass, chicken like, tart like
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new { participantId = alexPid, recipeId = lasagna.Id, vote = "pass", mutationId = Guid.NewGuid() });
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new { participantId = alexPid, recipeId = chicken.Id, vote = "like", mutationId = Guid.NewGuid() });
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/votes", new { participantId = alexPid, recipeId = tart.Id, vote = "like", mutationId = Guid.NewGuid() });
 
-        // Grandma: lasagna pass, chicken like, tart like
         using var guestClient = factory.CreateClient();
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{lasagna.Id}", new { vote = "pass", mutationId = Guid.NewGuid() });
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{chicken.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
@@ -371,7 +357,6 @@ public sealed class HostingSlice3Tests : IDisposable
 
         var tally = overview.GetProperty("tally").EnumerateArray().ToList();
         Assert.Equal(3, tally.Count);
-        // chicken and tart tied at 2 likes; shortlist order puts chicken before tart; lasagna last (0 likes, 2 passes)
         Assert.Equal(chicken.Id, tally[0].GetProperty("recipeId").GetGuid());
         Assert.Equal(2, tally[0].GetProperty("likes").GetInt32());
         Assert.Equal(0, tally[0].GetProperty("passes").GetInt32());
@@ -399,7 +384,6 @@ public sealed class HostingSlice3Tests : IDisposable
         await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/candidates", new { recipeId = lasagna.Id, mutationId = Guid.NewGuid() });
         await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/candidates", new { recipeId = chicken.Id, mutationId = Guid.NewGuid() });
 
-        // Wrong expectedStatus -> 409 with currentStatus: "open"
         var badExpected = await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/choose", new
         {
             recipeId = lasagna.Id,
@@ -412,7 +396,6 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal(occ1, badErr.GetProperty("occasionId").GetGuid());
         Assert.Equal("Race One", badErr.GetProperty("occasionTitle").GetString());
 
-        // Choose succeeds
         var chooseResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/choose", new
         {
             recipeId = lasagna.Id,
@@ -424,7 +407,6 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal("chosen", chosenOverview.GetProperty("status").GetString());
         Assert.Equal(lasagna.Id, chosenOverview.GetProperty("chosenRecipeId").GetGuid());
 
-        // Stale cancel with expectedStatus: "open" -> 409 with currentStatus: "chosen"
         var staleCancel = await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/cancel", new
         {
             expectedStatus = "open",
@@ -434,10 +416,8 @@ public sealed class HostingSlice3Tests : IDisposable
         var staleCancelErr = JsonDocument.Parse(await staleCancel.Content.ReadAsStringAsync()).RootElement;
         Assert.Equal("chosen", staleCancelErr.GetProperty("currentStatus").GetString());
 
-        // Verify occ1 is still chosen
         Assert.Equal("chosen", (await ReadDataAsync(await hostClient.GetAsync($"/api/hosting/{occ1}"))).GetProperty("status").GetString());
 
-        // Occasion 2: cancel first, then choose with expectedStatus: "open" -> 409 with currentStatus: "cancelled"
         var (occ2, _) = await CreateOccasionAsync(hostClient, Today.AddDays(5), "Race Two");
         await hostClient.PostAsJsonAsync($"/api/hosting/{occ2}/candidates", new { recipeId = lasagna.Id, mutationId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occ2}/cancel", new
@@ -480,7 +460,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var grandmaPid = created.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("kind").GetString() == "guest").GetProperty("id").GetGuid();
         var grandmaToken = await IssueLinkAsync(hostClient, occasionId, grandmaPid);
 
-        // Choose Tart (role: dessert) as the Chosen headline
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
         {
             recipeId = tart.Id,
@@ -488,7 +467,6 @@ public sealed class HostingSlice3Tests : IDisposable
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Schedule read shows HostingPlanDto with status "chosen" and [Tart]
         var sched = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
         var satDay = sched.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"));
         var occurrenceId = satDay.GetProperty("occurrenceId").GetGuid();
@@ -496,23 +474,20 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal("chosen", satDay.GetProperty("plan").GetProperty("status").GetString());
         Assert.Single(satDay.GetProperty("plan").GetProperty("dishes").EnumerateArray());
 
-        // Add Caesar Salad (side) -> succeeds & preserves kind: "hosting"
         var addCaesar = await hostClient.PutAsJsonAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId });
         Assert.Equal(HttpStatusCode.OK, addCaesar.StatusCode);
         var afterCaesar = await ReadDataAsync(addCaesar);
         Assert.Equal("hosting", afterCaesar.GetProperty("plan").GetProperty("kind").GetString());
         Assert.Equal(tart.Id, afterCaesar.GetProperty("plan").GetProperty("dishes")[0].GetProperty("recipe").GetProperty("id").GetGuid());
 
-        // Add Lasagna (main) -> does NOT auto-promote over dessert Chosen headline!
         var addLasagna = await hostClient.PutAsJsonAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{lasagna.Id}", new { occurrenceId });
         Assert.Equal(HttpStatusCode.OK, addLasagna.StatusCode);
         var afterLasagna = await ReadDataAsync(addLasagna);
         Assert.Equal("hosting", afterLasagna.GetProperty("plan").GetProperty("kind").GetString());
         var dishIds = afterLasagna.GetProperty("plan").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipe").GetProperty("id").GetGuid()).ToList();
         Assert.Equal(3, dishIds.Count);
-        Assert.Equal(tart.Id, dishIds[0]); // Tart stays headline!
+        Assert.Equal(tart.Id, dishIds[0]);
 
-        // Guest menuReveal shows headline dish (Tart) and ordered accompanying dishes
         using var guestClient = factory.CreateClient();
         var reveal = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.Equal("menuReveal", reveal.GetProperty("state").GetString());
@@ -521,11 +496,9 @@ public sealed class HostingSlice3Tests : IDisposable
             dishIds,
             reveal.GetProperty("menu").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipeId").GetGuid()).ToList());
 
-        // DELETE headline -> 409; PUT headline: true -> 409
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.DeleteAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{tart.Id}?occurrenceId={occurrenceId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PutAsJsonAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId, headline = true })).StatusCode);
 
-        // Change dish (PUT /api/hosting/{id}/dish) promoting existing side Caesar -> replaces Tart, promotes Caesar without PK conflict, preserves Lasagna!
         var changeToCaesar = await hostClient.PutAsJsonAsync($"/api/hosting/{occasionId}/dish", new
         {
             recipeId = caesar.Id,
@@ -541,7 +514,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var changedDishes = satAfterChange.GetProperty("plan").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipe").GetProperty("id").GetGuid()).ToList();
         Assert.Equal([caesar.Id, lasagna.Id], changedDishes);
 
-        // Change dish to a non-side recipe Salmon -> replaces Caesar, keeps Lasagna
         var changeToSalmon = await hostClient.PutAsJsonAsync($"/api/hosting/{occasionId}/dish", new
         {
             recipeId = salmon.Id,
@@ -552,14 +524,12 @@ public sealed class HostingSlice3Tests : IDisposable
         var satAfterSalmon = schedAfterSalmon.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"));
         Assert.Equal([salmon.Id, lasagna.Id], satAfterSalmon.GetProperty("plan").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipe").GetProperty("id").GetGuid()).ToList());
 
-        // Guest menuReveal now shows Salmon headline plus Lasagna side
         var revealUpdated = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.Equal(salmon.Id, revealUpdated.GetProperty("menu").GetProperty("recipeId").GetGuid());
         Assert.Equal(
             [salmon.Id, lasagna.Id],
             revealUpdated.GetProperty("menu").GetProperty("dishes").EnumerateArray().Select(d => d.GetProperty("recipeId").GetGuid()).ToList());
 
-        // Remove non-headline side Lasagna -> succeeds & stays kind: "hosting"
         var removeSide = await hostClient.DeleteAsync($"/api/schedule/day/{saturday:yyyy-MM-dd}/dishes/{lasagna.Id}?occurrenceId={occurrenceId}");
         Assert.Equal(HttpStatusCode.OK, removeSide.StatusCode);
         Assert.Equal("hosting", (await ReadDataAsync(removeSide)).GetProperty("plan").GetProperty("kind").GetString());
@@ -582,7 +552,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var grandmaPid = created1.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("kind").GetString() == "guest").GetProperty("id").GetGuid();
         var grandmaToken = await IssueLinkAsync(hostClient, occ1, grandmaPid);
 
-        // Choose winner
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/choose", new
         {
             recipeId = lasagna.Id,
@@ -590,7 +559,6 @@ public sealed class HostingSlice3Tests : IDisposable
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Guest PUT /votes in Chosen -> 409; Guest PUT /dietary-restrictions in Chosen -> 200
         using var guestClient = factory.CreateClient();
         Assert.Equal(HttpStatusCode.Conflict, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{chicken.Id}", new
         {
@@ -603,7 +571,6 @@ public sealed class HostingSlice3Tests : IDisposable
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Late guest added in Chosen can also view menuReveal and set dietary restrictions
         var lateAdd = await ReadDataAsync(await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/participants", new
         {
             name = "Aunt May",
@@ -619,15 +586,13 @@ public sealed class HostingSlice3Tests : IDisposable
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Advance clock past supperDate -> supperPassed, votes/dietary return 410
-        clock.UtcNow = FixedUtc.AddDays(6); // Sunday 2026-10-11 > Saturday 2026-10-10
+        clock.UtcNow = FixedUtc.AddDays(6);
         var passedView = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.Equal("expired", passedView.GetProperty("state").GetString());
         Assert.Equal("supperPassed", passedView.GetProperty("expiredReason").GetString());
         Assert.Equal(HttpStatusCode.Gone, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{lasagna.Id}", new { vote = "like", mutationId = Guid.NewGuid() })).StatusCode);
         Assert.Equal(HttpStatusCode.Gone, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/dietary-restrictions", new { dietaryRestrictions = "x", mutationId = Guid.NewGuid() })).StatusCode);
 
-        // Cancel occ1 -> cancelled beats supperPassed (precedence #2 before #3) because token rows are retained!
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occ1}/cancel", new
         {
             expectedStatus = "chosen",
@@ -640,12 +605,9 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal("cancelled", cancelledView.GetProperty("expiredReason").GetString());
         Assert.Equal(HttpStatusCode.Gone, (await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/dietary-restrictions", new { dietaryRestrictions = "x", mutationId = Guid.NewGuid() })).StatusCode);
 
-        // Token row still exists in DB
         db.ChangeTracker.Clear();
         Assert.True(await db.HostingGuestTokens.AnyAsync(t => t.OccasionId == occ1 && t.ParticipantId == grandmaPid));
 
-        // Remove Aunt May -> notActive beats cancelled (precedence #1)
-        // (Create fresh open occasion to remove a guest cleanly)
         clock.UtcNow = FixedUtc;
         var (occ2, created2) = await CreateOccasionAsync(hostClient, Today.AddDays(3), "Removed Precedence", guests: [new { name = "Bob" }]);
         var bobPid = created2.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("kind").GetString() == "guest").GetProperty("id").GetGuid();
@@ -668,7 +630,6 @@ public sealed class HostingSlice3Tests : IDisposable
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        // 1. Open cancel -> detaches occasion, deletes empty CalendarEvent, clears portions override
         var wednesday = Today.AddDays(2);
         var (openId, _) = await CreateOccasionAsync(hostClient, wednesday, "Open Cancel", guests: [new { name = "Grandma" }, new { name = "Grandpa" }]);
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{openId}/cancel", new
@@ -690,7 +651,6 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.True(wedServings.GetProperty("overrideServings").ValueKind == JsonValueKind.Null);
         Assert.Equal(1, wedServings.GetProperty("servings").GetInt32());
 
-        // 2. Chosen cancel without dishDisposition -> 400
         var thursday = Today.AddDays(3);
         var (keepId, _) = await CreateOccasionAsync(hostClient, thursday, "Keep Cancel", guests: [new { name = "Grandma" }]);
         await hostClient.PostAsJsonAsync($"/api/hosting/{keepId}/choose", new { recipeId = lasagna.Id, expectedStatus = "open", mutationId = Guid.NewGuid() });
@@ -702,12 +662,10 @@ public sealed class HostingSlice3Tests : IDisposable
         });
         Assert.Equal(HttpStatusCode.BadRequest, missingDisp.StatusCode);
 
-        // Add Caesar side before keep cancel
         var sched = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
         var thuOccId = sched.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == thursday.ToString("yyyy-MM-dd")).GetProperty("occurrenceId").GetGuid();
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync($"/api/schedule/day/{thursday:yyyy-MM-dd}/dishes/{caesar.Id}", new { occurrenceId = thuOccId })).StatusCode);
 
-        // Chosen cancel keep -> becomes ordinary meal with all dishes, portions return to household default
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{keepId}/cancel", new
         {
             expectedStatus = "chosen",
@@ -725,7 +683,6 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.True(thuServings.GetProperty("overrideServings").ValueKind == JsonValueKind.Null);
         Assert.Equal(1, thuServings.GetProperty("servings").GetInt32());
 
-        // 3. Chosen cancel clear on a Cooked Today hosting day -> deletes dishes & entry, recalculates LastCookedDate, clears override
         var (clearId, _) = await CreateOccasionAsync(hostClient, Today, "Clear Cancel", guests: [new { name = "Grandma" }]);
         await hostClient.PostAsJsonAsync($"/api/hosting/{clearId}/choose", new { recipeId = salmon.Id, expectedStatus = "open", mutationId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/day/{Today:yyyy-MM-dd}/validate", new { status = 2, recipeId = salmon.Id })).StatusCode);
@@ -763,7 +720,6 @@ public sealed class HostingSlice3Tests : IDisposable
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        // 1. Open shortlist soft-delete heals on read and never vacuously marks 0-dish participants Voted
         var friday = Today.AddDays(4);
         var (openId, openCreated) = await CreateOccasionAsync(hostClient, friday, "Healing Open", guests: [new { name = "Grandma" }]);
         await hostClient.PostAsJsonAsync($"/api/hosting/{openId}/candidates", new { recipeId = tart.Id, mutationId = Guid.NewGuid() });
@@ -773,7 +729,6 @@ public sealed class HostingSlice3Tests : IDisposable
         using var guestClient = factory.CreateClient();
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{tart.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
 
-        // Soft-delete tart -> succeeds (200), heals Overview and GuestView, and 0 live dishes means NOT voted!
         Assert.Equal(HttpStatusCode.OK, (await hostClient.DeleteAsync($"/api/recipes/{tart.Id}")).StatusCode);
 
         var healedOverview = await ReadDataAsync(await hostClient.GetAsync($"/api/hosting/{openId}"));
@@ -786,8 +741,7 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Empty(healedGuest.GetProperty("dishes").EnumerateArray());
         Assert.False(healedGuest.GetProperty("me").GetProperty("hasVoted").GetBoolean());
 
-        // 2. Chosen upcoming hosting headline vs side delete messages
-        var dec19 = new DateOnly(2026, 12, 19); // Sat, Dec 19
+        var dec19 = new DateOnly(2026, 12, 19);
         var (chosenId, _) = await CreateOccasionAsync(hostClient, dec19, "Grandma's Birthday");
         await hostClient.PostAsJsonAsync($"/api/hosting/{chosenId}/choose", new { recipeId = lasagna.Id, expectedStatus = "open", mutationId = Guid.NewGuid() });
 
@@ -813,10 +767,9 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal("side", sideErr.GetProperty("occasionRole").GetString());
         Assert.Equal("Used for Grandma's Birthday on Sat, Dec 19 — remove it in Planner first.", sideErr.GetProperty("message").GetString());
 
-        // 3. Past Chosen hosting dish soft-deleted & purged -> CalendarEvent row stays protected for active Chosen occasion!
         var (pastChosenId, _) = await CreateOccasionAsync(hostClient, Today, "Past Purge Test");
         await hostClient.PostAsJsonAsync($"/api/hosting/{pastChosenId}/choose", new { recipeId = chicken.Id, expectedStatus = "open", mutationId = Guid.NewGuid() });
-        clock.UtcNow = FixedUtc.AddDays(2); // Past!
+        clock.UtcNow = FixedUtc.AddDays(2);
         Assert.Equal(HttpStatusCode.OK, (await hostClient.DeleteAsync($"/api/recipes/{chicken.Id}")).StatusCode);
 
         using var purgeReq = new HttpRequestMessage(HttpMethod.Delete, $"/api/recipes/{chicken.Id}/purge");
@@ -845,7 +798,6 @@ public sealed class HostingSlice3Tests : IDisposable
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        // Set explicit usual portions = 6
         var initialServings = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule/servings?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var saveExplicit = await hostClient.PutAsJsonAsync("/api/schedule/servings", new
         {
@@ -857,7 +809,6 @@ public sealed class HostingSlice3Tests : IDisposable
         });
         Assert.Equal(HttpStatusCode.OK, saveExplicit.StatusCode);
 
-        // Create Chosen hosting occasion with Alex + Sam + Grandma = 3
         var saturday = Today.AddDays(5);
         var (occasionId, _) = await CreateOccasionAsync(hostClient, saturday, "Explicit Delete Test", guests: [new { name = "Grandma" }]);
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new { recipeId = lasagna.Id, expectedStatus = "open", mutationId = Guid.NewGuid() });
@@ -874,7 +825,6 @@ public sealed class HostingSlice3Tests : IDisposable
 
         try
         {
-            // Delete Sam even though usualPortions is explicit
             var delMember = await hostClient.DeleteAsync($"/api/family/{sam.Id}");
             Assert.Equal(HttpStatusCode.NoContent, delMember.StatusCode);
 
@@ -891,7 +841,6 @@ public sealed class HostingSlice3Tests : IDisposable
             var sseText = Encoding.UTF8.GetString(sseBody.ToArray());
             Assert.Contains("event: hosting_updated", sseText);
             Assert.Contains("event: week_updated", sseText);
-            // Family member delete still notifies VotingSession once for household size, NOT per hosting week
             var sessionAfter = await votingSession.ReadAsync();
             Assert.True(sessionAfter.Revision >= sessionBefore.Revision);
         }
@@ -1004,7 +953,6 @@ public sealed class HostingSlice3Tests : IDisposable
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{lasagna.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
         await guestClient.PutAsJsonAsync($"/api/hosting/guest/{grandmaToken}/votes/{chicken.Id}", new { vote = "pass", mutationId = Guid.NewGuid() });
 
-        // Choose Lasagna as the winner -> Grandma is "voted", votedCount == 1
         var chooseResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
         {
             recipeId = lasagna.Id,
@@ -1015,7 +963,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var afterChoose = await ReadDataAsync(chooseResp);
         Assert.Equal("voted", afterChoose.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == grandmaPid).GetProperty("status").GetString());
 
-        // Add Salmon to shortlist AFTER occasion is Chosen -> Grandma stays "voted", schedule votedCount stays 1
         var addSalmon = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new
         {
             recipeId = salmon.Id,
@@ -1030,18 +977,15 @@ public sealed class HostingSlice3Tests : IDisposable
         var satAfterAdd = schedAfterAdd.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == saturday.ToString("yyyy-MM-dd"));
         Assert.Equal(1, satAfterAdd.GetProperty("plan").GetProperty("votedCount").GetInt32());
 
-        // Removing the active chosen dish (Lasagna) is refused with 409
         var deleteChosen = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{lasagna.Id}");
         Assert.Equal(HttpStatusCode.Conflict, deleteChosen.StatusCode);
 
-        // Removing an unchosen dish (Chicken) while Chosen succeeds (200) and keeps Grandma "voted"
         var deleteUnchosen = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{chicken.Id}");
         Assert.Equal(HttpStatusCode.OK, deleteUnchosen.StatusCode);
         var afterDeleteChicken = await ReadDataAsync(deleteUnchosen);
         Assert.Equal(2, afterDeleteChicken.GetProperty("shortlist").GetArrayLength());
         Assert.Equal("voted", afterDeleteChicken.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == grandmaPid).GetProperty("status").GetString());
 
-        // Switching chosen dish to Tart (even if Tart wasn't yet in shortlist) adds Tart to shortlist with AddedAfterChosen and preserves "voted"
         var changeToTart = await hostClient.PutAsJsonAsync($"/api/hosting/{occasionId}/dish", new
         {
             recipeId = tart.Id,
@@ -1053,7 +997,6 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Contains(afterChangeTart.GetProperty("shortlist").EnumerateArray(), s => s.GetProperty("recipeId").GetGuid() == tart.Id);
         Assert.Equal("voted", afterChangeTart.GetProperty("participants").EnumerateArray().Single(p => p.GetProperty("id").GetGuid() == grandmaPid).GetProperty("status").GetString());
 
-        // Now Tart is protected (409), while former winner Lasagna can be removed (200)
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{tart.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await hostClient.DeleteAsync($"/api/hosting/{occasionId}/candidates/{lasagna.Id}")).StatusCode);
     }
@@ -1097,7 +1040,7 @@ public sealed class HostingSlice3Tests : IDisposable
             hostClient,
             saturday,
             "Headcount Groceries",
-            guests: [new { name = "Grandma" }]); // 2 household + 1 guest = 3 portions
+            guests: [new { name = "Grandma" }]);
 
         await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = pasta.Id, mutationId = Guid.NewGuid() });
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new
@@ -1110,7 +1053,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var initialSched = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
         Assert.Equal(300d, initialSched.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
 
-        // 1. Add late guest -> 4 portions -> 400 g pasta immediately on schedule read
         var addResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants", new
         {
             name = "Grandpa",
@@ -1125,7 +1067,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var schedAfterAdd = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
         Assert.Equal(400d, schedAfterAdd.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
 
-        // 2. Toggle household member out -> 3 portions -> 300 g pasta immediately
         var toggleResp = await hostClient.PatchAsJsonAsync($"/api/hosting/{occasionId}", new
         {
             toggleFamilyMemberId = secondMemberId,
@@ -1137,7 +1078,6 @@ public sealed class HostingSlice3Tests : IDisposable
         var schedAfterToggle = await ReadDataAsync(await hostClient.GetAsync("/api/schedule?weekOffset=0"));
         Assert.Equal(300d, schedAfterToggle.GetProperty("groceryItems")[0].GetProperty("quantity").ExactScalar());
 
-        // 3. Remove late guest -> 2 portions -> 200 g pasta immediately
         var removeResp = await hostClient.DeleteAsync($"/api/hosting/{occasionId}/participants/{grandpaId}");
         Assert.Equal(HttpStatusCode.OK, removeResp.StatusCode);
 
@@ -1236,7 +1176,6 @@ public sealed class HostingSlice3Tests : IDisposable
         Assert.Equal("Lemon Berry Tart", dishes[2].GetProperty("title").GetString());
         Assert.Equal("1 lemon", dishes[2].GetProperty("ingredientLines")[0].GetString());
 
-        // Soft-deleting the side in DB omits it cleanly without breaking Menu Reveal
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

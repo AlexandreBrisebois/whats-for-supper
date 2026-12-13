@@ -20,9 +20,6 @@ public class HostingVotingServiceTests
         public DateTimeOffset UtcNow { get; set; } = utcNow;
     }
 
-    // -------------------------------------------------------------------------
-    // Pure unit tests for HostingVotingMapper
-    // -------------------------------------------------------------------------
 
     [Theory]
     [InlineData(true, false, false, "like")]
@@ -196,9 +193,6 @@ public class HostingVotingServiceTests
         Assert.Equal("CANDIDATE_NOT_FOUND", ex.Code);
     }
 
-    // -------------------------------------------------------------------------
-    // Integration tests for HostingVotingService
-    // -------------------------------------------------------------------------
 
     [Fact]
     public async Task AddAndRemoveCandidate_HandlesShortlistLifecycleAndChosenProtection()
@@ -212,7 +206,6 @@ public class HostingVotingServiceTests
         var voting = CreateVotingService(scope.ServiceProvider);
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
 
-        // Add r3 to open occasion
         var addMutation = Guid.NewGuid();
         var afterAdd = await voting.AddCandidateAsync(
             occasionId,
@@ -221,39 +214,32 @@ public class HostingVotingServiceTests
         Assert.Equal(3, afterAdd.Shortlist.Count);
         Assert.Contains(afterAdd.Shortlist, s => s.RecipeId == r3);
 
-        // Idempotent replay returns same result without error
         var replayedAdd = await voting.AddCandidateAsync(
             occasionId,
             new AddHostingCandidateDto(r3, addMutation),
             memberId);
         Assert.Equal(afterAdd.Version, replayedAdd.Version);
 
-        // Different payload with same mutationId -> MUTATION_CONFLICT
         var conflictEx = await Assert.ThrowsAsync<HostingConflictException>(() =>
             voting.AddCandidateAsync(occasionId, new AddHostingCandidateDto(r2, addMutation), memberId));
         Assert.Equal("MUTATION_CONFLICT", conflictEx.Code);
 
-        // Remove r3 with null mutationId
         var afterRemove = await voting.RemoveCandidateAsync(occasionId, r3, mutationId: null, memberId);
         Assert.Equal(2, afterRemove.Shortlist.Count);
         Assert.DoesNotContain(afterRemove.Shortlist, s => s.RecipeId == r3);
 
-        // Choose r1 as winner
         await voting.ChooseWinnerAsync(
             occasionId,
             new ChooseHostingWinnerDto(r1, "open", Guid.NewGuid()),
             memberId);
 
-        // Removing the active chosen dish (r1) is blocked
         var lockedEx = await Assert.ThrowsAsync<HostingConflictException>(() =>
             voting.RemoveCandidateAsync(occasionId, r1, Guid.NewGuid(), memberId));
         Assert.Equal("OCCASION_LOCKED", lockedEx.Code);
 
-        // Removing non-chosen r2 while chosen is allowed
         var afterRemoveR2 = await voting.RemoveCandidateAsync(occasionId, r2, Guid.NewGuid(), memberId);
         Assert.Single(afterRemoveR2.Shortlist);
 
-        // Adding r3 while chosen marks AddedAfterChosen = true in document
         await voting.AddCandidateAsync(occasionId, new AddHostingCandidateDto(r3, Guid.NewGuid()), memberId);
         var occasion = await db.HostingOccasions.AsNoTracking().SingleAsync(o => o.Id == occasionId);
         var doc = HostingProjection.ParseDocument(occasion.Document);
@@ -281,7 +267,6 @@ public class HostingVotingServiceTests
         Assert.Equal(1, afterFirstVote.Tally.Single(t => t.RecipeId == r1).Likes);
         Assert.Equal("notYet", afterFirstVote.Participants.Single(p => p.Id == participantId).Status);
 
-        // Replay returns cached overview; conflicting payload throws
         var replayed = await voting.CastHouseholdVoteAsync(
             occasionId,
             new CastHostingHouseholdVoteDto(participantId, r1, "like", vote1Mutation),
@@ -295,7 +280,6 @@ public class HostingVotingServiceTests
                 memberId));
         Assert.Equal("MUTATION_CONFLICT", conflict.Code);
 
-        // Vote on r2 completes the participant's ballot
         var afterSecondVote = await voting.CastHouseholdVoteAsync(
             occasionId,
             new CastHostingHouseholdVoteDto(participantId, r2, "pass", Guid.NewGuid()),
@@ -307,7 +291,6 @@ public class HostingVotingServiceTests
         Assert.Equal("like", votesDto.Votes[r1.ToString("D")]);
         Assert.Equal("pass", votesDto.Votes[r2.ToString("D")]);
 
-        // Dish not on shortlist -> DISH_NOT_IN_SHORTLIST
         var missingDishEx = await Assert.ThrowsAsync<HostingNotFoundException>(() =>
             voting.CastHouseholdVoteAsync(
                 occasionId,
@@ -315,7 +298,6 @@ public class HostingVotingServiceTests
                 memberId));
         Assert.Equal("DISH_NOT_IN_SHORTLIST", missingDishEx.Code);
 
-        // After choosing winner, further voting is blocked with OCCASION_CHOSEN
         await voting.ChooseWinnerAsync(
             occasionId,
             new ChooseHostingWinnerDto(r1, "open", Guid.NewGuid()),
@@ -340,17 +322,14 @@ public class HostingVotingServiceTests
         using var scope = factory.Services.CreateScope();
         var voting = CreateVotingService(scope.ServiceProvider);
 
-        // ChangeDish before chosen -> STATUS_MISMATCH
         var changeBeforeChosen = await Assert.ThrowsAsync<HostingConflictException>(() =>
             voting.ChangeDishAsync(occasionId, new ChangeHostingDishDto(r2, Guid.NewGuid()), memberId));
         Assert.Equal("STATUS_MISMATCH", changeBeforeChosen.Code);
 
-        // ChooseWinner with wrong expectedStatus -> STATUS_MISMATCH
         var wrongExpected = await Assert.ThrowsAsync<HostingConflictException>(() =>
             voting.ChooseWinnerAsync(occasionId, new ChooseHostingWinnerDto(r1, "chosen", Guid.NewGuid()), memberId));
         Assert.Equal("STATUS_MISMATCH", wrongExpected.Code);
 
-        // Choose r1
         var chosenOverview = await voting.ChooseWinnerAsync(
             occasionId,
             new ChooseHostingWinnerDto(r1, "open", Guid.NewGuid()),
@@ -358,12 +337,10 @@ public class HostingVotingServiceTests
         Assert.Equal("chosen", chosenOverview.Status);
         Assert.Equal(r1, chosenOverview.ChosenRecipeId);
 
-        // Choose again -> STATUS_MISMATCH
         var alreadyChosen = await Assert.ThrowsAsync<HostingConflictException>(() =>
             voting.ChooseWinnerAsync(occasionId, new ChooseHostingWinnerDto(r2, "open", Guid.NewGuid()), memberId));
         Assert.Equal("STATUS_MISMATCH", alreadyChosen.Code);
 
-        // ChangeDish to r3 (not previously on shortlist) updates ChosenRecipeId and appends to shortlist
         var changedOverview = await voting.ChangeDishAsync(
             occasionId,
             new ChangeHostingDishDto(r3, Guid.NewGuid()),

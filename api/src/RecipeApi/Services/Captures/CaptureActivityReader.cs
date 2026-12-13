@@ -6,9 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Captures;
 
-/// <summary>
-/// Reads active capture activity, failure summaries, and failure details.
-/// </summary>
 public sealed class CaptureActivityReader(RecipeDbContext db)
 {
     internal static readonly HashSet<string> CaptureWorkflowIds =

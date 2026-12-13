@@ -9,15 +9,10 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-// Captures observed history only. A retirement never supplies execution authority
-// or fills missing historical input from current recipe/files/definitions.
 internal static class WorkflowLifecycle
 {
     public static async Task ReloadAttemptAsync(RecipeDbContext db, Guid workflowId, Guid? commandId = null, Guid? recipeId = null)
     {
-        // A confirmed rollback must not leave Deleted/Added entries that a later
-        // unrelated save can reapply. A lost commit acknowledgement is read back;
-        // no compensation deletion of committed history or commands is permitted.
         var entries = db.ChangeTracker.Entries().Where(entry => entry.Entity switch
         {
             WorkflowInstance value => value.Id == workflowId,
@@ -51,8 +46,6 @@ internal static class WorkflowLifecycle
         await LockIdentityAsync(db, id, ct);
         var instance = await UrlCaptureInitialization.LoadLockedAsync(db, id, ct);
         if (instance is null) return null;
-        // Child reservation/reset locks the task, not just the parent workflow.
-        // Read all task facts again after those competing writes have drained.
         await db.Database.ExecuteSqlAsync($"SELECT task_id FROM workflow_tasks WHERE instance_id = {id} ORDER BY task_id FOR UPDATE", ct);
         foreach (var entry in db.ChangeTracker.Entries<WorkflowTask>().Where(x => x.Entity.InstanceId == id).ToArray())
             entry.State = EntityState.Detached;
@@ -60,7 +53,6 @@ internal static class WorkflowLifecycle
         return instance;
     }
 
-    // Enlist in the caller's transaction. Snapshot and row removal must commit together.
     public static async Task RetainAsync(RecipeDbContext db, WorkflowInstance instance, string disposition,
         Guid operationId, DateTimeOffset now, CancellationToken ct, MaintenanceCommand? maintenanceCommand = null)
     {
@@ -177,8 +169,6 @@ internal static class WorkflowLifecycle
     private static RetainedPayload ReadRetained(WorkflowLifecycleRecord record)
     {
         using var raw = JsonDocument.Parse(record.Payload);
-        // Every nullable column in these retained rows is an explicit observed
-        // value. Missing columns cannot erase a prepared capture or receipt.
         void RequireMembers(string collection, string[] members)
         {
             foreach (var row in raw.RootElement.GetProperty(collection).EnumerateArray())

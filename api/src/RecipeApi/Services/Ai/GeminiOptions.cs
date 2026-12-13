@@ -5,9 +5,6 @@ using Microsoft.Extensions.Options;
 
 namespace RecipeApi.Services.Ai;
 
-/// <summary>
-/// Strongly-typed configuration for Gemini chat, hero image, and embedding calls.
-/// </summary>
 public sealed class GeminiOptions
 {
     public const string DefaultEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";

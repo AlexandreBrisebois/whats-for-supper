@@ -3,7 +3,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>Fast guardrails for Task 1's documented factual baseline.</summary>
 public class HybridRecipeSearchFactVocabularyTests
 {
     [Fact]

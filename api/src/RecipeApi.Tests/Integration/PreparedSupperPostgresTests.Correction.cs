@@ -58,7 +58,6 @@ public partial class PreparedSupperPostgresTests
             var histories = await db.Recipes.AsNoTracking().OrderBy(x => x.Id).Select(x => new { x.Id, x.LastCookedDate }).ToListAsync();
             var first = await Projection(client, recipeId, occurrenceId);
             Assert.Equal(configured ? 300 : 200, first.GetProperty("lines")[0].GetProperty("quantity").GetDouble());
-            // Later household defaults and roster changes must never infer a count for an original receipt.
             var state = (await client.GetFromJsonAsync<JsonElement>("/api/schedule/servings?referenceWeekStartDate=2026-10-12")).GetProperty("data");
             var changedDefault = await client.PutAsJsonAsync("/api/schedule/servings", new {
                 referenceWeekStartDate = "2026-10-12", weekOffset = 0, expectedVersion = state.GetProperty("version").GetString(), defaultServings = 9, days = Array.Empty<object>() });
@@ -78,7 +77,6 @@ public partial class PreparedSupperPostgresTests
             var rebased = await Projection(client, recipeId, occurrenceId);
             AssertCurrent(rebased, configured ? 300 : 250, configured, receipt);
             Assert.NotEqual(corrected.GetProperty("version").GetString(), rebased.GetProperty("version").GetString());
-            // A real guarded instruction correction retains stable section/step IDs and original drafts.
             var detail = (await client.GetFromJsonAsync<JsonElement>($"/api/recipes/{recipeId}")).GetProperty("recipe");
             var section = content.InstructionSections[0]; var step = section.Steps[0];
             const string amended = "Add 200 g pasta from a 400 g package; cook 20 minutes at 180 °C. Stir gently.";

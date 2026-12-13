@@ -8,10 +8,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-/// <summary>
-/// Thread-safe in-memory implementation of <see cref="IStorageProvider"/> for testing.
-/// Stores data in a nested concurrent dictionary: Partition -> Key -> Data.
-/// </summary>
 public class InMemoryStorageProvider : IStorageProvider
 {
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte[]>> _storage = new();
@@ -61,8 +57,6 @@ public class InMemoryStorageProvider : IStorageProvider
     {
         if (_storage.TryGetValue(partition, out var partitionStorage))
         {
-            // In LocalStorage, List returns immediate subdirectories (recipe IDs).
-            // Here, we simulate that by taking the first segment of the key if it contains a slash.
             return partitionStorage.Keys
                 .Select(k => k.Contains('/') ? k.Split('/')[0] : k)
                 .Distinct()

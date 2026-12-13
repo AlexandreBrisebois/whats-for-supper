@@ -4,10 +4,6 @@ using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Native HTTP implementation of IEmbeddingProvider to bypass SDK resolution issues.
-/// NOTE FOR USER: Review this for migration back to Microsoft.Extensions.AI once package bindings are stabilized.
-/// </summary>
 public class GeminiEmbeddingProvider(
     IConfiguration configuration,
     IHttpClientFactory httpClientFactory,

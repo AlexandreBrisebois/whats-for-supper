@@ -44,14 +44,8 @@ public static class GrocerySections
         section == GrocerySection.DairyAndEggs ? "Dairy & Eggs" : section.ToString();
 }
 
-/// <summary>
-/// Maps a canonical ingredient name to a <see cref="GrocerySection"/> using
-/// longest-match keyword lookup. Falls back to <see cref="GrocerySection.Grocery"/>
-/// when no keyword matches.
-/// </summary>
 public class AisleMapper
 {
-    // Section priority order used to break ties when two keywords produce the same match length.
     private static readonly GrocerySection[] SectionPriority =
     [
         GrocerySection.Produce,
@@ -65,13 +59,10 @@ public class AisleMapper
         GrocerySection.Pantry,
     ];
 
-    // Keyword sets per section (English + French).
-    // Broth/stock are intentionally in Beverages, not Pantry.
     private static readonly Dictionary<GrocerySection, string[]> Keywords = new()
     {
         [GrocerySection.Produce] =
         [
-            // English
             "bell pepper", "sweet potato", "blueberry", "strawberry", "cauliflower",
             "asparagus", "cucumber", "zucchini", "broccoli", "mushroom", "avocado",
             "jalapeño", "rosemary", "cilantro", "parsley", "cabbage", "spinach",
@@ -79,7 +70,6 @@ public class AisleMapper
             "onion", "garlic", "lemon", "mango", "berry", "grape", "peach", "thyme",
             "basil", "chive", "apple", "leek", "corn", "lime", "kale", "pear",
             "herb", "dill", "mint", "ginger", "pepper",
-            // French
             "poivron", "patate douce", "myrtille", "fraise", "chou-fleur",
             "asperge", "concombre", "courgette", "brocoli", "champignon", "avocat",
             "jalapeño", "romarin", "coriandre", "persil", "chou", "épinard",
@@ -92,12 +82,10 @@ public class AisleMapper
 
         [GrocerySection.Meat] =
         [
-            // English
             "ground beef",
             "beef", "steak", "chuck", "brisket", "chicken", "breast", "thigh",
             "wing", "pork", "ham", "bacon", "sausage", "lamb", "mutton",
             "turkey", "duck", "veal", "venison", "leg",
-            // French
             "boeuf haché",
             "boeuf", "steak", "paleron", "poitrine", "poulet", "blanc", "cuisse",
             "aile", "porc", "jambon", "lardons", "saucisse", "agneau", "mouton",
@@ -106,11 +94,9 @@ public class AisleMapper
 
         [GrocerySection.Seafood] =
         [
-            // English
             "smoked salmon",
             "fish", "salmon", "cod", "tuna", "tilapia", "halibut", "shrimp",
             "prawn", "scallop", "crab", "lobster",
-            // French
             "saumon fumé",
             "poisson", "saumon", "cabillaud", "thon", "tilapia", "flétan",
             "crevette", "pétoncle", "crabe", "homard",
@@ -118,12 +104,10 @@ public class AisleMapper
 
         [GrocerySection.DairyAndEggs] =
         [
-            // English
             "cream cheese", "cottage cheese", "sour cream", "half-and-half",
             "whipping cream", "mozzarella", "parmesan", "cheddar", "ricotta",
             "gouda", "feta", "brie", "kefir", "yogurt", "butter", "cheese",
             "cream", "milk", "egg",
-            // French
             "fromage à la crème", "fromage cottage", "crème sure", "demi-crème",
             "crème fouettée", "mozzarella", "parmesan", "cheddar", "ricotta",
             "gouda", "feta", "brie", "kéfir", "yaourt", "beurre", "fromage",
@@ -132,10 +116,8 @@ public class AisleMapper
 
         [GrocerySection.Frozen] =
         [
-            // English
             "frozen peas", "frozen corn", "frozen berries", "frozen pizza",
             "ice cream", "gelato", "sorbet", "edamame", "frozen",
-            // French
             "petits pois surgelés", "maïs surgelé", "baies surgelées",
             "pizza surgelée", "crème glacée", "gelato", "sorbet", "edamame",
             "surgelé", "surgele",
@@ -143,11 +125,9 @@ public class AisleMapper
 
         [GrocerySection.Bakery] =
         [
-            // English
             "rye bread", "sourdough", "focaccia", "baguette", "croissant",
             "brioche", "tortilla", "pastry", "bagel", "bread", "scone",
             "muffin", "naan", "pita", "roll", "bun",
-            // French
             "pain de seigle", "pain au levain", "focaccia", "baguette",
             "croissant", "brioche", "tortilla", "viennoiserie", "bagel",
             "pain", "scone", "muffin", "naan", "pita",
@@ -155,11 +135,9 @@ public class AisleMapper
 
         [GrocerySection.Beverages] =
         [
-            // English — broth/stock intentionally here, not Pantry
             "sparkling water", "coconut milk", "almond milk", "oat milk",
             "broth", "stock", "juice", "cider", "coffee", "wine", "beer",
             "soda", "tea",
-            // French
             "eau gazeuse", "lait de coco", "lait d'amande", "lait d'avoine",
             "bouillon", "fond", "jus", "cidre", "café", "vin", "bière",
             "soda", "thé",
@@ -167,10 +145,8 @@ public class AisleMapper
 
         [GrocerySection.Deli] =
         [
-            // English
             "smoked salmon", "prepared salad", "prosciutto", "mortadella",
             "pastrami", "pepperoni", "rotisserie", "salami", "hummus", "deli",
-            // French
             "saumon fumé", "salade préparée", "prosciutto", "mortadelle",
             "pastrami", "pepperoni", "poulet rôti", "salami", "houmous",
             "charcuterie",
@@ -178,20 +154,13 @@ public class AisleMapper
 
         [GrocerySection.Pantry] =
         [
-            // English
             "vinegar", "baking", "pasta", "sauce", "flour", "sugar", "spice",
             "rice", "salt", "oil",
-            // French
             "vinaigre", "levure", "pâtes", "sauce", "farine", "sucre",
             "épice", "riz", "sel", "huile",
         ],
     };
 
-    /// <summary>
-    /// Maps a canonical ingredient name to a <see cref="GrocerySection"/> using
-    /// longest-match keyword lookup. Returns <see cref="GrocerySection.Grocery"/>
-    /// when no keyword matches.
-    /// </summary>
     public GrocerySection MapToSection(string canonicalName)
     {
         if (string.IsNullOrWhiteSpace(canonicalName))
@@ -202,7 +171,6 @@ public class AisleMapper
         int bestLength = 0;
         GrocerySection bestSection = GrocerySection.Grocery;
 
-        // Iterate in priority order so ties are broken by section priority.
         foreach (var section in SectionPriority)
         {
             if (!Keywords.TryGetValue(section, out var keywords))

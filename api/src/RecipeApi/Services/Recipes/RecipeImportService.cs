@@ -29,12 +29,9 @@ public class RecipeImportService(
         }
         else
         {
-            // Synthesized recipes cannot be reimported
             throw new InvalidOperationException("Synthesized recipes cannot be reimported.");
         }
 
-        // Reserve before the fallible commit so a lost acknowledgement can be
-        // reconciled from the actual accepted aggregate, without launching again.
         var instanceId = Guid.NewGuid();
         try
         {
@@ -53,18 +50,11 @@ public class RecipeImportService(
                     throw new InvalidDataException("Import acceptance differs from the original command.");
                 if (await db.WorkflowLaunchIntents.AsNoTracking().AnyAsync(x => x.Id == instanceId))
                 {
-                    // Reuse the original acceptance owner to check its independent
-                    // command/capture/receipt. A valid task graph alone cannot
-                    // override missing or divergent retained launch authority.
                     return (await orchestrator.TriggerImportAsync(instanceId, recipeId, workflowId, parameters)).Id;
                 }
-                // Report state may already have independently advanced. Accepted
-                // work remains accepted; reconciliation never rewrites its report.
                 return instanceId;
             }
 
-            // A confirmed rollback must not leave tracked attempted rows that a
-            // subsequent save could accidentally publish outside acceptance.
             foreach (var entry in db.ChangeTracker.Entries<WorkflowTask>().Where(x => x.Entity.InstanceId == instanceId).ToList())
                 entry.State = EntityState.Detached;
             foreach (var entry in db.ChangeTracker.Entries<WorkflowInstance>().Where(x => x.Entity.Id == instanceId).ToList())
@@ -78,8 +68,6 @@ public class RecipeImportService(
     public async Task<RecipeImportStatusResponseDto?> GetImportStatus(Guid recipeId)
     {
         var idString = recipeId.ToString();
-        // Simple string matching for now, as Parameters is stored as serialized JSON string in the model.
-        // PostgreSQL cannot use LIKE (~~) on jsonb columns without a cast.
         IQueryable<WorkflowInstance> query;
         query = db.WorkflowInstances
             .FromSql($"SELECT * FROM workflow_instances WHERE workflow_id IN ('recipe-import', 'url-import') AND parameters::text LIKE {"%" + idString + "%"}");

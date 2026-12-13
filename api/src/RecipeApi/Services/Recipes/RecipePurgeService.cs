@@ -13,19 +13,12 @@ public class RecipePurgeService(
     SupperProjectionInvalidation? projectionInvalidation = null,
     ISupperProjectionPublisher? projectionPublisher = null)
 {
-    /// <summary>
-    /// Hard-delete a soft-deleted recipe using retained intent and observed delivery.
-    /// Returns NotFound when the recipe does not exist.
-    /// </summary>
     public async Task<PurgeResult> PurgeAsync(Guid recipeId, string? elevatedPin)
     {
-        // Use Environment.GetEnvironmentVariable directly to support live changes 
-        // and match existing integration test expectations.
         var rawConfiguredPin = Environment.GetEnvironmentVariable("ELEVATED_ACTIONS_PIN");
 
         var configuredPin = rawConfiguredPin?.Trim();
 
-        // Strip literal quotes if present (common issue with .env files)
         if (!string.IsNullOrEmpty(configuredPin) && configuredPin.Length >= 2 && configuredPin.StartsWith("\"") && configuredPin.EndsWith("\""))
         {
             configuredPin = configuredPin[1..^1].Trim();
@@ -142,7 +135,6 @@ public class RecipePurgeService(
     private async Task CancelPendingIndexJobsAsync(Guid recipeId)
     {
         var recipeIdStr = recipeId.ToString();
-        // PostgreSQL cannot use LIKE (~~) on jsonb columns without a cast.
         var pendingJobs = await db.WorkflowInstances
             .FromSql($"SELECT * FROM workflow_instances WHERE parameters::text LIKE {"%" + recipeIdStr + "%"} AND status = {(int)WorkflowStatus.Pending}")
             .ToListAsync();
@@ -150,7 +142,6 @@ public class RecipePurgeService(
         foreach (var job in pendingJobs)
             job.Status = WorkflowStatus.Failed;
 
-        // The caller persists these status changes with the rest of the purge.
     }
 }
 

@@ -20,16 +20,12 @@ internal static class FoodVocabularyPublicationCoordinator
         var reference = new FoodVocabularyReference(definition.Revision, FoodVocabularyDefinitions.Sha256(owned));
         var request = new FoodVocabularyPublicationRequest("publish-reviewed-vocabulary", operationId, 1, expectedHead, reference, adoptionReviewIdentity);
         var hash = FoodVocabularyMembershipCodec.RequestHash(request);
-        // This is a top-level operator call. It must never upgrade a caller's
-        // shared write lease to exclusive publication authority.
         await using var lease = await boundary.EnterAsync(RecoveryAccess.Publish, ct);
         await using var presentationLock = await FoodVocabularyPresentationCoordinator.EnterPresentationLockAsync(db, write: true, ct);
         _ = recipes.Root;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlRawAsync("LOCK TABLE family_settings IN SHARE ROW EXCLUSIVE MODE", ct);
         var member = await db.FamilySettings.SingleOrDefaultAsync(x => x.Key == FoodVocabularyMembershipCodec.SettingKey, ct);
-        // The lock serializes writers, not EF's existing identity-map values.
-        // Refresh only this owned row; unrelated pending entities remain intact.
         if (member is not null) await db.Entry(member).ReloadAsync(ct);
         var state = member is null ? null : FoodVocabularyMembershipCodec.ReadMembership(member.Value.GetRawText());
         var previous = state?.Operations.SingleOrDefault(x => x.OperationId == operationId);
@@ -39,7 +35,7 @@ internal static class FoodVocabularyPublicationCoordinator
             if (previous.State == "committed")
             {
                 _ = await FoodVocabularyObservationReader.LoadCapturedAsync(storage, recipes, reference, ct);
-                return previous.CommittedOutcome!; // Retained outcome, never reactivate an older head.
+                return previous.CommittedOutcome!;
             }
         }
         else
@@ -47,8 +43,6 @@ internal static class FoodVocabularyPublicationCoordinator
             if (state is null) await FoodVocabularyObservationReader.RequireUnreferencedAbsenceAsync(db, storage, recipes, ct);
             FoodVocabularyDefinitions.Require(state?.Active == expectedHead && state?.Operations.Any(x => x.State == "prepared") != true);
         }
-        // A prepared retry must re-admit the complete retained file set before
-        // publishing its bytes or committing a head that depends on those files.
         if (state is not null)
             foreach (var retained in state.Retained)
             {
@@ -62,20 +56,14 @@ internal static class FoodVocabularyPublicationCoordinator
             if (member is null) { member = new FamilySetting { Key = FoodVocabularyMembershipCodec.SettingKey }; db.FamilySettings.Add(member); }
             FoodVocabularyMembershipCodec.Set(member, state, clock);
             await db.SaveChangesAsync(ct);
-            // A prepared request survives a file-write interruption. The exclusive
-            // lease remains held across the separate durable preparation commit.
             if (transaction is not null) await transaction.CommitAsync(ct);
         }
-        // Existing identical bytes can be resumed; divergent bytes cannot be
-        // replaced under an immutable reference even after interruption.
         var path = FoodVocabularyMembershipCodec.PathFor(reference);
         var saved = await storage.LoadAsync("recipes", path);
         if (saved is not null) FoodVocabularyDefinitions.Require(saved.AsSpan().SequenceEqual(owned));
         else await storage.SaveAtomicallyAsync("recipes", path, owned);
         var outcome = new FoodVocabularyPublicationOutcome(expectedHead, reference,
             (BigInteger.Parse(state!.PresentationVersion, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture));
-        // The first transaction may have committed; use a fresh transaction for
-        // head+retained outcome. Recovery Publish excludes concurrent writers.
         if (transaction is not null) await transaction.DisposeAsync();
         await using var commit = await db.Database.BeginTransactionAsync(ct);
         await db.Database.ExecuteSqlRawAsync("LOCK TABLE family_settings IN SHARE ROW EXCLUSIVE MODE", ct);

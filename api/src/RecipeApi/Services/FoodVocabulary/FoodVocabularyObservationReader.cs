@@ -15,7 +15,7 @@ internal static class FoodVocabularyObservationReader
         RecipesRootResolver recipes, FoodVocabularyReference reference, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        _ = recipes.Root; // Validate the selected generation before any file read.
+        _ = recipes.Root;
         var bytes = await storage.LoadAsync("recipes", FoodVocabularyMembershipCodec.PathFor(reference))
             ?? throw new InvalidDataException("Referenced vocabulary file is missing.");
         var captured = new FoodVocabularyCapture(reference, 1, bytes);
@@ -70,8 +70,6 @@ internal static class FoodVocabularyObservationReader
         }
     }
 
-    // The caller owns Snapshot/Publish coordination. All retained statuses are
-    // observed, including originals whose runtime membership has been retired.
     internal static async Task<FoodVocabularyInventoryFacts> ObserveInventoryFactsAsync(RecipeDbContext db,
         IStorageProvider storage, RecipesRootResolver recipes, CancellationToken ct)
     {
@@ -96,8 +94,6 @@ internal static class FoodVocabularyObservationReader
             await db.MaintenanceCommands.AsNoTracking().Select(x => new MaintenanceCommandObservation(x.Id,
                 x.CommandType, x.Status, x.Payload, x.Result, x.Attempts, x.RequestedBy, x.CreatedAt, x.ScheduledFor,
                 x.StartedAt, x.CompletedAt, x.LastError)).ToArrayAsync(ct));
-        // Observe rows directly. The public presentation feed calls CaptureActive
-        // and therefore cannot be called from the absent-membership inventory.
         var overrides = (await db.HouseholdFoodOverrides.AsNoTracking().OrderBy(x => x.Id).ToArrayAsync(ct))
             .Select(HouseholdFoodOverrideSnapshot.From).ToArray();
         var captures = new List<FoodVocabularyCapture>();

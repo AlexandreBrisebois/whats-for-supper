@@ -3,10 +3,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Dto;
 
-/// <summary>
-/// Internal diagnostics for a workflow task. This deliberately includes the
-/// stored exception stack trace and must not be used in family-facing APIs.
-/// </summary>
 public class WorkflowTaskDiagnosticsDto
 {
     [JsonPropertyName("taskId")]

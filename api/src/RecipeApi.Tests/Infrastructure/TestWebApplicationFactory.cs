@@ -10,18 +10,8 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Tests.Infrastructure;
 
-/// <summary>
-/// Builds a real <see cref="WebApplication"/> backed by <see cref="TestServer"/>,
-/// wiring up the same services and middleware as Program.cs but using an
-/// in-memory EF Core database and in-memory storage implementations.
-///
-/// Use <see cref="CreateAsync(ISearchTelemetry?)"/> to start the server, then <see cref="CreateClient"/>
-/// to get an HttpClient wired to it.  Implements <see cref="IAsyncDisposable"/> —
-/// wrap in <c>await using</c> or use xUnit's <c>IAsyncLifetime</c> interface.
-/// </summary>
 public sealed class TestWebApplicationFactory : IAsyncDisposable
 {
-    /// <summary>Fixed secret used by <see cref="CreateWithAuthAsync"/> and auth-aware test clients.</summary>
     public const string TestSecret = "test-hearth-secret";
 
     public Guid DefaultFamilyMemberId { get; private set; }
@@ -58,7 +48,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         }
     }
 
-    /// <summary>Factory with auth disabled — for business-logic tests.</summary>
     public static async Task<TestWebApplicationFactory> CreateAsync(ISearchTelemetry? telemetry = null)
     {
         var factory = new TestWebApplicationFactory(enableAuth: false) { _telemetry = telemetry };
@@ -80,7 +69,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         return factory;
     }
 
-    /// <summary>Factory with a deterministic application clock for calendar-sensitive integration tests.</summary>
     public static async Task<TestWebApplicationFactory> CreateAsync(IClock clock)
     {
         var factory = new TestWebApplicationFactory(enableAuth: false, clock: clock);
@@ -88,11 +76,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         return factory;
     }
 
-    /// <summary>
-    /// Factory with full HearthSecret auth enforcement enabled — for auth contract tests.
-    /// Use <see cref="CreateAuthenticatedClient"/> to get a pre-credentialed client,
-    /// or <see cref="CreateClient"/> for an unauthenticated one.
-    /// </summary>
     public static async Task<TestWebApplicationFactory> CreateWithAuthAsync(
         IClock? clock = null,
         Dictionary<string, string?>? configurationOverrides = null,
@@ -134,7 +117,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
 
             DefaultFamilyMemberId = await TestHostServiceRegistration.EnsureDatabaseSeededAsync(_app.Services);
 
-            // ── Middleware & routing (mirrors Program.cs) ─────────────────────────
             _app.UseMiddleware<ErrorHandlingMiddleware>();
             if (_enableAuth)
             {
@@ -158,7 +140,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
     public string HttpAddress => _app!.Services.GetRequiredService<IServer>()
         .Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 
-    /// <summary>Returns an unauthenticated HttpClient connected to the test server.</summary>
     public HttpClient CreateClient()
     {
         var client = _configurationOverrides.GetValueOrDefault("Tests:HttpUrl") is not null
@@ -166,7 +147,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
             : _app?.GetTestClient()
                 ?? throw new InvalidOperationException("Factory not started — call CreateAsync() first.");
 
-        // Demo mutations must state the generation they observed; a fresh database is still on the first one.
         if (_configurationOverrides.GetValueOrDefault("DEMO_MODE") == "true"
             && !_configurationOverrides.ContainsKey("Tests:PostgresConnectionString"))
         {
@@ -176,11 +156,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         return client;
     }
 
-    /// <summary>
-    /// Returns an HttpClient pre-credentialed with <see cref="TestSecret"/> via
-    /// <c>X-Hearth-Secret</c>. Only meaningful when the factory was created via
-    /// <see cref="CreateWithAuthAsync"/>.
-    /// </summary>
     public HttpClient CreateAuthenticatedClient()
     {
         var client = CreateClient();
@@ -188,7 +163,6 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
         return client;
     }
 
-    /// <summary>Convenience accessor for the service provider.</summary>
     public IServiceProvider Services =>
         _app?.Services
         ?? throw new InvalidOperationException("Factory not started — call CreateAsync() first.");

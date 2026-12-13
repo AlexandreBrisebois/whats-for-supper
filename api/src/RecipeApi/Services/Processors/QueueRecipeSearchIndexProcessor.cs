@@ -26,8 +26,6 @@ public sealed class QueueRecipeSearchIndexProcessor(
             if (!value.TryGetProperty("status", out var status) || status.GetString() != "Skipped"
                 || value.TryGetProperty("workflowInstanceId", out _))
                 throw new InvalidDataException("Search queue has no original child command.");
-            // No original recipe-state snapshot proves absence/deletion here.
-            // The skipped message remains an observation, not state authority.
             return;
         }
         var parameters = JsonSerializer.Deserialize<Dictionary<string, string>>(child.Parameters!)!;
@@ -37,8 +35,6 @@ public sealed class QueueRecipeSearchIndexProcessor(
             || !value.TryGetProperty("workflowInstanceId", out var instance) || instance.GetGuid() != child.Id
             || value.TryGetProperty("status", out _))
             throw new InvalidDataException("Search queue receipt differs from its original child command.");
-        // This preserves the original fingerprint selection. Its computation
-        // requires original source facts; today's recipe cannot certify it.
     }
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)

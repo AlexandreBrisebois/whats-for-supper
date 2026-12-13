@@ -36,7 +36,7 @@ public sealed class GroceryPresentationDtoTests
             Assert.False(persisted.TryGetProperty(name, out _));
             var property = typeof(GroceryLineItemDto).GetProperty(char.ToUpperInvariant(name[0]) + name[1..]);
             Assert.NotNull(property);
-            _ = property.GetValue(row); // Record/debug inspection must not require decorated authority.
+            _ = property.GetValue(row);
         }
         Assert.NotNull(row.ToString());
         Assert.Equal(new GroceryDisplayLabels("saved source", "saved source"), row.DisplayLabels);

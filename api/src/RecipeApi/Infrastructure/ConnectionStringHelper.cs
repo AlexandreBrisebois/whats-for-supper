@@ -1,16 +1,7 @@
 namespace RecipeApi.Infrastructure;
 
-/// <summary>
-/// Utility for converting a postgres:// URI connection string into Npgsql keyword=value format.
-/// Npgsql does not accept URI-style connection strings natively.
-/// </summary>
 public static class ConnectionStringHelper
 {
-    /// <summary>
-    /// Converts a <c>postgres://user:pass@host:port/db</c> URI to Npgsql
-    /// <c>Host=...;Port=...;Database=...;Username=...;Password=...</c> format.
-    /// Returns the input unchanged if it is not a postgres URI.
-    /// </summary>
     public static string NormalizeForNpgsql(string connectionString)
     {
         if (!connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) &&
@@ -29,9 +20,6 @@ public static class ConnectionStringHelper
         return $"Host={u.Host};Port={port};Database={db};Username={user};Password={password}";
     }
 
-    /// <summary>
-    /// Returns a version of the connection string safe for logging (password masked).
-    /// </summary>
     public static string MaskPassword(string connectionString)
     {
         if (connectionString.Contains("Password="))

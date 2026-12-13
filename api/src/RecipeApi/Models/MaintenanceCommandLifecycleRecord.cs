@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-// Independent inert history; terminal command removal cannot erase its observed result.
 [Table("maintenance_command_lifecycle_records")]
 public sealed class MaintenanceCommandLifecycleRecord
 {

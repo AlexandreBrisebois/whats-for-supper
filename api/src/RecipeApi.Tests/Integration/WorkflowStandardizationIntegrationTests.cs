@@ -13,9 +13,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Integration tests for the current recipe workflow tail.
-/// </summary>
 public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
@@ -41,7 +38,6 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task CategorizeRecipe_CorrectlyCategorizesAndSaves()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe
         {
@@ -94,15 +90,13 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
             UpdatedAt = DateTimeOffset.UtcNow
         };
 
-        // Act
         await processor.ExecuteAsync(task, CancellationToken.None);
 
-        // Assert: Verify DB update
         var updatedRecipe = await _db.Recipes.FindAsync(recipeId);
         Assert.NotNull(updatedRecipe);
         Assert.Equal("Italian", updatedRecipe.CuisineType);
         Assert.NotNull(updatedRecipe.MealTypes);
-        Assert.Contains("Supper", updatedRecipe.MealTypes); // mapped from Dinner
+        Assert.Contains("Supper", updatedRecipe.MealTypes);
         Assert.Contains("Lunch", updatedRecipe.MealTypes);
         Assert.False(updatedRecipe.IsVegetarian);
 
@@ -111,7 +105,6 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task CategorizeRecipe_LlmFailure_CompletesGracefullyWithoutThrowing()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var recipe = new Recipe
         {
@@ -148,10 +141,8 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
             Payload = JsonSerializer.Serialize(new { recipeId = recipeId.ToString() }),
         };
 
-        // Act
         var exception = await Record.ExceptionAsync(() => processor.ExecuteAsync(task, CancellationToken.None));
 
-        // Assert
         Assert.Null(exception);
         var updatedRecipe = await _db.Recipes.FindAsync(recipeId);
         Assert.NotNull(updatedRecipe);

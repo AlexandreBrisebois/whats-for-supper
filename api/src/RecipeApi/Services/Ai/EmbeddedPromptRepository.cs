@@ -5,10 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 
-/// <summary>
-/// Embedded resource implementation of <see cref="IPromptRepository"/>, ported from the agent-framework experiment.
-/// Loads prompts from .md files embedded in the assembly.
-/// </summary>
 public class EmbeddedPromptRepository : IPromptRepository
 {
     private readonly Dictionary<PromptType, string> _promptCache = new();
@@ -23,7 +19,6 @@ public class EmbeddedPromptRepository : IPromptRepository
 
     public EmbeddedPromptRepository()
     {
-        // Preload prompts for performance and fail-fast validation
         foreach (PromptType promptType in Enum.GetValues<PromptType>())
         {
             if (_resourceNames.TryGetValue(promptType, out var resourceName))

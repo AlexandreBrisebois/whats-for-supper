@@ -6,9 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Handles browse/discovery ranking, filter-only listing, and cursor continuations for recipe search.
-/// </summary>
 public sealed class RecipeSearchBrowseService(
     IClock clock,
     HistoricalInterestService historicalInterest,
@@ -123,7 +120,6 @@ public sealed class RecipeSearchBrowseService(
             .Select(recipe => new SortKey(recipe.Id, recipe.Name, recipe.CreatedAt, recipe.LastCookedDate))
             .ToListAsync(ct);
 
-    // Names are ordered here because RecipeSearchRanking.Normalize has no SQL equivalent.
     private static List<RecipeSearchContinuationStore.PagedRecipe> Alphabetical(IEnumerable<SortKey> keys) =>
         Pages(keys.OrderBy(recipe => RecipeSearchRanking.Normalize(recipe.Name), StringComparer.Ordinal).ThenBy(recipe => recipe.Id));
 
@@ -228,7 +224,6 @@ public sealed class RecipeSearchBrowseService(
         await using var rankingBoundary = await VotingBoundary.BeginAsync(db, ct);
         var history = await historicalInterest.CaptureAsync(ct);
         if (continuation.Position.HistoryGeneration != history.Generation) throw new RecipeSearchContinuationExpiredException();
-        // Only ids and the promotion flag are read to find the position; content is loaded for the page.
         var ranked = await RankedBrowseRows(recipesQuery, continuation.Response.AppliedFilters, continuation.Position.WeekOffset, history)
             .Select(row => new RecipeSearchContinuationStore.PagedRecipe(row.Id, row.IsPromotionEligible))
             .ToListAsync(ct);

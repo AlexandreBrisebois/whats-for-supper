@@ -32,13 +32,11 @@ public class HearthAuthenticationHandler : AuthenticationHandler<HearthAuthentic
             return Task.FromResult(AuthenticateResult.Fail("HEARTH_SECRET is not configured."));
         }
 
-        // 1. Check for raw secret in X-Hearth-Secret header (for restclient/tools)
         if (Request.Headers.TryGetValue("X-Hearth-Secret", out var headerSecret) && headerSecret == secret)
         {
             return Task.FromResult(Success("HeaderSecret"));
         }
 
-        // 2. Check for HMAC token in Authorization header
         if (Request.Headers.TryGetValue("Authorization", out var authHeader) && authHeader.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
             var token = authHeader.ToString()["Bearer ".Length..];
@@ -48,7 +46,6 @@ public class HearthAuthenticationHandler : AuthenticationHandler<HearthAuthentic
             }
         }
 
-        // 3. Check for HMAC token in h_access cookie
         if (Request.Cookies.TryGetValue("h_access", out var cookieToken))
         {
             if (ValidateHmacToken(cookieToken, secret))
@@ -85,7 +82,6 @@ public class HearthAuthenticationHandler : AuthenticationHandler<HearthAuthentic
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
             var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(timestamp));
 
-            // Base64Url encoding logic: replace + with -, / with _, and remove padding =
             var expectedB64 = Convert.ToBase64String(hash)
                 .Replace('+', '-')
                 .Replace('/', '_')

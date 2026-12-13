@@ -5,11 +5,6 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-/// <summary>
-/// Contract tests for the deterministic, test-owned relevance evaluation harness.
-/// The fixture and scorer are implemented by task 4.2; these tests intentionally
-/// establish their required API and behavior first.
-/// </summary>
 public class RecipeSearchEvaluationTests
 {
     private static readonly Guid GradeTwo = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");

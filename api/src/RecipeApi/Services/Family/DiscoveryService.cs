@@ -36,14 +36,9 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
             query = query.Where(r => r.CuisineType == cuisine);
         }
 
-        // Exclude recipes already voted on by this user
         query = query.Where(r => !_dbContext.RecipeVotes.Any(v => v.RecipeId == r.Id
                                                                 && v.FamilyMemberId == familyMemberId));
 
-        // Apply ordering: VoteCount DESC, then within same vote count: never-cooked first
-        // (NULL treated as DateTimeOffset.MinValue so it sorts before any real date),
-        // then oldest last-cooked date first (ASC) — surfaces recipes that haven't been
-        // on the table in a while, driving conversion toward high-momentum picks.
         query = query
             .OrderByDescending(r => r.VoteCount)
             .ThenBy(r => r.LastCookedDate ?? DateTimeOffset.MinValue)
@@ -102,19 +97,13 @@ public class DiscoveryService(RecipeDbContext dbContext, IScheduleEventPublisher
             if (transaction is not null) await transaction.CommitAsync();
         }
 
-        // Publish live vote count
         var voteCount = await _dbContext.RecipeVotes
             .CountAsync(v => v.RecipeId == recipeId && v.Vote == VoteType.Like);
         await _publisher.PublishVoteUpdatedAsync(recipeId, voteCount);
 
-        // The active session publishes shared defaults for every committed vote, including late votes.
         if (votingSession is not null &&
             (await votingSession.RefreshAfterMutationAsync())?.WeekStartDate is not null) return;
 
-        // Check if the vote crossed (or dropped below) the consensus threshold.
-        // Publish smart_defaults_updated
-        // when the count lands exactly on the threshold or one below it — those are
-        // the two boundary values where the set of consensus recipes changes.
         var familySize = await _dbContext.FamilyMembers.CountAsync();
         var threshold = FamilyMatchRule.RequiredLikes(familySize);
         if (voteCount == threshold || voteCount == threshold - 1)

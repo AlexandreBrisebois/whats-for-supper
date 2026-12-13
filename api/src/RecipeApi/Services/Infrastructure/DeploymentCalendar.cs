@@ -3,7 +3,6 @@ using RecipeApi.Dto;
 
 namespace RecipeApi.Services;
 
-/// <summary>Projects supplied instants into the deployment's supper calendar.</summary>
 public sealed class DeploymentCalendar
 {
     private readonly TimeZoneInfo _zone;
@@ -30,8 +29,6 @@ public sealed class DeploymentCalendar
         if (reference.HasValue && reference.Value.DayOfWeek != DayOfWeek.Monday)
             throw new ArgumentException("referenceWeekStartDate must be a Monday.", nameof(reference));
         var midnight = today.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-        // Some IANA zones advance at midnight. The boundary is the first valid instant
-        // of the next civil date, and the earlier occurrence when midnight repeats.
         while (_zone.IsInvalidTime(midnight)) midnight = midnight.AddMinutes(1);
         var next = _zone.IsAmbiguousTime(midnight)
             ? new DateTimeOffset(midnight, _zone.GetAmbiguousTimeOffsets(midnight).Max()).ToUniversalTime()

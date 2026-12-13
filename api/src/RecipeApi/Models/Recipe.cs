@@ -4,7 +4,6 @@ using System.Text.Json.Serialization;
 
 namespace RecipeApi.Models;
 
-/// <summary>4-point rating scale: 0=Unknown 1=Dislike 2=Like 3=Love</summary>
 public enum RecipeRating : short
 {
     Unknown = 0,
@@ -24,7 +23,6 @@ public class Recipe
     [JsonIgnore]
     public RecipeRating Rating { get; set; } = RecipeRating.Unknown;
 
-    /// <summary>NULL when the capturing family member has since been deleted.</summary>
     [Column("added_by")]
     public Guid? AddedBy { get; set; }
 
@@ -44,11 +42,9 @@ public class Recipe
     [Column("source_url")]
     public string? SourceUrl { get; set; }
 
-    /// <summary>Number of images saved for this recipe. Cached to avoid filesystem reads on listing.</summary>
     [Column("image_count")]
     public int ImageCount { get; set; } = 0;
 
-    /// <summary>True once the goto-synthesis AI workflow has completed. Distinct from ImageCount which only counts user-uploaded originals.</summary>
     [Column("is_synthesized")]
     public bool IsSynthesized { get; set; } = false;
 
@@ -79,21 +75,15 @@ public class Recipe
     [Column("is_vegetarian")]
     public bool? IsVegetarian { get; set; }
 
-    // Phase 1+ fields — populated by import worker / AI pipeline
-    /// <summary>Raw metadata extracted by AI from recipe images (Phase 1).</summary>
     [Column("raw_metadata", TypeName = "jsonb")]
     public string? RawMetadata { get; set; }
 
-    /// <summary>Structured ingredient list extracted by AI (Phase 1).</summary>
     [Column("ingredients", TypeName = "jsonb")]
     public string? Ingredients { get; set; }
 
-    /// <summary>Serving basis of the stored ingredient quantities; unknown when null.</summary>
-    /// <summary>Structured v2 recipe content stored as JSONB.</summary>
     [Column("canonical_content", TypeName = "jsonb")]
     public string? StructuredContent { get; set; }
 
-    /// <summary>Revision-bound shopping identity and protected name/clear evidence; null before adoption.</summary>
     [Column("food_mapping_evidence", TypeName = "jsonb")]
     public string? FoodMappingEvidence { get; set; }
 

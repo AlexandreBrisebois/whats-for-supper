@@ -64,7 +64,7 @@ public sealed partial class CanonicalRecipeReadTests
         var recipe = ExactDisplayRecipe(3, ExactDisplayLine("oil", "2–3"));
         var line = Assert.Single(ExactDisplayRead(recipe, 5));
         Assert.Equal(QuantityMath.Parse("10/3–5"), line.GroceryObservation.Quantity);
-        Assert.Null(line.Quantity); // Compatibility scalar cannot represent this exact range.
+        Assert.Null(line.Quantity);
         Assert.Equal("2–3 cup oil", line.OriginalText);
         AssertExactDisplayWireText(line, "3 1/3–5 cup oil");
     }
@@ -136,7 +136,7 @@ public sealed partial class CanonicalRecipeReadTests
     {
         var amount = new string('9', 38);
         var row = ExactDisplayLine("flour", amount, "g");
-        Assert.NotNull(row.Amount); // A valid original, not a malformed fixture or parse failure.
+        Assert.NotNull(row.Amount);
         var line = Assert.Single(ExactDisplayRead(ExactDisplayRecipe(1, row), 2));
         Assert.Equal(amount + " g flour", line.OriginalText);
         Assert.Equal(line.OriginalText, line.DisplayText ?? line.OriginalText);

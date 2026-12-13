@@ -24,8 +24,6 @@ public partial class GroceryRecomputeServiceTests
         _service = _scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>();
     }
 
-    // Pure consumer qualification uses the real pure mapping owner with controlled
-    // source input. Actual import/Save/assignment producer proof is a separate PG fact.
     private async Task<Guid> SeedQualifiedFood(DateOnly date, string name, string amount = "1", string unit = "g", RecipePackageDto? package = null)
     {
         var id = await SeedRecipeWithSupplyAsync(date, [], basis: 4);
@@ -301,13 +299,12 @@ public partial class GroceryRecomputeServiceTests
         Assert.NotEqual(before.ServingInputVersion, after.ServingInputVersion);
         Assert.Equal("updating", after.ServingRefreshStatus);
         Assert.NotNull(after.ServingRefreshWorkflowId);
-        Assert.Equal(before.GroceryItems, after.GroceryItems); // old demand remains until the owned refresh runs.
+        Assert.Equal(before.GroceryItems, after.GroceryItems);
     }
 
     [Fact]
     public async Task BilingualPresentation_LabelOnlyReleaseAndStoredMutationReplayUseCurrentLabelsWithoutTouchingDemand()
     {
-        // Actual filesystem generation seam, not a restore engine qualification.
         var roots = _scope.ServiceProvider.GetRequiredService<RecipeApi.Infrastructure.RecipesRootResolver>();
         Assert.Contains("wfs-test-", roots.BaseRoot, StringComparison.Ordinal);
         Directory.CreateDirectory(roots.BaseRoot);

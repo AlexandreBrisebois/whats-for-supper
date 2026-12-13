@@ -25,8 +25,6 @@ internal static class StructuredRecipeFormatting
     internal static string Render(RecipeIngredientLineDto row)
     {
         var text = string.Join(" ", new[] { row.AmountText ?? Format(row.Amount, row.Unit?.Text), row.Unit?.Text, row.Description }.Where(x => x is not null));
-        // Step projection requests only a measured quantity with an empty
-        // description. Its numeric source span must never acquire a capacity.
         return string.IsNullOrEmpty(row.Description) ? text : DeclaredPackagePresentation.Append(text, row.Package);
     }
 

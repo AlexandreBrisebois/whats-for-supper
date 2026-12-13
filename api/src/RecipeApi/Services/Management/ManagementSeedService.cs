@@ -113,7 +113,6 @@ internal sealed class ManagementSeedService(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error saving recipe {Id}", recipe.Id);
-                // A later SaveChanges must not retry this failed row outside its lock.
                 foreach (var entry in db.ChangeTracker.Entries<Recipe>().Where(e => e.Entity.Id == recipe.Id).ToList())
                     entry.State = EntityState.Detached;
                 result.Errors++;
@@ -232,7 +231,6 @@ internal sealed class ManagementSeedService(
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException)
             {
-                // Never publish a recipe in the retired format; keep it as a draft.
                 recipe.IsReady = false;
                 explicitReadiness[recipeId] = false;
                 logger.LogWarning(ex, "Could not derive structured content during restore for {RecipeId}; restored as not ready", recipeId);
@@ -253,7 +251,6 @@ internal sealed class ManagementSeedService(
 
     private void ApplyUpdatedRecipeFields(Recipe existing, Recipe recipe, LoadedRecipeBatch batch)
     {
-        // Update metadata and structured content cleanly (respecting guard_canonical_recipe_content trigger).
         existing.Rating = recipe.Rating;
         existing.Notes = recipe.Notes;
         existing.Description = recipe.Description;

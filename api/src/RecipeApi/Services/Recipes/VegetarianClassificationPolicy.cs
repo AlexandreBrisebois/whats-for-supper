@@ -2,7 +2,6 @@ using Microsoft.Extensions.Options;
 
 namespace RecipeApi.Services;
 
-/// <summary>Server-owned facts policy. Change configured terms without changing client contracts.</summary>
 public sealed class VegetarianClassificationOptions
 {
     public string[] NonVegetarianIngredients { get; set; } =

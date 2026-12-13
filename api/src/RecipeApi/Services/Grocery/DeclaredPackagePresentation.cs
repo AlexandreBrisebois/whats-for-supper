@@ -3,8 +3,6 @@ using RecipeApi.Dto;
 
 namespace RecipeApi.Services;
 
-// Declared package facts qualify a purchase and its displayed ingredient. They
-// never convert capacity to demand or supply a missing ingredient unit/count.
 internal static class DeclaredPackagePresentation
 {
     internal static string? Key(RecipePackageDto? package) => package is null ? null : JsonSerializer.Serialize(package);

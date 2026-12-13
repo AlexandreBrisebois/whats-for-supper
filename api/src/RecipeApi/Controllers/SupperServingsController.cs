@@ -25,7 +25,6 @@ public class SupperServingsController(SupperServingsService servings, ScheduleRe
         SupperServingsDto saved;
         try { saved = await servings.SaveAsync(body, HttpContext.RequestAborted); }
         catch (Exception ex) when (ex is ArgumentException or OverflowException) { return BadRequest(new { message = ex.Message }); }
-        // Persistence is already confirmed. Publication is a hint, never a failed portion save.
         foreach (var week in (saved.AffectedWeekStartDates ?? []).Append(saved.WeekStartDate).Distinct())
         {
             try

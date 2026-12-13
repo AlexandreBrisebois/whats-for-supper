@@ -93,7 +93,6 @@ internal static class HostingProjection
         return p.Name;
     }
 
-    /// <summary>The shortlisted recipes that still exist, without reading the rest of the library.</summary>
     public static async Task<HashSet<Guid>> LiveRecipeIdsAsync(
         RecipeDbContext db,
         IEnumerable<HostingOccasion> occasions,

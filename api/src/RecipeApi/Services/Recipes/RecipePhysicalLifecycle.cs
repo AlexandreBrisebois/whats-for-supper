@@ -15,11 +15,6 @@ internal sealed record RecipePhysicalResult(string Outcome, bool? FilesRemoved =
     public bool Deleted => Outcome == "deleted";
 }
 
-/// <summary>
-/// One retirement owner for recipe files and cascaded history. The committed intent
-/// fences publication; observed pending history never becomes a delivery receipt.
-/// Callers hold the existing recovery write lease across all three transactions.
-/// </summary>
 internal static class RecipePhysicalLifecycle
 {
     private static readonly JsonSerializerOptions StrictObservationJsonOptions = new(JsonDefaults.CamelCase)
@@ -40,7 +35,6 @@ internal static class RecipePhysicalLifecycle
         MaintenanceCommand? command = null, CancellationToken ct = default)
     {
         if (kind is not ("purge" or "delete" or "failed-capture")) throw new ArgumentException("Unsupported physical retirement kind.");
-        // Commit the original command and pre-cascade facts before the first physical effect.
         await InTransaction(db, id, () => CaptureRetirementIntentAsync(
             db, id, kind, clock, root, eligible, enlistRetirement, command, ct), ct);
 
@@ -91,13 +85,11 @@ internal static class RecipePhysicalLifecycle
             historyDisposition = "inert",
             recipe = facts,
             historyHash = Hash(JsonSerializer.Serialize(history, JsonDefaults.CamelCase)),
-            // Every recipe-level operation, including operations unrelated to a workflow task.
             history.Publications,
             canonicalOperations = history.StructuredOperations,
             history.RepairCommands,
             history.Reports,
             originalMaintenanceCommand = command,
-            // Explicit associations supplied by this retirement, without guessed ancestry.
             workflowRetirements = db.ChangeTracker.Entries<WorkflowLifecycleRecord>()
                 .Where(x => command != null && x.Entity.OperationId == command.Id)
                 .Select(x => new { x.Entity.Id, x.Entity.Disposition, x.Entity.PayloadHash }).OrderBy(x => x.Id).ToArray()
@@ -131,8 +123,6 @@ internal static class RecipePhysicalLifecycle
         if (intent.CompletedAt is null || command is not null) Validate(intent, kind, command);
         if (intent.CompletedAt is not null)
         {
-            // Reconcile only the original explicitly identified command. Ordinary
-            // DELETE keeps its existing not-found behavior once membership is gone.
             if (recipe is not null) throw new InvalidDataException("Retired recipe identity reappeared.");
             return command is null ? new("recipe-not-found") : new("deleted", intent.FilesRemoved);
         }
@@ -145,8 +135,6 @@ internal static class RecipePhysicalLifecycle
         {
             ct.ThrowIfCancellationRequested();
             intent.FilesRemoved = await deliver();
-            // A returned delete call is not a physical receipt until absence is
-            // verified, directory durability succeeds and this receipt commits.
             if (Directory.Exists(Path.Combine(root.Root, id.ToString())) || File.Exists(Path.Combine(root.Root, id.ToString())))
                 throw new IOException("Recipe directory remains after physical delivery.");
             ct.ThrowIfCancellationRequested();
@@ -263,8 +251,6 @@ internal static class RecipePhysicalLifecycle
     private static PhysicalCapture CaptureDirectory(RecipesRootResolver root, Guid id, CancellationToken ct)
     {
         var directory = Path.Combine(root.Root, id.ToString());
-        // The configured root is the authority. Reject links at/below it before
-        // descending; system ancestors such as macOS /var may themselves be links.
         if (new DirectoryInfo(root.Root).LinkTarget is not null || new DirectoryInfo(directory).LinkTarget is not null)
             throw new InvalidDataException("Recipe retirement storage cannot contain symbolic links.");
         if (File.Exists(directory)) throw new InvalidDataException("Recipe directory is a file.");
@@ -284,7 +270,6 @@ internal static class RecipePhysicalLifecycle
                 {
                     using var stream = File.OpenRead(entry);
                     files.Add(relative, Convert.ToHexString(SHA256.HashData(stream)));
-                    // Retain file-only rejected/interrupted stages, not just committed DB journals.
                     if (relative.StartsWith(".publications/", StringComparison.Ordinal)) stages.Add(relative, File.ReadAllBytes(entry));
                 }
             }
@@ -312,8 +297,6 @@ internal static class RecipePhysicalLifecycle
         try
         {
             await RecipeRotation.LockRowAsync(db, id, ct);
-            // Drain updates to existing journals/reports too. A new FK member
-            // cannot commit past the recipe FOR UPDATE lock while we compare/remove.
             await db.Database.ExecuteSqlAsync($"SELECT recipe_id FROM recipe_file_publications WHERE recipe_id = {id} ORDER BY operation_id FOR UPDATE; SELECT recipe_id FROM canonical_recipe_operations WHERE recipe_id = {id} ORDER BY operation_id FOR UPDATE; SELECT recipe_id FROM recipe_import_reports WHERE recipe_id = {id} FOR UPDATE", ct);
             await work();
             attempted = db.ChangeTracker.Entries().Where(x => x.State != EntityState.Unchanged).ToArray();
@@ -324,10 +307,9 @@ internal static class RecipePhysicalLifecycle
         {
             if (transaction is not null)
             {
-                try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* Read back; never compensate file delivery. */ }
+                try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
                 await transaction.DisposeAsync();
             }
-            // Includes detached entries after SaveChanges but before a failed commit.
             var entries = attempted.Concat(db.ChangeTracker.Entries().Where(x => x.State != EntityState.Unchanged)).Distinct().ToArray();
             foreach (var entry in entries)
             {
@@ -399,9 +381,6 @@ internal static class RecipePhysicalLifecycle
         references.AddRange(payload.StructuredOperations.SelectMany(StructuredRecipeContentStore.VocabularyReferences));
         references.AddRange(payload.RepairCommands.SelectMany(RecipeReportRepairIntent.VocabularyReferences));
         ValidateStagedJournals(payload);
-        // V1 predates the evidence column. Its exact omission is historical
-        // only when all original canonical/publication/repair facts are unmapped.
-        // A V2 observation, including null, is always mandatory.
         if (!hasEvidenceObservation && references.Count != 0)
             throw new InvalidDataException("Historical physical omission cannot erase vocabulary authority.");
         return references.Distinct().ToArray();

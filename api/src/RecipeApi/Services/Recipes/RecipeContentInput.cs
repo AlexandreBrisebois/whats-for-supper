@@ -4,10 +4,6 @@ using RecipeApi.Dto;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Validates the staged canonical wire contract before the activation fence.
-/// This boundary does not allocate saved IDs, convert legacy rows or publish content.
-/// </summary>
 internal static class RecipeContentInput
 {
     private static readonly JsonSerializerOptions Strict = new()
@@ -24,8 +20,6 @@ internal static class RecipeContentInput
         ValidateFacts(input);
     }
 
-    // Shared domain checks only. The isolated exact-source V1 validator has
-    // already checked exact bytes and its exhaustive historical duplicate sites.
     internal static void ValidateFacts(UpdateRecipeDto input)
     {
         if (!input.HasStructuredContent) return;

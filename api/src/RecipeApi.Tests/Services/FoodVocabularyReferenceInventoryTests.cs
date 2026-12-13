@@ -213,8 +213,6 @@ public sealed class FoodVocabularyReferenceInventoryTests
                 break;
         }
         await db.SaveChangesAsync();
-        // Isolate each actual retained owner after its normal capture. These
-        // fixture removals model independent retention without altering its bytes.
         db.WorkflowInstances.RemoveRange(await db.WorkflowInstances.Where(x => owner != "child" || x.WorkflowId != "parent").ToListAsync());
         db.WorkflowLaunchIntents.RemoveRange(await db.WorkflowLaunchIntents.Where(x => owner != "child" || x.Id == workflow.Id).ToListAsync());
         db.StructuredRecipeOperations.RemoveRange(await db.StructuredRecipeOperations.ToListAsync());

@@ -12,7 +12,7 @@ namespace RecipeApi.Tests.Services;
 
 public class HostingOccasionGuardTests
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z"); // Monday 2026-10-05
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z");
     private static readonly DateOnly Today = new(2026, 10, 5);
 
     private sealed class TestClock(DateTimeOffset utcNow) : IClock
@@ -44,7 +44,6 @@ public class HostingOccasionGuardTests
         using var client = factory.CreateAuthenticatedClient();
         var saturday = Today.AddDays(5);
 
-        // Collides with active household member (case-insensitive)
         var resp = await client.PostAsJsonAsync("/api/hosting", new
         {
             supperDate = saturday.ToString("yyyy-MM-dd"),
@@ -57,7 +56,6 @@ public class HostingOccasionGuardTests
         Assert.Equal("DUPLICATE_GUEST_NAME", body.GetProperty("code").GetString());
         Assert.Contains("Alice is already on the list", body.GetProperty("message").GetString());
 
-        // Still collides even when the household member is excluded from headcount
         var excludedResp = await client.PostAsJsonAsync("/api/hosting", new
         {
             supperDate = saturday.ToString("yyyy-MM-dd"),

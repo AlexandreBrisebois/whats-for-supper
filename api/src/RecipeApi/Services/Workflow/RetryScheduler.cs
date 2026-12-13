@@ -2,15 +2,6 @@ namespace RecipeApi.Services;
 
 public class RetryScheduler(WorkflowRetryOptions options)
 {
-    /// <summary>
-    /// Computes the next ScheduledAt for a retried task.
-    /// </summary>
-    /// <param name="retryCount">
-    ///   The NEW retry count (already incremented by the caller before this call).
-    ///   Index into RetryScheduleMinutes is retryCount - 1.
-    /// </param>
-    /// <param name="utcNow">The current UTC time (injected for testability).</param>
-    /// <returns>The DateTimeOffset at which the task should next be attempted.</returns>
     public DateTimeOffset ComputeNextScheduledAt(int retryCount, DateTimeOffset utcNow)
     {
         var index = retryCount - 1;

@@ -6,9 +6,6 @@ namespace RecipeApi.Tests.Services;
 
 public class SearchFingerprintServiceTests
 {
-    // Canonical expected SHA-256 for the fixed test input below.
-    // Computed independently: SHA-256 of the canonical JSON with sorted keys and known values.
-    // Fields (alphabetical): cuisineTypes, description, ingredients, mealTypes, name, notes, totalTime
     private static readonly Guid TestRecipeId = new("11111111-1111-1111-1111-111111111111");
 
     private static Recipe BuildCanonicalRecipe() => new()
@@ -32,11 +29,9 @@ public class SearchFingerprintServiceTests
         var recipe = BuildCanonicalRecipe();
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
 
-        // Must be a 64-character hex string (SHA-256)
         Assert.Equal(64, fingerprint.Length);
         Assert.Matches("^[0-9a-f]{64}$", fingerprint);
 
-        // Must be stable — same input, same output
         var fingerprint2 = SearchFingerprintService.ComputeSourceFingerprint(recipe);
         Assert.Equal(fingerprint, fingerprint2);
     }

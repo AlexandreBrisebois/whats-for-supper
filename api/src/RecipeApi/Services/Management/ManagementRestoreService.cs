@@ -55,42 +55,28 @@ internal sealed class ManagementRestoreService(
 
         logger.LogInformation("Starting restore");
 
-        // 1. Restore Family Members
         await memberRecoveryService.RestoreFamilyMembersAsync(result, ct);
 
-        // 2. Scan Recipes for missing family members and restore recipes
         var batch = await seedService.LoadRecipesFromStoreAsync(vocabularyAuthority, result, ct);
 
-        // 3. Create placeholder family members for referential integrity
         await memberRecoveryService.CreatePlaceholderMembersAsync(batch.MissingMemberIds, result, ct);
 
-        // 4. Save Recipes
         await seedService.SaveRestoredRecipesAsync(batch, result, ct);
 
-        // 4a. Restore active recipe import reports after their recipe and member
-        // dependencies exist. Workflow rows are intentionally not backed up, so an
-        // interrupted re-import returns to the actionable Reported state.
         await artifactRestoreService.RestoreRecipeImportReportsAsync(ct);
 
-        // 4b. Restore search index sidecars
         await searchService.RestoreSidecarsAsync(batch.RecipesToRestore, ct);
 
-        // 5. Restore Weekly Plans
         await RestoreWeeklyPlansAsync(result, ct);
 
-        // 6. Restore Calendar Events
         await RestoreCalendarEventsAsync(result, readCalendarEventsAsync, ct);
 
-        // 6a. Restore Hosting Occasions and Guest Tokens
         await RestoreHostingOccasionsAsync(result, ct);
 
-        // 7. Forward compatibility - initialize WeeklyPlans if missing
         await InitializeMissingWeeklyPlansAsync(ct);
 
-        // 8. Restore Ingredient Categories
         await artifactRestoreService.RestoreIngredientCategoriesAsync(ct);
 
-        // 9. Backfill Finished Dish Indices from disk metadata
         result.FinishedDishIndicesBackfilled = await BackfillFinishedDishIndicesAsync(ct);
         await restoreInterestAsync(Path.Combine(DataRoot, "weekly-household-interest.json"), false, ct);
         if (groceryExtraBackup is not null)
@@ -162,7 +148,6 @@ internal sealed class ManagementRestoreService(
                     continue;
                 }
 
-                // Recipe-free / non-cooking event
                 await UpsertCalendarEventAsync(@event, ct);
                 await ReplaceOccurrenceDishesAsync(@event.Id, [], ct);
                 result.CalendarEventsRestored++;
@@ -476,7 +461,7 @@ internal sealed class ManagementRestoreService(
                 {
                     Id = Guid.NewGuid(),
                     WeekStartDate = monday,
-                    Status = WeeklyPlanStatus.Locked, // Historical data is assumed Locked
+                    Status = WeeklyPlanStatus.Locked,
                     CreatedAt = clock.UtcNow
                 });
                 initializedPlans++;
@@ -493,8 +478,6 @@ internal sealed class ManagementRestoreService(
     {
         try
         {
-            // Canonical metadata was already staged with its recipe. This legacy
-            // repair must not reapply old disk choices after a guarded seed defers.
             var recipes = await db.Recipes.IgnoreQueryFilters().Where(x => x.StructuredContent == null).ToListAsync(ct);
             int updated = 0;
             foreach (var recipe in recipes)

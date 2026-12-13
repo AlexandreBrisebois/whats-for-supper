@@ -40,7 +40,6 @@ public class CaptureFailureService(
     internal static Guid? TryGetRecipeId(string? parameters) =>
         CaptureActivityReader.TryGetRecipeId(parameters);
 
-    // Non-null persisted content also represents explicit human clears.
     internal static bool HasRetainedRecipeContent(Recipe recipe) =>
         recipe.Ingredients is not null || recipe.RawMetadata is not null || recipe.StructuredContent is not null;
 

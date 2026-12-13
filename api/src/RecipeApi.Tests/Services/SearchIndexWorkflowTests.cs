@@ -57,7 +57,6 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         await _db.SaveChangesAsync();
     }
 
-    // ── Fingerprint consistency ───────────────────────────────────────────────
 
     [Fact]
     public void ComputeSourceFingerprint_Returns_SameValue_ForIdenticalRecipe()
@@ -68,7 +67,6 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         Assert.Equal(fp1, fp2);
     }
 
-    // ── Index execution ───────────────────────────────────────────────────────
 
     [Fact]
     public async Task ExecuteAsync_TransitionsStatus_PendingToIndexingToReady()
@@ -114,8 +112,6 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         await service.ExecuteAsync(task, CancellationToken.None);
 
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
-        // Fingerprint mismatch should not update to ready.
-        // It should remain in its original state (pending).
         Assert.NotNull(doc);
         Assert.Equal("pending", doc.IndexStatus);
     }
@@ -136,7 +132,6 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
             Payload = JsonSerializer.Serialize(new Dictionary<string, string> { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint })
         };
         
-        // ExecuteAsync should throw because we are calling it directly without worker error handling
         await Assert.ThrowsAnyAsync<Exception>(() => service.ExecuteAsync(task, CancellationToken.None));
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         Assert.Equal("ready", doc!.IndexStatus);
@@ -200,7 +195,6 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         await service.ExecuteAsync(task, CancellationToken.None);
 
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
-        // If soft-deleted, it should not be updated to ready.
         Assert.NotNull(doc);
         Assert.Equal("pending", doc.IndexStatus);
     }
@@ -224,7 +218,6 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
             Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id })
         };
 
-        // The provider throws if invoked: pending PDF metadata has no text to embed.
         await service.ExecuteAsync(task, CancellationToken.None);
         var doc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         await _db.Entry(doc!).ReloadAsync();
@@ -374,13 +367,11 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         }
     }
 
-    // ── Test doubles ──────────────────────────────────────────────────────────
 
     private sealed class FakeEmbeddingProvider : IEmbeddingProvider
     {
         public Task<float[]> GenerateAsync(string text, CancellationToken ct = default)
         {
-            // Return a fixed-size 1536-dimension vector
             return Task.FromResult(new float[1536]);
         }
     }

@@ -10,8 +10,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-// Opt in with WFS_TEST_POSTGRES_CONNECTION when running task test:api.
-// Every test creates and drops its own database; never applies DDL to the supplied database.
 public class RecipeImportReportPostgresTests : IAsyncLifetime, IDisposable
 {
     private const string ConnectionVariable = "WFS_TEST_POSTGRES_CONNECTION";

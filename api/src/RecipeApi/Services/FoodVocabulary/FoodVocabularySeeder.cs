@@ -7,10 +7,6 @@ using RecipeApi.Data;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Publishes the embedded household bilingual food vocabulary on startup when no
-/// active vocabulary exists in <c>family_settings</c>.
-/// </summary>
 public sealed class FoodVocabularySeeder(
     RecipeDbContext db,
     FoodVocabularyStore store,

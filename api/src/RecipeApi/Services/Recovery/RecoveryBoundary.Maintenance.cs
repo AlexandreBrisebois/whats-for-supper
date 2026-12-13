@@ -18,9 +18,6 @@ public sealed partial class RecoveryBoundary
         public NpgsqlConnection Connection { get; } = connection;
     }
 
-    // Operator invocation only. This method has no HTTP route or configuration bypass.
-    // Hold only the operator mutex across the callback: existing owners acquire their
-    // own Snapshot/Write/Publish leases in the normal order.
     public async Task<T> RunMaintenanceAsync<T>(Guid operationId, string candidate, string expectedMarkerSha256,
         Func<CancellationToken, Task<T>> action, CancellationToken ct = default)
     {
@@ -46,11 +43,9 @@ public sealed partial class RecoveryBoundary
         try { return await action(ct); }
         finally
         {
-            // AsyncLocal copies share this revocable object, including child tasks.
             capability.Active = false;
             Operator.Value = null;
         }
-        // Connection disposal releases the operator mutex, including on interruption.
     }
 
     public void ValidateMaintenanceInvocation(Guid operationId, string candidate, string expectedAssemblySha256)

@@ -48,7 +48,6 @@ internal sealed class ManagementSupperServingsBackupService(
                 || x.CreatedAt == default || x.UpdatedAt == default || x.UpdatedAt < x.CreatedAt)
             || snapshot.Days.Select(x => x.Date).Distinct().Count() != snapshot.Days.Count)
             throw new InvalidDataException("Unsupported or malformed serving artifact; portions were not merged.");
-        // Missing fields must not silently receive model initializers or nullable defaults.
         foreach (var row in root.GetProperty("days").EnumerateArray())
             foreach (var property in new[] { "date", "overrideServings", "inheritedServings", "version", "createdAt", "updatedAt" })
                 if (!row.TryGetProperty(property, out _)) throw new InvalidDataException("Serving row is incomplete.");
@@ -72,8 +71,6 @@ internal sealed class ManagementSupperServingsBackupService(
             setting.UpdatedAt = snapshot.DefaultUpdatedAt ?? clock.UtcNow;
             await db.SaveChangesAsync(ct);
         }
-        // Ordinary restore can replace recipes, assignments and cached plans even when the
-        // legacy serving artifact is absent. All materialised plans cross that boundary.
         var plans = await db.WeeklyPlans.ToListAsync(ct);
         var usual = await SupperServingsService.ReadUsualAsync(db, ct);
         await SupperServingsService.MaterializeInheritedAsync(db, clock, calendar, usual.Count, ct);
@@ -81,7 +78,6 @@ internal sealed class ManagementSupperServingsBackupService(
         foreach (var plan in plans)
         {
             var version = SupperProjectionInputs.WeekVersion(await SupperProjectionInputs.ReadWeekAsync(db, plan.WeekStartDate, today, ct));
-            // Even equal serving versions cannot establish freshness of restored recipe/cache inputs.
             plan.ServingAppliedVersion = null;
             SupperServingsService.Enqueue(db, plan, version, clock.UtcNow);
         }

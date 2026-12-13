@@ -118,7 +118,6 @@ public class GoToIntegrationTests : IAsyncLifetime
         var readyId = Guid.NewGuid();
         var pendingId = Guid.NewGuid();
 
-        // Seed recipes
         _db.Recipes.AddRange(
             new Recipe { Id = readyId, Name = "Ready", IsReady = true, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow },
             new Recipe { Id = pendingId, Name = "Pending", IsReady = false, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow }
@@ -135,10 +134,8 @@ public class GoToIntegrationTests : IAsyncLifetime
         };
         await _service.SaveGoToListAsync(dto);
 
-        // Act
         var active = await _service.GetActiveGoToAsync();
 
-        // Assert
         Assert.NotNull(active);
         Assert.Equal(readyId, active.RecipeId);
     }

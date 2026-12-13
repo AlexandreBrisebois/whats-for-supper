@@ -15,7 +15,7 @@ namespace RecipeApi.Tests.Integration;
 
 public sealed class HostingSlice4Tests
 {
-    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z"); // Monday 2026-10-05
+    private static readonly DateTimeOffset FixedUtc = DateTimeOffset.Parse("2026-10-05T14:00:00Z");
     private static readonly DateOnly Today = new(2026, 10, 5);
 
     private sealed class TestClock(DateTimeOffset utcNow) : IClock
@@ -95,13 +95,6 @@ public sealed class HostingSlice4Tests
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        // Week 0: Mon=Today (Oct 5)
-        // Thu Oct 8 (idx 3): Pasta
-        // Fri Oct 9 (idx 4): Tacos
-        // Sat Oct 10 (idx 5): Chosen Cooked Hosting (Lasagna)
-        // Sun Oct 11 (idx 6): Order In (non-cooking)
-        // Mon Oct 12 (next week idx 0): Mystery (non-cooking)
-        // Tue Oct 13 (next week idx 1): Empty!
         var thu = Today.AddDays(3);
         var fri = Today.AddDays(4);
         var sat = Today.AddDays(5);
@@ -114,7 +107,6 @@ public sealed class HostingSlice4Tests
 
         var (hostingId, _) = await CreateOccasionAsync(hostClient, sat, "Grandma's Birthday");
         await hostClient.PostAsJsonAsync($"/api/hosting/{hostingId}/choose", new { recipeId = lasagna.Id, expectedStatus = "open", mutationId = Guid.NewGuid() });
-        // Mark the Chosen hosting entry Cooked to verify even Cooked hosting days are skipped as anchored!
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/day/{sat:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
 
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/day/{sun:yyyy-MM-dd}/validate", new
@@ -128,7 +120,6 @@ public sealed class HostingSlice4Tests
             nonCooking = new { kind = "mystery" },
         })).StatusCode);
 
-        // Move Thu Pasta -> Tomorrow (targets idx 4, Fri)
         var moveResp = await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             weekOffset = 0,
@@ -152,8 +143,6 @@ public sealed class HostingSlice4Tests
         Assert.Equal("mystery", (await db.CalendarEvents.SingleAsync(e => e.Date == monNext && e.MealSlot == 0)).NonCookingKind);
         Assert.Equal(tacos.Id, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == tueNext && e.MealSlot == 0)).HeadlineRecipeId());
 
-        // Now test source jumping directly over anchored dates and reporting actual landing date:
-        // Mon Oct 5: Salmon, Tue Oct 6: Open Hosting, Wed Oct 7: Order In, Thu Oct 8: empty
         var mon = Today;
         var tue = Today.AddDays(1);
         var wed = Today.AddDays(2);
@@ -191,11 +180,11 @@ public sealed class HostingSlice4Tests
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        var mon = Today;             // idx 0: Pasta
-        var tue = Today.AddDays(1);  // idx 1: Open hosting
-        var wed = Today.AddDays(2);  // idx 2: Chosen hosting (Tacos)
-        var nextMon = Today.AddDays(7); // Next week Mon: Open hosting
-        var nextTue = Today.AddDays(8); // Next week Tue: Empty
+        var mon = Today;
+        var tue = Today.AddDays(1);
+        var wed = Today.AddDays(2);
+        var nextMon = Today.AddDays(7);
+        var nextTue = Today.AddDays(8);
 
         await hostClient.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 0, recipeId = pasta.Id });
         await CreateOccasionAsync(hostClient, tue, "Open Tue");
@@ -203,24 +192,19 @@ public sealed class HostingSlice4Tests
         await hostClient.PostAsJsonAsync($"/api/hosting/{chosenWedId}/choose", new { recipeId = tacos.Id, expectedStatus = "open", mutationId = Guid.NewGuid() });
         await CreateOccasionAsync(hostClient, nextMon, "Next Mon Hosting");
 
-        // Swap: source=Open hosting (409), source=Chosen hosting (409), target=Open hosting (409), target=Chosen hosting (409)
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, fromIndex = 1, toIndex = 3, recipeId = pasta.Id, intent = "swap" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, fromIndex = 2, toIndex = 3, recipeId = tacos.Id, intent = "swap" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, fromIndex = 0, toIndex = 1, recipeId = pasta.Id, intent = "swap" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, fromIndex = 0, toIndex = 2, recipeId = pasta.Id, intent = "swap" })).StatusCode);
 
-        // Assign/drop onto Open or Chosen hosting -> 409
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = salmon.Id, requireEmpty = true })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 2, recipeId = salmon.Id, requireEmpty = false })).StatusCode);
 
-        // Tomorrow from Open or Chosen hosting -> 409
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, fromIndex = 1, toIndex = 2, recipeId = pasta.Id, intent = "tomorrow" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, fromIndex = 2, toIndex = 3, recipeId = tacos.Id, intent = "tomorrow" })).StatusCode);
 
-        // Defer from Chosen hosting -> 409
         Assert.Equal(HttpStatusCode.Conflict, (await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, fromIndex = 2, recipeId = tacos.Id, intent = "defer" })).StatusCode);
 
-        // Defer Pasta on Mon skips Next Mon Hosting and lands on Next Tue!
         var deferResp = await hostClient.PostAsJsonAsync($"/api/schedule/move?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             weekOffset = 0,
@@ -252,11 +236,10 @@ public sealed class HostingSlice4Tests
         using var hostClient = factory.CreateAuthenticatedClient();
         using var guestClient = factory.CreateClient();
 
-        var sat = Today.AddDays(5);      // Oct 10
-        var nextThu = Today.AddDays(10); // Oct 15
-        var nextFri = Today.AddDays(11); // Oct 16
+        var sat = Today.AddDays(5);
+        var nextThu = Today.AddDays(10);
+        var nextFri = Today.AddDays(11);
 
-        // Create occasion with 2 guests (Alex + Sam + Grandma + Grandpa = 4 headcount)
         var (occasionId, created) = await CreateOccasionAsync(
             hostClient,
             sat,
@@ -270,12 +253,10 @@ public sealed class HostingSlice4Tests
         var grandmaPid = participants.Single(p => p.GetProperty("displayName").GetString() == "Grandma").GetProperty("id").GetGuid();
         var grandpaPid = participants.Single(p => p.GetProperty("displayName").GetString() == "Grandpa").GetProperty("id").GetGuid();
 
-        // Share/open ONLY Grandma's link before moving; Grandpa's link is NOT shared/opened yet
         var grandmaToken = await IssueLinkAsync(hostClient, occasionId, grandmaPid);
         var grandmaViewBefore = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
         Assert.False(grandmaViewBefore.GetProperty("occasion").GetProperty("dateChanged").GetBoolean());
 
-        // Validation: past date -> 400, same date -> 400
         Assert.Equal(HttpStatusCode.BadRequest, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date", new
         {
             date = Today.AddDays(-1).ToString("yyyy-MM-dd"),
@@ -287,7 +268,6 @@ public sealed class HostingSlice4Tests
             mutationId = Guid.NewGuid(),
         })).StatusCode);
 
-        // Other occasion on nextFri -> 409 TARGET_DATE_HAS_OCCASION
         var (otherId, _) = await CreateOccasionAsync(hostClient, nextFri, "Other Occasion");
         var otherErrResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date", new
         {
@@ -310,7 +290,6 @@ public sealed class HostingSlice4Tests
 
         try
         {
-            // Move Open occasion from sat (week 0) to nextThu (week 1), free date
             var moveMut = Guid.NewGuid();
             var moveResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date", new
             {
@@ -323,7 +302,6 @@ public sealed class HostingSlice4Tests
             Assert.Equal(4, moveResult.GetProperty("overview").GetProperty("portions").GetInt32());
             Assert.Equal(JsonValueKind.Null, moveResult.GetProperty("displacedDestinationDate").ValueKind);
 
-            // Replay same mutationId -> identical result
             var replayResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date", new
             {
                 date = nextThu.ToString("yyyy-MM-dd"),
@@ -331,7 +309,6 @@ public sealed class HostingSlice4Tests
             });
             Assert.Equal(HttpStatusCode.OK, replayResp.StatusCode);
 
-            // Check SSE: hosting_updated + week_updated (for both weeks) without VotingBoundary
             var sseText = Encoding.UTF8.GetString(sseBody.ToArray());
             Assert.Contains("event: hosting_updated", sseText);
             Assert.Contains("event: week_updated", sseText);
@@ -341,7 +318,6 @@ public sealed class HostingSlice4Tests
             db.ChangeTracker.Clear();
             Assert.True(await ScheduleRevisionClock.ReadAsync(db) > revBefore);
 
-            // Check portions moved: sat override cleared & editable, nextThu has 4 & read-only
             var week0Servings = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule/servings?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
             var satServing = week0Servings.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == sat.ToString("yyyy-MM-dd"));
             Assert.Equal(2, satServing.GetProperty("servings").GetInt32());
@@ -352,7 +328,6 @@ public sealed class HostingSlice4Tests
             Assert.Equal(4, nextThuServing.GetProperty("servings").GetInt32());
             Assert.False(nextThuServing.GetProperty("editable").GetBoolean());
 
-            // Check guest dateChanged: Grandma (issued for sat) sees dateChanged = true; Grandpa (not issued before move) sees dateChanged = false!
             var grandmaViewAfter = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
             Assert.True(grandmaViewAfter.GetProperty("occasion").GetProperty("dateChanged").GetBoolean());
             Assert.Equal(nextThu.ToString("yyyy-MM-dd"), grandmaViewAfter.GetProperty("occasion").GetProperty("supperDate").GetString());
@@ -361,12 +336,10 @@ public sealed class HostingSlice4Tests
             var grandpaView = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandpaToken}"));
             Assert.False(grandpaView.GetProperty("occasion").GetProperty("dateChanged").GetBoolean());
 
-            // Expiry follows new date: advance clock past sat (old date) -> still active; advance past nextThu -> expired supperPassed
-            clock.UtcNow = FixedUtc.AddDays(6); // Oct 11 (after old sat Oct 10)
+            clock.UtcNow = FixedUtc.AddDays(6);
             var stillActiveView = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
             Assert.Equal("voting", stillActiveView.GetProperty("state").GetString());
 
-            // Also choose winner + add side, then move Chosen hosting to nextTue (Oct 13) and verify dishes + MenuReveal move!
             Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/choose", new { recipeId = pasta.Id, expectedStatus = "open", mutationId = Guid.NewGuid() })).StatusCode);
             var schedWeek1 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=1&referenceWeekStartDate={Today:yyyy-MM-dd}"));
             var occId = schedWeek1.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == nextThu.ToString("yyyy-MM-dd")).GetProperty("occurrenceId").GetGuid();
@@ -387,7 +360,7 @@ public sealed class HostingSlice4Tests
             Assert.Equal("chosen", newTuePlan.GetProperty("status").GetString());
             Assert.Equal(2, newTuePlan.GetProperty("dishes").GetArrayLength());
 
-            clock.UtcNow = FixedUtc.AddDays(9); // Oct 14 (after nextTue Oct 13)
+            clock.UtcNow = FixedUtc.AddDays(9);
             var expiredView = await ReadDataAsync(await guestClient.GetAsync($"/api/hosting/guest/{grandmaToken}"));
             Assert.Equal("expired", expiredView.GetProperty("state").GetString());
             Assert.Equal("supperPassed", expiredView.GetProperty("expiredReason").GetString());
@@ -409,11 +382,11 @@ public sealed class HostingSlice4Tests
 
         using var hostClient = factory.CreateAuthenticatedClient();
 
-        var tue = Today.AddDays(1); // Oct 6: multi-dish (Tacos + Salad)
-        var wed = Today.AddDays(2); // Oct 7: Order In
-        var thu = Today.AddDays(3); // Oct 8: Cooked Lasagna
-        var fri = Today.AddDays(4); // Oct 9: Salmon
-        var sat = Today.AddDays(5); // Oct 10: Hosting starts here
+        var tue = Today.AddDays(1);
+        var wed = Today.AddDays(2);
+        var thu = Today.AddDays(3);
+        var fri = Today.AddDays(4);
+        var sat = Today.AddDays(5);
 
         await hostClient.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 1, recipeId = tacos.Id });
         var sched0 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
@@ -428,7 +401,6 @@ public sealed class HostingSlice4Tests
 
         var (occasionId, _) = await CreateOccasionAsync(hostClient, sat, "Birthday");
 
-        // 1. Omitted displaced onto occupied Fri -> 409 TARGET_DATE_OCCUPIED
         var omittedResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             date = fri.ToString("yyyy-MM-dd"),
@@ -437,7 +409,6 @@ public sealed class HostingSlice4Tests
         Assert.Equal(HttpStatusCode.Conflict, omittedResp.StatusCode);
         Assert.Equal("TARGET_DATE_OCCUPIED", JsonDocument.Parse(await omittedResp.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString());
 
-        // 2. Stale expectedPlanToken -> 409 TARGET_DATE_OCCUPIED
         var staleResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             date = fri.ToString("yyyy-MM-dd"),
@@ -447,8 +418,6 @@ public sealed class HostingSlice4Tests
         Assert.Equal(HttpStatusCode.Conflict, staleResp.StatusCode);
         Assert.Equal("TARGET_DATE_OCCUPIED", JsonDocument.Parse(await staleResp.Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString());
 
-        // 3. Move Hosting from Sat -> Fri with displaced Salmon action = tomorrow!
-        //    Since Hosting vacates Sat, Salmon lands on Sat!
         sched0 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var friToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == fri.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
         var tomorrowMove = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
@@ -463,7 +432,6 @@ public sealed class HostingSlice4Tests
         db.ChangeTracker.Clear();
         Assert.Equal(salmon.Id, (await db.CalendarEvents.Include(e => e.Dishes).SingleAsync(e => e.Date == sat && e.MealSlot == 0)).HeadlineRecipeId());
 
-        // 4. Move Hosting from Fri -> Tue (multi-dish Tacos + Salad) with displaced action = next_week!
         sched0 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var tueToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == tue.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
         var nextWeekMove = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
@@ -481,7 +449,6 @@ public sealed class HostingSlice4Tests
         Assert.Equal(2, deferredEntry.Dishes.Count);
         Assert.Equal(tacos.Id, deferredEntry.HeadlineRecipeId());
 
-        // 5. Move Hosting from Tue -> Thu (Cooked Lasagna) with displaced action = drop -> recalculates LastCookedDate to null!
         sched0 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var thuToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == thu.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
         var dropCookedMove = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
@@ -496,7 +463,6 @@ public sealed class HostingSlice4Tests
         db.ChangeTracker.Clear();
         Assert.Null((await db.Recipes.SingleAsync(r => r.Id == lasagna.Id)).LastCookedDate);
 
-        // 6. Move Hosting from Thu -> Wed (Order In non-cooking) with displaced action = drop -> succeeds!
         sched0 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var wedToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == wed.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
         var dropNonCookingMove = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
@@ -509,13 +475,11 @@ public sealed class HostingSlice4Tests
         db.ChangeTracker.Clear();
         Assert.Equal(wed, (await db.HostingOccasions.SingleAsync(h => h.Id == occasionId)).SupperDate);
 
-        // 7. next_week with cookedDisposition: "preserve" vs "reset", and displaced tomorrow blocked by Cooked (409 without mutating)
-        var satCooked = Today.AddDays(5); // Oct 10 (currently has Salmon from step 3)
+        var satCooked = Today.AddDays(5);
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/day/{satCooked:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
         sched0 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var satToken = sched0.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == satCooked.ToString("yyyy-MM-dd")).GetProperty("removalToken").GetString();
 
-        // Displaced tomorrow on Cooked -> 409 without mutating
         var blockedDisplacedTomorrow = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             date = satCooked.ToString("yyyy-MM-dd"),
@@ -526,7 +490,6 @@ public sealed class HostingSlice4Tests
         db.ChangeTracker.Clear();
         Assert.Equal(wed, (await db.HostingOccasions.SingleAsync(h => h.Id == occasionId)).SupperDate);
 
-        // Displaced next_week with cookedDisposition: "preserve" -> moves Cooked Salmon to next week Tue (nextMon already has Tacos+Salad) and keeps Cooked + LastCookedDate!
         var preserveMove = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             date = satCooked.ToString("yyyy-MM-dd"),
@@ -541,7 +504,6 @@ public sealed class HostingSlice4Tests
         Assert.Equal(CalendarEventStatus.Cooked, preservedEntry.Status);
         Assert.NotNull((await db.Recipes.SingleAsync(r => r.Id == salmon.Id)).LastCookedDate);
 
-        // Displaced next_week with cookedDisposition: "reset" -> moves Cooked entry to nextWed and resets Cooked -> Planned + recalculates LastCookedDate!
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/assign?referenceWeekStartDate={Today:yyyy-MM-dd}", new { weekOffset = 0, dayIndex = 0, recipeId = pasta.Id })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PostAsJsonAsync($"/api/schedule/day/{Today:yyyy-MM-dd}/validate", new { status = 2 })).StatusCode);
         sched0 = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
@@ -594,7 +556,6 @@ public sealed class HostingSlice4Tests
         var sched = await ReadDataAsync(await hostClient.GetAsync($"/api/schedule?weekOffset=0&referenceWeekStartDate={Today:yyyy-MM-dd}"));
         var occEntryId = sched.GetProperty("days").EnumerateArray().Single(d => d.GetProperty("date").GetString() == thu.ToString("yyyy-MM-dd")).GetProperty("occurrenceId").GetGuid();
 
-        // Add Salad as a side dish and mark Salad prepared ahead
         Assert.Equal(HttpStatusCode.OK, (await hostClient.PutAsJsonAsync($"/api/schedule/day/{thu:yyyy-MM-dd}/dishes/{salad.Id}", new { occurrenceId = occEntryId })).StatusCode);
         using (var prepScope = factory.Services.CreateScope())
         {
@@ -607,7 +568,6 @@ public sealed class HostingSlice4Tests
             await prepDb.SaveChangesAsync();
         }
 
-        // 1. Move with cookedDisposition = "preserve" keeps Salad prepared and LastCookedDate intact
         var preserveResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             date = fri.ToString("yyyy-MM-dd"),
@@ -621,7 +581,6 @@ public sealed class HostingSlice4Tests
         Assert.NotNull(friEntry.Dishes.Single(d => d.RecipeId == salad.Id).PreparedAtUtc);
         Assert.NotNull((await db.Recipes.SingleAsync(r => r.Id == salad.Id)).LastCookedDate);
 
-        // 2. Move with cookedDisposition = "reset" clears dish preparation and recalculates LastCookedDate to null
         var resetResp = await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/date?referenceWeekStartDate={Today:yyyy-MM-dd}", new
         {
             date = sat.ToString("yyyy-MM-dd"),

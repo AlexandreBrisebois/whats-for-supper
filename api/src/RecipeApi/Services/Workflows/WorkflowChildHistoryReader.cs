@@ -12,8 +12,6 @@ internal static class WorkflowChildHistoryReader
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
-    // Read the retained command with its own original launch owner. This does
-    // not inspect a live graph, accept a child, or complete any child work.
     internal static WorkflowInstance? ValidateOriginalChildCommand(WorkflowChildIntent intent, WorkflowTask parent)
     {
         if (intent.Id == Guid.Empty || intent.CreatedAt == default

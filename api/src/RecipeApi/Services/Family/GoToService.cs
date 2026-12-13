@@ -71,7 +71,6 @@ public class GoToService(IClock clock, RecipeDbContext db, ILogger<GoToService> 
 
         var recipeIds = list.Items.Select(i => i.RecipeId).ToList();
 
-        // Fetch all relevant recipes
         var recipes = await db.Recipes
             .Where(r => recipeIds.Contains(r.Id) && r.DeletedAt == null)
             .Select(r => new { r.Id, r.IsReady })
@@ -82,7 +81,6 @@ public class GoToService(IClock clock, RecipeDbContext db, ILogger<GoToService> 
         Guid targetId;
         if (readyIds.Count > 0)
         {
-            // Pick a random ready one
             targetId = readyIds[Random.Shared.Next(readyIds.Count)];
         }
         else

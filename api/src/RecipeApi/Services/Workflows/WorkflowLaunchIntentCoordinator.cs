@@ -26,8 +26,6 @@ internal sealed class WorkflowLaunchIntentCoordinator(
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
-    // Retained preparation precedes runtime membership. Read its own original
-    // command and graph without accepting work or consulting today's definition.
     internal static FoodVocabularyReference[] VocabularyReferences(WorkflowLaunchIntent intent)
     {
         var request = WorkflowProcessorHistory.ReadObservation<LaunchRequest>(intent.Request, LaunchHistoryJson);
@@ -55,8 +53,6 @@ internal sealed class WorkflowLaunchIntentCoordinator(
     internal async Task<WorkflowInstance> AcceptOriginalLaunchAsync(Guid id, string workflowId,
         Dictionary<string, string> parameters, DateTimeOffset? scheduledAt, Guid? reportRecipeId)
     {
-        // Copy caller-owned inputs before any await. Only the first creator may
-        // capture. A retained request without a prepared graph stays unqualified.
         var originalParameters = new Dictionary<string, string>(parameters);
         var recoveryOperation = await CurrentLaunchRecoveryOperationAsync();
         var request = JsonSerializer.Serialize(new LaunchRequest(1, id, workflowId,
@@ -252,8 +248,6 @@ internal sealed class WorkflowLaunchIntentCoordinator(
                 }
                 catch (Exception ex) when (ex is InvalidDataException or InvalidWorkflowException or JsonException)
                 {
-                    // Retain absent/divergent authority. Never recapture, mark a
-                    // historical task completed, or discard it to free the queue.
                     offset++;
                 }
                 if (accepted == 10) break;

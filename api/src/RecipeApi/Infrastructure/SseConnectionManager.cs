@@ -4,12 +4,6 @@ using System.Text.Json;
 
 namespace RecipeApi.Infrastructure;
 
-/// <summary>
-/// Singleton that holds open SSE response streams for all connected clients.
-/// Each connection gets its own SemaphoreSlim(1,1) write lock to prevent
-/// concurrent writes from the heartbeat loop and BroadcastAsync from
-/// corrupting the response body (BS-5).
-/// </summary>
 public class SseConnectionManager
 {
     private readonly ConcurrentDictionary<string, (HttpResponse Response, SemaphoreSlim Lock)> _connections = new();
@@ -55,19 +49,16 @@ public class SseConnectionManager
         }
         catch
         {
-            // Client disconnected or response disposed — remove immediately (do not defer) (BS-6)
             RemoveConnection(id);
         }
         finally
         {
             if (acquired)
             {
-                // Guard: semaphore may already be disposed if RemoveConnection was called above
                 try { entry.Lock.Release(); } catch (ObjectDisposedException) { }
             }
         }
     }
 
-    /// <summary>Returns the number of active connections (for diagnostics/testing).</summary>
     public int ConnectionCount => _connections.Count;
 }

@@ -9,9 +9,6 @@ using Serilog;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
-/// <summary>
-/// Registers Gemini AI options, chat client, embedding provider, and rollout configuration.
-/// </summary>
 public static class AiServiceCollectionExtensions
 {
     public static IServiceCollection AddAiServices(this IServiceCollection services, IConfiguration configuration)

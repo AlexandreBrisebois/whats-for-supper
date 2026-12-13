@@ -6,8 +6,6 @@ namespace RecipeApi.Tests.Integration;
 
 internal static class GroceryQuantityAssertions
 {
-    // These integration fixtures use whole-gram scalars. Assert the exact wire
-    // representation so a legacy numeric response or a range cannot pass.
     internal static double ExactScalar(this JsonElement quantity)
     {
         Assert.Equal("scalar", quantity.GetProperty("kind").GetString());

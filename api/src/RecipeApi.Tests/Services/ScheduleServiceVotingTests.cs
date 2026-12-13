@@ -13,7 +13,6 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Swap_Recipes_When_Moving_To_Occupied_Slot()
     {
-        // Arrange
         var recipe1Id = Guid.NewGuid();
         var recipe2Id = Guid.NewGuid();
         _db.Recipes.AddRange(new Recipe { Id = recipe1Id, Name = "R1" }, new Recipe { Id = recipe2Id, Name = "R2" });
@@ -28,10 +27,8 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         );
         await _db.SaveChangesAsync();
 
-        // Act
         await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipe1Id, 1, "swap"));
 
-        // Assert
         var e1 = _db.CalendarEvents.Include(e => e.Dishes).First(e => e.Date == monday);
         var e2 = _db.CalendarEvents.Include(e => e.Dishes).First(e => e.Date == monday.AddDays(1));
         Assert.Equal(recipe2Id, e1.HeadlineRecipeId());
@@ -41,7 +38,6 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Push_Recipe_To_Next_Available_Slot()
     {
-        // Arrange
         var r1Id = Guid.NewGuid();
         var r2Id = Guid.NewGuid();
         _db.Recipes.AddRange(new Recipe { Id = r1Id, Name = "R1" }, new Recipe { Id = r2Id, Name = "R2" });
@@ -50,17 +46,14 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
         var monday = today.AddDays(-daysToMonday);
 
-        // Slot 0: R1, Slot 1: R2, Slot 2: Empty
         _db.CalendarEvents.AddRange(
             new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(r1Id), Date = monday, Status = CalendarEventStatus.Planned },
             new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(r2Id), Date = monday.AddDays(1), Status = CalendarEventStatus.Planned }
         );
         await _db.SaveChangesAsync();
 
-        // Act: Tomorrow push Slot 0 (R1) to Slot 1. R2 should shift to Slot 2.
         await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, r1Id, 1, "tomorrow", FromIndex: 0));
 
-        // Assert
         var e1 = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == monday);
         var e2 = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == monday.AddDays(1));
         var e3 = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == monday.AddDays(2));
@@ -73,7 +66,6 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Preserve_OrderedIn_Source_When_Pushing_Skipped_Recipe_To_Tomorrow()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "R1" });
 
@@ -90,10 +82,8 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         });
         await _db.SaveChangesAsync();
 
-        // Act
         await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "tomorrow", FromIndex: 0));
 
-        // Assert: source day stays ordered-in, tomorrow gets the planned recipe
         var todayEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == monday);
         var tomorrowEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == monday.AddDays(1));
 
@@ -109,7 +99,6 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Preserve_OrderedIn_Source_After_Validating_Planned_Event_Then_Pushing_To_Tomorrow()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "R1" });
 
@@ -126,11 +115,9 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         });
         await _db.SaveChangesAsync();
 
-        // Act: mirror the live flow used by Home recovery
         await _service.Lifecycle.ValidateDayAsync(monday.ToString("yyyy-MM-dd"), new ValidationDto(3));
         await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, "tomorrow", FromIndex: 0));
 
-        // Assert: source day stays ordered-in, tomorrow gets the planned recipe
         var todayEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == monday);
         var tomorrowEvent = _db.CalendarEvents.Include(e => e.Dishes).FirstOrDefault(e => e.Date == monday.AddDays(1));
 
@@ -146,7 +133,6 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Move_The_Explicit_Source_Slot_When_Recipe_Appears_Multiple_Times()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var otherRecipeId = Guid.NewGuid();
         _db.Recipes.AddRange(
@@ -181,10 +167,8 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
             });
         await _db.SaveChangesAsync();
 
-        // Act: move the recipe from Thursday to Friday, not the matching Monday slot.
         await _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 4, "tomorrow", null, 3));
 
-        // Assert
         Assert.NotNull(_db.CalendarEvents.FirstOrDefault(e => e.Date == monday && e.Dishes.Any(d => d.RecipeId == recipeId)));
         Assert.Null(_db.CalendarEvents.FirstOrDefault(e => e.Date == monday.AddDays(3)));
         Assert.NotNull(_db.CalendarEvents.FirstOrDefault(e => e.Date == monday.AddDays(4) && e.Dishes.Any(d => d.RecipeId == recipeId)));
@@ -193,7 +177,6 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task Should_Purge_Recipe_Votes_On_Consensus()
     {
-        // Arrange
         var recipeId = Guid.NewGuid();
         var memberId = _factory.DefaultFamilyMemberId;
         _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Test" });
@@ -209,10 +192,8 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         });
         await _db.SaveChangesAsync();
 
-        // Act: Validate as Locked (status 1)
         await _service.Lifecycle.ValidateDayAsync(date.ToString("yyyy-MM-dd"), new ValidationDto(1));
 
-        // Assert
         var votes = _db.RecipeVotes.Where(v => v.RecipeId == recipeId).ToList();
         Assert.Empty(votes);
     }
@@ -220,7 +201,6 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task GetScheduleAsync_IncludesGroceryState()
     {
-        // Arrange
         var today = DateOnly.FromDateTime(new DateTime(2026, 10, 12, 1, 30, 0, DateTimeKind.Utc));
         var daysToMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
         var monday = today.AddDays(-daysToMonday);
@@ -242,10 +222,8 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         });
         await _db.SaveChangesAsync();
 
-        // Act
         var result = await _service.Read.GetScheduleAsync(0);
 
-        // Assert
         Assert.NotNull(result.GroceryState);
         Assert.Equal(2, result.GroceryState.Count);
         Assert.True(result.GroceryState[chicken]);
@@ -255,12 +233,9 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     [Fact]
     public async Task GetScheduleAsync_ReturnsNullGroceryState_WhenNoWeeklyPlan()
     {
-        // Arrange — no WeeklyPlan row for this week
 
-        // Act
         var result = await _service.Read.GetScheduleAsync(0);
 
-        // Assert
         Assert.NotNull(result.GroceryState);
         Assert.Empty(result.GroceryState);
         Assert.Null(result.GroceryListVersion);

@@ -79,7 +79,6 @@ internal static class RecoveryRestoreCoordinator
             RecoveryDurability.FlushTree(stage, ct);
             RecoveryDurability.Flush(recipes.BaseRoot);
             if (checkpoint is not null) await checkpoint.ReachedAsync("staged", ct);
-            // No live changes above this line. Existing users can continue reading/writing during preflight.
             await using var lease = await boundary.EnterAsync(RecoveryAccess.Publish, ct);
             await RecoverySnapshotReader.RequireUnchangedSnapshotAsync(currentSource, ct);
             if (File.Exists(journalPath)) throw new RecoveryBusyException("Resume the interrupted restore before starting another.");
@@ -91,7 +90,6 @@ internal static class RecoveryRestoreCoordinator
             if (demo) await RecoveryDemoBaselineCoordinator.ValidateDemoInventoryAsync(connection, ct);
             if (demo && workflowInstanceId is { } resetId)
             {
-                // Recheck after draining: another publication may have fenced this claimed worker.
                 var eligible = await RecoverySnapshotService.ScalarAsync(connection, $"SELECT count(*)::text FROM workflow_instances i WHERE i.id='{resetId}' AND i.status IN (0,1) AND EXISTS (SELECT 1 FROM workflow_tasks t WHERE t.instance_id=i.id AND t.processor_name='RestoreDemoState' AND t.status IN (1,2))", ct);
                 if (eligible != "1") throw new InvalidOperationException("Demo reset work was invalidated; it cannot publish into the current household.");
             }
@@ -141,8 +139,6 @@ internal static class RecoveryRestoreCoordinator
                     {
                         await restored.Database.UseTransactionAsync(transaction, ct);
                         await new RecipeSearchFilterMaterializer(restored, clock).MaterializeAsync(ct);
-                        // Re-derive current inputs even when an older snapshot called its cache current.
-                        // This uses the restore transaction and publication lease, never a nested lease.
                         await new SupperProjectionInvalidation(restored, clock, new DeploymentCalendar(configuration))
                             .AuditSavedWeeksAsync(true, ct);
                     }
@@ -170,7 +166,6 @@ internal static class RecoveryRestoreCoordinator
                 }
                 await ActivateAsync(recipes, journal.Next);
                 if (checkpoint is not null) await checkpoint.ReachedAsync("pointer", ct);
-                // Once publication starts, request cancellation must not leave an unclassified outcome.
                 await transaction.CommitAsync(CancellationToken.None);
                 if (checkpoint is not null) await checkpoint.ReachedAsync("committed", CancellationToken.None);
                 CleanupPrevious(recipes, journal);
@@ -189,7 +184,6 @@ internal static class RecoveryRestoreCoordinator
         }
         finally
         {
-            // Never delete a generation that might be active or awaiting commit reconciliation.
             if (!journalWritten && Directory.Exists(stage)) Directory.Delete(stage, true);
         }
     }

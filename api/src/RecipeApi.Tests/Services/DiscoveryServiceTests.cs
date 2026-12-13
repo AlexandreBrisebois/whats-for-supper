@@ -112,7 +112,6 @@ public class DiscoveryServiceTests
     [Fact]
     public async Task GetRecipesForDiscoveryAsync_Returns_Only_Unvoted_Recipes()
     {
-        // Arrange
         await using var ctx = TestDbContextFactory.Create();
         var service = MakeService(ctx);
         var memberId = Guid.NewGuid();
@@ -129,10 +128,8 @@ public class DiscoveryServiceTests
         ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipe1.Id, FamilyMemberId = memberId, Vote = VoteType.Like });
         await ctx.SaveChangesAsync();
 
-        // Act
         var results = await service.GetRecipesForDiscoveryAsync(memberId);
 
-        // Assert
         Assert.Single(results);
         Assert.Equal(recipe2.Id, results[0].Id);
     }
@@ -140,7 +137,6 @@ public class DiscoveryServiceTests
     [Fact]
     public async Task GetRecipesForDiscoveryAsync_Returns_Only_Discoverable_Recipes()
     {
-        // Arrange
         await using var ctx = TestDbContextFactory.Create();
         var service = MakeService(ctx);
         var memberId = Guid.NewGuid();
@@ -149,14 +145,11 @@ public class DiscoveryServiceTests
         var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = false };
         
         ctx.AddDiscoverable(new DiscoveryRecipe { Id = recipe1.Id });
-        // recipe2 is not discoverable, so it wouldn't be in the view anyway
         
         await ctx.SaveChangesAsync();
 
-        // Act
         var results = await service.GetRecipesForDiscoveryAsync(memberId);
 
-        // Assert
         Assert.Single(results);
         Assert.Equal(recipe1.Id, results[0].Id);
     }
@@ -176,16 +169,15 @@ public class DiscoveryServiceTests
     [Fact]
     public async Task GetRecipesForDiscoveryAsync_Orders_By_VoteCount_And_LastCookedDate()
     {
-        // Arrange
         await using var ctx = TestDbContextFactory.Create();
         var service = MakeService(ctx);
         var memberId = Guid.NewGuid();
 
         var now = new DateTimeOffset(2026, 4, 23, 12, 0, 0, TimeSpan.Zero);
-        var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = now.AddDays(-1) }; // Less votes, older
-        var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = now };          // Less votes, newer
-        var recipe3 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = now.AddDays(-2) }; // More votes
-        var recipe4 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = null };        // Never cooked
+        var recipe1 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = now.AddDays(-1) };
+        var recipe2 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = now };
+        var recipe3 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = now.AddDays(-2) };
+        var recipe4 = new Recipe { Id = Guid.NewGuid(), IsDiscoverable = true, LastCookedDate = null };
 
         ctx.Recipes.AddRange(recipe1, recipe2, recipe3, recipe4);
 
@@ -196,23 +188,20 @@ public class DiscoveryServiceTests
             new DiscoveryRecipe { Id = recipe4.Id, LastCookedDate = recipe4.LastCookedDate, VoteCount = 0 }
         );
 
-        // Add votes: recipe3 has 1 vote, others have 0
         var voterId = Guid.NewGuid();
         ctx.AddMembers(voterId);
         ctx.RecipeVotes.Add(new RecipeVote { RecipeId = recipe3.Id, FamilyMemberId = voterId, Vote = VoteType.Like });
 
         await ctx.SaveChangesAsync();
 
-        // Act
         var results = await service.GetRecipesForDiscoveryAsync(memberId);
 
-        // Assert
         Assert.Equal(4, results.Count);
-        Assert.Equal(recipe3.Id, results[0].Id); // Top due to vote count (1 vote)
+        Assert.Equal(recipe3.Id, results[0].Id);
         Assert.Equal(1, results[0].VoteCount);
-        Assert.Equal(recipe4.Id, results[1].Id); // Never cooked (NULL → MinValue) comes first among 0-vote group
-        Assert.Equal(recipe1.Id, results[2].Id); // Cooked yesterday (older) before today
-        Assert.Equal(recipe2.Id, results[3].Id); // Cooked today (most recent) is last
+        Assert.Equal(recipe4.Id, results[1].Id);
+        Assert.Equal(recipe1.Id, results[2].Id);
+        Assert.Equal(recipe2.Id, results[3].Id);
     }
 
     [Fact]

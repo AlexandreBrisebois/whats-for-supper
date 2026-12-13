@@ -50,8 +50,6 @@ public class WorkflowProcessor(
     internal static void ValidateOriginalHistory(string? payload, string? returned, WorkflowInstance? child)
     {
         var input = ParsePayload(payload);
-        // Demo seeding has its own lifecycle; it does not return a selected
-        // StartWorkflow child receipt. Preserve that observation unqualified.
         if (input.WorkflowId == "demo-restore")
         {
             if (child is not null) throw new InvalidDataException("Demo seed is not a selected child launch.");
@@ -68,8 +66,6 @@ public class WorkflowProcessor(
             || StructuredRecipeContentStore.NormalizeJson(child.Parameters)
                 != StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(input.Parameters ?? [])))
             throw new InvalidDataException("Started workflow receipt differs from its original child command.");
-        // The retained selected schedule is observed. No current clock or cron
-        // definition reconstructs a missing original scheduling decision.
     }
 
     private static StartWorkflowPayload ParsePayload(string? rawPayload)

@@ -7,8 +7,6 @@ namespace RecipeApi.Services;
 
 internal static class CookingStepPerItemDiscovery
 {
-    // Closed ordinary language supplies both all-item and each-item intent. The
-    // two named ingredient rows, rather than numeric proximity, establish the edge.
     private static PerItemClause? ParsePerItem(string text, RecipeIngredientLineDto count,
         RecipeIngredientLineDto ingredient)
     {
@@ -37,8 +35,6 @@ internal static class CookingStepPerItemDiscovery
             !QuantityMath.IsCanonical(countAmount) || !QuantityMath.IsCanonical(doseAmount)) return null;
         var sourceUnit = match.Groups["doseUnit"].Value;
         if (PartialOrConditional.IsMatch(sourceUnit)) return null;
-        // The literal token identifies source wording, not a current ingredient
-        // unit. Only exact declared-unit agreement below can validate a dose.
         var doseUnit = ingredient.Unit is { } unit && string.Equals(unit.Text, sourceUnit, StringComparison.OrdinalIgnoreCase)
             ? unit : new RecipeUnitDto(sourceUnit, null);
         var countSpan = match.Groups["count"]; var doseSpan = match.Groups["dose"];
@@ -67,15 +63,10 @@ internal static class CookingStepPerItemDiscovery
         var matching = steps.Where(step => step.Text == text).ToArray();
         if (matching.Length != 1 || CarryIndependentPerItemCount(previous, content, steps, matching[0]) is not { } count ||
             count.IngredientLineId == selected.Id) return false;
-        // The unchanged, previously proved clause has its own subject. Do not
-        // treat a newly named current row as independent if its name is in it.
         return !Regex.IsMatch(text, @"(?<![\p{L}\p{N}])" + Regex.Escape(selected.Description) + @"(?![\p{L}\p{N}])", Options, MatchTimeout) &&
             PreservesIndependentPerItemRow(previous!, content, selected);
     }
 
-    // An unresolved former dose subject cannot authorize a new exhaustive
-    // allocation merely because its current name no longer occurs in the clause.
-    // This fallback preserves already-proved unrelated steps, not fresh graphs.
     private static bool PreservesIndependentPerItemRow(StructuredRecipeContent previous, StructuredRecipeContent content,
         RecipeIngredientLineDto selected)
     {
@@ -100,9 +91,6 @@ internal static class CookingStepPerItemDiscovery
         });
     }
 
-    // The dose depends on its upstream whole count, never the reverse. Once a
-    // guarded Save removes/renames the dose row, the exact retained count proof
-    // can cross later saves without reconstructing a missing row or dose edge.
     private static Binding? CarryIndependentPerItemCount(StructuredRecipeContent? previous, StructuredRecipeContent content,
         RecipeInstructionStepDto[] steps, RecipeInstructionStepDto step)
     {
@@ -183,8 +171,6 @@ internal static class CookingStepPerItemDiscovery
         var oldDoses = previous.IngredientLines.Where(row => row.Id == clause.Ingredient.Id).ToArray();
         if (oldCounts.Length != 1 || !PerItemSameRow(oldCounts[0], clause.Count) ||
             !count && (oldDoses.Length != 1 || !PerItemSameRow(oldDoses[0], clause.Ingredient))) return null;
-        // The guarded previous snapshot and its current revalidated counterpart
-        // are the authority for crossing a total correction, before fresh equality.
         var prior = PerItemExisting(previous, oldStep, clause, count, countId);
         var current = PerItemExisting(content, step, clause, count, countId);
         return prior is not null && current?.Id == prior.Id ? current : null;
@@ -215,16 +201,11 @@ internal static class CookingStepPerItemDiscovery
         var count = CarryPerItem(previous, content, step, clause, true, Guid.Empty);
         if (count is null)
         {
-            // A fresh clause with a missing or incompatible saved dose unit is
-            // not this inlet. Only authoritative prior count proof can survive
-            // that dependency change; source tokens never repair the saved unit.
             if (clause.Count.Amount != clause.CountClause.Amount || clause.Ingredient.Unit != clause.DoseUnit) return [];
             count = PerItemExisting(content, step, clause, true, Guid.Empty) ??
                 PerItemBinding(content, step, clause, true, createIdentity(new(step.Id, clause.Count.Id, "whole", clause.CountClause.Span.Start, clause.CountClause.Span.End)), Guid.Empty);
         }
         var countRaw = Write(count);
-        // A whole count is independent of whether the fixed-dose edge remains
-        // supported. An explicitly cleared dose total does not clear its dosage.
         if (clause.Count is not { Amount.Kind: "scalar", Scaling: "proportional" } ||
             clause.Ingredient.Unit != clause.DoseUnit || clause.Ingredient.Scaling is not ("proportional" or "fixed")) return [countRaw];
         var dose = CarryPerItem(previous, content, step, clause, false, count.Id) ??

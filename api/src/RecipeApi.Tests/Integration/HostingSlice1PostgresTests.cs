@@ -219,7 +219,6 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                 await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/candidates", new { recipeId = r2.Id, mutationId = Guid.NewGuid() });
                 var token = (await ReadDataAsync(await hostClient.PostAsJsonAsync($"/api/hosting/{occasionId}/participants/{grandmaPid}/link", new { mutationId = Guid.NewGuid() }))).GetProperty("token").GetString()!;
 
-                // 1. While publish lock (244001) is held, GET /api/hosting/guest/{token} must block & fail with 503 (write-safe lease!)
                 await using (var publisher = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await publisher.OpenAsync();
@@ -231,14 +230,12 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                     Assert.Equal(HttpStatusCode.ServiceUnavailable, blockedResp.StatusCode);
                 }
 
-                // 2. GET /api/hosting/guest/{token} succeeds WITHOUT X-Demo-Generation and returns current X-Demo-Generation
                 using var guestClient = factory.CreateClient();
                 var getResp = await guestClient.GetAsync($"/api/hosting/guest/{token}");
                 Assert.Equal(HttpStatusCode.OK, getResp.StatusCode);
                 Assert.True(getResp.Headers.TryGetValues(DemoGenerationProtocol.Header, out var genValues));
                 Assert.Equal(generation.ToString(), Assert.Single(genValues));
 
-                // 3. Guest write WITHOUT X-Demo-Generation -> 412
                 var missingGenVote = await guestClient.PutAsJsonAsync($"/api/hosting/guest/{token}/votes/{r1.Id}", new
                 {
                     vote = "like",
@@ -246,7 +243,6 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                 });
                 Assert.Equal(HttpStatusCode.PreconditionFailed, missingGenVote.StatusCode);
 
-                // 4. Guest write WITH stale X-Demo-Generation -> 412
                 using var staleReq = new HttpRequestMessage(HttpMethod.Put, $"/api/hosting/guest/{token}/votes/{r1.Id}")
                 {
                     Content = JsonContent.Create(new { vote = "like", mutationId = Guid.NewGuid() }),
@@ -255,7 +251,6 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                 var staleGenVote = await guestClient.SendAsync(staleReq);
                 Assert.Equal(HttpStatusCode.PreconditionFailed, staleGenVote.StatusCode);
 
-                // 5. Guest write WITH current X-Demo-Generation -> 200
                 using var validReq = new HttpRequestMessage(HttpMethod.Put, $"/api/hosting/guest/{token}/votes/{r1.Id}")
                 {
                     Content = JsonContent.Create(new { vote = "like", mutationId = Guid.NewGuid() }),
@@ -359,7 +354,6 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                 using var scope = factory.Services.CreateScope();
                 var recovery = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>();
 
-                // Create an occasion + candidate + link + vote
                 using var hostClient = factory.CreateAuthenticatedClient();
                 var createResp = await hostClient.PostAsJsonAsync("/api/hosting", new
                 {
@@ -378,10 +372,8 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                 using var guestClient = factory.CreateClient();
                 await guestClient.PutAsJsonAsync($"/api/hosting/guest/{token}/votes/{r1.Id}", new { vote = "like", mutationId = Guid.NewGuid() });
 
-                // 2. Capture exact snapshot WITH hosting tables
                 var withHostingSnap = await recovery.CaptureAsync(CancellationToken.None);
 
-                // Clear DB hosting tables, then restore exact snapshot -> all 3 hosting tables round-trip!
                 await using (var conn = new NpgsqlConnection(settings.ConnectionString))
                 {
                     await conn.OpenAsync();
@@ -402,7 +394,6 @@ public sealed class HostingSlice1PostgresTests(ITestOutputHelper output)
                     Assert.True(Convert.ToInt64(await c3.ExecuteScalarAsync()) >= 4L);
                 }
 
-                // 3. Demo capture + Demo reset clears all 3 hosting tables and writes dispositions
                 var create2 = await hostClient.PostAsJsonAsync("/api/hosting", new
                 {
                     supperDate = Today.AddDays(5).ToString("yyyy-MM-dd"),

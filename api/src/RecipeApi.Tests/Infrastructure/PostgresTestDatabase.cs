@@ -6,9 +6,6 @@ using Npgsql;
 
 namespace RecipeApi.Tests.Infrastructure;
 
-/// <summary>
-/// Gives each test its own PostgreSQL database, cloned from one template built from schema.sql.
-/// </summary>
 public static class PostgresTestDatabase
 {
     private static readonly ConcurrentDictionary<string, Lazy<string>> Databases = new(StringComparer.Ordinal);
@@ -16,11 +13,9 @@ public static class PostgresTestDatabase
     private static readonly ConcurrentQueue<string> Created = new();
     private const int Retained = 400;
 
-    /// <summary>Points the context at the database for <paramref name="name"/>; one name is one database.</summary>
     public static DbContextOptionsBuilder UseTestDatabase(this DbContextOptionsBuilder options, string name) =>
         options.UseNpgsql(ConnectionString(name));
 
-    /// <inheritdoc cref="UseTestDatabase(DbContextOptionsBuilder, string)"/>
     public static DbContextOptionsBuilder<TContext> UseTestDatabase<TContext>(this DbContextOptionsBuilder<TContext> options, string name)
         where TContext : DbContext =>
         (DbContextOptionsBuilder<TContext>)options.UseNpgsql(ConnectionString(name));
@@ -28,7 +23,6 @@ public static class PostgresTestDatabase
     public static string ConnectionString(string name) =>
         Databases.GetOrAdd(name, _ => new Lazy<string>(Clone)).Value;
 
-    /// <summary>Drops the database for <paramref name="name"/> once its owner is finished with it.</summary>
     public static void Release(string name)
     {
         if (Databases.TryRemove(name, out var database) && database.IsValueCreated)
@@ -46,13 +40,10 @@ public static class PostgresTestDatabase
         var database = $"wfs_test_{Guid.NewGuid():N}";
         Execute(Admin().ConnectionString, $"CREATE DATABASE \"{database}\" TEMPLATE \"{Template.Value}\"");
         Created.Enqueue(database);
-        // Tests do not hand databases back, so the oldest ones are reclaimed to bound disk use.
         if (Created.Count > Retained && Created.TryDequeue(out var oldest))
             Execute(Admin().ConnectionString, $"DROP DATABASE IF EXISTS \"{oldest}\" WITH (FORCE)");
         var settings = Admin();
         settings.Database = database;
-        // Reuse a database's few connections: opening one per query exhausts ephemeral ports behind
-        // a published Docker port. Idle ones close quickly because there are thousands of databases.
         settings.Pooling = true;
         settings.ConnectionIdleLifetime = 2;
         settings.ConnectionPruningInterval = 1;
@@ -68,7 +59,6 @@ public static class PostgresTestDatabase
 
         using var admin = new NpgsqlConnection(Admin().ConnectionString);
         admin.Open();
-        // One test process builds the template; others wait for it.
         Execute(admin, $"SELECT pg_advisory_lock(hashtext('{template}'))");
         using (var exists = new NpgsqlCommand($"SELECT 1 FROM pg_database WHERE datname = '{template}' AND datistemplate", admin))
         {

@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace RecipeApi.Dto;
 
-// Exact quantities intentionally share the existing scalar/range wire representation.
 public sealed record RecipeUnitDto(
     [property: JsonPropertyName("text")] string Text,
     [property: JsonPropertyName("definitionId"), JsonRequired] string? DefinitionId);

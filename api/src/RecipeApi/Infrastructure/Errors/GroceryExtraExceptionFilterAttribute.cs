@@ -5,7 +5,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure.Errors;
 
-/// <summary>Maps grocery extra domain exceptions to their responses.</summary>
 public sealed class GroceryExtraExceptionFilterAttribute : ExceptionFilterAttribute
 {
     public override void OnException(ExceptionContext context)

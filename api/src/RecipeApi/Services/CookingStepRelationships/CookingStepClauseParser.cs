@@ -50,8 +50,6 @@ internal static class CookingStepClauseParser
         return null;
     }
 
-    // Fixed intent must be affirmative in the saved clause. A matching amount,
-    // provider role or the ingredient's own scaling policy cannot supply it.
     internal static Clause? ParseFixed(string text, RecipeIngredientLineDto row)
     {
         if (row.Unit is null) return null;
@@ -93,8 +91,6 @@ internal static class CookingStepClauseParser
         !string.IsNullOrWhiteSpace(row.Description) && row.Description.IndexOfAny(['\r', '\n', '.', ';', ':', '!', '?']) < 0 &&
         content.IngredientLines.Count(other => string.Equals(other.Description, row.Description, StringComparison.OrdinalIgnoreCase)) == 1;
 
-    // Standalone fixed uses are not an exhaustive allocation. In particular,
-    // total corrections do not redistribute or impose a new bound on the use.
     internal static bool FixedAmount(RecipeIngredientLineDto row, GroceryQuantity? amount) =>
         row.Amount is { Kind: "scalar", Value.N: not "0" } && QuantityMath.IsCanonical(row.Amount) &&
         amount is { Kind: "scalar", Value.N: not "0" } && QuantityMath.IsCanonical(amount) && row.Unit is not null &&
@@ -120,18 +116,12 @@ internal static class CookingStepClauseParser
         if (fixedUse ? !UsableFixedRow(content, row) || mentions[0].Step.Id == Guid.Empty ||
             steps.Count(step => step.Id == mentions[0].Step.Id) != 1 || string.IsNullOrEmpty(mentions[0].Step.TextRevision) ||
             string.IsNullOrEmpty(content.SourceRevision) || string.IsNullOrEmpty(content.ContentRevision) : !UsableRow(content, row)) return false;
-        // Repetition is not ambiguity when every mentioning step independently
-        // states one closed absolute use. It proves neither a whole use nor an
-        // exhaustive allocation, even when the explicit amounts sum to the total.
         var independent = mentions.Length == 1 && mentions[0].Count == 1 ||
             mentions.Length > 1 && mentions.All(item => item.Count == 1 && Parse(item.Step.Text, row)?.Role == "absolute");
         return independent && steps.All(step => !PartialOrConditional.IsMatch(step.Text) ||
             Parse(step.Text, row)?.Role == "fraction" || IndependentPartial(content, row, step.Text, previous));
     }
 
-    // A partial clause with no established subject can affect this row. A closed
-    // clause explicitly naming another unique saved row does not. This does not
-    // create or validate that other row's partial allocation.
     private static bool IndependentPartial(StructuredRecipeContent content, RecipeIngredientLineDto selected, string text, StructuredRecipeContent? previous) =>
         CookingStepPerItemDiscovery.IndependentPerItemStep(content, selected, text, previous) || content.IngredientLines.Where(row => row.Id != selected.Id && !string.IsNullOrWhiteSpace(row.Description) &&
             content.IngredientLines.Count(other => string.Equals(other.Description, row.Description, StringComparison.OrdinalIgnoreCase)) == 1)

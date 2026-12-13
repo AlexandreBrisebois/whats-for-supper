@@ -691,7 +691,6 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
             clock.UtcNow = DateTimeOffset.Parse(instant);
             using var scope = visitor.Services.CreateScope();
             var facts = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            // Model claimed automatic work, preserving the visitor-mode reset fence.
             var reset = new WorkflowInstance
             {
                 Id = Guid.NewGuid(), WorkflowId = "demo-restore", Status = WorkflowStatus.Processing,

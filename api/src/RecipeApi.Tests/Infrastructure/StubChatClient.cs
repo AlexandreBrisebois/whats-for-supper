@@ -2,11 +2,6 @@ using Microsoft.Extensions.AI;
 
 namespace RecipeApi.Tests.Infrastructure;
 
-/// <summary>
-/// Simple IChatClient stub for tests. Returns a fixed response for every call.
-/// Avoids Moq's inability to mock extension methods on IChatClient.
-/// Pass throwOnCall: true to simulate a model-unavailable (busy) scenario.
-/// </summary>
 public sealed class StubChatClient(string? response, bool throwOnCall = false) : IChatClient
 {
     public Task<ChatResponse> GetResponseAsync(
@@ -22,7 +17,6 @@ public sealed class StubChatClient(string? response, bool throwOnCall = false) :
 
         if (finalResponse == null)
         {
-            // Smart Stubbing: Detect if this is a translation or a re-ranking call
             if (text.Contains("selectedRecipeId"))
             {
                 finalResponse = """{"selectedRecipeId":"00000000-0000-0000-0000-000000000000","reason":"Stubbed RAG Reason"}""";

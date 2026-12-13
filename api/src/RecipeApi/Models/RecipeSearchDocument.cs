@@ -17,10 +17,6 @@ public class RecipeSearchDocument
     [Column("search_metadata", TypeName = "jsonb")]
     public string SearchMetadata { get; set; } = "{}";
 
-    /// <summary>
-    /// Embedding stored as a JSON float array string. Mapped to vector(1536) on Postgres
-    /// via a value converter defined in DbContext. Null when index is pending.
-    /// </summary>
     [Column("embedding_json")]
     public string? EmbeddingJson { get; set; }
 
@@ -37,15 +33,12 @@ public class RecipeSearchDocument
     [Column("embedding_version")]
     public string? EmbeddingVersion { get; set; }
 
-    /// <summary>pending | indexing | ready | failed. This is canonical-content readiness only.</summary>
     [Column("index_status")]
     public string IndexStatus { get; set; } = "pending";
 
-    /// <summary>pending | indexing | ready | failed. Independent from lexical content readiness.</summary>
     [Column("embedding_status")]
     public string EmbeddingStatus { get; set; } = "pending";
 
-    /// <summary>Fingerprint of the canonical content that produced EmbeddingJson.</summary>
     [Column("embedding_fingerprint")]
     public string? EmbeddingFingerprint { get; set; }
 

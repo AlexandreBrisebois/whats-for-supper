@@ -19,7 +19,6 @@ public class RecipeSearchFiltersDto
     [JsonPropertyName("maximumTotalMinutes")]
     public int? MaximumTotalMinutes { get; set; }
 
-    // Deliberately retained solely to return the documented unsupported-filter error.
     [JsonPropertyName("excludedIngredients")]
     public List<string>? ExcludedIngredients { get; set; }
     [JsonPropertyName("newRecipes")]

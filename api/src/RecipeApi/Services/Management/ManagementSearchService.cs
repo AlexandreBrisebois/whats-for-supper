@@ -32,7 +32,6 @@ internal sealed class ManagementSearchService(
                 var canReuseEmbedding = doc.EmbeddingStatus == "ready"
                     && doc.SourceFingerprint == sourceFingerprint
                     && doc.EmbeddingFingerprint == sourceFingerprint;
-                // Build sidecar manually to avoid EF navigation cycle issues
                 var sidecarDict = new Dictionary<string, object?>
                 {
                     ["schemaVersion"] = doc.SchemaVersion,
@@ -47,7 +46,6 @@ internal sealed class ManagementSearchService(
                     ["exportedAt"] = clock.UtcNow.ToString("O")
                 };
 
-                // Embed the raw float array if present
                 if (doc.EmbeddingJson is not null)
                 {
                     sidecarDict["embedding"] = JsonSerializer.Deserialize<float[]>(doc.EmbeddingJson);
@@ -83,7 +81,6 @@ internal sealed class ManagementSearchService(
                 var sidecarPath = GetSearchIndexSidecarPath(recipe.Id);
                 if (!File.Exists(sidecarPath))
                 {
-                    // No sidecar — mark pending so background job re-indexes
                     await UpsertSearchDocumentPendingAsync(recipe.Id, ct);
                     logger.LogInformation("recipe_index_restore_marked_pending recipeId={RecipeId} reason=missing", recipe.Id);
                     continue;

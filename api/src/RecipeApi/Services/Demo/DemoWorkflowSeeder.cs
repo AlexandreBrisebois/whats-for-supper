@@ -28,7 +28,6 @@ public class DemoWorkflowSeeder(
         var locked = false;
         try
         {
-            // This session lock spans shared workflow acceptance without nesting its transaction.
             await scheduling.OpenAsync(ct);
             await using var command = new NpgsqlCommand("SELECT pg_advisory_lock(244003)", scheduling) { CommandTimeout = 5 };
             await command.ExecuteNonQueryAsync(ct);
@@ -91,7 +90,6 @@ public class DemoWorkflowSeeder(
     }
 }
 
-/// <summary>Reconcile future occurrences through the existing scheduling owner after startup and terminal failure.</summary>
 public class DemoWorkflowSeederHostedService(
     IServiceScopeFactory scopeFactory,
     ILogger<DemoWorkflowSeederHostedService> logger,

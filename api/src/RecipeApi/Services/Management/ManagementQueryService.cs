@@ -27,9 +27,6 @@ public sealed record ManagementLatestWorkflowStatus(
     Guid? LastResetTaskId,
     string? LastResetStatus);
 
-/// <summary>
-/// Read-only EF Core queries for management status endpoints.
-/// </summary>
 public sealed class ManagementQueryService(RecipeDbContext db)
 {
     private static readonly string[] ManagementWorkflowIds =

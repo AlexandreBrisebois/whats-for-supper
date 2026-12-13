@@ -10,10 +10,6 @@ public class IngredientCategoryService(
     GroceryRecomputeService groceryRecompute,
     ILogger<IngredientCategoryService> logger)
 {
-    /// <summary>
-    /// Upserts the ingredient_categories row for <paramref name="normalizedKey"/>,
-    /// sets source = "human", then recomputes all affected weekly grocery lists.
-    /// </summary>
     public async Task ReclassifyAsync(
         string normalizedKey,
         string grocerySection,

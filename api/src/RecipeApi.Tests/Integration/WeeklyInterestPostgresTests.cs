@@ -206,7 +206,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
             {
                 await db.Entry(rows[i]).ReloadAsync();
                 Assert.Equal(new DateTimeOffset(cutoff.AddDays(i - 1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), rows[i].LastCookedDate);
-                Assert.True(rows[i].IsDiscoverable); // Finalization does not recompute cooldown.
+                Assert.True(rows[i].IsDiscoverable);
             }
             var processor = new ReconcileRecipeRotationProcessor(db, calendarClock, localCalendar,
                 new(new ConfigurationBuilder().Build()), Mock.Of<IScheduleEventPublisher>(), NullLogger<ReconcileRecipeRotationProcessor>.Instance);
@@ -217,7 +217,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
             rows[2].RotationHumanOff = true;
             await db.SaveChangesAsync();
             calendarClock.UtcNow = calendarClock.UtcNow.AddDays(7);
-            Assert.True(rows[1].CookedSuppressed); // Aging alone does not reconcile.
+            Assert.True(rows[1].CookedSuppressed);
             await processor.ExecuteAsync(new WorkflowTask(), default);
             Assert.False(rows[1].CookedSuppressed);
             Assert.True(rows[1].IsDiscoverable);
@@ -238,15 +238,15 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
         var processor = new ReconcileRecipeRotationProcessor(db, clock, localCalendar,
             new(new ConfigurationBuilder().Build()), Mock.Of<IScheduleEventPublisher>(), NullLogger<ReconcileRecipeRotationProcessor>.Instance);
         await processor.ExecuteAsync(new WorkflowTask(), default);
-        Assert.False(row.CookedSuppressed); // Imported midnight is still Sunday locally.
+        Assert.False(row.CookedSuppressed);
         db.CalendarEvents.Add(new CalendarEvent { Dishes = SupperDishTestHelpers.SingleDish(row.Id), Date = new(2026, 9, 15), Status = CalendarEventStatus.Cooked });
         await db.SaveChangesAsync();
         await processor.ExecuteAsync(new WorkflowTask(), default);
-        Assert.False(row.CookedSuppressed); // Unmatched event must not replace imported value.
+        Assert.False(row.CookedSuppressed);
         row.LastCookedDate = new DateTimeOffset(2026, 9, 14, 4, 0, 0, TimeSpan.Zero);
         await db.SaveChangesAsync();
         await processor.ExecuteAsync(new WorkflowTask(), default);
-        Assert.True(row.CookedSuppressed); // Real Toronto Monday instant remains Monday.
+        Assert.True(row.CookedSuppressed);
     }
 
     [PostgresFact]
@@ -299,7 +299,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
         initial.IsDiscoverable = false;
         await db.SaveChangesAsync();
         await using var worker = Context();
-        await worker.Recipes.SingleAsync(x => x.Id == recipe); // Deliberately tracked before Human OFF.
+        await worker.Recipes.SingleAsync(x => x.Id == recipe);
         using (var disableResponse = await client.PatchAsJsonAsync($"/api/recipes/{recipe}", new { isDiscoverable = false }))
             disableResponse.EnsureSuccessStatusCode();
         var processor = new ReconcileRecipeRotationProcessor(worker, clock, calendar, new(new ConfigurationBuilder().Build()),

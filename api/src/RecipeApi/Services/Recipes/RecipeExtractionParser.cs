@@ -6,9 +6,6 @@ using RecipeApi.Services.Extraction;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Tolerantly parses untrusted extraction output into the canonical recipe instruction shape.
-/// </summary>
 public static class RecipeExtractionParser
 {
     private static readonly JsonSerializerOptions Options = CreateOptions();

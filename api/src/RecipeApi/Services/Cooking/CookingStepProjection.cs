@@ -5,7 +5,6 @@ using static RecipeApi.Services.CookingStepProjectionModels;
 
 namespace RecipeApi.Services;
 
-/// <summary>Substitutes only confirmed revision-bound spans. It never discovers uses or contributes grocery demand.</summary>
 public static class CookingStepProjection
 {
     public static InstructionProjectionDto Read(StructuredRecipeContent content, int? target)
@@ -27,8 +26,6 @@ public static class CookingStepProjection
         return new(sections, valid, uncertain);
     }
 
-    // Only a previously proved use may cross an ingredient-total edit. Changing its
-    // identity, unit, policy, package, source or wording leaves the old proof stale.
     public static StructuredRecipeContent Revalidate(StructuredRecipeContent before, StructuredRecipeContent after) => after with
     {
         InstructionSections = after.InstructionSections.Select(section => section with

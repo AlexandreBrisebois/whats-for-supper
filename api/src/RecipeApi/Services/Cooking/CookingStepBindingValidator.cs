@@ -58,8 +58,6 @@ internal static class CookingStepBindingValidator
         catch (JsonException) { return null; }
     }
 
-    // The explicit link proves item-count meaning. Do not infer it from a number,
-    // unit label or nearby prose. Restrict this edge to a whole count: no cycles.
     internal static (RecipeInstructionStepDto Step, Binding Use, RecipeIngredientLineDto Row)? CountProof(
         StructuredRecipeContent content, Binding dose)
     {

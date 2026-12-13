@@ -83,8 +83,6 @@ public sealed partial class CanonicalIngredientEditPostgresTests
             Assert.Equal(workflowId, report.LastWorkflowInstanceId);
             Assert.Contains("cooking steps", report.Note);
             Assert.Null(report.RepairIntentId);
-            // Clearing the failed capture and its deferred maintenance cannot
-            // erase the accepted correction or the existing review flag.
             Assert.Equal(CaptureFailureClearResultKind.Cleared,
                 (await readback.ServiceProvider.GetRequiredService<CaptureFailureService>().ClearAsync(workflowId, factory.DefaultFamilyMemberId)).Kind);
             Assert.Equal(1, (await readback.ServiceProvider.GetRequiredService<ManagementService>().ProcessMaintenanceCommandsAsync()).Skipped);

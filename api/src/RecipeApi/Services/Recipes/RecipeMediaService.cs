@@ -15,10 +15,6 @@ public sealed class RecipeMediaService(
     IRecipeImageOptimizer imageOptimizer,
     ILogger<RecipeMediaService> logger)
 {
-    /// <summary>
-    /// Adds a single original image to an existing recipe.
-    /// Updates both the database and the physical storage, then triggers hero regeneration.
-    /// </summary>
     public async Task<int> AddOriginalImageAsync(Guid recipeId, IFormFile file)
     {
         validation.ValidateImage(file);
@@ -64,9 +60,6 @@ public sealed class RecipeMediaService(
         return newIndex;
     }
 
-    /// <summary>
-    /// Triggers the background hero regeneration workflow for a recipe.
-    /// </summary>
     public async Task TriggerHeroRegenerationAsync(Guid recipeId)
     {
         try

@@ -13,12 +13,10 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
         var monday = context.WeekStart(weekOffset);
         var sunday = monday.AddDays(6);
 
-        // Get family size
         var familySize = await _dbContext.FamilyMembers.CountAsync();
 
         var consensusThreshold = FamilyMatchRule.RequiredLikes(familySize);
 
-        // Get all votes for recipes where vote = Like (1)
         var likeVotes = await _dbContext.RecipeVotes
             .Where(v => v.Vote == VoteType.Like)
             .GroupBy(v => v.RecipeId)
@@ -29,7 +27,6 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
             })
             .ToListAsync();
 
-        // Filter by consensus threshold, then load recipes
         var recipeIds = likeVotes
             .Where(x => x.VoteCount >= consensusThreshold)
             .Select(x => x.RecipeId)
@@ -54,12 +51,11 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
                 Recipe = recipeDict[x.RecipeId],
                 VoteCount = x.VoteCount
             })
-            .OrderByDescending(x => x.VoteCount == familySize) // Unanimous first
-            .ThenByDescending(x => x.Recipe.LastCookedDate)   // Then by freshness
-            .ThenBy(x => x.RecipeId)                          // Deterministic household-wide tie-break
+            .OrderByDescending(x => x.VoteCount == familySize)
+            .ThenByDescending(x => x.Recipe.LastCookedDate)
+            .ThenBy(x => x.RecipeId)
             .ToList();
 
-        // Get existing calendar events for the week
 
         var occupiedDays = existingEvents
             .Select(e => e.Date.DayNumber - monday.DayNumber)
@@ -69,13 +65,11 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
         var openSlots = new List<OpenSlotDto>();
         var dayIndex = 0;
 
-        // Assign consensus recipes to available day slots (0-6)
         foreach (var voteGroup in filteredVotes)
         {
             if (preSelectedRecipes.Count >= 7)
                 break;
 
-            // Skip occupied days
             while (dayIndex < 7 && occupiedDays.Contains(dayIndex))
                 dayIndex++;
 
@@ -100,7 +94,6 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
             dayIndex++;
         }
 
-        // Mark remaining available slots as open
         while (dayIndex < 7)
         {
             if (!occupiedDays.Contains(dayIndex))

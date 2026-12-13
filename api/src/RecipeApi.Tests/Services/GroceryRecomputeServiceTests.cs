@@ -14,13 +14,6 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-/// <summary>
-/// Unit and property-based tests for <see cref="GroceryRecomputeService"/>.
-/// Uses the in-memory EF provider via <see cref="TestWebApplicationFactory"/>.
-///
-/// Property tests (P6–P9) use a manual 100-iteration loop because FsCheck 3.x
-/// does not support async property bodies, and the service requires async DB access.
-/// </summary>
 public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
 {
     private TestWebApplicationFactory _factory = null!;
@@ -29,8 +22,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     private GroceryRecomputeService _service = null!;
     private bool _disposed;
 
-    // A fixed Monday used by unit tests
-    private static readonly DateOnly TestMonday = new DateOnly(2025, 1, 6); // Monday
+    private static readonly DateOnly TestMonday = new DateOnly(2025, 1, 6);
 
     public async Task InitializeAsync()
     {
@@ -297,9 +289,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         Assert.Single(row.RecipeIds);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
 
-    /// <summary>Builds a raw_metadata JSON string with a supply array.</summary>
     private static string BuildRawMetadata(IEnumerable<(string name, double? quantity, string? unitText)> supplies)
     {
         var items = supplies.Select(s =>
@@ -337,10 +327,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             2, Guid.NewGuid().ToString("N"), "source", basis, mapped, []), PackageJson);
     }
 
-    /// <summary>
-    /// Seeds a recipe with the given supply items and a calendar event on <paramref name="date"/>.
-    /// Returns the recipe ID.
-    /// </summary>
     private async Task<Guid> SeedRecipeWithSupplyAsync(
         DateOnly date,
         IEnumerable<(string name, double? quantity, string? unitText)> supplies, int? basis = null)
@@ -357,7 +343,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                 list.Select(s => (s.name, s.quantity?.ToString("G17", System.Globalization.CultureInfo.InvariantCulture), s.unitText)),
                 basis),
         });
-        // One supper per date: a second recipe on the same night is another dish of it.
         var supper = await _db.CalendarEvents.Include(e => e.Dishes).SingleOrDefaultAsync(e => e.Date == date);
         if (supper is null)
         {
@@ -378,7 +363,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         return recipeId;
     }
 
-    /// <summary>Reads the persisted grocery_items for <paramref name="monday"/> from the DB.</summary>
     private async Task<List<GroceryLineItemDto>> GetGroceryItemsAsync(DateOnly monday)
     {
         var plan = await _db.WeeklyPlans.FirstOrDefaultAsync(p => p.WeekStartDate == monday);
@@ -390,10 +374,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     private async Task<WeeklyPlan> GetWeeklyPlanAsync(DateOnly monday) =>
         await _db.WeeklyPlans.SingleAsync(p => p.WeekStartDate == monday);
 
-    /// <summary>
-    /// Returns a deterministic Monday offset from a base date using a hash seed,
-    /// ensuring no two property test iterations share the same week.
-    /// </summary>
     private static DateOnly UniqueMonday(DateOnly baseDate, int seed, int maxDays = 3000)
     {
         var offset = Math.Abs(seed) % maxDays;
@@ -402,18 +382,14 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         return candidate.AddDays(-daysToMonday);
     }
 
-    // ── Unit Tests ────────────────────────────────────────────────────────────
 
     [Fact]
     public async Task EmptySupply_WritesEmptyGroceryItems()
     {
-        // Arrange: recipe with no supply items
         await SeedRecipeWithSupplyAsync(TestMonday, []);
 
-        // Act
         await _service.RecomputeForWeekAsync(TestMonday, CancellationToken.None);
 
-        // Assert
         var items = await GetGroceryItemsAsync(TestMonday);
         Assert.Empty(items);
     }
@@ -437,7 +413,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     public async Task TwoRecipes_OverlappingIngredient_SameUnit_QuantitiesSummed()
     {
         var monday = new DateOnly(2025, 1, 20);
-        // Two recipes both using "onion" in "pcs"
         await SeedRecipeWithSupplyAsync(monday, [("onion", 2.0, "pcs")]);
         await SeedRecipeWithSupplyAsync(monday.AddDays(1), [("onion", 3.0, "pcs")]);
 
@@ -495,7 +470,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     public async Task TwoRecipes_SameName_DifferentUnits_ProducesTwoLineItems()
     {
         var monday = new DateOnly(2025, 1, 27);
-        // Distinct verified contributors preserve unit buckets without ambiguous source binding.
         await SeedRecipeWithSupplyAsync(monday, [("flour", 200.0, "g")]);
         await SeedRecipeWithSupplyAsync(monday.AddDays(1), [("flour", 1.0, "cup")]);
 
@@ -554,7 +528,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     public async Task SupplyItem_NotInIngredientCategories_FallsBackToAisleMapper()
     {
         var monday = new DateOnly(2025, 2, 3);
-        // "lettuce" is not in ingredient_categories — AisleMapper maps it to Produce
         await SeedRecipeWithSupplyAsync(monday, [("lettuce", 1.0, "head")]);
 
         await _service.RecomputeForWeekAsync(monday, CancellationToken.None);
@@ -568,11 +541,10 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     public async Task SupplyItem_InIngredientCategories_UsesDbSection()
     {
         var monday = new DateOnly(2025, 2, 10);
-        // Seed "garlic" in ingredient_categories with a custom section override
         _db.IngredientCategories.Add(new IngredientCategory
         {
             NormalizedKey = "garlic",
-            GrocerySection = "Deli",  // override — AisleMapper would return Produce
+            GrocerySection = "Deli",
             Confidence = 1.0,
             Source = "manual",
         });
@@ -732,7 +704,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         var before = await GetWeeklyPlanAsync(monday);
         var items = before.GroceryItems;
         var checks = before.GroceryState;
-        _ = expectedChecked; // Historical merge oracle is superseded; all legacy states are fenced.
+        _ = expectedChecked;
         var error = await Assert.ThrowsAsync<GroceryMutationConflictException>(() => service.RecomputeForWeekAsync(monday, CancellationToken.None));
         Assert.Equal("active_legacy_list", error.Code);
         _db.ChangeTracker.Clear();
@@ -888,18 +860,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal(3.0, onion.Quantity);
     }
 
-    // ── Property-Based Tests ──────────────────────────────────────────────────
-    //
-    // FsCheck 3.x does not support async property bodies. These tests use a
-    // manual 100-iteration loop driven by FsCheck generators, running each
-    // iteration against a fresh week (unique Monday) to avoid cross-iteration
-    // interference in the shared in-memory DB.
 
-    // Feature: grocery-section-categorization, Property 6: same-key same-unit quantity aggregation
-    // For any two supply items with the same normalizedKey and the same unitText, the
-    // GroceryRecomputeService SHALL produce exactly one GroceryLineItem whose quantity
-    // equals the arithmetic sum of the two input quantities.
-    // Validates: Requirements 3.4, 3.11
     [Fact]
     public async Task P6_SameKeySameUnit_QuantitiesAreAggregated()
     {
@@ -909,7 +870,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
 
         for (int i = 0; i < 100; i++)
         {
-            // Unique ingredient name per iteration to avoid cross-iteration interference
             var name = $"p6ingredient{i:D3}";
             var q1 = (double)rng.Next(1, 501);
             var q2 = (double)rng.Next(1, 501);
@@ -917,7 +877,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
 
             var monday = UniqueMonday(baseDate, i * 7, 3000);
 
-            // Future weeks inherit automatic family1; this numeric property needs a known matching basis.
             await SeedRecipeWithSupplyAsync(monday, [(name, q1, unit)], basis: 1);
             await SeedRecipeWithSupplyAsync(monday.AddDays(1), [(name, q2, unit)], basis: 1);
 
@@ -925,7 +884,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
 
             var items = await GetGroceryItemsAsync(monday);
             var normalizedName = IngredientNormalizer.Normalize(name);
-            // Only metric families convert; culinary and declared count units retain their amounts.
             var expectedUnit = unit switch { "kg" => "g", "L" => "ml", _ => unit };
             var expectedQuantity = (q1 + q2) * (unit is "kg" or "L" ? 1000 : 1);
             var matching = items.Where(x => x.NormalizedKey == normalizedName && x.UnitText == expectedUnit).ToList();
@@ -936,11 +894,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         }
     }
 
-    // Feature: grocery-section-categorization, Property 7: different-unit separation
-    // For any two supply items with the same normalizedKey but different unitText values,
-    // the GroceryRecomputeService SHALL produce exactly two separate GroceryLineItem entries
-    // — one per unit.
-    // Validates: Requirements 3.5
     [Fact]
     public async Task P7_SameKey_DifferentUnits_ProducesSeparateLineItems()
     {
@@ -953,8 +906,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
 
         for (int i = 0; i < 100; i++)
         {
-            // Use a unique ingredient name per iteration to avoid cross-iteration interference
-            // in the shared in-memory DB (different iterations may land on the same Monday).
             var name = $"p7ingredient{i:D3}";
             var (unit1, unit2) = unitPairs[rng.Next(unitPairs.Length)];
             var q1 = (double)rng.Next(1, 501);
@@ -962,7 +913,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
 
             var monday = UniqueMonday(baseDate, i * 7, 3000);
 
-            // Separate verified contributors isolate aggregation from ambiguous same-name binding.
             await SeedRecipeWithSupplyAsync(monday, [(name, q1, unit1)]);
             await SeedRecipeWithSupplyAsync(monday.AddDays(1), [(name, q2, unit2)]);
 
@@ -981,11 +931,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         }
     }
 
-    // Feature: grocery-section-categorization, Property 8: recomputation determinism
-    // For any set of recipes assigned to a week plan, computing grocery_items twice from
-    // the same recipe set SHALL produce arrays that are identical when sorted by
-    // (normalizedKey, unitText).
-    // Validates: Requirements 5b.9, 6.5
     [Fact]
     public async Task P8_RecomputationIsDeterministic()
     {
@@ -998,21 +943,18 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             var count = rng.Next(1, 5);
             var monday = UniqueMonday(baseDate, i * 7, 3000);
 
-            // Use unique ingredient names per iteration to avoid cross-iteration interference
             var supplies = Enumerable.Range(0, count)
                 .Select(j => ($"p8ingredient{i:D3}x{j}", (double?)rng.Next(1, 201), (string?)units[rng.Next(units.Length)]))
                 .ToList();
 
             await SeedRecipeWithSupplyAsync(monday, supplies);
 
-            // First computation
             await _service.RecomputeForWeekAsync(monday, CancellationToken.None);
             var first = (await GetGroceryItemsAsync(monday))
                 .OrderBy(x => x.NormalizedKey).ThenBy(x => x.UnitText)
                 .Select(x => $"{x.NormalizedKey}|{x.UnitText}|{x.Quantity}")
                 .ToList();
 
-            // Second computation (same data, no changes)
             await _service.RecomputeForWeekAsync(monday, CancellationToken.None);
             var second = (await GetGroceryItemsAsync(monday))
                 .OrderBy(x => x.NormalizedKey).ThenBy(x => x.UnitText)
@@ -1023,11 +965,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         }
     }
 
-    // Feature: grocery-section-categorization, Property 9: grocery state immutability
-    // For any weekly_plans row with an existing grocery_state, calling
-    // GroceryRecomputeService.RecomputeForWeekAsync SHALL leave grocery_state
-    // byte-for-byte unchanged.
-    // Validates: Requirements 5b.8
     [Fact]
     public async Task P9_GroceryStateIsNotMutatedByRecompute()
     {
@@ -1039,7 +976,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         {
             var monday = UniqueMonday(baseDate, i * 7, 3000);
 
-            // Build a random grocery_state dict
             var count = rng.Next(0, 6);
             var stateDict = groceryKeys
                 .OrderBy(_ => rng.Next())
@@ -1047,7 +983,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                 .ToDictionary(k => k, _ => rng.Next(2) == 0);
             var groceryStateJson = JsonSerializer.Serialize(stateDict);
 
-            // Pre-create the weekly_plans row with the known grocery_state
             _db.WeeklyPlans.Add(new WeeklyPlan
             {
                 Id = Guid.NewGuid(),
@@ -1058,10 +993,8 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             });
             await _db.SaveChangesAsync();
 
-            // Seed a recipe so recompute has something to process
             await SeedRecipeWithSupplyAsync(monday, [("onion", 1.0, "pcs")]);
 
-            // Act
             if (stateDict.Count > 0)
             {
                 var error = await Assert.ThrowsAsync<GroceryMutationConflictException>(() => _service.RecomputeForWeekAsync(monday, CancellationToken.None));
@@ -1069,7 +1002,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             }
             else await _service.RecomputeForWeekAsync(monday, CancellationToken.None);
 
-            // Nonempty historical name maps remain untouched behind the fence.
             var plan = await _db.WeeklyPlans.FirstAsync(p => p.WeekStartDate == monday);
             if (stateDict.Count > 0) Assert.Equal(groceryStateJson, plan.GroceryState);
             else Assert.All(JsonSerializer.Deserialize<Dictionary<string, bool>>(plan.GroceryState)!.Values, value => Assert.False(value));
@@ -1079,7 +1011,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task Recompute_PreservesGroceryState()
     {
-        // Arrange: create a weekly plan with a grocery_state
         var groceryState = new Dictionary<string, bool> { ["Chicken"] = true, ["Broccoli"] = false };
         var groceryStateJson = JsonSerializer.Serialize(groceryState);
 
@@ -1110,11 +1041,9 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         });
         await _db.SaveChangesAsync();
 
-        // Act
         var error = await Assert.ThrowsAsync<GroceryMutationConflictException>(() => _service.RecomputeForWeekAsync(TestMonday, CancellationToken.None));
         Assert.Equal("active_legacy_list", error.Code);
 
-        // Assert: grocery_state is unchanged
         var updatedPlan = await _db.WeeklyPlans.FirstAsync(p => p.WeekStartDate == TestMonday);
         Assert.Equal(groceryStateJson, updatedPlan.GroceryState);
     }

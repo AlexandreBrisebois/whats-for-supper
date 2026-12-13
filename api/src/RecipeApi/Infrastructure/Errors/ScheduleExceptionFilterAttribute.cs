@@ -5,10 +5,6 @@ using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure.Errors;
 
-/// <summary>
-/// Maps schedule domain conflicts to 409 responses. Framework exceptions stay with their endpoints,
-/// whose messages depend on the request.
-/// </summary>
 public sealed class ScheduleExceptionFilterAttribute : ExceptionFilterAttribute
 {
     public override void OnException(ExceptionContext context)

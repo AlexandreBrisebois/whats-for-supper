@@ -5,10 +5,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
-/// <summary>
-/// Recorded projection inputs, independent of numeric representation. Membership
-/// can disprove a continuing aggregation; it cannot prove saved ingredient lineage.
-/// </summary>
 internal sealed record GroceryContributor(Guid OccurrenceId, Guid RecipeId, Guid IngredientLineId, string PurchaseIdentity)
 {
     internal bool IsValid => OccurrenceId != Guid.Empty && RecipeId != Guid.Empty && IngredientLineId != Guid.Empty
@@ -22,8 +18,6 @@ internal sealed record GroceryDemandEvidence(string InputFingerprint, string[] M
     internal bool IsValid => InputFingerprint is { Length: 64 } && InputFingerprint.All(Uri.IsHexDigit)
         && Members is { Length: > 0 } && Members.All(member => !string.IsNullOrWhiteSpace(member));
 
-    // Only newly captured saved-row + occurrence evidence can prove continuation.
-    // Old observed Members remain negative-only; never reconstruct missing lineage.
     internal bool HasLineage => Contributors is { Length: > 0 } && Contributors.All(x => x is { IsValid: true })
         && Contributors.Select(x => (x.OccurrenceId, x.RecipeId, x.IngredientLineId)).Distinct().Count() == Contributors.Length;
 

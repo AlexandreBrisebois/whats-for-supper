@@ -59,7 +59,6 @@ public sealed class RecipeManualImportAcceptancePostgresTests(ITestOutputHelper 
             if (mode == "rollback")
             {
                 await Assert.ThrowsAsync<IOException>(async () => await service.TriggerImport(recipe.Id));
-                // A later unrelated save cannot resurrect an unaccepted child or attempt.
                 recipe.Description = "Unrelated later save";
                 await db.SaveChangesAsync();
             }
@@ -111,7 +110,6 @@ public sealed class RecipeManualImportAcceptancePostgresTests(ITestOutputHelper 
             if (!IsLaunch(eventData.Context)) return result;
             await using var read = readContext();
             var report = await read.RecipeImportReports.AsNoTracking().SingleAsync(cancellationToken);
-            // Another connection sees only the original report until acceptance commits.
             BeforeCommitObserved = !await read.WorkflowInstances.AnyAsync(cancellationToken)
                 && report.LastWorkflowInstanceId is null && report.Status == RecipeImportReportStatus.Reported;
             if (mode == "rollback") throw new IOException("Synthetic precommit failure");

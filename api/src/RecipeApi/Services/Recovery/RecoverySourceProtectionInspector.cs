@@ -14,7 +14,6 @@ internal sealed record RecoverySourceProtection(Guid SnapshotId, string Manifest
 
 internal static class RecoverySourceProtectionInspector
 {
-    // Validated source facts support the caller's independently fenced admission.
     internal static async Task<InspectedRecoverySnapshotIdentity> InspectSnapshotIdentityAsync(string backupRoot, Guid snapshotId, CancellationToken ct)
     {
         var source = await RecoverySnapshotReader.ReadCurrentSnapshotAsync(Path.Combine(backupRoot, snapshotId.ToString("N")), snapshotId, false, ct);
@@ -28,8 +27,6 @@ internal static class RecoverySourceProtectionInspector
         return ProjectSourceProtection(source);
     }
 
-    // Admission compares the protected content itself under the existing read
-    // boundary. A later mutator must re-admit its inputs under its own write fence.
     internal static async Task<RecoverySourceProtection> RequireSourceCoverageAsync(RecoverySnapshotService service,
         RecipeDbContext db, RecipesRootResolver recipes, RecoveryBoundary boundary, FoodVocabularyStore vocabulary,
         IRecoveryCheckpoint? checkpoint, Guid snapshotId, CancellationToken ct)

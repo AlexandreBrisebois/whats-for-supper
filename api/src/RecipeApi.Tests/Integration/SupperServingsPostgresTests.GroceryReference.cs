@@ -47,7 +47,6 @@ public partial class SupperServingsPostgresTests
                 Assert.True(untouched.GetProperty(sentinel).GetBoolean()); Assert.Single(untouched.EnumerateObject());
                 foreach(var invalid in new[]{"","invalid","2026-10-06"})
                     Assert.Equal(HttpStatusCode.BadRequest,(await client.PatchAsJsonAsync(path+"?referenceWeekStartDate="+invalid,body)).StatusCode);
-                // Omitting the captured reference now targets the later week and must conflict.
                 Assert.Equal(HttpStatusCode.Conflict,(await client.PatchAsJsonAsync(path,body)).StatusCode);
             }
         });

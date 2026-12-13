@@ -3,8 +3,6 @@ using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Services;
 
-// Only this owner publishes live definitions. No controller, provider output or
-// first request can implicitly install a vocabulary or infer a current head.
 public sealed class FoodVocabularyStore(RecipeDbContext db, IStorageProvider storage,
     RecipesRootResolver recipes, RecoveryBoundary boundary, IClock clock)
 {

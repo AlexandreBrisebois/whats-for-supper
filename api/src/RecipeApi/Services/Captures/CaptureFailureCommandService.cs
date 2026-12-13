@@ -6,9 +6,6 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Captures;
 
-/// <summary>
-/// Retries and clears failed capture workflow instances.
-/// </summary>
 public sealed class CaptureFailureCommandService(
     RecipeDbContext db,
     IClock clock,
@@ -59,7 +56,6 @@ public sealed class CaptureFailureCommandService(
 
     public async Task<CaptureFailureClearResult> ClearAsync(Guid workflowInstanceId, Guid? requestedBy = null, CancellationToken ct = default)
     {
-        // Match publication's leading supper-input boundary before workflow/recipe rows.
         await using var transaction = await SupperServingsService.BeginAsync(db, ct)
             ?? await db.Database.BeginTransactionAsync(ct);
         Guid? recipeId = null;
@@ -116,7 +112,7 @@ public sealed class CaptureFailureCommandService(
         }
         catch
         {
-            try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* Preserve an uncertain committed outcome. */ }
+            try { await transaction.RollbackAsync(CancellationToken.None); } catch { }
             await transaction.DisposeAsync();
             await WorkflowLifecycle.ReloadAttemptAsync(db, workflowInstanceId, commandId, recipeId);
             throw;

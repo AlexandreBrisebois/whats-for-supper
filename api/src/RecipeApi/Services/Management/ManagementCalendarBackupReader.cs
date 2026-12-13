@@ -60,14 +60,11 @@ internal static class ManagementCalendarBackupReader
         if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
         var dtos = document.RootElement.Deserialize<List<CalendarEventBackupDto>>(JsonDefaults.CamelCase) ?? [];
         var rows = document.RootElement.EnumerateArray().ToList();
-        // Dishes live in supper-dishes.json; a recipe on the event itself is the retired layout.
         if (rows.Count > 0 && (!File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "supper-dishes.json"))
             || rows.Any(row => row.TryGetProperty("recipeId", out var recipe) && recipe.ValueKind != JsonValueKind.Null)))
             throw new InvalidDataException("Unsupported calendar backup format; create a new backup with this version.");
         foreach (var (row, dto) in rows.Zip(dtos))
         {
-            // Cooked entries may have no observed preparation. Once any preparation value is
-            // supplied, require the complete occurrence-owned receipt before merging rows.
             if (!PreparationFields.Any(field => row.TryGetProperty(field, out var value) && value.ValueKind != JsonValueKind.Null)) continue;
             if (PreparationFields.Any(field => !row.TryGetProperty(field, out _))
                 || dto.Id == Guid.Empty

@@ -161,8 +161,6 @@ internal static class ScheduleHelpers
                     || (d.PreparedAtUtc != null && d.Occurrence.Dishes.Count > 1)))
             .Select(d => new { Date = d.PreparedOn ?? d.Occurrence!.Date, d.PreparedAtUtc })
             .ToListAsync(ct);
-        // An explicit legacy action still means its captured instant, not a calendar-date
-        // inference. Only a later observed preparation may protect newer history from it.
         recipe.LastCookedDate = observedLegacyCookingAt is { } observed
             ? latest.Select(e => e.PreparedAtUtc).Append(observed).Max()
             : latest.Select(e => (DateTimeOffset?)(e.PreparedAtUtc ?? new DateTimeOffset(e.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero))).Max();
