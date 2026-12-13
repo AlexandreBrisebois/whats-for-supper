@@ -33,7 +33,7 @@ public class SchemaParityTests
         var directory = Path.GetDirectoryName(FindSchemaSqlPath())!;
         var fragments = Directory.GetFiles(Path.Combine(directory, $"{name}.d"), "*.sql").Order(StringComparer.Ordinal);
 
-        Assert.Equal(string.Concat(fragments.Select(File.ReadAllText)), File.ReadAllText(Path.Combine(directory, $"{name}.sql")));
+        Assert.Equal(string.Join('\n', fragments.Select(File.ReadAllText)), File.ReadAllText(Path.Combine(directory, $"{name}.sql")));
     }
 
     [Fact]
