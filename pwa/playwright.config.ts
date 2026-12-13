@@ -33,7 +33,7 @@ export default defineConfig({
 
   forbidOnly: isCI,
 
-  retries: isCI ? 1 : 0,
+  retries: 0,
 
   fullyParallel: true,
 
@@ -65,7 +65,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.BASE_URL ?? localOrigin,
 
-    trace: isCI ? 'on-first-retry' : 'retain-on-failure',
+    trace: 'retain-on-failure',
 
     screenshot: 'only-on-failure',
 
