@@ -132,7 +132,8 @@ test('prepares only captured Friday with six portions and Tuesday actual date; p
   await page.getByTestId('day-card-4').getByTestId('edit-recipe-button').click();
   await expect(page.getByTestId('recipe-detail-sheet')).toContainText('Prepared');
   await page.getByTestId('action-cooks-mode').click();
-  await expect(page.getByTestId('cooks-mode-overlay')).toContainText('Prepared');
+  await expect(page.getByTestId('cooks-mode-overlay')).toContainText('600 g pasta');
+  await expect(page.getByTestId('cooking-context-chip')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Mark recipe as cooked' })).toHaveCount(0);
 });
 
