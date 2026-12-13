@@ -78,6 +78,7 @@ export interface CooksModeContextBannersProps {
   hasInstructions: boolean;
   isPrepStep: boolean;
   stackedLayout: boolean;
+  ingredientsSheetOpen?: boolean;
   showOriginalAmounts?: boolean;
   onRetryProjection: () => void;
   onReviewPreparation: () => void;
@@ -100,6 +101,7 @@ export function CooksModeContextBanners({
   hasInstructions,
   isPrepStep,
   stackedLayout,
+  ingredientsSheetOpen = false,
   showOriginalAmounts = false,
   onRetryProjection,
   onReviewPreparation,
@@ -118,15 +120,18 @@ export function CooksModeContextBanners({
 
   return (
     <>
-      {ingredientContext && stackedLayout && (!hasInstructions || !isPrepStep) && (
-        <span data-testid="cooking-portion-context" className="sr-only">
-          {displayedServings != null
-            ? tWithVars('recipes.portionCount', '{{count}} portions', {
-                count: displayedServings,
-              })
-            : ''}
-        </span>
-      )}
+      {ingredientContext &&
+        stackedLayout &&
+        !ingredientsSheetOpen &&
+        (!hasInstructions || !isPrepStep) && (
+          <span data-testid="cooking-portion-context" className="sr-only">
+            {displayedServings != null
+              ? tWithVars('recipes.portionCount', '{{count}} portions', {
+                  count: displayedServings,
+                })
+              : ''}
+          </span>
+        )}
       {ingredientContext && showContextBanner && (
         <div
           className={`border-b border-charcoal/10 px-4 py-2 text-sm text-ink-body md:px-6 ${isEditing ? 'max-md:border-b-0 max-md:py-0' : ''}`}

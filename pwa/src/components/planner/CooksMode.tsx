@@ -259,7 +259,15 @@ export function CooksMode({
         amountsPill={stepAmountsPill}
         ingredientsPane={
           !stackedLayout ? (
-            <CooksModeIngredientsPrep {...ingredientsPaneProps} spreadColumn />
+            <CooksModeIngredientsPrep
+              {...ingredientsPaneProps}
+              spreadColumn
+              onReportIngredients={
+                !isEditing && projectionState.recipeDetails?.canReimport
+                  ? () => completion.setReportContext('ingredients')
+                  : undefined
+              }
+            />
           ) : undefined
         }
         originalPending={originalPending}
@@ -362,6 +370,7 @@ export function CooksMode({
             hasInstructions={navigation.hasInstructions}
             isPrepStep={navigation.isPrepStep}
             stackedLayout={stackedLayout}
+            ingredientsSheetOpen={sheetOpen}
             showOriginalAmounts={projectionState.showOriginalAmounts}
             onRetryProjection={projectionState.retryProjection}
             onReviewPreparation={() => void completion.reviewPreparation()}
@@ -434,7 +443,6 @@ export function CooksMode({
           isEditing={isEditing}
           currentStep={navigation.effectiveStep}
           isPrepStep={navigation.isPrepStep}
-          isResumingSteps={navigation.isResumingSteps}
           isCompletionAction={navigation.isCompletionAction}
           isCompleting={completion.isCompleting}
           checkingPreparation={completion.checkingPreparation}

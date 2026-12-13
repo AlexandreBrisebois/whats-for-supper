@@ -16,7 +16,6 @@ export interface CooksModeFooterControlsProps {
   isEditing: boolean;
   currentStep: number;
   isPrepStep: boolean;
-  isResumingSteps: boolean;
   isCompletionAction: boolean;
   isCompleting: boolean;
   checkingPreparation: boolean;
@@ -43,7 +42,6 @@ export function CooksModeFooterControls({
   isEditing,
   currentStep,
   isPrepStep,
-  isResumingSteps,
   isCompletionAction,
   isCompleting,
   checkingPreparation,
@@ -69,11 +67,9 @@ export function CooksModeFooterControls({
     ? checkingPreparation
       ? t('cook.checkPreparation', 'Check preparation')
       : t('cook.cooked', 'Cooked')
-    : isResumingSteps
-      ? t('cook.resumeSteps', 'Resume steps')
-      : isPrepStep
-        ? t('cook.letsCook', "Let's Cook")
-        : t('cook.next', 'Next');
+    : isPrepStep
+      ? t('cook.letsCook', "Let's Cook")
+      : t('cook.next', 'Next');
   const nextAriaLabel = isCompletionAction
     ? checkingPreparation
       ? t('cook.checkPreparation', 'Check preparation')

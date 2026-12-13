@@ -1103,4 +1103,31 @@ describe('CooksMode', () => {
     expect(screen.getByTestId('cooks-mode-no-steps')).toBeVisible();
     expect(screen.getByTestId('cooks-mode-recipe-name')).toHaveTextContent('New');
   });
+
+  it('keeps both ingredients and steps import-issue report buttons accessible on md+ Open Cookbook Spread', async () => {
+    layoutMocks.stacked = false;
+    setCookingView('all-steps');
+    getRecipeMock.mockResolvedValue({
+      id: 'recipe-spread-report',
+      name: 'Pasta',
+      canReimport: true,
+      sourceType: 'url',
+      sourceUrl: 'https://example.com/pasta',
+      ingredients: ['200 g pasta'],
+      contentSchemaVersion: 2,
+      recipeInstructions: ['Cook pasta.'],
+    });
+    render(
+      <CooksMode
+        recipe={{ id: 'recipe-spread-report', name: 'Pasta', image: '' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const ingredientsFlag = await screen.findByTestId('cooks-mode-report-ingredients');
+    expect(screen.getByTestId('cooks-mode-report-steps')).toBeVisible();
+    fireEvent.click(ingredientsFlag);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeVisible();
+  });
 });

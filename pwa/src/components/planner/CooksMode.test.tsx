@@ -596,4 +596,45 @@ describe('CooksMode', () => {
     fireEvent.click(screen.getByTestId('cooks-mode-edit-step'));
     expect(screen.queryByTestId('cooks-mode-ingredients-peek')).toBeNull();
   });
+
+  it('renders a single cooking-portion-context while the mobile Ingredients sheet is open', async () => {
+    layoutMocks.stacked = true;
+    setCookingView('all-steps');
+    getRecipeMock.mockResolvedValue({
+      id: 'mobile-portion-dedupe',
+      name: 'Pasta',
+      contentSchemaVersion: 2,
+      ingredients: ['200 g pasta'],
+      recipeInstructions: ['Boil water.'],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'mobile-portion-dedupe',
+      supperDate: '2026-12-13',
+      context: 'proposed',
+      baseServings: 2,
+      targetServings: 4,
+      factor: 2,
+      status: 'scaled',
+      lines: [{ name: 'pasta', displayText: '400 g pasta', status: 'scaled' }],
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'mobile-portion-dedupe', name: 'Pasta', image: '' }}
+        ingredientContext={{ supperDate: '2026-12-13', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('400 g pasta')).toBeVisible();
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    await screen.findByTestId('all-steps-recipe-list');
+    expect(screen.getAllByTestId('cooking-portion-context')).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId('cooks-mode-ingredients-peek'));
+    await screen.findByRole('dialog');
+    const portionNodes = screen.getAllByTestId('cooking-portion-context');
+    expect(portionNodes).toHaveLength(1);
+    expect(portionNodes[0]).toHaveTextContent('4 portions');
+  });
 });

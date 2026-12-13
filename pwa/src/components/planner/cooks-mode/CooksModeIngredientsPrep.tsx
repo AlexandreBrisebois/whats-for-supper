@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeftRight, Check, CheckCircle2, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeftRight, Check, CheckCircle2, Flag, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { t, tWithVars } from '@/locales';
 import type { CookingIngredientItem } from './types';
@@ -116,6 +116,7 @@ export interface CooksModeIngredientsPrepProps {
   onRetryProjection?: () => void;
   onOpenDetails?: () => void;
   onToggleIngredient: (key: string) => void;
+  onReportIngredients?: () => void;
   spreadColumn?: boolean;
   hideHeader?: boolean;
 }
@@ -133,6 +134,7 @@ export function CooksModeIngredientsPrep({
   onRetryProjection,
   onOpenDetails,
   onToggleIngredient,
+  onReportIngredients,
   spreadColumn = false,
   hideHeader = false,
 }: CooksModeIngredientsPrepProps) {
@@ -166,7 +168,22 @@ export function CooksModeIngredientsPrep({
               <span data-testid="cooking-portion-context" className="sr-only" />
             ) : null}
           </h3>
-          {amountsPill}
+          {(amountsPill || (spreadColumn && onReportIngredients)) && (
+            <div className="flex items-center gap-2">
+              {amountsPill}
+              {spreadColumn && onReportIngredients && (
+                <button
+                  type="button"
+                  data-testid="cooks-mode-report-ingredients"
+                  aria-label="Report issue with ingredients"
+                  onClick={onReportIngredients}
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-hearth-ink shadow-sm transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                >
+                  <Flag size={20} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 

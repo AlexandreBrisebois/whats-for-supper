@@ -30,7 +30,6 @@ export function useCooksModeNavigation(
   }: UseCooksModeNavigationOptions
 ) {
   const { setCookProgress } = usePlannerStore();
-  const [showIngredients, setShowIngredients] = useState(false);
 
   const selectedFamilyMemberId = useFamilyStore((state) => state.selectedFamilyMemberId);
   const selectedFamilyMember = useFamilyStore((state) =>
@@ -60,10 +59,7 @@ export function useCooksModeNavigation(
 
   const hasInstructions = steps.length > 0;
   const effectiveStep = !stackedLayout && hasInstructions && currentStep === 0 ? 1 : currentStep;
-  const isPrepStep =
-    stackedLayout && (effectiveStep === 0 || (singlePageEnabled && showIngredients));
-  const isResumingSteps =
-    stackedLayout && singlePageEnabled && showIngredients && effectiveStep > 0;
+  const isPrepStep = stackedLayout && effectiveStep === 0;
   const activeRecipeStepIndex = Math.max(effectiveStep - 1, 0);
   const singlePageCooking = hasInstructions && singlePageEnabled && !isPrepStep;
   const isCompletionAction =
@@ -122,10 +118,6 @@ export function useCooksModeNavigation(
   };
 
   useLayoutEffect(() => {
-    if (isResumingSteps && instructionScrollRef.current) {
-      instructionScrollRef.current.scrollTop = 0;
-      return;
-    }
     if (isLoading || !singlePageCooking) return;
     const surface = instructionScrollRef.current;
     if (surface && resumeScrollTopRef.current !== null) {
@@ -141,7 +133,7 @@ export function useCooksModeNavigation(
     } else if (surface) {
       surface.scrollTop = 0;
     }
-  }, [isLoading, singlePageCooking, isResumingSteps, progressKey, instructionScrollRef]);
+  }, [isLoading, singlePageCooking, progressKey, instructionScrollRef]);
 
   const trackReadingPosition = (event: UIEvent<HTMLDivElement>) => {
     if (!singlePageCooking || showOriginals) return;
@@ -164,8 +156,7 @@ export function useCooksModeNavigation(
 
   const nextStep = (finishCooking: () => void) => {
     if (isPrepStep) {
-      if (!isResumingSteps) setCookProgress(progressKey, 1);
-      setShowIngredients(false);
+      setCookProgress(progressKey, 1);
     } else if (effectiveStep < steps.length) {
       setCookProgress(progressKey, effectiveStep + 1);
     } else {
@@ -180,11 +171,6 @@ export function useCooksModeNavigation(
     }
   };
 
-  const openIngredients = () => {
-    resumeScrollTopRef.current = instructionScrollRef.current?.scrollTop ?? 0;
-    setShowIngredients(true);
-  };
-
   return {
     selectedFamilyMember,
     cookingViewMode,
@@ -193,7 +179,6 @@ export function useCooksModeNavigation(
     hasInstructions,
     effectiveStep,
     isPrepStep,
-    isResumingSteps,
     activeRecipeStepIndex,
     singlePageCooking,
     isCompletionAction,
@@ -202,6 +187,5 @@ export function useCooksModeNavigation(
     trackReadingPosition,
     nextStep,
     prevStep,
-    openIngredients,
   };
 }

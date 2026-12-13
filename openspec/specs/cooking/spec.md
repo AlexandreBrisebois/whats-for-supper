@@ -55,13 +55,13 @@ On cooking entry the view SHALL show loading feedback until detail loads, then u
 
 ### Requirement: Keep cooking usable while dated projection loads
 
-Once recipe detail loads, Check & Prep (`Let's Cook`) and instruction reading (`Next`, `Resume steps`, Step 1, and All steps) SHALL be immediately usable while dated supper-servings projection loads asynchronously. While pending, Check & Prep SHALL show `"Loading scaled amounts…"` (`role="status"`) without flashing unscaled quantities; only `Cooked` completion SHALL be gated (`disabled`, `aria-busy`). Missing or conflicting projection SHALL show a full Hearth error banner.
+Once recipe detail loads, Check & Prep (`Let's Cook`) and instruction reading (`Next`, Step 1, and All steps) SHALL be immediately usable while dated supper-servings projection loads asynchronously. While pending, Check & Prep SHALL show `"Loading scaled amounts…"` (`role="status"`) without flashing unscaled quantities; only `Cooked` completion SHALL be gated (`disabled`, `aria-busy`). Missing or conflicting projection SHALL show a full Hearth error banner.
 
 #### Scenario: Recipe detail available while dated projection is pending
 
 - **WHEN** the detail request succeeds for a dated supper while `getIngredientProjection` is still pending
 - **THEN** Check & Prep displays `"Loading scaled amounts…"` (`role="status"`) without flashing unscaled base quantities
-- **AND** `Let's Cook`, `Next`, `Resume steps`, and Step 1 / All steps instructions are immediately usable while only final `Cooked` completion stays gated with stable button dimensions
+- **AND** `Let's Cook`, `Next`, and Step 1 / All steps instructions are immediately usable while only final `Cooked` completion stays gated with stable button dimensions
 
 ### Requirement: Prepare ingredients before starting an unbookmarked recipe
 
@@ -251,8 +251,8 @@ With `Step by step` selected, cooking SHALL show one active instruction and head
 #### Scenario: Phone Step-by-step footer fits 320px EN and FR without losing step position
 
 - **WHEN** a phone (`320 px` width) is on Step 2 of a recipe in `Step by step` mode
-- **THEN** the footer displays a compact `>= 48 × 48 CSS px` named `Back` button (`‹`), an `Ingredients · X/Y` peek trigger, and `Next` (or `Cooked` on the final step) on one row without clipping
-- **AND** activating `Ingredients · X/Y` opens the peekable ingredients sheet without changing `cookProgress`
+- **THEN** the footer displays a labelled `Back` button, a compact `>= 48 × 48 CSS px` icon-only `Ingredients` peek trigger (accessible name `Ingredients`), and `Next` (or `Cooked` on the final step) on one row without clipping
+- **AND** activating `Ingredients` opens the peekable ingredients sheet without changing `cookProgress`
 
 ### Requirement: Read all instructions in All steps view
 
@@ -298,7 +298,7 @@ Cooking SHALL keep its current step by recipe identity in client memory. A newly
 
 ### Requirement: Return to ingredients and resume single-page reading
 
-On phones (`< md`), cooking steps in both `All steps` and `Step by step` SHALL offer a thumb-zone footer `Ingredients` trigger (with ready count) when no step editor is active. Activating it SHALL open a peekable bottom sheet over the dimmed active step without resetting `cookProgress` or scroll offset, dismissible via scrim tap, `Escape`, or `X` in one action.
+On phones (`< md`), cooking steps in both `All steps` and `Step by step` SHALL offer a thumb-zone footer `Ingredients` trigger (labelled `Ingredients` in `All steps`, icon-only with accessible name `Ingredients` in `Step by step`, without a ready-count suffix) when no step editor is active. Activating it SHALL open a peekable bottom sheet over the dimmed active step without resetting `cookProgress` or scroll offset, dismissible via scrim tap, `Escape`, or `X` in one action.
 
 #### Scenario: Consult ingredients mid-recipe
 
@@ -865,7 +865,7 @@ Home, Planner and dated recipe detail SHALL pass the absolute supper date into c
 
 ### Requirement: Explain original instruction amounts during scaling
 
-Cooking SHALL show projected validated step quantities and original wording for uncertain spans, and SHALL NOT render a routine step-uncertainty notice, duplicate View adjusted ingredients header action, or replacement banner, badge, tooltip or hidden warning. Ingredients SHALL remain reachable via the All steps footer Ingredients/Resume path and focused Back navigation without per-step prompts; time and equipment SHALL never scale.
+Cooking SHALL show projected validated step quantities and original wording for uncertain spans, and SHALL NOT render a routine step-uncertainty notice, duplicate View adjusted ingredients header action, or replacement banner, badge, tooltip or hidden warning. Ingredients SHALL remain reachable via the All steps footer Ingredients peek sheet and focused Back navigation without per-step prompts; time and equipment SHALL never scale.
 
 #### Scenario: Step text contains half a cup
 
@@ -874,9 +874,9 @@ Cooking SHALL show projected validated step quantities and original wording for 
 
 #### Scenario: Consult ingredients after removing the duplicate header link
 
-- **WHEN** a cook in All steps activates footer Ingredients and then Resume steps
+- **WHEN** a cook in All steps opens and dismisses the footer Ingredients sheet
 - **THEN** the mounted checklist, bookmark and exact reading offset are retained without a View adjusted ingredients header link
-- **AND** Ingredients remains disabled during step editing; focused reading retains its existing Back route to preparation outside phone editing
+- **AND** the Ingredients trigger is hidden during step editing; focused reading retains its existing Back route to preparation on phones outside editing
 
 #### Scenario: Preserve actionable feedback
 
@@ -885,7 +885,7 @@ Cooking SHALL show projected validated step quantities and original wording for 
 
 ### Requirement: Collapse passive cooking notices and style inline errors
 
-Cook's Mode SHALL omit the supper date and separate passive portion banner row above recipe content. Preparation status badges, pending projection loading feedback, and unscaled-step notices SHALL render only when applicable. Inline projection, completion, step, and view errors SHALL render as full Hearth banners with Family Cookbook tokens and `>= 48 CSS px` retry buttons.
+Cook's Mode SHALL omit the supper date, separate passive portion banner row, and cooked/prepared status chip above recipe content. Pending projection loading feedback SHALL render only when applicable, and unscaled-step notices SHALL render only on active instruction views (not mobile preparation). Inline projection, completion, step, and view errors SHALL render as full Hearth banners with Family Cookbook tokens and `>= 48 CSS px` retry buttons.
 
 #### Scenario: Inline cooking errors use Family Cookbook tokens and 48px Retry buttons
 
@@ -1144,7 +1144,7 @@ When a dated supper has scaled ingredients or validated scaled step spans, Cook'
 
 ### Requirement: Distinguish scaled and unscaled bound step spans honestly
 
-Projected cooking steps SHALL expose exact `projectedSpans` (`start`, `end`, `kind`) and `originalSpans` (`start`, `end`) for validated bindings. Scaled spans SHALL render in bold Hearth ink with a soft Hearth underline; unscaled bound and `Original`-mode spans SHALL render in bold body ink without color change. When a scaled recipe has zero scaled step spans, Cook's Mode SHALL show the unscaled-steps notice and omit the step amounts pill.
+Projected cooking steps SHALL expose exact `projectedSpans` (`start`, `end`, `kind`) and `originalSpans` (`start`, `end`) for validated bindings. Scaled spans SHALL render in bold Hearth ink with a soft Hearth underline; unscaled bound and `Original`-mode spans SHALL render in bold body ink without color change. When a scaled recipe has zero scaled step spans, Cook's Mode SHALL show the unscaled-steps notice on active instruction views and omit the step amounts pill.
 
 #### Scenario: Scaled and unscaled bound spans render side by side
 
