@@ -199,7 +199,8 @@ public sealed class CurrentRecipeExportTests
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
 
-        var repository = new RecipeRepository(new InMemoryStorageProvider());
+        var storage = new InMemoryStorageProvider();
+        var repository = new RecipeRepository(storage);
         var wrappedJson = envelopeKind switch
         {
             "v1" => """{"backupContentVersion":1,"rawMetadata":"{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"2 cups flour\"]}","ingredients":"[\"2 cups flour\"]","servings":4}""",
@@ -212,7 +213,7 @@ public sealed class CurrentRecipeExportTests
         var publisher = new Mock<ISupperProjectionPublisher>();
         var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
         var processor = new SyncRecipeProcessor(clock, db, repository, invalidation,
-            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, repository.StorageProvider, clock));
+            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, storage, clock));
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id }) };
 
         await Assert.ThrowsAsync<InvalidDataException>(() => processor.ExecuteAsync(task, default));
@@ -237,14 +238,15 @@ public sealed class CurrentRecipeExportTests
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
 
-        var repository = new RecipeRepository(new InMemoryStorageProvider());
+        var storage = new InMemoryStorageProvider();
+        var repository = new RecipeRepository(storage);
         await repository.SaveRecipeJsonAsync(recipe.Id, BuildRetiredV2Wrapper(export), default);
 
         var clock = new SystemClock();
         var publisher = new Mock<ISupperProjectionPublisher>();
         var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
         var processor = new SyncRecipeProcessor(clock, db, repository, invalidation,
-            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, repository.StorageProvider, clock));
+            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, storage, clock));
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id, mode = "current-format-replay" }) };
 
         await Assert.ThrowsAsync<InvalidDataException>(() => processor.ExecuteAsync(task, default));
@@ -258,7 +260,8 @@ public sealed class CurrentRecipeExportTests
         db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pure Schema.org", IsReady = true });
         await db.SaveChangesAsync();
 
-        var repository = new RecipeRepository(new InMemoryStorageProvider());
+        var storage = new InMemoryStorageProvider();
+        var repository = new RecipeRepository(storage);
         await repository.SaveRecipeJsonAsync(recipeId, """
             {
               "@context": "https://schema.org/",
@@ -274,7 +277,7 @@ public sealed class CurrentRecipeExportTests
         var publisher = new Mock<ISupperProjectionPublisher>();
         var invalidation = new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
         var processor = new SyncRecipeProcessor(clock, db, repository, invalidation,
-            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, repository.StorageProvider, clock));
+            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, storage, clock));
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId }) };
 
         Assert.NotNull(await processor.ExecuteAsync(task, default));

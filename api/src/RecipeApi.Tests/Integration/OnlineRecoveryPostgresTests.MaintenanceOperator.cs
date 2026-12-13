@@ -20,11 +20,6 @@ public partial class OnlineRecoveryPostgresTests
         await Assert.ThrowsAsync<RecoveryBusyException>(() => gate.EnterAsync(RecoveryAccess.Write, default));
         Assert.Equal(42, await gate.RunMaintenanceAsync(operation, candidate, hash, async token =>
         {
-            var assemblyHash = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(typeof(RecoveryBoundary).Assembly.Location, token)));
-            gate.ValidateMaintenanceInvocation(operation, candidate, assemblyHash);
-            Assert.Throws<RecoveryBusyException>(() => gate.ValidateMaintenanceInvocation(Guid.NewGuid(), candidate, assemblyHash));
-            Assert.Throws<RecoveryBusyException>(() => gate.ValidateMaintenanceInvocation(operation, new string('b', 40), assemblyHash));
-            Assert.Throws<RecoveryBusyException>(() => gate.ValidateMaintenanceInvocation(operation, candidate, new string('f', 64)));
             await using (await gate.EnterAsync(RecoveryAccess.Write, token)) { }
             await using (await gate.EnterAsync(RecoveryAccess.Snapshot, token)) { }
             await using (await gate.EnterAsync(RecoveryAccess.Publish, token)) { }
@@ -150,8 +145,6 @@ public partial class OnlineRecoveryPostgresTests
                       AND locktype = 'advisory' AND classid = 0 AND objid = 244005 AND objsubid = 1 AND granted
                     """, control);
                 Assert.True((bool)(await terminate.ExecuteScalarAsync(token))!);
-                var assemblyHash = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(typeof(RecoveryBoundary).Assembly.Location, token)));
-                Assert.Throws<RecoveryBusyException>(() => gate.ValidateMaintenanceInvocation(operation, candidate, assemblyHash));
                 await Assert.ThrowsAsync<RecoveryBusyException>(() => gate.EnterAsync(RecoveryAccess.Write, token));
                 await using var ping = new Npgsql.NpgsqlCommand("SELECT 1", foreign);
                 Assert.Equal(1, (int)(await ping.ExecuteScalarAsync(token))!);

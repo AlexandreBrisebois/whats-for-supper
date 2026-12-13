@@ -48,15 +48,6 @@ public sealed partial class RecoveryBoundary
         }
     }
 
-    public void ValidateMaintenanceInvocation(Guid operationId, string candidate, string expectedAssemblySha256)
-    {
-        if (!OperatorMayWrite() || Operator.Value is not { } capability
-            || capability.OperationId != operationId || capability.Candidate != candidate
-            || !MaintenanceMarkerValidator.IsHex(expectedAssemblySha256, 64)
-            || MaintenanceMarkerValidator.GetAssemblySha256(typeof(RecoveryBoundary).Assembly) != expectedAssemblySha256)
-            throw new RecoveryBusyException("Maintenance invocation does not match this operation and executing candidate assembly.");
-    }
-
     private bool OperatorMayWrite()
     {
         if (Operator.Value is not { } capability) return false;

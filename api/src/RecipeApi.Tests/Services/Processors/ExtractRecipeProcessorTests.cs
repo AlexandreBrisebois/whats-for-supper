@@ -51,7 +51,7 @@ public class ExtractRecipeProcessorTests : IDisposable
             _db,
             recipeStore: null,
             recipeRepository: _recipeRepository,
-            vocabulary: TestPublicationStore.Vocabulary(_db, _recipeRepository.StorageProvider, new SystemClock()),
+            vocabulary: TestPublicationStore.Vocabulary(_db, _storage, new SystemClock()),
             clock: null);
     }
 

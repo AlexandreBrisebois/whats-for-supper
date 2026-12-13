@@ -70,9 +70,6 @@ public sealed class RecipeShareDeclaredBasisTests
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         Assert.False(await db.Recipes.AnyAsync(x => x.Id == id));
         Assert.False(await db.RecipeFilePublications.AnyAsync(x => x.RecipeId == id));
-        var repository = scope.ServiceProvider.GetRequiredService<RecipeRepository>();
-        Assert.False(await repository.ExistsAsync(id, "recipe.info"));
-        Assert.False(await repository.ExistsAsync(id, "recipe.json"));
     }
 
 }

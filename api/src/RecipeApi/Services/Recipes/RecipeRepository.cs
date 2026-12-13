@@ -11,7 +11,6 @@ using RecipeApi.Models;
 
 public class RecipeRepository(IStorageProvider storage)
 {
-    public IStorageProvider StorageProvider => storage;
     private const string Partition = "recipes";
 
     internal Task<byte[]?> ReadPublicationFileAsync(Guid id, string path) => storage.LoadAsync(Partition, $"{id}/{path}");
@@ -115,11 +114,5 @@ public class RecipeRepository(IStorageProvider storage)
 
         var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         return encoding.GetString(data);
-    }
-
-    public async Task<bool> ExistsAsync(Guid recipeId, string relativePath)
-    {
-        var data = await storage.LoadAsync(Partition, $"{recipeId}/{relativePath}");
-        return data != null;
     }
 }

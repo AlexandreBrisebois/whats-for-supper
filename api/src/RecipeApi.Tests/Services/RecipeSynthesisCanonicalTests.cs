@@ -168,7 +168,7 @@ public sealed partial class RecipeSynthesisCanonicalTests
             var afterReplay = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
             Assert.Equal(human.StructuredContent, afterReplay.StructuredContent);
             Assert.Equal(human.RawMetadata, afterReplay.RawMetadata);
-            Assert.Equal([1, 2, 3], await services.GetRequiredService<RecipeRepository>().StorageProvider.LoadAsync("recipes", $"{id}/hero.webp"));
+            Assert.Equal([1, 2, 3], await services.GetRequiredService<IStorageProvider>().LoadAsync("recipes", $"{id}/hero.webp"));
         }
     }
 

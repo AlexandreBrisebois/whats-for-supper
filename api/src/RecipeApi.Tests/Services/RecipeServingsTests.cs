@@ -107,7 +107,7 @@ public class RecipeServingsTests
         await db.SaveChangesAsync();
         var task = await ProducerTask(db, id);
         for (var attempt = 0; attempt < 2; attempt++) {
-            await Sync(db, repository, task);
+            await Sync(db, storage, task);
             var wire = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto((await db.Recipes.FindAsync(id))!));
             Assert.True(wire.TryGetProperty("servings", out var count), "DTO must expose servings including unknown null.");
             Assert.Equal(expected, count.ValueKind == JsonValueKind.Null ? (int?)null : count.GetInt32());
@@ -130,12 +130,12 @@ public class RecipeServingsTests
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(p => p.GetPrompt(It.IsAny<PromptType>())).Returns("Extract the supplied recipe.");
         var agent = new ExtractRecipeProcessor(chat.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<ExtractRecipeProcessor>.Instance,
-            db, recipeStore: null, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, repository.StorageProvider, new SystemClock()), clock: null);
+            db, recipeStore: null, recipeRepository: repository, vocabulary: TestPublicationStore.Vocabulary(db, storage, new SystemClock()), clock: null);
         db.Recipes.Add(new Recipe { Id = id, Name = "Pending", IsReady = true });
         await db.SaveChangesAsync();
         var task = await ProducerTask(db, id);
         await agent.ExecuteAsync(task, CancellationToken.None);
-        await Sync(db, repository, task);
+        await Sync(db, storage, task);
         db.ChangeTracker.Clear();
         var recipe = await db.Recipes.SingleAsync(r => r.Id == id);
         var dto = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto(recipe));
@@ -166,9 +166,10 @@ public class RecipeServingsTests
         return task;
     }
 
-    internal static Task<object?> Sync(RecipeDbContext db, RecipeRepository repository, WorkflowTask task)
+    internal static Task<object?> Sync(RecipeDbContext db, IStorageProvider storage, WorkflowTask task)
     {
+        var repository = new RecipeRepository(storage);
         var invalidation = new SupperProjectionInvalidation(db, new SystemClock(), new DeploymentCalendar(new ConfigurationBuilder().Build()));
-        return new SyncRecipeProcessor(new SystemClock(), db, repository, invalidation, Mock.Of<ISupperProjectionPublisher>(), NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, (repository).StorageProvider, new SystemClock())).ExecuteAsync(task, CancellationToken.None);
+        return new SyncRecipeProcessor(new SystemClock(), db, repository, invalidation, Mock.Of<ISupperProjectionPublisher>(), NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, storage, new SystemClock())).ExecuteAsync(task, CancellationToken.None);
     }
 }

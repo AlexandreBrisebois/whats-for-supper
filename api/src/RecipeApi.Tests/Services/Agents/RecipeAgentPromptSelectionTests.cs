@@ -78,7 +78,7 @@ public class RecipeAgentPromptSelectionTests
             db,
             recipeStore: null,
             recipeRepository: repo,
-            vocabulary: TestPublicationStore.Vocabulary(db, repo.StorageProvider, new SystemClock()),
+            vocabulary: TestPublicationStore.Vocabulary(db, storage, new SystemClock()),
             clock: null);
 
         return (agent, storage, repo, promptRepoMock, chatClientMock, capturedMessages);

@@ -59,7 +59,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                     await db.Database.ExecuteSqlRawAsync("UPDATE recipes SET servings=7"); db.ChangeTracker.Clear();
                     Assert.Equal(0, (await management.RestoreAsync()).Errors);
                     foreach (var row in recipes) {
-                        await RecipeServingsTests.Sync(db, new RecipeRepository(scope.ServiceProvider.GetRequiredService<IStorageProvider>()), new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = row.Id }) });
+                        await RecipeServingsTests.Sync(db, scope.ServiceProvider.GetRequiredService<IStorageProvider>(), new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = row.Id }) });
                         var saved = await db.Recipes.SingleAsync(r => r.Id == row.Id); Assert.Equal(row.Id == recipes[0].Id ? 3 : 2, saved.Servings); Assert.Equal(RecipeMapper.DeserializeIngredients(row.Ingredients), RecipeMapper.DeserializeIngredients(saved.Ingredients));
                         var info = JsonSerializer.Serialize(await scope.ServiceProvider.GetRequiredService<IRecipeStore>().ReadInfoAsync(row.Id), JsonDefaults.CamelCase); Assert.DoesNotContain("servings", info); Assert.DoesNotContain("recipeYield", info);
                     }

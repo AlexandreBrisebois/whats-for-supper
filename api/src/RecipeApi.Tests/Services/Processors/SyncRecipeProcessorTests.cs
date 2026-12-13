@@ -20,7 +20,8 @@ public class SyncRecipeProcessorTests
             RawMetadata = export.RawMetadata, Servings = export.Content.Servings, Ingredients = "[]" };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
-        var repository = new RecipeRepository(new InMemoryStorageProvider());
+        var storage = new InMemoryStorageProvider();
+        var repository = new RecipeRepository(storage);
         await repository.SaveRecipeJsonAsync(recipe.Id, export.RawMetadata!, default);
         await repository.SaveInfoAsync(new RecipeInfo { Id = recipe.Id, Name = "Stale file name" }, default);
         var jsonBefore = await repository.GetRecipeJsonAsync(recipe.Id, default);
@@ -28,7 +29,7 @@ public class SyncRecipeProcessorTests
         var publisher = new Mock<ISupperProjectionPublisher>();
         var invalidation = new SupperProjectionInvalidation(db, new SystemClock(), new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
         var processor = new SyncRecipeProcessor(new SystemClock(), db, repository, invalidation,
-            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, (repository).StorageProvider, new SystemClock()));
+            publisher.Object, NullLogger<SyncRecipeProcessor>.Instance, TestPublicationStore.Vocabulary(db, storage, new SystemClock()));
         var task = new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id, mode = "current-format-replay" }) };
         for (var index = 0; index < 2; index++) Assert.NotNull(await processor.ExecuteAsync(task, default));
         Assert.Equal(rowBefore, JsonSerializer.Serialize(recipe));
