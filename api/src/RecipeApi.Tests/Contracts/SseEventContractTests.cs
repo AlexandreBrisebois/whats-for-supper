@@ -275,7 +275,7 @@ public class SseEventContractTests
     }
 
     private static HashSet<string> ParsePwaRegisteredEvents(string hookSource) =>
-        Regex.Matches(hookSource, @"source\.addEventListener\(\s*['""]([^'""]+)['""]")
+        Regex.Matches(hookSource, @"\b[A-Za-z0-9_]*[Ss]ource\.addEventListener\(\s*['""]([^'""]+)['""]")
             .Select(static m => m.Groups[1].Value)
             .ToHashSet(StringComparer.Ordinal);
 
