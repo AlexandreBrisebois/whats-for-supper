@@ -482,4 +482,48 @@ describe('grocery events invalidate derived quantities', () => {
       useWeekStore.setState({ refreshGroceries: old });
     }
   });
+
+  it('skips refreshGroceries on complete same-version self-echo when applyGrocerySnapshot succeeds', () => {
+    const reread = vi.fn().mockResolvedValue(undefined);
+    const old = useWeekStore.getState().refreshGroceries;
+    useWeekStore.setState({
+      refreshGroceries: reread,
+      groceryVersionWeek: '2025-01-06',
+      groceryListVersion: '1',
+      groceryItems: groceryItems as any,
+      authoritativeGroceryChecks: { [fixtureGroceryId('Carrots')]: true },
+    });
+    try {
+      renderHook(() => useScheduleStream());
+      act(() =>
+        (MockEventSource.instance as any).listeners.get('grocery_updated')?.(
+          new MessageEvent('grocery_updated', {
+            data: JSON.stringify({
+              weekStartDate: '2025-01-06',
+              groceryState: { [fixtureGroceryId('Carrots')]: true },
+              groceryItems,
+              groceryListVersion: '1',
+            }),
+          })
+        )
+      );
+      expect(reread).not.toHaveBeenCalled();
+
+      act(() =>
+        (MockEventSource.instance as any).listeners.get('grocery_updated')?.(
+          new MessageEvent('grocery_updated', {
+            data: JSON.stringify({
+              weekStartDate: '2025-01-06',
+              groceryState: { [fixtureGroceryId('Carrots')]: false },
+              groceryItems,
+              groceryListVersion: '2',
+            }),
+          })
+        )
+      );
+      expect(reread).toHaveBeenCalledTimes(1);
+    } finally {
+      useWeekStore.setState({ refreshGroceries: old });
+    }
+  });
 });

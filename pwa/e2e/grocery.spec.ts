@@ -796,3 +796,285 @@ test('browser back and Close from grocery source detail restore Grocery tab and 
   await expect(page.getByTestId('grocery-checklist')).toBeVisible();
   expect(writes).toEqual([]);
 });
+
+test.describe('Grocery List — two-shopper conflict reconciliation', () => {
+  test('convergent 409 on recipe row and extra resolves silently without extra schedule read', async ({
+    page,
+  }) => {
+    const { groceryRows } = await setupGroceryPage(page);
+    const week = '2026-05-04';
+    const pastaId = fixtureGroceryId('Pasta');
+    let scheduleReadsAfterTap = 0;
+
+    await page.route(
+      (url) => url.pathname === '/api/schedule',
+      async (route) => {
+        if (route.request().method() === 'GET') scheduleReadsAfterTap += 1;
+        await route.fallback();
+      }
+    );
+
+    await page.route('**/api/schedule/*/grocery/item**', async (route) => {
+      const body = route.request().postDataJSON();
+      if (route.request().method() !== 'PATCH' || body.rowId !== pastaId) {
+        return route.fallback();
+      }
+      const otherShopper = groceryRows.mutate(week, 'item', {
+        rowId: pastaId,
+        weekStartDate: week,
+        checked: true,
+        expectedRowVersion: body.expectedRowVersion,
+        clientMutationId: '22222222-2222-4222-8222-222222222222',
+      });
+      await route.fulfill({
+        status: 409,
+        json: {
+          code: 'grocery_conflict',
+          absent: false,
+          current: otherShopper.json,
+        },
+      });
+    });
+
+    scheduleReadsAfterTap = 0;
+    const pasta = page.locator(`[data-row-id="${pastaId}"]`);
+    await pasta.click();
+    await expect(pasta).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('grocery-item-error')).toHaveCount(0);
+    expect(scheduleReadsAfterTap).toBe(0);
+
+    const composer = page.getByTestId('grocery-extra-composer');
+    await composer.getByRole('combobox').fill('Coffee');
+    await composer.getByRole('button', { name: 'Add' }).click();
+    const extraRow = page.getByTestId('grocery-extra-row');
+    await expect(extraRow).toContainText('Coffee');
+
+    await page.route(
+      (url) => /^\/api\/grocery-extras\/[^/]+$/.test(url.pathname),
+      async (route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback();
+        const id = new URL(route.request().url()).pathname.split('/').at(-1)!;
+        await route.fulfill({
+          status: 409,
+          json: {
+            message: 'Changed elsewhere.',
+            absent: false,
+            current: {
+              id,
+              lineageId: id,
+              name: 'Coffee',
+              normalizedKey: 'coffee',
+              grocerySection: 'Grocery',
+              checked: true,
+              occurrenceWeekStartDate: week,
+              readOnly: false,
+              source: 'extra',
+              version: 2,
+            },
+          },
+        });
+      }
+    );
+
+    const extraCheckbox = extraRow.getByTestId('grocery-extra-checkbox');
+    await extraCheckbox.click();
+    const groceryHeader = page.getByTestId('aisle-section-Grocery').getByRole('button').first();
+    if ((await groceryHeader.getAttribute('aria-expanded')) === 'false') {
+      await groceryHeader.click();
+    }
+    await expect(extraCheckbox).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('grocery-extra-error')).toHaveCount(0);
+    await expect(page.getByTestId('grocery-checklist').getByRole('alert')).toHaveCount(0);
+  });
+
+  test('check-only version-drift 409 silently retries once and persists checked state', async ({
+    page,
+  }) => {
+    const { groceryRows } = await setupGroceryPage(page);
+    const week = '2026-05-04';
+    const pastaId = fixtureGroceryId('Pasta');
+    const requests: Array<{
+      expectedRowVersion: string;
+      clientMutationId: string;
+      checked: boolean;
+    }> = [];
+
+    await page.route('**/api/schedule/*/grocery/item**', async (route) => {
+      const body = route.request().postDataJSON();
+      if (route.request().method() !== 'PATCH' || body.rowId !== pastaId) {
+        return route.fallback();
+      }
+      requests.push(body);
+      if (requests.length === 1) {
+        const snapshot = groceryRows.snapshot(week);
+        const currentRows = snapshot.groceryItems.map((row) =>
+          row.rowId === pastaId ? { ...row, rowVersion: '3' } : row
+        );
+        await route.fulfill({
+          status: 409,
+          json: {
+            code: 'grocery_conflict',
+            absent: false,
+            current: {
+              weekStartDate: week,
+              listVersion: '3',
+              presentationVersion: '0',
+              presentationEpoch: '00000000-0000-0000-0000-000000000000',
+              rowId: pastaId,
+              rowVersion: '3',
+              checked: false,
+              checks: snapshot.groceryState,
+              rows: currentRows,
+            },
+          },
+        });
+        return;
+      }
+
+      const snapshot = groceryRows.snapshot(week);
+      const updatedChecks = { ...snapshot.groceryState, [pastaId]: body.checked };
+      const updatedRows = snapshot.groceryItems.map((row) =>
+        row.rowId === pastaId ? { ...row, rowVersion: '4' } : row
+      );
+      await route.fulfill({
+        status: 200,
+        json: {
+          weekStartDate: week,
+          listVersion: '4',
+          presentationVersion: '0',
+          presentationEpoch: '00000000-0000-0000-0000-000000000000',
+          rowId: pastaId,
+          rowVersion: '4',
+          checked: body.checked,
+          checks: updatedChecks,
+          rows: updatedRows,
+        },
+      });
+    });
+
+    const pasta = page.locator(`[data-row-id="${pastaId}"]`);
+    await pasta.click();
+    await expect.poll(() => requests.length).toBe(2);
+    expect(requests[1]?.expectedRowVersion).toBe('3');
+    expect(requests[1]?.clientMutationId).not.toBe(requests[0]?.clientMutationId);
+    expect(requests[1]?.checked).toBe(true);
+    await expect(pasta).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('grocery-item-error')).toHaveCount(0);
+  });
+
+  test('quantity-changed 409 updates displayed quantity, stays unchecked, and shows Updated · Tap to check', async ({
+    page,
+  }) => {
+    const { groceryRows } = await setupGroceryPage(page);
+    const week = '2026-05-04';
+    const pastaId = fixtureGroceryId('Pasta');
+    const requests: Array<{ expectedRowVersion: string; checked: boolean }> = [];
+
+    await page.route('**/api/schedule/*/grocery/item**', async (route) => {
+      const body = route.request().postDataJSON();
+      if (route.request().method() !== 'PATCH' || body.rowId !== pastaId) {
+        return route.fallback();
+      }
+      requests.push(body);
+      const snapshot = groceryRows.snapshot(week);
+      const updatedQuantity = scalarQuantity(600);
+      const updatedRows = snapshot.groceryItems.map((row) =>
+        row.rowId === pastaId
+          ? {
+              ...row,
+              rowVersion: '3',
+              quantity: updatedQuantity,
+              unitText: 'g',
+              quantityComplete: true,
+            }
+          : row
+      );
+      if (requests.length === 1) {
+        await route.fulfill({
+          status: 409,
+          json: {
+            code: 'grocery_conflict',
+            absent: false,
+            current: {
+              weekStartDate: week,
+              listVersion: '3',
+              presentationVersion: '0',
+              presentationEpoch: '00000000-0000-0000-0000-000000000000',
+              rowId: pastaId,
+              rowVersion: '3',
+              checked: false,
+              checks: snapshot.groceryState,
+              rows: updatedRows,
+            },
+          },
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        json: {
+          weekStartDate: week,
+          listVersion: '4',
+          presentationVersion: '0',
+          presentationEpoch: '00000000-0000-0000-0000-000000000000',
+          rowId: pastaId,
+          rowVersion: '4',
+          checked: body.checked,
+          checks: { ...snapshot.groceryState, [pastaId]: body.checked },
+          rows: updatedRows.map((row) =>
+            row.rowId === pastaId ? { ...row, rowVersion: '4' } : row
+          ),
+        },
+      });
+    });
+
+    const pasta = page.locator(`[data-row-id="${pastaId}"]`);
+    await pasta.click();
+    await expect(pasta).toHaveAttribute('aria-checked', 'false');
+    await expect(pasta.getByTestId('grocery-item-quantity-hint')).toHaveText('(600 g)');
+    await expect(pasta.getByTestId('grocery-item-error')).toHaveText('Updated · Tap to check');
+    expect(requests).toHaveLength(1);
+
+    await pasta.click();
+    await expect.poll(() => requests.length).toBe(2);
+    expect(requests[1]?.expectedRowVersion).toBe('3');
+    expect(requests[1]?.checked).toBe(true);
+    await expect(pasta).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('grocery-item-error')).toHaveCount(0);
+  });
+
+  test('genuine 500 error reverts unchecked with Couldn’t save · Tap to retry and retries without inverting', async ({
+    page,
+  }) => {
+    await setupGroceryPage(page);
+    const pastaId = fixtureGroceryId('Pasta');
+    const requests: Array<{ checked: boolean }> = [];
+
+    await page.route('**/api/schedule/*/grocery/item**', async (route) => {
+      const body = route.request().postDataJSON();
+      if (route.request().method() !== 'PATCH' || body.rowId !== pastaId) {
+        return route.fallback();
+      }
+      requests.push(body);
+      if (requests.length === 1) {
+        await route.fulfill({ status: 500, json: { message: 'Server error' } });
+        return;
+      }
+      await route.fallback();
+    });
+
+    const pasta = page.locator(`[data-row-id="${pastaId}"]`);
+    await pasta.click();
+    await expect(pasta).toHaveAttribute('aria-checked', 'false');
+    await expect(pasta.getByTestId('grocery-item-error')).toHaveText(
+      "Couldn't save · Tap to retry"
+    );
+
+    await pasta.click();
+    await expect.poll(() => requests.length).toBe(2);
+    expect(requests[1]?.checked).toBe(true);
+    await expect(pasta).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('grocery-item-error')).toHaveCount(0);
+  });
+});

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GroceryExtraDto } from '@/lib/api/generated/models';
 import {
   createGroceryExtra,
@@ -6,6 +6,7 @@ import {
   updateGroceryExtra,
 } from '@/lib/api/grocery-extras';
 import { absoluteMonday } from '@/lib/deployment-calendar';
+import { classifyExtraCheckConflict } from '@/lib/grocery/conflictReconciliation';
 import { t, tWithVars } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore } from '@/store/weekStore';
@@ -16,6 +17,14 @@ import {
   type PreserveCheckFocusFn,
 } from './helpers';
 import { useExtraSuggestions } from './useExtraSuggestions';
+
+export type ExtraErrorKind = 'check' | 'mutation';
+
+interface ExtraErrorEntry {
+  kind: ExtraErrorKind;
+  version: number | null;
+  checked: boolean | undefined;
+}
 
 interface UseGroceryExtrasOptions {
   weekStartDate: string | null;
@@ -41,6 +50,7 @@ export function useGroceryExtras({
   const removeExtra = useWeekStore((state) => state.removeGroceryExtra);
   const setGroceryExtraPending = useWeekStore((state) => state.setGroceryExtraPending);
   const storePendingExtras = useWeekStore((state) => state.pendingGroceryExtraIds);
+  const groceryExtras = useWeekStore((state) => state.groceryExtras) ?? [];
   const addToast = useUiStore((state) => state.addToast);
 
   const [extraName, setExtraName] = useState('');
@@ -48,9 +58,36 @@ export function useGroceryExtras({
   const [editingExtra, setEditingExtra] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [pendingExtras, setPendingExtras] = useState<Set<string>>(new Set());
-  const [extraErrors, setExtraErrors] = useState<Set<string>>(new Set());
+  const [errorState, setErrorState] = useState<{
+    week: string | null;
+    entries: Map<string, ExtraErrorEntry>;
+  }>({
+    week: weekStartDate,
+    entries: new Map(),
+  });
 
+  const extraErrors = useMemo(() => {
+    if (errorState.week !== weekStartDate) return new Map<string, ExtraErrorKind>();
+    const next = new Map<string, ExtraErrorKind>();
+    for (const [id, entry] of errorState.entries) {
+      const matchingExtra = groceryExtras.find((candidate) => candidate.id === id);
+      if (
+        matchingExtra !== undefined &&
+        ((matchingExtra.version ?? null) !== entry.version ||
+          matchingExtra.checked !== entry.checked)
+      ) {
+        continue;
+      }
+      if (groceryExtras.length > 0 && matchingExtra === undefined) continue;
+      next.set(id, entry.kind);
+    }
+    return next;
+  }, [errorState, weekStartDate, groceryExtras]);
+
+  const mountedRef = useRef(true);
   const pendingIdsRef = useRef<Set<string>>(new Set());
+  const extraIntentTokens = useRef(new Map<string, number>());
+  const extraIntentSeq = useRef(0);
   const createAttempt = useRef<{ name: string; week: string; clientId: string } | null>(null);
   const editButtons = useRef(new Map<string, HTMLButtonElement>());
 
@@ -79,6 +116,13 @@ export function useGroceryExtras({
   });
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAddState('idle');
   }, [extraName, weekStartDate]);
@@ -92,6 +136,7 @@ export function useGroceryExtras({
     if (pending) pendingIdsRef.current.add(id);
     else pendingIdsRef.current.delete(id);
     setGroceryExtraPending(id, pending);
+    if (!mountedRef.current) return;
     setPendingExtras((current) => {
       const next = new Set(current);
       if (pending) next.add(id);
@@ -100,7 +145,50 @@ export function useGroceryExtras({
     });
   };
 
-  const markExtraError = (id: string) => setExtraErrors((current) => new Set(current).add(id));
+  const beginExtraIntent = (id: string) => {
+    const token = ++extraIntentSeq.current;
+    extraIntentTokens.current.set(id, token);
+    return token;
+  };
+
+  const isLatestExtraIntent = (id: string, token: number) =>
+    extraIntentTokens.current.get(id) === token;
+
+  const clearExtraError = (id: string) => {
+    if (!mountedRef.current) return;
+    setErrorState((previous) => {
+      if (previous.week === weekStartDate && !previous.entries.has(id)) return previous;
+      const next = previous.week === weekStartDate ? new Map(previous.entries) : new Map();
+      next.delete(id);
+      return { week: weekStartDate, entries: next };
+    });
+  };
+
+  const markExtraError = (
+    id: string,
+    kind: ExtraErrorKind,
+    authoritativeExtra?: GroceryExtraDto | null
+  ) => {
+    if (!mountedRef.current) return;
+    setErrorState((previous) => {
+      const next = previous.week === weekStartDate ? new Map(previous.entries) : new Map();
+      next.set(id, {
+        kind,
+        version: authoritativeExtra?.version ?? null,
+        checked: authoritativeExtra?.checked ?? undefined,
+      });
+      return { week: weekStartDate, entries: next };
+    });
+  };
+
+  const applyAuthoritativeExtra = (authoritative: GroceryExtraDto, id: string) => {
+    const selectedWeek = useWeekStore.getState().weekStartDate;
+    const isProjected =
+      absoluteMonday(selectedWeek) !==
+      absoluteMonday(String(authoritative.occurrenceWeekStartDate ?? ''));
+    if (isProjected && authoritative.checked) removeExtra(id);
+    else upsertExtra(authoritative);
+  };
 
   const mutateExtra = async (
     extra: GroceryExtraDto,
@@ -110,32 +198,26 @@ export function useGroceryExtras({
     const id = extra.id;
     if (!id || pendingIdsRef.current.has(id)) return;
     dismissPortionsSummary();
+    const token = beginExtraIntent(id);
     const selectedWeekAtStart = useWeekStore.getState().weekStartDate;
     markExtraPending(id, true);
-    setExtraErrors((current) => {
-      const next = new Set(current);
-      next.delete(id);
-      return next;
-    });
+    clearExtraError(id);
+    const isCheckChange = 'checked' in change;
+    const intendedChecked = isCheckChange ? change.checked === true : undefined;
     const isProjectedAtStart =
       absoluteMonday(selectedWeekAtStart) !==
       absoluteMonday(String(extra.occurrenceWeekStartDate ?? ''));
-    if ('checked' in change && change.checked && isProjectedAtStart) removeExtra(id);
-    else if ('checked' in change) upsertExtra({ ...extra, ...change } as GroceryExtraDto);
+    if (isCheckChange && change.checked && isProjectedAtStart) removeExtra(id);
+    else if (isCheckChange) upsertExtra({ ...extra, ...change } as GroceryExtraDto);
     let needsSync = false;
     try {
       const authoritative = await updateGroceryExtra(extra, change);
       if (checkControl) preserveCheckFocus(checkControl.element, checkControl.keyboard);
       if (!matchesOccurrenceIdentity(authoritative, extra)) {
-        markExtraError(id);
+        markExtraError(id, isCheckChange ? 'check' : 'mutation', extra);
         needsSync = true;
       } else {
-        const selectedWeek = useWeekStore.getState().weekStartDate;
-        const isProjected =
-          absoluteMonday(selectedWeek) !==
-          absoluteMonday(String(authoritative.occurrenceWeekStartDate ?? ''));
-        if (isProjected && authoritative.checked) removeExtra(id);
-        else upsertExtra(authoritative);
+        applyAuthoritativeExtra(authoritative, id);
         if ('name' in change) {
           setEditingExtra((curr) => (curr === id ? null : curr));
           requestAnimationFrame(() => editButtons.current.get(id)?.focus({ preventScroll: true }));
@@ -145,12 +227,88 @@ export function useGroceryExtras({
     } catch (error) {
       if (checkControl) preserveCheckFocus(checkControl.element, checkControl.keyboard);
       const conflict = error as ExtraConflictError;
-      if (conflict.current && matchesOccurrenceIdentity(conflict.current, extra))
+      if (isCheckChange) {
+        const resolution = classifyExtraCheckConflict(
+          extra,
+          conflict.current,
+          conflict.absent,
+          intendedChecked!
+        );
+        if (resolution === 'convergent' && conflict.current) {
+          applyAuthoritativeExtra(conflict.current, id);
+        } else if (resolution === 'absent') {
+          removeExtra(id);
+        } else if (
+          resolution === 'retry_drift' &&
+          mountedRef.current &&
+          isLatestExtraIntent(id, token) &&
+          useWeekStore.getState().weekStartDate === selectedWeekAtStart &&
+          conflict.current
+        ) {
+          try {
+            const retried = await updateGroceryExtra(conflict.current, change);
+            if (checkControl) preserveCheckFocus(checkControl.element, checkControl.keyboard);
+            if (!matchesOccurrenceIdentity(retried, extra)) {
+              markExtraError(id, 'check', extra);
+              needsSync = true;
+            } else {
+              applyAuthoritativeExtra(retried, id);
+            }
+          } catch (retryError) {
+            if (checkControl) preserveCheckFocus(checkControl.element, checkControl.keyboard);
+            const retryConflict = retryError as ExtraConflictError;
+            const retryResolution = classifyExtraCheckConflict(
+              extra,
+              retryConflict.current,
+              retryConflict.absent,
+              intendedChecked!
+            );
+            if (retryResolution === 'convergent' && retryConflict.current) {
+              applyAuthoritativeExtra(retryConflict.current, id);
+            } else if (retryResolution === 'absent') {
+              removeExtra(id);
+            } else {
+              const fallback =
+                conflict.current && matchesOccurrenceIdentity(conflict.current, extra)
+                  ? conflict.current
+                  : extra;
+              const authoritative =
+                retryConflict.current && matchesOccurrenceIdentity(retryConflict.current, extra)
+                  ? retryConflict.current
+                  : fallback;
+              upsertExtra(authoritative);
+              if (isLatestExtraIntent(id, token)) {
+                markExtraError(id, 'check', authoritative);
+              }
+              if (retryResolution === 'changed' || !retryConflict.current) {
+                needsSync = true;
+              }
+            }
+          }
+        } else {
+          const authoritative =
+            conflict.current && matchesOccurrenceIdentity(conflict.current, extra)
+              ? conflict.current
+              : extra;
+          upsertExtra(authoritative);
+          if (isLatestExtraIntent(id, token)) {
+            markExtraError(id, 'check', authoritative);
+          }
+          needsSync = true;
+        }
+      } else if (conflict.current && matchesOccurrenceIdentity(conflict.current, extra)) {
         upsertExtra(conflict.current);
-      else if (conflict.absent) removeExtra(id);
-      else upsertExtra(extra);
-      markExtraError(id);
-      needsSync = true;
+        markExtraError(id, 'mutation', conflict.current);
+        needsSync = true;
+      } else if (conflict.absent) {
+        removeExtra(id);
+        markExtraError(id, 'mutation', extra);
+        needsSync = true;
+      } else {
+        upsertExtra(extra);
+        markExtraError(id, 'mutation', extra);
+        needsSync = true;
+      }
     } finally {
       markExtraPending(id, false);
     }
@@ -169,11 +327,17 @@ export function useGroceryExtras({
       setEditingExtra((curr) => (curr === id ? null : curr));
     } catch (error) {
       const conflict = error as ExtraConflictError;
-      if (conflict.current && matchesOccurrenceIdentity(conflict.current, extra))
+      if (conflict.absent) {
+        setEditingExtra((curr) => (curr === id ? null : curr));
+      } else if (conflict.current && matchesOccurrenceIdentity(conflict.current, extra)) {
         upsertExtra(conflict.current);
-      else if (!conflict.absent) upsertExtra(extra);
-      markExtraError(id);
-      needsSync = true;
+        markExtraError(id, 'mutation', conflict.current);
+        needsSync = true;
+      } else {
+        upsertExtra(extra);
+        markExtraError(id, 'mutation', extra);
+        needsSync = true;
+      }
     } finally {
       markExtraPending(id, false);
     }

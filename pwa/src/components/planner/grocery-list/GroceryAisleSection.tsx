@@ -2,10 +2,12 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, ChevronDown } from 'lucide-react';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
+import type { GroceryRowErrorKind } from '@/lib/grocery/conflictReconciliation';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
 import { GroceryExtraRow } from './GroceryExtraRow';
 import { GroceryRecipeRow } from './GroceryRecipeRow';
+import type { ExtraErrorKind } from './useGroceryExtras';
 import {
   AISLE_ICONS,
   categoryCorrectionKey,
@@ -23,7 +25,7 @@ interface GroceryAisleSectionProps {
   groceryState: Record<string, boolean>;
   isCollapsed: boolean;
   onToggleAisle: (aisle: GrocerySection) => void;
-  errorItems: Set<string>;
+  errorItems: Map<string, GroceryRowErrorKind>;
   reclassifyOpen: string | null;
   reclassifyErrors: Set<string>;
   pendingReclassifications: Set<string>;
@@ -37,7 +39,7 @@ interface GroceryAisleSectionProps {
   sourceTitles: Record<string, string | null | undefined>;
   pendingExtras: Set<string>;
   storePendingExtras: Set<string>;
-  extraErrors: Set<string>;
+  extraErrors: Map<string, ExtraErrorKind>;
   editingExtra: string | null;
   editingName: string;
   onEditingNameChange: (value: string) => void;
@@ -183,7 +185,7 @@ export function GroceryAisleSection({
                 key={`extra-${extraId}`}
                 extra={row.extra}
                 pending={pendingExtras.has(extraId) || storePendingExtras.has(extraId)}
-                error={extraErrors.has(extraId)}
+                errorKind={extraErrors.get(extraId)}
                 editing={editingExtra === extraId}
                 editingName={editingName}
                 isSectionPickerOpen={reclassifyOpen === extraId}
@@ -208,7 +210,7 @@ export function GroceryAisleSection({
               renderKey={renderKey}
               locale={locale}
               isChecked={groceryState[item.rowId ?? ''] ?? false}
-              hasError={errorItems.has(item.rowId ?? '')}
+              errorKind={errorItems.get(item.rowId ?? '')}
               hasReclassifyError={reclassifyErrors.has(categoryKey)}
               isPickerOpen={reclassifyOpen === (item.rowId ?? categoryKey)}
               isReclassifyPending={pendingReclassifications.has(categoryKey)}

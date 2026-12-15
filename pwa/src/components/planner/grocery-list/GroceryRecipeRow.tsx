@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Circle, Tag } from 'lucide-react';
 import type { GroceryLineItemDto } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
+import type { GroceryRowErrorKind } from '@/lib/grocery/conflictReconciliation';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
 import {
@@ -17,7 +18,7 @@ interface GroceryRecipeRowProps {
   renderKey: string;
   locale: 'en' | 'fr';
   isChecked: boolean;
-  hasError: boolean;
+  errorKind?: GroceryRowErrorKind;
   hasReclassifyError: boolean;
   isPickerOpen: boolean;
   isReclassifyPending: boolean;
@@ -36,7 +37,7 @@ export function GroceryRecipeRow({
   renderKey,
   locale,
   isChecked,
-  hasError,
+  errorKind,
   hasReclassifyError,
   isPickerOpen,
   isReclassifyPending,
@@ -116,13 +117,24 @@ export function GroceryRecipeRow({
                 </span>
               )}
             </span>
-            {hasError && (
+            {errorKind === 'save_error' && (
               <span
                 data-testid="grocery-item-error"
+                data-error-kind="save_error"
                 className="mt-1 flex items-center gap-1 text-xs font-medium text-hearth-ink"
               >
                 <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
                 <span>{t('grocery.toggleSaveError', "Couldn't save · Tap to retry")}</span>
+              </span>
+            )}
+            {errorKind === 'quantity_updated' && (
+              <span
+                data-testid="grocery-item-error"
+                data-error-kind="quantity_updated"
+                className="mt-1 flex items-center gap-1 text-xs font-medium text-sunlight-ink"
+              >
+                <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
+                <span>{t('grocery.quantityUpdatedRetry', 'Updated · Tap to check')}</span>
               </span>
             )}
           </span>

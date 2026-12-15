@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useLocale } from '@/components/common/LocaleProvider';
+import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
 import { cn } from '@/lib/utils';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
@@ -31,6 +32,7 @@ export function GroceryList({
   isEmbedded,
 }: GroceryListProps) {
   const { locale } = useLocale();
+  useScreenWakeLock(!isEmbedded);
   const aisleOrder = useFamilyStore((state) => state.aisleOrder);
   const aisleOrderLoaded = useFamilyStore((state) => state.aisleOrderLoaded);
   const loadAisleOrder = useFamilyStore((state) => state.loadAisleOrder);
@@ -60,6 +62,7 @@ export function GroceryList({
     weekOffset,
     weekStartDate,
     referenceWeekStartDate,
+    isEmbedded,
   });
 
   const {

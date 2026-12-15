@@ -18,6 +18,13 @@ const mocks = vi.hoisted(() => ({
   familyState: {
     selectedFamilyMemberId: 'member-1' as string | null,
   },
+  discoveryState: {
+    isConnected: false,
+  },
+  demoSession: {
+    generation: 1,
+    resetRequired: false,
+  },
   weekState: {
     weekOffset: 0,
     weekStartDate: '2026-12-07' as string | null,
@@ -52,10 +59,12 @@ vi.mock('@/lib/api/supper-servings', () => ({
 }));
 
 vi.mock('@/lib/api/demo-session', () => ({
-  demoSession: {
-    generation: 1,
-    resetRequired: false,
-  },
+  demoSession: mocks.demoSession,
+}));
+
+vi.mock('@/store/discoveryStore', () => ({
+  useDiscoveryStore: (selector: (state: typeof mocks.discoveryState) => unknown) =>
+    selector(mocks.discoveryState),
 }));
 
 vi.mock('@/locales', () => ({
@@ -130,10 +139,15 @@ describe('useGroceryRowSync', () => {
     vi.clearAllMocks();
     sessionStorage.clear();
     mocks.plannerState.groceryState = {};
+    mocks.discoveryState.isConnected = false;
+    mocks.demoSession.generation = 1;
+    mocks.demoSession.resetRequired = false;
     mocks.weekState.weekOffset = 0;
     mocks.weekState.weekStartDate = '2026-12-07';
     mocks.weekState.groceryVersionWeek = '2026-12-07';
     mocks.weekState.groceryPresentationEpoch = 1;
+    mocks.weekState.groceryItems = [];
+    mocks.weekState.authoritativeGroceryChecks = {};
     mocks.weekState.schedule = [{ date: '2026-12-07' }];
     mocks.weekState.groceryRefresh = {
       version: 'v1',
@@ -267,5 +281,280 @@ describe('useGroceryRowSync', () => {
     });
 
     expect(mocks.removeToast).toHaveBeenCalledWith('toast-1');
+  });
+
+  it('resolves convergent 409 grocery_conflict from error.current without calling getSchedule', async () => {
+    const item = makeItem('row-1');
+    mocks.weekState.groceryItems = [item];
+    mocks.weekState.authoritativeGroceryChecks = { 'row-1': false };
+    mocks.toggleGroceryItem.mockRejectedValueOnce({
+      code: 'grocery_conflict',
+      current: {
+        weekStartDate: '2026-12-07',
+        listVersion: 'lv-2',
+        presentationVersion: '1',
+        presentationEpoch: 1,
+        rowVersion: 'rv-2',
+        rows: [{ ...item, rowVersion: 'rv-2' }],
+        checks: { 'row-1': true },
+      },
+    });
+
+    const { result } = renderHook(() =>
+      useGroceryRowSync({
+        weekOffset: 0,
+        weekStartDate: '2026-12-07',
+        referenceWeekStartDate: '2026-12-07',
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleToggle(item);
+    });
+
+    expect(mocks.getSchedule).not.toHaveBeenCalled();
+    expect(mocks.applyGrocerySnapshot).toHaveBeenCalledTimes(1);
+    expect(result.current.errorItems.size).toBe(0);
+  });
+
+  it('marks quantity_updated on demand_changed 409 without getSchedule or retry and auto-clears on remote change', async () => {
+    const item = {
+      ...makeItem('row-1'),
+      demandIdentity: 'food:tomato',
+      unitText: 'g',
+      quantityComplete: true,
+      quantity: { kind: 'scalar', value: { n: '100', d: '1' } },
+    } as GroceryLineItemDto;
+    const updatedRow = {
+      ...item,
+      rowVersion: 'rv-2',
+      quantity: { kind: 'scalar', value: { n: '250', d: '1' } },
+    } as GroceryLineItemDto;
+    mocks.weekState.groceryItems = [item];
+    mocks.weekState.authoritativeGroceryChecks = { 'row-1': false };
+    mocks.applyGrocerySnapshot.mockImplementation(
+      (snapshot: {
+        groceryItems?: GroceryLineItemDto[];
+        groceryState?: Record<string, boolean>;
+      }) => {
+        mocks.weekState.groceryItems = snapshot.groceryItems ?? [];
+        mocks.weekState.authoritativeGroceryChecks = snapshot.groceryState ?? {};
+        return true;
+      }
+    );
+    mocks.toggleGroceryItem.mockRejectedValueOnce({
+      code: 'grocery_conflict',
+      current: {
+        weekStartDate: '2026-12-07',
+        listVersion: 'lv-2',
+        presentationVersion: '1',
+        presentationEpoch: 1,
+        rowVersion: 'rv-2',
+        rows: [updatedRow],
+        checks: { 'row-1': false },
+      },
+    });
+
+    const { result, rerender } = renderHook(() =>
+      useGroceryRowSync({
+        weekOffset: 0,
+        weekStartDate: '2026-12-07',
+        referenceWeekStartDate: '2026-12-07',
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleToggle(item);
+    });
+
+    expect(mocks.getSchedule).not.toHaveBeenCalled();
+    expect(mocks.toggleGroceryItem).toHaveBeenCalledTimes(1);
+    expect(result.current.errorItems.get('row-1')).toBe('quantity_updated');
+
+    mocks.weekState.authoritativeGroceryChecks = { 'row-1': true };
+    rerender();
+    expect(result.current.errorItems.has('row-1')).toBe(false);
+  });
+
+  it('performs 1 bounded silent retry on retry_drift 409 and caps at 1 retry on repeated drift', async () => {
+    const item = {
+      ...makeItem('row-1'),
+      demandIdentity: 'food:tomato',
+      unitText: 'g',
+      quantityComplete: true,
+      quantity: { kind: 'scalar', value: { n: '100', d: '1' } },
+    } as GroceryLineItemDto;
+    const driftedRow = { ...item, rowVersion: 'rv-2' } as GroceryLineItemDto;
+    mocks.weekState.groceryItems = [item];
+    mocks.weekState.authoritativeGroceryChecks = { 'row-1': false };
+    mocks.applyGrocerySnapshot.mockImplementation(
+      (snapshot: {
+        groceryItems?: GroceryLineItemDto[];
+        groceryState?: Record<string, boolean>;
+      }) => {
+        mocks.weekState.groceryItems = snapshot.groceryItems ?? [];
+        mocks.weekState.authoritativeGroceryChecks = snapshot.groceryState ?? {};
+        return true;
+      }
+    );
+
+    mocks.toggleGroceryItem
+      .mockRejectedValueOnce({
+        code: 'grocery_conflict',
+        current: {
+          weekStartDate: '2026-12-07',
+          listVersion: 'lv-2',
+          presentationVersion: '1',
+          presentationEpoch: 1,
+          rowVersion: 'rv-2',
+          rows: [driftedRow],
+          checks: { 'row-1': false },
+        },
+      })
+      .mockResolvedValueOnce({
+        weekStartDate: '2026-12-07',
+        listVersion: 'lv-3',
+        presentationVersion: '1',
+        presentationEpoch: 1,
+        rowVersion: 'rv-3',
+        rows: [{ ...item, rowVersion: 'rv-3' }],
+        checks: { 'row-1': true },
+      });
+
+    const { result } = renderHook(() =>
+      useGroceryRowSync({
+        weekOffset: 0,
+        weekStartDate: '2026-12-07',
+        referenceWeekStartDate: '2026-12-07',
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleToggle(item);
+    });
+
+    expect(mocks.toggleGroceryItem).toHaveBeenCalledTimes(2);
+    expect(mocks.toggleGroceryItem.mock.calls[1]?.[1].expectedRowVersion).toBe('rv-2');
+    expect(mocks.toggleGroceryItem.mock.calls[1]?.[1].clientMutationId).not.toBe(
+      mocks.toggleGroceryItem.mock.calls[0]?.[1].clientMutationId
+    );
+    expect(result.current.errorItems.size).toBe(0);
+
+    const driftedRow3 = { ...item, rowVersion: 'rv-3' } as GroceryLineItemDto;
+    const driftedRow4 = { ...item, rowVersion: 'rv-4' } as GroceryLineItemDto;
+    mocks.plannerState.groceryState = { 'row-1': false };
+    mocks.weekState.groceryItems = [driftedRow3];
+    mocks.weekState.authoritativeGroceryChecks = { 'row-1': false };
+    mocks.toggleGroceryItem
+      .mockRejectedValueOnce({
+        code: 'grocery_conflict',
+        current: {
+          weekStartDate: '2026-12-07',
+          listVersion: 'lv-4',
+          presentationVersion: '1',
+          presentationEpoch: 1,
+          rowVersion: 'rv-4',
+          rows: [driftedRow4],
+          checks: { 'row-1': false },
+        },
+      })
+      .mockRejectedValueOnce({
+        code: 'grocery_conflict',
+        current: {
+          weekStartDate: '2026-12-07',
+          listVersion: 'lv-5',
+          presentationVersion: '1',
+          presentationEpoch: 1,
+          rowVersion: 'rv-5',
+          rows: [{ ...item, rowVersion: 'rv-5' }],
+          checks: { 'row-1': false },
+        },
+      });
+
+    await act(async () => {
+      await result.current.handleToggle(driftedRow3);
+    });
+
+    expect(mocks.toggleGroceryItem).toHaveBeenCalledTimes(4);
+    expect(result.current.errorItems.get('row-1')).toBe('save_error');
+  });
+
+  it('never retries on HTTP 500 even when authoritative row matches demand', async () => {
+    const item = {
+      ...makeItem('row-1'),
+      demandIdentity: 'food:tomato',
+      unitText: 'g',
+      quantityComplete: true,
+      quantity: { kind: 'scalar', value: { n: '100', d: '1' } },
+    } as GroceryLineItemDto;
+    mocks.weekState.groceryItems = [item];
+    mocks.weekState.authoritativeGroceryChecks = { 'row-1': false };
+    mocks.toggleGroceryItem.mockRejectedValueOnce(new Error('HTTP 500'));
+    mocks.getSchedule.mockResolvedValueOnce({
+      weekStartDate: '2026-12-07',
+      groceryListVersion: 'lv-1',
+      presentationVersion: '1',
+      presentationEpoch: 1,
+      groceryItems: [item],
+      groceryState: { 'row-1': false },
+    });
+    mocks.applyGrocerySnapshot.mockReturnValue(true);
+
+    const { result } = renderHook(() =>
+      useGroceryRowSync({
+        weekOffset: 0,
+        weekStartDate: '2026-12-07',
+        referenceWeekStartDate: '2026-12-07',
+      })
+    );
+
+    await act(async () => {
+      await result.current.handleToggle(item);
+    });
+
+    expect(mocks.toggleGroceryItem).toHaveBeenCalledTimes(1);
+    expect(result.current.errorItems.get('row-1')).toBe('save_error');
+  });
+
+  it('polls refreshGroceries quietly at 12s when disconnected and 30s when connected and not embedded', async () => {
+    vi.useFakeTimers();
+    const visibilitySpy = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+
+    const { rerender } = renderHook(
+      ({ isEmbedded }: { isEmbedded?: boolean }) =>
+        useGroceryRowSync({
+          weekOffset: 0,
+          weekStartDate: '2026-12-07',
+          referenceWeekStartDate: '2026-12-07',
+          isEmbedded,
+        }),
+      { initialProps: { isEmbedded: false } }
+    );
+
+    expect(mocks.refreshGroceries).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(mocks.refreshGroceries).toHaveBeenCalledTimes(2);
+
+    mocks.discoveryState.isConnected = true;
+    rerender({ isEmbedded: false });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000);
+    });
+    expect(mocks.refreshGroceries).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(18_000);
+    });
+    expect(mocks.refreshGroceries).toHaveBeenCalledTimes(3);
+
+    rerender({ isEmbedded: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(mocks.refreshGroceries).toHaveBeenCalledTimes(3);
+
+    visibilitySpy.mockRestore();
   });
 });

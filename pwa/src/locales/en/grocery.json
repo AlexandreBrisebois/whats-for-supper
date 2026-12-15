@@ -38,6 +38,7 @@
     "savingExtra": "Saving…",
     "extraSaveError": "Could not save. Refreshing; try again.",
     "toggleSaveError": "Couldn't save · Tap to retry",
+    "quantityUpdatedRetry": "Updated · Tap to check",
     "aisles": {
       "Produce": "Produce",
       "Deli": "Deli",

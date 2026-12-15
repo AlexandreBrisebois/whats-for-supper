@@ -342,7 +342,13 @@ describe('GroceryList — everyday extras', () => {
       expect(screen.getByTestId('grocery-extra-row')).toBeInTheDocument();
       expect(useWeekStore.getState().groceryExtras[0]?.checked).toBe(false);
       expect(sync).toHaveBeenCalledOnce();
-      expect(screen.getByRole('alert')).toHaveTextContent('Could not save');
+      if (operation === 'check') {
+        expect(screen.getByTestId('grocery-extra-error')).toHaveTextContent(
+          "Couldn't save · Tap to retry"
+        );
+      } else {
+        expect(screen.getByRole('alert')).toHaveTextContent('Could not save');
+      }
     }
   );
 
@@ -480,5 +486,39 @@ describe('GroceryList — everyday extras', () => {
     );
     expect(within(section).getByText('1/1 items')).toBeVisible();
     expect(within(section).getByTestId('grocery-extra-row')).not.toBeVisible();
+  });
+
+  it('renders unified check error inside the checkbox button and keeps mutation error in the bottom alert', async () => {
+    const sync = vi.fn().mockResolvedValue(undefined);
+    useWeekStore.setState({ groceryExtras: [extra], sync });
+    mockUpdateExtra.mockRejectedValueOnce(new Error('check failed'));
+    const View = () => (
+      <GroceryList
+        weekOffset={0}
+        items={[]}
+        extras={useWeekStore((state) => state.groceryExtras)}
+      />
+    );
+    render(<View />);
+
+    fireEvent.click(screen.getByTestId('grocery-extra-checkbox'));
+    await waitFor(() => expect(screen.getByTestId('grocery-extra-error')).toBeInTheDocument());
+    expect(screen.getByTestId('grocery-extra-checkbox')).toContainElement(
+      screen.getByTestId('grocery-extra-error')
+    );
+    expect(screen.getByTestId('grocery-extra-error')).toHaveTextContent(
+      "Couldn't save · Tap to retry"
+    );
+
+    mockUpdateExtra.mockRejectedValueOnce(new Error('rename failed'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Coffee' }));
+    const input = screen.getByRole('textbox', { name: 'Extra name' });
+    fireEvent.change(input, { target: { value: 'Espresso' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Could not save. Refreshing; try again.')).toBeInTheDocument()
+    );
+    expect(screen.queryByTestId('grocery-extra-error')).not.toBeInTheDocument();
   });
 });

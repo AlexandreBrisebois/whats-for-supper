@@ -546,7 +546,9 @@ describe('GroceryList — optimistic grocery state synchronization', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { rerender } = render(<GroceryList weekOffset={0} items={duplicateItems} />);
 
-    seedChecks(Object.fromEntries(duplicateItems.map((item) => [item.rowId!, true])));
+    act(() => {
+      seedChecks(Object.fromEntries(duplicateItems.map((item) => [item.rowId!, true])));
+    });
     rerender(<GroceryList weekOffset={0} items={duplicateItems} />);
     rerender(<GroceryList weekOffset={0} items={duplicateItems} />);
 
@@ -1064,5 +1066,62 @@ describe('GroceryList — runtime aisle order', () => {
     } finally {
       useFamilyStore.setState({ loadAisleOrder: originalLoadAisleOrder });
     }
+  });
+});
+
+describe('GroceryList — conflict error rendering', () => {
+  it('renders quantity_updated copy on demand_changed 409 and auto-clears on remote check update', async () => {
+    const item = makeItem('Tomato', 'Produce', 'row-tomato', {
+      demandIdentity: 'food:tomato',
+      unitText: 'g',
+      quantityComplete: true,
+      quantity: scalarQuantity(200),
+    });
+    const updatedItem = {
+      ...item,
+      rowVersion: '2',
+      quantity: scalarQuantity(400),
+    };
+    const epoch = useWeekStore.getState().groceryPresentationEpoch;
+    useWeekStore.setState({
+      weekStartDate: '2025-01-06',
+      groceryVersionWeek: '2025-01-06',
+      groceryListVersion: '1',
+      groceryItems: [item],
+      authoritativeGroceryChecks: { [item.rowId!]: false },
+    });
+    mockToggleGroceryItem.mockRejectedValueOnce({
+      code: 'grocery_conflict',
+      current: {
+        weekStartDate: '2025-01-06',
+        listVersion: '2',
+        presentationVersion: '1',
+        presentationEpoch: epoch,
+        rowVersion: '2',
+        rows: [updatedItem],
+        checks: { [item.rowId!]: false },
+      },
+    });
+
+    const View = () => <GroceryList weekOffset={0} items={useWeekStore((s) => s.groceryItems)} />;
+    render(<View />);
+
+    fireEvent.click(screen.getByTestId('grocery-item-checkbox'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('grocery-item-error')).toHaveAttribute(
+        'data-error-kind',
+        'quantity_updated'
+      )
+    );
+    expect(screen.getByTestId('grocery-item-error')).toHaveTextContent('Updated · Tap to check');
+
+    act(() => {
+      useWeekStore.setState({
+        authoritativeGroceryChecks: { [item.rowId!]: true },
+      });
+    });
+
+    expect(screen.queryByTestId('grocery-item-error')).not.toBeInTheDocument();
   });
 });

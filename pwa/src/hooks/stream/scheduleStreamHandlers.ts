@@ -1,5 +1,6 @@
 import { demoSession } from '@/lib/api/demo-session';
 import { absoluteMonday, civilDate, weekOffsetFor } from '@/lib/deployment-calendar';
+import { groceryVersion } from '@/lib/grocery/rowState';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
 import { useWeekStore } from '@/store/weekStore';
@@ -166,8 +167,19 @@ export const scheduleStreamHandlers = {
       weekStartDate === state.weekStartDate &&
       weekOffsetFor(weekStartDate, state.calendar?.referenceWeekStartDate) === state.weekOffset
     ) {
-      state.applyGrocerySnapshot(payload);
-      void state.refreshGroceries();
+      const previousVersion =
+        state.groceryVersionWeek === weekStartDate
+          ? groceryVersion(state.groceryListVersion)
+          : null;
+      const incomingVersion = groceryVersion(payload.groceryListVersion);
+      const isCompletePayload =
+        payload.groceryListVersion !== undefined && Array.isArray(payload.groceryItems);
+      const applied = state.applyGrocerySnapshot(payload);
+      const versionAdvanced =
+        incomingVersion !== null && (previousVersion === null || incomingVersion > previousVersion);
+      if (!isCompletePayload || !applied || versionAdvanced) {
+        void state.refreshGroceries();
+      }
     }
   },
 

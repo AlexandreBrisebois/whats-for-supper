@@ -123,15 +123,24 @@ import { useScheduleStream } from './useScheduleStream';
 type EventHandler = (event: MessageEvent) => void;
 
 class MockEventSource {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSED = 2;
   static instances: MockEventSource[] = [];
+  static throwOnConstruct = false;
 
   url: string;
   withCredentials: boolean;
-  onerror: (() => void) | null = null;
+  readyState = MockEventSource.OPEN;
+  onopen: (() => void) | null = null;
+  onerror: ((e?: unknown) => void) | null = null;
 
   private listeners: Map<string, EventHandler[]> = new Map();
 
   constructor(url: string, options?: { withCredentials?: boolean }) {
+    if (MockEventSource.throwOnConstruct) {
+      throw new Error('construct failed');
+    }
     this.url = url;
     this.withCredentials = options?.withCredentials ?? false;
     MockEventSource.instances.push(this);
@@ -158,6 +167,7 @@ beforeEach(() => {
   // @ts-expect-error — replacing with mock
   global.EventSource = MockEventSource;
   MockEventSource.instances = [];
+  MockEventSource.throwOnConstruct = false;
   mockSession = null;
   mockWeekOffset = 0;
   mockWeekStartDate = '2025-01-13';
@@ -842,5 +852,143 @@ describe('demoSession.resetRequired gating and onResume coalescing', () => {
     expect(mockCaptureHydrate).toHaveBeenCalledTimes(2);
     expect(mockInvalidateCalendar).toHaveBeenCalledTimes(2);
     expect(mockWeekSync).toHaveBeenCalledTimes(2);
+  });
+
+  it('reconnects with jittered exponential backoff when EventSource enters CLOSED state', () => {
+    vi.useFakeTimers();
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { source: first } = setupHook();
+      expect(MockEventSource.instances).toHaveLength(1);
+
+      first.readyState = MockEventSource.CLOSED;
+      first.onerror?.({});
+      expect(mockSetConnected).toHaveBeenLastCalledWith(false);
+      expect(MockEventSource.instances).toHaveLength(1);
+
+      vi.advanceTimersByTime(1999);
+      expect(MockEventSource.instances).toHaveLength(1);
+      vi.advanceTimersByTime(1);
+      expect(MockEventSource.instances).toHaveLength(2);
+
+      const second = MockEventSource.instances[1]!;
+      second.readyState = MockEventSource.CLOSED;
+      second.onerror?.({});
+      vi.advanceTimersByTime(3999);
+      expect(MockEventSource.instances).toHaveLength(2);
+      vi.advanceTimersByTime(1);
+      expect(MockEventSource.instances).toHaveLength(3);
+
+      const third = MockEventSource.instances[2]!;
+      third.onopen?.();
+      expect(mockSetConnected).toHaveBeenLastCalledWith(true);
+
+      third.readyState = MockEventSource.CLOSED;
+      third.onerror?.({});
+      vi.advanceTimersByTime(2000);
+      expect(MockEventSource.instances).toHaveLength(4);
+    } finally {
+      randomSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('does not close or recreate EventSource on transient non-CLOSED error', () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { source } = setupHook();
+      source.readyState = MockEventSource.CONNECTING;
+      source.onerror?.({});
+
+      expect(mockSetConnected).toHaveBeenLastCalledWith(false);
+      expect(source.close).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(60000);
+      expect(MockEventSource.instances).toHaveLength(1);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('does not schedule retry if initial EventSource construction throws, but retries if reconnect construction throws', () => {
+    vi.useFakeTimers();
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      MockEventSource.throwOnConstruct = true;
+      renderHook(() => useScheduleStream());
+      expect(MockEventSource.instances).toHaveLength(0);
+      vi.advanceTimersByTime(60000);
+      expect(MockEventSource.instances).toHaveLength(0);
+
+      MockEventSource.throwOnConstruct = false;
+      const { source } = setupHook();
+      source.readyState = MockEventSource.CLOSED;
+      source.onerror?.({});
+
+      MockEventSource.throwOnConstruct = true;
+      vi.advanceTimersByTime(2000);
+      expect(MockEventSource.instances).toHaveLength(1);
+
+      MockEventSource.throwOnConstruct = false;
+      vi.advanceTimersByTime(4000);
+      expect(MockEventSource.instances).toHaveLength(2);
+    } finally {
+      randomSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('recreates closed EventSource immediately on visibilitychange, pageshow, and online', () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { source: first } = setupHook();
+      first.readyState = MockEventSource.CLOSED;
+      first.onerror?.({});
+
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(MockEventSource.instances).toHaveLength(2);
+
+      const second = MockEventSource.instances[1]!;
+      second.readyState = MockEventSource.CLOSED;
+      vi.advanceTimersByTime(150);
+      const persisted = new Event('pageshow');
+      Object.defineProperty(persisted, 'persisted', { value: true });
+      window.dispatchEvent(persisted);
+      expect(MockEventSource.instances).toHaveLength(3);
+
+      const third = MockEventSource.instances[2]!;
+      third.readyState = MockEventSource.CLOSED;
+      vi.advanceTimersByTime(150);
+      window.dispatchEvent(new Event('online'));
+      expect(MockEventSource.instances).toHaveLength(4);
+      expect(mockRefreshGroceries).toHaveBeenCalledTimes(1);
+      expect(mockRefreshSession).toHaveBeenCalledTimes(3);
+      expect(mockCaptureHydrate).toHaveBeenCalledTimes(3);
+      expect(mockWeekSync).toHaveBeenCalledTimes(2);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('cancels pending reconnect timer and ignores late callbacks on unmount', () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { result, source } = setupHook();
+      source.readyState = MockEventSource.CLOSED;
+      source.onerror?.({});
+
+      result.unmount();
+      vi.advanceTimersByTime(60000);
+      expect(MockEventSource.instances).toHaveLength(1);
+      expect(source.onopen).toBeNull();
+      expect(source.onerror).toBeNull();
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

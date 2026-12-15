@@ -352,7 +352,7 @@ describe('weekStore — grocery reclassification', () => {
 });
 
 describe('grocery freshness reread lifetime', () => {
-  it.each(['week', 'reference', 'freshness', 'checks'] as const)(
+  it.each(['week', 'reference', 'freshness'] as const)(
     'rejects a late response after newer %s state',
     async (change) => {
       let resolve!: (value: any) => void;
@@ -370,7 +370,6 @@ describe('grocery freshness reread lifetime', () => {
         useWeekStore.setState({ calendar: { ...calendar, referenceWeekStartDate: '2024-12-30' } });
       if (change === 'freshness')
         useWeekStore.setState({ groceryRefresh: { status: 'current', version: 'new' } });
-      if (change === 'checks') usePlannerStore.setState({ groceryState: { pasta: true } });
       resolve({
         ...makeScheduleDays(),
         groceryItems: [{ displayName: 'stale' }],
@@ -379,8 +378,61 @@ describe('grocery freshness reread lifetime', () => {
       });
       await pending;
       expect(useWeekStore.getState().groceryItems).toEqual([]);
-      if (change === 'checks')
-        expect(usePlannerStore.getState().groceryState).toEqual({ pasta: true });
     }
   );
+
+  it('applies remote grocery snapshot even when local groceryState changed during in-flight refreshGroceries', async () => {
+    let resolve!: (value: any) => void;
+    vi.mocked(getSchedule).mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      })
+    );
+    usePlannerStore.setState({ groceryState: { pasta: false } });
+    const pending = useWeekStore.getState().refreshGroceries();
+    usePlannerStore.setState({ groceryState: { pasta: true } });
+    resolve({
+      ...makeScheduleDays(),
+      groceryListVersion: '3',
+      groceryItems: [
+        { rowId: 'pasta', displayName: 'Pasta', section: 'Pantry', normalizedKey: 'pasta' },
+      ],
+      groceryState: { pasta: false, milk: true },
+    });
+    await pending;
+    expect(useWeekStore.getState().groceryItems).toHaveLength(1);
+    expect(useWeekStore.getState().groceryListVersion).toBe('3');
+    expect(usePlannerStore.getState().groceryState).toEqual({ pasta: false, milk: true });
+  });
+
+  it('skips redundant store writes on pure same-version echo in applyGrocerySnapshot', () => {
+    const items = [
+      { rowId: 'pasta', displayName: 'Pasta', section: 'Pantry', normalizedKey: 'pasta' },
+    ];
+    const snapshot = {
+      weekStartDate: '2025-01-06',
+      groceryListVersion: '5',
+      groceryItems: items as any,
+      groceryState: { pasta: true },
+    };
+    expect(useWeekStore.getState().applyGrocerySnapshot(snapshot)).toBe(true);
+    const weekSpy = vi.fn();
+    const unsubWeek = useWeekStore.subscribe(weekSpy);
+    const plannerSpy = vi.fn();
+    const unsubPlanner = usePlannerStore.subscribe(plannerSpy);
+
+    expect(useWeekStore.getState().applyGrocerySnapshot(snapshot)).toBe(true);
+    expect(weekSpy).not.toHaveBeenCalled();
+    expect(plannerSpy).not.toHaveBeenCalled();
+
+    usePlannerStore.setState({ groceryState: { pasta: false } });
+    plannerSpy.mockClear();
+    expect(useWeekStore.getState().applyGrocerySnapshot(snapshot)).toBe(true);
+    expect(weekSpy).not.toHaveBeenCalled();
+    expect(plannerSpy).toHaveBeenCalledTimes(1);
+    expect(usePlannerStore.getState().groceryState).toEqual({ pasta: true });
+
+    unsubWeek();
+    unsubPlanner();
+  });
 });

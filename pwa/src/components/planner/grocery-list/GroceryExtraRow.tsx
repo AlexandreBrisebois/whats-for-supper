@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Check, CheckCircle2, Circle, Edit3, Tag, Trash2 } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Circle, Edit3, Tag, Trash2 } from 'lucide-react';
 import type { GroceryExtraDto } from '@/lib/api/generated/models';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
@@ -10,11 +10,12 @@ import {
   type PreserveCheckFocusFn,
 } from './helpers';
 import { ExtraSectionPicker } from './SectionPicker';
+import type { ExtraErrorKind } from './useGroceryExtras';
 
 interface GroceryExtraRowProps {
   extra: GroceryExtraDto;
   pending: boolean;
-  error: boolean;
+  errorKind?: ExtraErrorKind;
   editing: boolean;
   editingName: string;
   isSectionPickerOpen: boolean;
@@ -35,7 +36,7 @@ interface GroceryExtraRowProps {
 export function GroceryExtraRow({
   extra,
   pending,
-  error,
+  errorKind,
   editing,
   editingName,
   isSectionPickerOpen,
@@ -113,13 +114,28 @@ export function GroceryExtraRow({
               ) : (
                 <Circle className="shrink-0 text-icon-affordance" size={20} />
               )}
-              <span className={cn('min-w-0 flex-1', extra.checked && 'line-through opacity-60')}>
-                <span className="block font-medium text-ink-body" data-testid="grocery-extra-name">
-                  {extra.name}
+              <span className="min-w-0 flex-1">
+                <span className={cn('block', extra.checked && 'line-through opacity-60')}>
+                  <span
+                    className="block font-medium text-ink-body"
+                    data-testid="grocery-extra-name"
+                  >
+                    {extra.name}
+                  </span>
+                  <span className="text-xs font-bold text-sunlight-ink">
+                    {t('grocery.extra', 'Extra')}
+                  </span>
                 </span>
-                <span className="text-xs font-bold text-sunlight-ink">
-                  {t('grocery.extra', 'Extra')}
-                </span>
+                {errorKind === 'check' && (
+                  <span
+                    data-testid="grocery-extra-error"
+                    role="alert"
+                    className="mt-1 flex items-center gap-1 text-xs font-medium text-hearth-ink"
+                  >
+                    <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
+                    <span>{t('grocery.toggleSaveError', "Couldn't save · Tap to retry")}</span>
+                  </span>
+                )}
               </span>
             </button>
           ) : (
@@ -176,8 +192,8 @@ export function GroceryExtraRow({
           onSelectSection={(nextSection) => onMutateExtra(extra, { grocerySection: nextSection })}
         />
       )}
-      {(pending || error) && (
-        <p className="px-3 text-xs font-bold" role={error ? 'alert' : 'status'}>
+      {(pending || errorKind === 'mutation') && (
+        <p className="px-3 text-xs font-bold" role={errorKind === 'mutation' ? 'alert' : 'status'}>
           {pending
             ? t('grocery.savingExtra', 'Saving…')
             : t('grocery.extraSaveError', 'Could not save. Refreshing; try again.')}

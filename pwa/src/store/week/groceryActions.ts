@@ -85,6 +85,25 @@ export function createGroceryActions(
           Object.entries(checks).some(([id, checked]) => known[id] !== checked))
       )
         return false;
+      const isPureSameVersionEcho =
+        !changedEpoch &&
+        previous !== null &&
+        previous === version &&
+        !stalePresentation &&
+        (priorPresentation === null || presentation.version === priorPresentation.version) &&
+        snapshot.groceryRefresh === undefined &&
+        current.groceryItems.length === (snapshot.groceryItems?.length ?? 0);
+      if (isPureSameVersionEcho) {
+        const nextChecks = overlayGroceryIntents(week, checks);
+        const currentChecks = usePlannerStore.getState().groceryState;
+        const checksDiffer =
+          Object.keys(nextChecks).length !== Object.keys(currentChecks).length ||
+          Object.entries(nextChecks).some(([id, checked]) => currentChecks[id] !== checked);
+        if (checksDiffer) {
+          usePlannerStore.getState().setGroceryState(nextChecks);
+        }
+        return true;
+      }
       if (changedEpoch) retireGroceryIntents();
       set({
         groceryItems: stalePresentation
@@ -117,7 +136,6 @@ export function createGroceryActions(
       } = get();
       const expectedPresentationEpoch = get().groceryPresentationEpoch;
       const reference = calendar?.referenceWeekStartDate;
-      const checks = usePlannerStore.getState().groceryState;
       if (!weekStartDate || !reference) return;
       try {
         const snapshot = await getSchedule(weekOffset, reference);
@@ -130,8 +148,7 @@ export function createGroceryActions(
           current.calendar?.referenceWeekStartDate !== reference ||
           current.groceryRefresh !== groceryRefresh ||
           current.groceryExtras !== groceryExtras ||
-          current.pendingGroceryExtraIds !== pendingGroceryExtraIds ||
-          usePlannerStore.getState().groceryState !== checks
+          current.pendingGroceryExtraIds !== pendingGroceryExtraIds
         )
           return;
         if (absoluteMonday(snapshot.weekStartDate) !== weekStartDate) return;

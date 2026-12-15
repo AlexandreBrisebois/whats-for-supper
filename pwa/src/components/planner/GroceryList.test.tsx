@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import {
   GroceryList,
@@ -126,4 +126,108 @@ beforeEach(() => {
   mockAddToast.mockImplementation(() => `toast-${++toastSeq}`);
   mockRemoveToast.mockReset();
   mockLocale.value = 'en';
+});
+
+describe('screen wake lock in GroceryList', () => {
+  const originalWakeLockDescriptor = Object.getOwnPropertyDescriptor(navigator, 'wakeLock');
+  const originalVisibilityDescriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+
+  afterEach(() => {
+    if (originalWakeLockDescriptor) {
+      Object.defineProperty(navigator, 'wakeLock', originalWakeLockDescriptor);
+    } else {
+      Reflect.deleteProperty(navigator, 'wakeLock');
+    }
+
+    if (originalVisibilityDescriptor) {
+      Object.defineProperty(document, 'visibilityState', originalVisibilityDescriptor);
+    } else {
+      Reflect.deleteProperty(document, 'visibilityState');
+    }
+  });
+
+  it('acquires wake lock on mobile fullscreen, re-acquires on visibilitychange, and releases on unmount', async () => {
+    const firstSentinel = {
+      released: false,
+      release: vi.fn().mockResolvedValue(undefined),
+    };
+    const secondSentinel = {
+      released: false,
+      release: vi.fn().mockResolvedValue(undefined),
+    };
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(firstSentinel)
+      .mockResolvedValueOnce(secondSentinel);
+
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request },
+    });
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      value: 'visible',
+    });
+
+    const { unmount } = render(<GroceryList weekOffset={0} items={WATER_ROWS} />);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith('screen');
+
+    firstSentinel.released = true;
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await Promise.resolve();
+    });
+
+    expect(request).toHaveBeenCalledTimes(2);
+
+    unmount();
+
+    expect(secondSentinel.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not acquire wake lock when isEmbedded is true', async () => {
+    const request = vi.fn().mockResolvedValue({
+      released: false,
+      release: vi.fn().mockResolvedValue(undefined),
+    });
+
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request },
+    });
+
+    render(<GroceryList weekOffset={0} items={WATER_ROWS} isEmbedded={true} />);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('degrades silently when navigator.wakeLock is absent or rejects', async () => {
+    Reflect.deleteProperty(navigator, 'wakeLock');
+    expect(() => render(<GroceryList weekOffset={0} items={WATER_ROWS} />)).not.toThrow();
+
+    const request = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request },
+    });
+
+    const { unmount } = render(<GroceryList weekOffset={0} items={WATER_ROWS} />);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(() => unmount()).not.toThrow();
+  });
 });

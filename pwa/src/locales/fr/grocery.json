@@ -38,6 +38,7 @@
     "savingExtra": "Enregistrement…",
     "extraSaveError": "Impossible d’enregistrer. Actualisation en cours; réessayez.",
     "toggleSaveError": "Échec de l’enregistrement · Touchez pour réessayer",
+    "quantityUpdatedRetry": "Quantité modifiée · Touchez pour cocher",
     "aisles": {
       "Produce": "Fruits et légumes",
       "Deli": "Charcuterie",

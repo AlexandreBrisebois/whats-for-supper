@@ -33,7 +33,7 @@ import { useCooksModeCompletionAndIssues } from './cooks-mode/useCooksModeComple
 import { useCooksModeInstructionEdit } from './cooks-mode/useCooksModeInstructionEdit';
 import { useCooksModeNavigation } from './cooks-mode/useCooksModeNavigation';
 import { useCooksModeProjection } from './cooks-mode/useCooksModeProjection';
-import { useScreenWakeLock } from './cooks-mode/useScreenWakeLock';
+import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
 
 export type { CooksModeProps } from './cooks-mode/types';
 

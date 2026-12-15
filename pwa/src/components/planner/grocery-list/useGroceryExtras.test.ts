@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   weekState: {
     weekStartDate: '2026-12-07' as string | null,
     pendingGroceryExtraIds: new Set<string>(),
+    groceryExtras: [] as GroceryExtraDto[],
   },
 }));
 
@@ -47,6 +48,7 @@ vi.mock('@/store/weekStore', () => ({
         removeGroceryExtra: typeof mocks.removeGroceryExtra;
         setGroceryExtraPending: typeof mocks.setGroceryExtraPending;
         pendingGroceryExtraIds: Set<string>;
+        groceryExtras: GroceryExtraDto[];
       }) => unknown
     ) =>
       selector({
@@ -54,6 +56,7 @@ vi.mock('@/store/weekStore', () => ({
         removeGroceryExtra: mocks.removeGroceryExtra,
         setGroceryExtraPending: mocks.setGroceryExtraPending,
         pendingGroceryExtraIds: mocks.weekState.pendingGroceryExtraIds,
+        groceryExtras: mocks.weekState.groceryExtras,
       }),
     {
       getState: () => ({
@@ -86,6 +89,7 @@ describe('useGroceryExtras', () => {
     vi.clearAllMocks();
     mocks.weekState.weekStartDate = '2026-12-07';
     mocks.weekState.pendingGroceryExtraIds = new Set<string>();
+    mocks.weekState.groceryExtras = [];
     mocks.suggestGroceryExtraNames.mockResolvedValue([]);
     mocks.sync.mockResolvedValue(undefined);
   });
@@ -284,5 +288,130 @@ describe('useGroceryExtras', () => {
     });
     expect(result.current.extraName).toBe('Almond milk');
     expect(result.current.suggestionsOpen).toBe(false);
+  });
+
+  it('reconciles convergent and absent check conflicts without sync or error', async () => {
+    const extra1 = { ...makeExtra('extra-1', 'Milk'), version: 1 };
+    const extra2 = { ...makeExtra('extra-2', 'Eggs'), version: 1 };
+
+    const { result } = renderHook(() =>
+      useGroceryExtras({
+        weekStartDate: '2026-12-07',
+        currentWeekStartDate: '2026-12-07',
+        dismissPortionsSummary,
+        preserveCheckFocus,
+        setReclassifyOpen,
+      })
+    );
+
+    const convergentCurrent = { ...extra1, version: 2, checked: true };
+    mocks.updateGroceryExtra.mockRejectedValueOnce({ current: convergentCurrent });
+    await act(async () => {
+      await result.current.mutateExtra(extra1, { checked: true });
+    });
+
+    expect(mocks.upsertGroceryExtra).toHaveBeenCalledWith(convergentCurrent);
+    expect(mocks.sync).not.toHaveBeenCalled();
+    expect(result.current.extraErrors.size).toBe(0);
+
+    mocks.updateGroceryExtra.mockRejectedValueOnce({ absent: true });
+    await act(async () => {
+      await result.current.mutateExtra(extra2, { checked: true });
+    });
+
+    expect(mocks.removeGroceryExtra).toHaveBeenCalledWith('extra-2');
+    expect(mocks.sync).not.toHaveBeenCalled();
+    expect(result.current.extraErrors.size).toBe(0);
+  });
+
+  it('retries retry_drift check conflict once and sets check error on repeated failure', async () => {
+    const extra = { ...makeExtra('extra-1', 'Milk'), version: 1 };
+    const drifted = { ...extra, version: 2, checked: false };
+    const resolved = { ...extra, version: 3, checked: true };
+
+    mocks.updateGroceryExtra
+      .mockRejectedValueOnce({ current: drifted })
+      .mockResolvedValueOnce(resolved);
+
+    const { result } = renderHook(() =>
+      useGroceryExtras({
+        weekStartDate: '2026-12-07',
+        currentWeekStartDate: '2026-12-07',
+        dismissPortionsSummary,
+        preserveCheckFocus,
+        setReclassifyOpen,
+      })
+    );
+
+    await act(async () => {
+      await result.current.mutateExtra(extra, { checked: true });
+    });
+
+    expect(mocks.updateGroceryExtra).toHaveBeenCalledTimes(2);
+    expect(mocks.updateGroceryExtra.mock.calls[1]?.[0]).toEqual(drifted);
+    expect(mocks.upsertGroceryExtra).toHaveBeenCalledWith(resolved);
+    expect(result.current.extraErrors.size).toBe(0);
+
+    const driftedAgain = { ...extra, version: 4, checked: false };
+    mocks.updateGroceryExtra
+      .mockRejectedValueOnce({ current: drifted })
+      .mockRejectedValueOnce({ current: driftedAgain });
+
+    await act(async () => {
+      await result.current.mutateExtra(extra, { checked: true });
+    });
+
+    expect(mocks.updateGroceryExtra).toHaveBeenCalledTimes(4);
+    expect(result.current.extraErrors.get('extra-1')).toBe('check');
+  });
+
+  it('sets check vs mutation error kinds, ignores absent on delete, and auto-clears on remote advance', async () => {
+    const extra = { ...makeExtra('extra-1', 'Milk'), version: 1 };
+    mocks.weekState.groceryExtras = [extra];
+
+    const { result, rerender } = renderHook(
+      ({ weekStartDate }) =>
+        useGroceryExtras({
+          weekStartDate,
+          currentWeekStartDate: weekStartDate,
+          dismissPortionsSummary,
+          preserveCheckFocus,
+          setReclassifyOpen,
+        }),
+      { initialProps: { weekStartDate: '2026-12-07' } }
+    );
+
+    const renamed = { ...extra, version: 2, name: 'Oat Milk', checked: false };
+    mocks.upsertGroceryExtra.mockImplementation((nextExtra: GroceryExtraDto) => {
+      mocks.weekState.groceryExtras = [nextExtra];
+    });
+    mocks.updateGroceryExtra.mockRejectedValueOnce({ current: renamed });
+    await act(async () => {
+      await result.current.mutateExtra(extra, { checked: true });
+    });
+    expect(result.current.extraErrors.get('extra-1')).toBe('check');
+    expect(mocks.sync).toHaveBeenCalledTimes(1);
+
+    mocks.weekState.groceryExtras = [{ ...extra, version: 3 }];
+    rerender({ weekStartDate: '2026-12-07' });
+    expect(result.current.extraErrors.has('extra-1')).toBe(false);
+
+    mocks.weekState.groceryExtras = [extra];
+    rerender({ weekStartDate: '2026-12-07' });
+    mocks.updateGroceryExtra.mockRejectedValueOnce(new Error('network error'));
+    await act(async () => {
+      await result.current.mutateExtra(extra, { name: 'Soy Milk' });
+    });
+    expect(result.current.extraErrors.get('extra-1')).toBe('mutation');
+
+    rerender({ weekStartDate: '2026-12-14' });
+    expect(result.current.extraErrors.has('extra-1')).toBe(false);
+
+    mocks.deleteGroceryExtra.mockRejectedValueOnce({ absent: true });
+    await act(async () => {
+      await result.current.handleDeleteExtra(extra);
+    });
+    expect(result.current.extraErrors.size).toBe(0);
+    expect(mocks.sync).toHaveBeenCalledTimes(2);
   });
 });
