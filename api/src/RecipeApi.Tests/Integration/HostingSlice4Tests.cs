@@ -31,7 +31,7 @@ public sealed class HostingSlice4Tests
             Name = name,
             Description = $"{name} description",
             Ingredients = $"[\"100 g {ing}\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([(ing, "100", "g")], 2),
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([(ing, "100", "g")], 2),
             IsReady = true,
             IsDiscoverable = true,
             Servings = 2,

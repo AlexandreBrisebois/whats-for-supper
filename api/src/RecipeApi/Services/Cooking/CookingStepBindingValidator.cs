@@ -25,7 +25,7 @@ internal static class CookingStepBindingValidator
         var row = content.IngredientLines.Single(x => x.Id == binding.IngredientLineId);
         return binding.Role switch
         {
-            "whole" => row.Amount is not null && QuantityMath.IsCanonical(row.Amount),
+            "whole" => row.Amount is not null && QuantityMath.IsNormalized(row.Amount),
             "fraction" => FractionAmount(row, binding) is not null && AnnotationValid(step, binding),
             "remainder" => true,
             "perItem" => HasUniqueBindingId(content, binding.Id) && DoseValid(row, binding) && CountProof(content, binding) is not null,
@@ -50,7 +50,7 @@ internal static class CookingStepBindingValidator
         {
             if (!binding.Payload.TryGetProperty("fraction", out var raw) ||
                 raw.Deserialize<GroceryRational>(Json) is not { } fraction ||
-                !QuantityMath.IsCanonical(new("scalar", fraction)) ||
+                !QuantityMath.IsNormalized(new("scalar", fraction)) ||
                 BigInteger.Parse(fraction.N) > BigInteger.Parse(fraction.D))
                 return null;
             return QuantityMath.Multiply(row.Amount, fraction);
@@ -84,7 +84,7 @@ internal static class CookingStepBindingValidator
         var row = after.IngredientLines.SingleOrDefault(x => x.Id == proof.Row.Id);
         return step is not null && row is not null && step.Text == proof.Step.Text &&
             step.TextRevision == proof.Step.TextRevision && SameRowDependencies(proof.Row, row) &&
-            row.Amount is { Kind: "scalar" } && QuantityMath.IsCanonical(row.Amount) &&
+            row.Amount is { Kind: "scalar" } && QuantityMath.IsNormalized(row.Amount) &&
             step.Bindings.Count(raw => ReadBinding(raw)?.Id == proof.Use.Id &&
                 proof.Step.Bindings.Any(old => JsonElement.DeepEquals(old, raw))) == 1;
     }
@@ -98,7 +98,7 @@ internal static class CookingStepBindingValidator
         try
         {
             return binding.Payload.TryGetProperty("amount", out var amount) &&
-                QuantityMath.IsCanonical(amount.Deserialize<GroceryQuantity>(Json)) &&
+                QuantityMath.IsNormalized(amount.Deserialize<GroceryQuantity>(Json)) &&
                 binding.Payload.TryGetProperty("unit", out var unit) &&
                 unit.Deserialize<RecipeUnitDto>(Json) == row.Unit;
         }
@@ -112,7 +112,7 @@ internal static class CookingStepBindingValidator
             return binding.Payload.TryGetProperty("dose", out var dose) && dose.ValueKind == JsonValueKind.Object &&
                 dose.TryGetProperty("amount", out var raw) &&
                 raw.Deserialize<GroceryQuantity>(Json) is { Kind: "scalar" } amount &&
-                QuantityMath.IsCanonical(amount) && dose.TryGetProperty("unit", out var unit) &&
+                QuantityMath.IsNormalized(amount) && dose.TryGetProperty("unit", out var unit) &&
                 unit.Deserialize<RecipeUnitDto>(Json) is { } doseUnit && doseUnit == row.Unit;
         }
         catch (JsonException) { return false; }

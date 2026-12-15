@@ -19,17 +19,17 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
     private static readonly DateTimeOffset Tuesday = DateTimeOffset.Parse("2026-10-13T12:00:00Z");
     private static readonly JsonSerializerOptions CanonicalJson = new(JsonSerializerDefaults.Web);
 
-    private static string BuildCanonicalContent(
+    private static string BuildStructuredContent(
         int? servings,
         string amountText,
         string unitText,
         string name,
-        string? existingCanonicalContent = null,
+        string? existingStructuredContent = null,
         IReadOnlyList<string>? instructions = null)
     {
-        var existing = string.IsNullOrWhiteSpace(existingCanonicalContent)
+        var existing = string.IsNullOrWhiteSpace(existingStructuredContent)
             ? null
-            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingCanonicalContent, CanonicalJson);
+            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingStructuredContent, CanonicalJson);
         var existingId = existing is { IngredientLines.Count: > 0 }
             ? existing.IngredientLines[0].Id
             : Guid.NewGuid();
@@ -75,7 +75,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
             Servings = 2,
             Ingredients = "[\"200 g pasta\"]",
             RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}",
-            StructuredContent = BuildCanonicalContent(2, "200", "g", "pasta")
+            StructuredContent = BuildStructuredContent(2, "200", "g", "pasta")
         };
         var other = new Recipe { Name = "Tuesday soup", Ingredients = "[]" };
         db.Recipes.AddRange(recipe, other);
@@ -143,7 +143,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         Assert.Equal("2026-10-13", schedule.GetProperty("days")[4].GetProperty("preparation").GetProperty("preparedOn").GetString());
         var corrected = (await db.Recipes.FindAsync(recipe))!;
         corrected.Servings = 3; corrected.Ingredients = "[\"300 g pasta\"]";
-        corrected.StructuredContent = BuildCanonicalContent(3, "300", "g", "pasta", corrected.StructuredContent);
+        corrected.StructuredContent = BuildStructuredContent(3, "300", "g", "pasta", corrected.StructuredContent);
         await db.SaveChangesAsync();
         ((DeploymentCalendarIntegrationTests.CalendarClock)scope.ServiceProvider.GetRequiredService<IClock>()).UtcNow = Tuesday.AddDays(2);
         Assert.Equal(prepared.GetRawText(), (await Prepare(client, request)).GetProperty("preparation").GetRawText());
@@ -161,7 +161,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
             Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(PrepareUrl, captured)).StatusCode);
             row.OverrideServings = 6; await db.SaveChangesAsync();
             var source = await db.Recipes.FindAsync(recipe); source!.Ingredients = "[\"300 g pasta\"]";
-            source.StructuredContent = BuildCanonicalContent(source.Servings, "300", "g", "pasta", source.StructuredContent);
+            source.StructuredContent = BuildStructuredContent(source.Servings, "300", "g", "pasta", source.StructuredContent);
             await db.SaveChangesAsync();
             Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(PrepareUrl, captured)).StatusCode);
             var entry = await db.CalendarEvents.SingleAsync(x => x.Date == Friday); db.CalendarEvents.Remove(entry); await db.SaveChangesAsync();

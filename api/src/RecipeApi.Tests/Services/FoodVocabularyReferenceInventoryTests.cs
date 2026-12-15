@@ -193,7 +193,7 @@ public sealed class FoodVocabularyReferenceInventoryTests
                 await orchestrator.TriggerChildAsync(Assert.Single(parent.Tasks), "url-import", parameters);
                 break;
             case "physical":
-                var canonical = new StructuredRecipeContentStore(db, clock,
+                var store = new StructuredRecipeContentStore(db, clock,
                     new SupperProjectionInvalidation(db, clock, new DeploymentCalendar(new ConfigurationBuilder().Build())), vocabulary, new ValidationService());
                 var authority = await vocabulary.CaptureAuthorityAsync(null);
                 var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
@@ -201,7 +201,7 @@ public sealed class FoodVocabularyReferenceInventoryTests
                 recipe.StructuredContent = JsonSerializer.Serialize(content, new JsonSerializerOptions(JsonSerializerDefaults.Web));
                 recipe.FoodMappingEvidence = evidence;
                 await db.SaveChangesAsync();
-                await canonical.EditAsync(recipe.Id, content.SourceRevision, Guid.NewGuid(),
+                await store.EditAsync(recipe.Id, content.SourceRevision, Guid.NewGuid(),
                     new RecipeApi.Dto.UpdateRecipeDto { ExpectedContentRevision = content.ContentRevision, Name = "Mapped before retirement" });
                 var configuration = new ConfigurationBuilder()
                     .AddInMemoryCollection(new Dictionary<string, string?>

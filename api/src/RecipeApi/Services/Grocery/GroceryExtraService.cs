@@ -34,7 +34,7 @@ public sealed class GroceryExtraService(RecipeDbContext db, IClock clock, Deploy
         var normalized = IngredientNormalizer.Normalize(name);
         if (normalized.Length == 0) throw new GroceryExtraValidationException("Name is required.");
         var stored = await db.IngredientCategories.AsNoTracking().SingleOrDefaultAsync(x => x.NormalizedKey == normalized, ct);
-        var section = stored is not null && GrocerySections.TryGetCanonicalName(stored.GrocerySection, out var storedSection)
+        var section = stored is not null && GrocerySections.TryGetStandardName(stored.GrocerySection, out var storedSection)
             ? storedSection
             : GrocerySections.ToDisplayName(aisleMapper.MapToSection(normalized));
         var row = GroceryExtraOccurrence.Create(request.ClientId, request.ClientId, current, name, normalized, section, clock.UtcNow);
@@ -112,8 +112,8 @@ public sealed class GroceryExtraService(RecipeDbContext db, IClock clock, Deploy
         if (request.Checked is { } check) row.Checked = check;
         if (request.GrocerySection is { } section)
         {
-            if (!GrocerySections.TryGetCanonicalName(section, out var canonicalSection)) throw new GroceryExtraValidationException("Unsupported grocery section.");
-            row.GrocerySection = canonicalSection;
+            if (!GrocerySections.TryGetStandardName(section, out var standardSection)) throw new GroceryExtraValidationException("Unsupported grocery section.");
+            row.GrocerySection = standardSection;
         }
         row.Version++; row.UpdatedAt = clock.UtcNow;
         await using (var transaction = db.Database.CurrentTransaction is null

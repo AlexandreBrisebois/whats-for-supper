@@ -31,7 +31,7 @@ public static class QuantityMath
 
     public static GroceryQuantity? Multiply(GroceryQuantity? value, GroceryRational factor)
     {
-        if (!IsCanonical(value) || !IsCanonicalRational(factor)) return null;
+        if (!IsNormalized(value) || !IsNormalizedRational(factor)) return null;
         GroceryRational? Apply(GroceryRational original) => Make(
             BigInteger.Parse(original.N, CultureInfo.InvariantCulture) * BigInteger.Parse(factor.N, CultureInfo.InvariantCulture),
             BigInteger.Parse(original.D, CultureInfo.InvariantCulture) * BigInteger.Parse(factor.D, CultureInfo.InvariantCulture));
@@ -43,7 +43,7 @@ public static class QuantityMath
 
     public static GroceryQuantity? SubtractScalar(GroceryQuantity? value, GroceryQuantity? scalar)
     {
-        if (!IsCanonical(value) || !IsCanonical(scalar) || scalar!.Kind != "scalar") return null;
+        if (!IsNormalized(value) || !IsNormalized(scalar) || scalar!.Kind != "scalar") return null;
         var right = scalar.Value!;
         GroceryRational? Apply(GroceryRational left) => Make(
             BigInteger.Parse(left.N, CultureInfo.InvariantCulture) * BigInteger.Parse(right.D, CultureInfo.InvariantCulture)
@@ -69,15 +69,15 @@ public static class QuantityMath
         return Scalar(HumanScalar(text));
     }
 
-    public static bool IsCanonical(GroceryQuantity? value) => value switch
+    public static bool IsNormalized(GroceryQuantity? value) => value switch
     {
-        { Kind: "scalar", Value: { } scalar, Min: null, Max: null } => IsCanonicalRational(scalar),
+        { Kind: "scalar", Value: { } scalar, Min: null, Max: null } => IsNormalizedRational(scalar),
         { Kind: "range", Value: null, Min: { } min, Max: { } max } =>
-            IsCanonicalRational(min) && IsCanonicalRational(max) && Compare(min, max) <= 0,
+            IsNormalizedRational(min) && IsNormalizedRational(max) && Compare(min, max) <= 0,
         _ => false,
     };
 
-    private static bool IsCanonicalRational(GroceryRational value)
+    private static bool IsNormalizedRational(GroceryRational value)
     {
         static bool Digits(string? text) => text is { Length: > 0 and <= 38 }
             && (text.Length == 1 || text[0] != '0') && text.All(c => c is >= '0' and <= '9');

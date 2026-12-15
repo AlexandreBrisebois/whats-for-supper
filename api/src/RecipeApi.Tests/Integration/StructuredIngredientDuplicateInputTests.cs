@@ -11,7 +11,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed class CanonicalIngredientDuplicateInputTests
+public sealed class StructuredIngredientDuplicateInputTests
 {
     [Theory]
     [InlineData("quantity-equal")]
@@ -22,13 +22,13 @@ public sealed class CanonicalIngredientDuplicateInputTests
     [InlineData("section-identity")]
     [InlineData("steps")]
     [InlineData("step-text")]
-    public async Task DuplicateCanonicalPropertiesRejectBeforeRecipeOrHistoryMutation(string duplicate)
+    public async Task DuplicateStructuredPropertiesRejectBeforeRecipeOrHistoryMutation(string duplicate)
     {
         await Check(duplicate);
     }
 
     [Fact]
-    public async Task UniqueCanonicalPropertiesStillSaveAndLeaveReadableHistory() => await Check(null);
+    public async Task UniqueStructuredPropertiesStillSaveAndLeaveReadableHistory() => await Check(null);
 
     private static async Task Check(string? duplicate)
     {

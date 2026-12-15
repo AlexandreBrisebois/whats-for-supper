@@ -31,16 +31,16 @@ The .NET stack uses GA runtime/SDK builds in containers and CI (`11.0.0-resolute
 
 ## Manual bumps
 
-| Linked version | Dependabot bumps | Update by hand |
-| --- | --- | --- |
-| Node **26.13.1** | `pwa/Dockerfile` | `.nvmrc` |
-| npm **11.21.1** | nothing | `pwa/package.json` (`packageManager`, `engines`), `pwa/Dockerfile`, `.github/actions/setup-pwa`, `tasks/setup.yml`, `scripts/ci/production-browser.cjs` |
-| .NET SDK **11.0.100** | `global.json`, `api/Dockerfile` | `.github/actions/setup-api`, `.github/workflows/codeql.yml` |
-| Task **3.54.0** | nothing | both installs in `.github/workflows/validate.yml` |
-| pgvector image | `release-template/synology/compose.yaml` | `docker/compose/infrastructure.yml`; tag **and digest** of the CI service in `validate.yml` |
-| Postgres major | nothing (ignored) | `docker/compose/infrastructure.yml`, `api/database/Dockerfile`, and the files above |
-| Traefik | `release-template/synology/compose.yaml` | `docker/compose/infrastructure.yml` |
-| cloudflared | `release-template/synology/compose.tunnel.yaml`, `cloudflared/compose.yaml` | `docker/compose/production-overrides.yml` |
+| Linked version        | Dependabot bumps                                                            | Update by hand                                                                                                                                          |
+| --------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node **26.13.1**      | `pwa/Dockerfile`                                                            | `.nvmrc`                                                                                                                                                |
+| npm **11.21.1**       | nothing                                                                     | `pwa/package.json` (`packageManager`, `engines`), `pwa/Dockerfile`, `.github/actions/setup-pwa`, `tasks/setup.yml`, `scripts/ci/production-browser.cjs` |
+| .NET SDK **11.0.100** | `global.json`, `api/Dockerfile`                                             | `.github/actions/setup-api`, `.github/workflows/codeql.yml`                                                                                             |
+| Task **3.54.0**       | nothing                                                                     | both installs in `.github/workflows/validate.yml`                                                                                                       |
+| pgvector image        | `release-template/synology/compose.yaml`                                    | `docker/compose/infrastructure.yml`; tag **and digest** of the CI service in `validate.yml`                                                             |
+| Postgres major        | nothing (ignored)                                                           | `docker/compose/infrastructure.yml`, `api/database/Dockerfile`, and the files above                                                                     |
+| Traefik               | `release-template/synology/compose.yaml`                                    | `docker/compose/infrastructure.yml`                                                                                                                     |
+| cloudflared           | `release-template/synology/compose.tunnel.yaml`, `cloudflared/compose.yaml` | `docker/compose/production-overrides.yml`                                                                                                               |
 
 Also not automated, and not checked by the test:
 

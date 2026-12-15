@@ -70,7 +70,7 @@ public class PlanLaterPostgresTests : IAsyncLifetime, IDisposable
             Name = "Carrot supper",
             Ingredients = "[\"carrots\"]",
             IsReady = true,
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("carrots", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("carrots", null, null)])
         };
         var target = new Recipe
         {
@@ -78,7 +78,7 @@ public class PlanLaterPostgresTests : IAsyncLifetime, IDisposable
             Name = "Onion supper",
             Ingredients = "[\"onions\"]",
             IsReady = true,
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("onions", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("onions", null, null)])
         };
         db.Recipes.AddRange(source, target);
         db.CalendarEvents.AddRange(new CalendarEvent { Date = new(2026, 10, 12), Dishes = SupperDishTestHelpers.SingleDish(source.Id) },

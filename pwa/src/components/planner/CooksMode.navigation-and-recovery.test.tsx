@@ -101,7 +101,7 @@ const originalUpdateMemberPreferences = useFamilyStore.getState().updateMemberPr
 const savedSteps = (...texts: string[]) => [
   { id: 'section', name: null, steps: texts.map((text, index) => ({ id: `step-${index}`, text })) },
 ];
-const canonicalSteps = (...texts: string[]) => ({
+const structuredSteps = (...texts: string[]) => ({
   instructionSections: savedSteps(...texts),
   recipeInstructions: [{ name: null, itemListElement: texts.map((text) => ({ text })) }],
 });
@@ -312,7 +312,7 @@ describe('CooksMode', () => {
       ingredients: ['Pasta'],
       contentSchemaVersion: 2,
       contentRevision: 'r1',
-      ...canonicalSteps('Boil water', 'Cook pasta'),
+      ...structuredSteps('Boil water', 'Cook pasta'),
     });
     updateRecipeMock.mockResolvedValue(undefined);
     setCookingView('all-steps');
@@ -735,14 +735,14 @@ describe('CooksMode', () => {
       name: 'Pasta Night',
       contentSchemaVersion: 2,
       contentRevision: 'r1',
-      ...canonicalSteps('Original Step 1', 'Original Step 2'),
+      ...structuredSteps('Original Step 1', 'Original Step 2'),
     });
 
     updateRecipeMock.mockResolvedValue({
       id: 'recipe-1',
       contentSchemaVersion: 2,
       contentRevision: 'r2',
-      ...canonicalSteps('Updated Step 1', 'Original Step 2'),
+      ...structuredSteps('Updated Step 1', 'Original Step 2'),
     });
 
     render(

@@ -201,7 +201,7 @@ internal sealed class ManagementArtifactRestoreService(
     {
         if (rows.Any(row => row.Id == Guid.Empty || row.LineageId == Guid.Empty || row.Version < 1
             || row.WeekStartDate.DayOfWeek != DayOfWeek.Monday || string.IsNullOrWhiteSpace(row.Name) || row.Name.Length > 200
-            || string.IsNullOrWhiteSpace(row.NormalizedKey) || !GrocerySections.IsCanonicalName(row.GrocerySection))
+            || string.IsNullOrWhiteSpace(row.NormalizedKey) || !GrocerySections.IsStandardName(row.GrocerySection))
             || rows.Select(row => row.Id).Distinct().Count() != rows.Count
             || rows.GroupBy(row => (row.LineageId, row.WeekStartDate)).Any(group => group.Count() != 1)
             || rows.Where(row => row.PredecessorId is not null).GroupBy(row => row.PredecessorId).Any(group => group.Count() != 1))

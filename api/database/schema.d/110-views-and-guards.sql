@@ -17,20 +17,20 @@ CREATE TABLE recovery_publication (
     snapshot_id uuid NOT NULL
 );
 
-CREATE OR REPLACE FUNCTION guard_canonical_recipe_content() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION guard_structured_recipe_content() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF OLD.canonical_content IS NOT NULL AND (
-        NEW.canonical_content IS NULL OR
+    IF OLD.structured_content IS NOT NULL AND (
+        NEW.structured_content IS NULL OR
         ((NEW.source_url IS DISTINCT FROM OLD.source_url OR
           NEW.raw_metadata IS DISTINCT FROM OLD.raw_metadata OR
           NEW.ingredients IS DISTINCT FROM OLD.ingredients OR
           NEW.servings IS DISTINCT FROM OLD.servings OR
-          NEW.canonical_content IS DISTINCT FROM OLD.canonical_content) AND
-         NEW.canonical_content->>'contentRevision' IS NOT DISTINCT FROM OLD.canonical_content->>'contentRevision')
+          NEW.structured_content IS DISTINCT FROM OLD.structured_content) AND
+         NEW.structured_content->>'contentRevision' IS NOT DISTINCT FROM OLD.structured_content->>'contentRevision')
     ) THEN
-        RAISE EXCEPTION 'Canonical recipe content requires guarded publication' USING ERRCODE = '23514';
+        RAISE EXCEPTION 'Structured recipe content requires guarded publication' USING ERRCODE = '23514';
     END IF;
     RETURN NEW;
 END $$;
-CREATE TRIGGER canonical_recipe_content_guard BEFORE UPDATE ON recipes
-    FOR EACH ROW EXECUTE FUNCTION guard_canonical_recipe_content();
+CREATE TRIGGER structured_recipe_content_guard BEFORE UPDATE ON recipes
+    FOR EACH ROW EXECUTE FUNCTION guard_structured_recipe_content();

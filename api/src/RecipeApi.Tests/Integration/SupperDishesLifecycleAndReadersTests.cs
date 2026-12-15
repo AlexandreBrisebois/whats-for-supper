@@ -67,7 +67,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             Ingredients = JsonSerializer.Serialize(lines.Select(l =>
                 string.IsNullOrWhiteSpace(l.unit) ? $"{l.amount} {l.name}" : $"{l.amount} {l.unit} {l.name}")),
             StructuredContent = lines.Length > 0
-                ? SupperServingsPostgresTests.BuildCanonicalContent(lines.Select(l => (l.name, (string?)l.amount, l.unit)), servings)
+                ? SupperServingsPostgresTests.BuildStructuredContent(lines.Select(l => (l.name, (string?)l.amount, l.unit)), servings)
                 : null,
         };
     }

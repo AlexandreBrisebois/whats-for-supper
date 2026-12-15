@@ -228,7 +228,7 @@ internal static class GroceryLineAggregator
                 && count.TryGetProperty("text", out var countText) && countText.ValueKind == JsonValueKind.String
                 && package.TryGetProperty("capacity", out var capacity) && capacity.ValueKind == JsonValueKind.Object
                 && capacity.TryGetProperty("amount", out var amount) && amount.ValueKind == JsonValueKind.Object
-                && QuantityMath.IsCanonical(amount.Deserialize<GroceryQuantity>())
+                && QuantityMath.IsNormalized(amount.Deserialize<GroceryQuantity>())
                 && capacity.TryGetProperty("unit", out var unit) && unit.ValueKind == JsonValueKind.Object
                 && unit.TryGetProperty("text", out var unitText) && unitText.ValueKind == JsonValueKind.String
                 && package.TryGetProperty("basis", out var basis) && basis.ValueKind == JsonValueKind.String

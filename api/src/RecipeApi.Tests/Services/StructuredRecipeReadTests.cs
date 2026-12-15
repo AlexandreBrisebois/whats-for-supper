@@ -7,10 +7,10 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public sealed partial class CanonicalRecipeReadTests
+public sealed partial class StructuredRecipeReadTests
 {
     [Fact]
-    public void CompatibleInstructions_RenderCanonicalStepsWithSchemaOrgKeys()
+    public void CompatibleInstructions_RenderStructuredStepsWithSchemaOrgKeys()
     {
         var content = new StructuredRecipeContent(2, "saved-content", "saved-source", null, [],
             [new(Guid.NewGuid(), "Sauce", [new(Guid.NewGuid(), "Current step", "text-revision", [])])]);
@@ -25,7 +25,7 @@ public sealed partial class CanonicalRecipeReadTests
     }
 
     [Fact]
-    public void ExactProjection_ScalesCanonicalOriginalsWithoutReplayingSourceOrChangingThem()
+    public void ExactProjection_ScalesStructuredOriginalsWithoutReplayingSourceOrChangingThem()
     {
         RecipeIngredientLineDto Line(string description, string? amount, string scaling = "proportional") => new()
         {
@@ -60,7 +60,7 @@ public sealed partial class CanonicalRecipeReadTests
     }
 
     [Fact]
-    public void Projection_EmptyUnreadyPlaceholderReturnsEmpty_AndPopulatedNonCanonicalRecipeFailsClosed()
+    public void Projection_EmptyUnreadyPlaceholderReturnsEmpty_AndPopulatedUnstructuredRecipeFailsClosed()
     {
         Assert.Empty(SupperIngredientProjection.Read(new Recipe { Name = "Pending", IsReady = false }, 4));
         Assert.Empty(SupperIngredientProjection.Read(new Recipe { Name = "Pending", IsReady = false, Ingredients = "[]" }, 4));

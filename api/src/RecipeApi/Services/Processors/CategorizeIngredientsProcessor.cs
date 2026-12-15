@@ -212,7 +212,7 @@ public class CategorizeIngredientsProcessor(
                 continue;
             }
 
-            var canonicalSection = SectionEnumToString[grocerySection];
+            var standardSection = SectionEnumToString[grocerySection];
 
             var existing = await db.IngredientCategories.FindAsync([normalizedKey], ct);
             if (existing is not null)
@@ -225,7 +225,7 @@ public class CategorizeIngredientsProcessor(
                     continue;
                 }
 
-                existing.GrocerySection = canonicalSection;
+                existing.GrocerySection = standardSection;
                 existing.Confidence = result.Confidence;
                 existing.Source = "llm";
                 existing.UpdatedAt = now;
@@ -235,7 +235,7 @@ public class CategorizeIngredientsProcessor(
                 db.IngredientCategories.Add(new IngredientCategory
                 {
                     NormalizedKey = normalizedKey,
-                    GrocerySection = canonicalSection,
+                    GrocerySection = standardSection,
                     Confidence = result.Confidence,
                     Source = "llm",
                     CreatedAt = now,

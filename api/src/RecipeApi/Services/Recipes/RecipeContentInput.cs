@@ -84,7 +84,7 @@ internal static class RecipeContentInput
         {
             if (notation is not null) throw Invalid();
         }
-        else if (!QuantityMath.IsCanonical(amount)
+        else if (!QuantityMath.IsNormalized(amount)
             || notation is not null && QuantityMath.Parse(notation) != amount) throw Invalid();
     }
 
@@ -135,5 +135,5 @@ internal static class RecipeContentInput
         if (value.ValueKind != JsonValueKind.Array) throw Invalid();
     }
 
-    private static ArgumentException Invalid() => new("Invalid canonical recipe content. No fields were saved.");
+    private static ArgumentException Invalid() => new("Invalid structured recipe content. No fields were saved.");
 }

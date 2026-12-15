@@ -5,6 +5,7 @@
 This design implements the approved stove-side boards `docs/design/visual-language/designs/cooks-mode-suite.svg` and `docs/design/visual-language/designs/cooks-mode-journeys.svg` following the problem boundary in `proposal.md`.
 
 **Observed current owners & seams:**
+
 - **OpenAPI & generated models:** `specs/openapi/schemas/recipes.yaml` (`InstructionProjection`), bundled to `specs/openapi.yaml`, Kiota-generated into `pwa/src/lib/api/generated/models/index.ts`.
 - **Backend step projection:** `api/src/RecipeApi/Dto/InstructionProjectionDto.cs`, `api/src/RecipeApi/Services/Cooking/CookingStepProjection.cs`, and `api/src/RecipeApi/Services/Cooking/CookingStepTextProjector.cs`. Currently `CookingStepTextProjector.ProjectStep` computes exact replacement spans `(Start, End, Text)` from validated bindings and drops all offset metadata when constructing `InstructionProjectionStepDto(step.Id, step.TextRevision, step.Text, text)`.
 - **Stateful E2E mocks:** `pwa/e2e/mock-api/supper-servings/projection.ts` (`cookingProjection` helper) mirrors `InstructionProjection`.
@@ -49,6 +50,7 @@ This design implements the approved stove-side boards `docs/design/visual-langua
 ## First Observable Slice
 
 Smallest vertical tracer bullet exercising every required seam end-to-end:
+
 1. Update `specs/openapi/schemas/recipes.yaml` (`projectedSpans`, `originalSpans`) and run `task gen:client`.
 2. Implement span computation in `CookingStepTextProjector.cs` + `InstructionProjectionDto.cs` with C# unit tests covering scaled, fixed/unscaled, remainder, annotated fraction, and `Original` spans.
 3. Mirror `projectedSpans` / `originalSpans` in `pwa/e2e/mock-api/supper-servings/projection.ts`.

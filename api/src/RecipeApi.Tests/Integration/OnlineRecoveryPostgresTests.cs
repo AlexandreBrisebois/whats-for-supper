@@ -436,7 +436,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
             CuisineType = "French",
             Notes = "Family note",
             Ingredients = "[\"water\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("water", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("water", null, null)])
         };
         var oldRound = Guid.NewGuid();
         db.Recipes.Add(recipe);

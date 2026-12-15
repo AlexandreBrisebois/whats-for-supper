@@ -13,14 +13,14 @@ reuses the same `AddRecoveryAndStorageServices()`, `AddRecipeServices()`,
 `api/src/RecipeApi/Infrastructure/DependencyInjection/` as `Program.cs`, and swaps only
 outer ports for [TestWebApplicationFactory.cs](../../../api/src/RecipeApi.Tests/Infrastructure/TestWebApplicationFactory.cs):
 
-| Boundary        | Current fixture behavior and implication                                                                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Authentication  | `CreateAsync` disables auth; use `CreateWithAuthAsync` + `CreateAuthenticatedClient()` (`X-Hearth-Secret`) for auth assertions (`AuthEnforcementTests.cs`).                                                                                |
+| Boundary        | Current fixture behavior and implication                                                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication  | `CreateAsync` disables auth; use `CreateWithAuthAsync` + `CreateAuthenticatedClient()` (`X-Hearth-Secret`) for auth assertions (`AuthEnforcementTests.cs`).                                                       |
 | Persistence     | Real PostgreSQL: `PostgresTestDatabase` clones one database per test from a template built from `schema.sql`. This does not exercise `compatibility.sql` upgrades; use `task test:database` for the gated suites. |
-| Recipe storage  | Defaults to `InMemoryRecipeStore` unless `Tests:LocalRecipeStore=true`.                                                                                                                                                                    |
-| Orchestration   | Defaults to `TestWorkflowOrchestratorFactory` mock (persists workflow/task state needed by subsequent reads) unless `Tests:RealWorkflowOrchestrator=true`.                                                                                 |
-| AI / Embeddings | Defaults to `StubChatClient` (or custom `IChatClient`) and a 1536-dim mocked `IEmbeddingProvider`. Stubs cannot qualify prompt quality or vector recall.                                                                                   |
-| Civil time      | Pass an explicit `IClock` into `CreateAsync(clock)` / `CreateWithAuthAsync(clock: ...)` for deterministic `DeploymentCalendar` tests.                                                                                                      |
+| Recipe storage  | Defaults to `InMemoryRecipeStore` unless `Tests:LocalRecipeStore=true`.                                                                                                                                           |
+| Orchestration   | Defaults to `TestWorkflowOrchestratorFactory` mock (persists workflow/task state needed by subsequent reads) unless `Tests:RealWorkflowOrchestrator=true`.                                                        |
+| AI / Embeddings | Defaults to `StubChatClient` (or custom `IChatClient`) and a 1536-dim mocked `IEmbeddingProvider`. Stubs cannot qualify prompt quality or vector recall.                                                          |
+| Civil time      | Pass an explicit `IClock` into `CreateAsync(clock)` / `CreateWithAuthAsync(clock: ...)` for deterministic `DeploymentCalendar` tests.                                                                             |
 
 `task test:api` starts a temporary PostgreSQL (Docker required) unless
 `WFS_TEST_POSTGRES_CONNECTION` is set. Without that variable the environment-gated

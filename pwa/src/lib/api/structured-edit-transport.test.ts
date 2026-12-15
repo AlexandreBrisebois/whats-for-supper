@@ -127,7 +127,7 @@ it.each([scalar('400'), range])(
     expect(body.ingredientLines[0]).not.toHaveProperty('packageEscaped');
   }
 );
-it('preserves omitted canonical input and explicit null without inventing an empty array', async () => {
+it('preserves omitted structured input and explicit null without inventing an empty array', async () => {
   expect(await wire(undefined)).not.toHaveProperty('ingredientLines');
   expect((await wire(null)).ingredientLines).toBeNull();
 });

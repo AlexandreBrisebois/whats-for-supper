@@ -126,7 +126,7 @@ jobs:
         run: |
           node --test scripts/ci/*.test.cjs
           python3 -B -m unittest scripts.agent.tests.test_install_bundle -v
-          python3 -B -m unittest scripts.agent.tests.test_ci_candidates scripts.agent.tests.test_canonical_migration scripts.agent.tests.test_docker_smoke scripts.agent.tests.test_dockerhub_release scripts.agent.tests.test_workflow_security scripts.agent.tests.test_install_identity
+          python3 -B -m unittest scripts.agent.tests.test_ci_candidates scripts.agent.tests.test_structured_migration scripts.agent.tests.test_docker_smoke scripts.agent.tests.test_dockerhub_release scripts.agent.tests.test_workflow_security scripts.agent.tests.test_install_identity
 
   api-validate:
     name: API — validate

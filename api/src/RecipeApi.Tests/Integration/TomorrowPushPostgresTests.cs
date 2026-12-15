@@ -236,7 +236,7 @@ public class TomorrowPushPostgresTests(ITestOutputHelper output)
     internal static async Task ResetToLegacyAsync(RecipeDbContext db, Guid recipeId, Action<Recipe> configure)
     {
         if (db.Database.IsRelational())
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE recipes DISABLE TRIGGER canonical_recipe_content_guard");
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE recipes DISABLE TRIGGER structured_recipe_content_guard");
         try
         {
             var recipe = await db.Recipes.SingleAsync(x => x.Id == recipeId);
@@ -248,7 +248,7 @@ public class TomorrowPushPostgresTests(ITestOutputHelper output)
         finally
         {
             if (db.Database.IsRelational())
-                await db.Database.ExecuteSqlRawAsync("ALTER TABLE recipes ENABLE TRIGGER canonical_recipe_content_guard");
+                await db.Database.ExecuteSqlRawAsync("ALTER TABLE recipes ENABLE TRIGGER structured_recipe_content_guard");
         }
     }
 
@@ -262,7 +262,7 @@ public class TomorrowPushPostgresTests(ITestOutputHelper output)
                 Id = Selected,
                 Name = "Sunday Chicken",
                 Ingredients = "[\"Carrot\"]",
-                StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)]),
+                StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)]),
                 IsReady = true
             },
             new Recipe
@@ -270,7 +270,7 @@ public class TomorrowPushPostgresTests(ITestOutputHelper output)
                 Id = Other,
                 Name = "Chain Lasagna",
                 Ingredients = "[\"Potato\"]",
-                StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Potato", null, null)]),
+                StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Potato", null, null)]),
                 IsReady = true
             });
         for (var i = 0; i < 15; i++) db.CalendarEvents.Add(new CalendarEvent

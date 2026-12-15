@@ -26,7 +26,7 @@ internal static class HouseholdFoodOverrideValidation
                 && row.ProtectedFields.All(x => x is "shoppingName" or "grocerySection")
                 && row.ProtectedFields.Distinct(StringComparer.Ordinal).Count() == row.ProtectedFields.Length
                 && (row.ShoppingName is null || row.ShoppingName.Length <= 500 && row.ProtectedFields.Contains("shoppingName"))
-                && (row.GrocerySection is null || GrocerySections.IsCanonicalName(row.GrocerySection) && row.ProtectedFields.Contains("grocerySection"))
+                && (row.GrocerySection is null || GrocerySections.IsStandardName(row.GrocerySection) && row.ProtectedFields.Contains("grocerySection"))
                 && System.Numerics.BigInteger.TryParse(row.PresentationSequence, out var sequence) && sequence > 0
                 && sequence.ToString(System.Globalization.CultureInfo.InvariantCulture) == row.PresentationSequence && sequences.Add(row.PresentationSequence));
             if (row.FoodId is { } foodId)

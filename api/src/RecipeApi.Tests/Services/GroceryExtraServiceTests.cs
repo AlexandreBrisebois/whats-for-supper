@@ -128,7 +128,7 @@ public sealed class GroceryExtraServiceTests
     }
 
     [Fact]
-    public async Task CreateAndUpdateCanonicalizeSectionCasing()
+    public async Task CreateAndUpdateNormalizeSectionCasing()
     {
         await using var db = TestDbContextFactory.Create();
         var monday = new DateOnly(2026, 10, 19);

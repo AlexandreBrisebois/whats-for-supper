@@ -9,12 +9,12 @@ namespace RecipeApi.Services;
 internal static class RecipeSearchPredicate
 {
     public static bool HasEffectiveFilters(RecipeSearchFiltersDto? filters)
-        => Canonicalize(filters).HasAny;
+        => Normalize(filters).HasAny;
 
-    public static CanonicalFilters Canonicalize(RecipeSearchFiltersDto? filters)
+    public static NormalizedFilters Normalize(RecipeSearchFiltersDto? filters)
     {
         filters ??= new RecipeSearchFiltersDto();
-        return new CanonicalFilters(
+        return new NormalizedFilters(
             NormalizeValues(filters.Cuisines).Order(StringComparer.Ordinal).ToArray(),
             NormalizeValues(filters.MealTypes).Order(StringComparer.Ordinal).ToArray(),
             filters.NewRecipes == true,
@@ -111,7 +111,7 @@ internal static class RecipeSearchPredicate
         .Distinct(StringComparer.Ordinal)
         .ToArray() ?? [];
 
-    internal sealed record CanonicalFilters(
+    internal sealed record NormalizedFilters(
         string[] Cuisines,
         string[] MealTypes,
         bool NewRecipes,

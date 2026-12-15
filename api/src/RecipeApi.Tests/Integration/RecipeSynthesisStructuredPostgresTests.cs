@@ -4,7 +4,7 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed class RecipeSynthesisCanonicalPostgresTests(ITestOutputHelper output)
+public sealed class RecipeSynthesisStructuredPostgresTests(ITestOutputHelper output)
 {
     [PostgresFact]
     public Task GeneratedRecipe_RealDescribePublicationFollowupsReadDemandAndProtectedReplay() => WithPostgres("valid");
@@ -25,6 +25,6 @@ public sealed class RecipeSynthesisCanonicalPostgresTests(ITestOutputHelper outp
                 ["Tests:RealWorkflowOrchestrator"] = "true",
                 ["Tests:PostgresConnectionString"] = settings.ConnectionString
             });
-        await RecipeSynthesisCanonicalTests.QualifySynthesisAsync(factory, mode);
+        await RecipeSynthesisStructuredTests.QualifySynthesisAsync(factory, mode);
     });
 }

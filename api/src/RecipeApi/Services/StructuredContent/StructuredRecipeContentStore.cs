@@ -169,7 +169,7 @@ public sealed class StructuredRecipeContentStore(
         if (previous.InputHash != hash) throw Conflict(recipe);
         ValidateOriginalOperation(previous);
         return JsonSerializer.Deserialize<StructuredRecipeWriteResult>(previous.Result, Json)
-            ?? throw new InvalidDataException("Invalid canonical replay.");
+            ?? throw new InvalidDataException("Invalid structured replay.");
     }
 
     private async Task Invalidate(Recipe recipe, CancellationToken ct, bool deferGroceryRefresh = false)

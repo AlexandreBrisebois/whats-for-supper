@@ -285,7 +285,7 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
                     Servings = 2,
                     Ingredients = "[\"200 g pasta\"]",
                     RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}",
-                    StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("pasta", "200", "g")], 2),
+                    StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("pasta", "200", "g")], 2),
                 };
                 db.Recipes.Add(recipe);
                 var occasion = await db.HostingOccasions.SingleAsync(h => h.Id == occasionId);

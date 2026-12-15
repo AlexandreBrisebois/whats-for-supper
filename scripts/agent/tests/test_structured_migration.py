@@ -9,9 +9,9 @@ import uuid
 ROOT = Path(__file__).resolve().parents[3]
 
 
-class CanonicalMigrationTests(unittest.TestCase):
-    def test_fresh_and_populated_deployment_preserves_canonical_guard(self):
-        name = 'wfs-canonical-migration-' + uuid.uuid4().hex
+class StructuredMigrationTests(unittest.TestCase):
+    def test_fresh_and_populated_deployment_preserves_structured_guard(self):
+        name = 'wfs-structured-migration-' + uuid.uuid4().hex
         image = name + ':test'
 
         def run(*args, check=True):
@@ -51,7 +51,7 @@ class CanonicalMigrationTests(unittest.TestCase):
 
         migrate()
         recipe_id = '00000000-0000-4000-8000-000000000001'
-        sql(f"""INSERT INTO recipes (id, rating, is_discoverable, canonical_content,
+        sql(f"""INSERT INTO recipes (id, rating, is_discoverable, structured_content,
             source_url, ingredients, raw_metadata, servings) VALUES
             ('{recipe_id}', 0, false, '{{"contentRevision":"revision-1"}}',
             'https://example.test/original', '[]', '{{}}', 2)""")
@@ -59,20 +59,20 @@ class CanonicalMigrationTests(unittest.TestCase):
         def assert_guard():
             before = sql(f"SELECT row_to_json(r) FROM recipes r WHERE id = '{recipe_id}'").stdout
             for assignment in [
-                'canonical_content = NULL', "source_url = 'https://example.test/changed'",
+                'structured_content = NULL', "source_url = 'https://example.test/changed'",
                 "raw_metadata = '{\"changed\":true}'", "ingredients = '[\"changed\"]'",
                 'servings = 4',
-                "canonical_content = '{\"contentRevision\":\"revision-1\",\"changed\":true}'",
+                "structured_content = '{\"contentRevision\":\"revision-1\",\"changed\":true}'",
             ]:
                 result = sql(f"UPDATE recipes SET {assignment} WHERE id = '{recipe_id}'", check=False)
                 self.assertNotEqual(result.returncode, 0, assignment)
-                self.assertIn('Canonical recipe content requires guarded publication', result.stderr)
+                self.assertIn('Structured recipe content requires guarded publication', result.stderr)
             self.assertEqual(sql(f"SELECT row_to_json(r) FROM recipes r WHERE id = '{recipe_id}'").stdout, before)
 
         assert_guard()
         before = sql('SELECT row_to_json(r) FROM recipes r').stdout
         # Existing populated installation missing the trigger (older schema).
-        sql('DROP TRIGGER canonical_recipe_content_guard ON recipes')
+        sql('DROP TRIGGER structured_recipe_content_guard ON recipes')
         migrate()
         self.assertEqual(sql('SELECT row_to_json(r) FROM recipes r').stdout, before)
         assert_guard()
@@ -81,5 +81,5 @@ class CanonicalMigrationTests(unittest.TestCase):
         assert_guard()
         sql(f"UPDATE recipes SET rating = 3 WHERE id = '{recipe_id}'")
         sql(f"""UPDATE recipes SET servings = 4,
-            canonical_content = '{{"contentRevision":"revision-2"}}' WHERE id = '{recipe_id}'""")
+            structured_content = '{{"contentRevision":"revision-2"}}' WHERE id = '{recipe_id}'""")
         self.assertEqual(sql('SELECT rating, servings FROM recipes').stdout.strip(), '3|4')

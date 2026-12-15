@@ -18,7 +18,7 @@ public class RecoverySnapshotService(RecipeDbContext db, RecipesRootResolver rec
 {
     private readonly DemoModeOptions _demoPolicy = demoMode;
     internal static readonly string[] HostingTables = ["hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
-    internal static readonly string[] Tables = ["family_members", "recipes", "canonical_recipe_operations", "recipe_file_publications", "feature_flag_overrides", "recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "family_settings", "ingredient_categories", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
+    internal static readonly string[] Tables = ["family_members", "recipes", "structured_recipe_operations", "recipe_file_publications", "feature_flag_overrides", "recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "family_settings", "ingredient_categories", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
     internal static readonly JsonSerializerOptions Json = JsonDefaults.CamelCase;
     internal static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
     internal string BackupRoot

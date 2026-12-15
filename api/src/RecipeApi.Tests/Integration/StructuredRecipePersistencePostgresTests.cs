@@ -13,7 +13,7 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper output)
+public sealed class StructuredRecipePersistencePostgresTests(ITestOutputHelper output)
 {
     private static readonly Guid Id = TomorrowPushPostgresTests.Selected;
     private static StructuredRecipeContentStore Store(IServiceProvider services) => new(
@@ -119,7 +119,7 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
                     }
                     break;
                 default:
-                    Assert.Fail("Unsupported retained canonical request version.");
+                    Assert.Fail("Unsupported retained structured request version.");
                     break;
             }
             input.Name = "Must not save";
@@ -138,7 +138,7 @@ public sealed class CanonicalRecipePersistencePostgresTests(ITestOutputHelper ou
     }
 
     [PostgresFact]
-    public async Task CanonicalOwner_FencesLegacySqlAndBackfillAndHonorsExplicitEmpty()
+    public async Task StructuredOwner_FencesLegacySqlAndBackfillAndHonorsExplicitEmpty()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {

@@ -39,14 +39,14 @@ public class DeploymentCalendarIntegrationTests
             Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440101"),
             Name = "October 11",
             Ingredients = "[\"Carrot\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)])
         };
         var second = new Recipe
         {
             Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440102"),
             Name = "October 18",
             Ingredients = "[\"Potato\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Potato", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Potato", null, null)])
         };
         db.Recipes.AddRange(first, second);
         db.CalendarEvents.AddRange(
@@ -82,14 +82,14 @@ public class DeploymentCalendarIntegrationTests
             Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440101"),
             Name = "Selected",
             Ingredients = "[\"Carrot\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)])
         };
         var sentinel = new Recipe
         {
             Id = Guid.Parse("550e8400-e29b-41d4-a716-446655440102"),
             Name = "Sentinel",
             Ingredients = "[\"Potato\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Potato", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Potato", null, null)])
         };
         db.Recipes.AddRange(selected, sentinel);
         db.CalendarEvents.Add(new CalendarEvent { Date = new DateOnly(2026, 10, 18), Dishes = SupperDishTestHelpers.SingleDish(sentinel.Id) });
@@ -179,7 +179,7 @@ public class DeploymentCalendarIntegrationTests
         {
             Name = "Sunday",
             Ingredients = "[\"Carrot\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)])
         };
         db.Recipes.Add(recipe);
         db.CalendarEvents.Add(new CalendarEvent { Date = new DateOnly(2026, 10, 11), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });

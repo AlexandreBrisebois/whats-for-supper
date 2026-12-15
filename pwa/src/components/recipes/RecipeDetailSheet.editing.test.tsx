@@ -133,8 +133,8 @@ beforeEach(() => {
   mockAddToast.mockReturnValue('notes');
 });
 
-describe('canonical original ingredient editing', () => {
-  const canonical = {
+describe('structured original ingredient editing', () => {
+  const structured = {
     ...recipe,
     contentSchemaVersion: 2,
     contentRevision: 'original-revision',
@@ -180,17 +180,17 @@ describe('canonical original ingredient editing', () => {
         basis: 'net',
       };
       const initial = {
-        ...canonical,
+        ...structured,
         ingredientLines: [
           {
-            ...canonical.ingredientLines[0],
+            ...structured.ingredientLines[0],
             description: 'tomatoes',
             amountText: '2',
             amount: { kind: 'scalar', value: { n: '2', d: '1' } },
             unit: { text: 'cans', definitionId: null },
             packageEscaped: pack,
           },
-          canonical.ingredientLines[1],
+          structured.ingredientLines[1],
         ],
       };
       mockGetRecipe.mockResolvedValue(initial);
@@ -238,7 +238,7 @@ describe('canonical original ingredient editing', () => {
     }
   );
   it('retains explicit package fields through failed Save and tab draft recovery, then discards on Cancel', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     mockUpdateRecipe.mockRejectedValue(new Error('offline'));
     const first = render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
@@ -293,7 +293,7 @@ describe('canonical original ingredient editing', () => {
   });
   it('corrects flagged original ingredients and unbound steps even when the dated projection fails', async () => {
     const original = {
-      ...canonical,
+      ...structured,
       isReady: false,
       importIssue: { reasons: ['ingredients', 'steps'], note: null, status: 'reported' as const },
       instructionSections: [
@@ -346,13 +346,13 @@ describe('canonical original ingredient editing', () => {
       target: { value: 'Stir and taste.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    const firstCanonicalLine = canonical.ingredientLines[0];
+    const firstStructuredLine = structured.ingredientLines[0];
     const firstOriginalSection = original.instructionSections[0];
     const firstOriginalStep = firstOriginalSection?.steps[0];
-    expect(firstCanonicalLine).toBeDefined();
+    expect(firstStructuredLine).toBeDefined();
     expect(firstOriginalSection).toBeDefined();
     expect(firstOriginalStep).toBeDefined();
-    if (!firstCanonicalLine || !firstOriginalSection || !firstOriginalStep) return;
+    if (!firstStructuredLine || !firstOriginalSection || !firstOriginalStep) return;
     await waitFor(() =>
       expect(mockUpdateRecipe).toHaveBeenCalledWith(
         id,
@@ -360,7 +360,7 @@ describe('canonical original ingredient editing', () => {
           expectedContentRevision: 'original-revision',
           ingredientLines: expect.arrayContaining([
             expect.objectContaining({
-              id: firstCanonicalLine.id,
+              id: firstStructuredLine.id,
               amount: null,
               unit: null,
             }),
@@ -380,9 +380,9 @@ describe('canonical original ingredient editing', () => {
   });
 
   it('edits original separate facts and installs authoritative returned content', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     mockUpdateRecipe.mockResolvedValue({
-      ...canonical,
+      ...structured,
       name: 'Authoritative saved name',
       contentRevision: 'saved-revision',
       ingredients: ['250 g pasta', '100 ml sauce'],
@@ -395,8 +395,8 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByTestId('recipe-edit-ingredient-0')).toHaveValue('pasta');
     fireEvent.change(amount, { target: { value: '250' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-    const firstLine = canonical.ingredientLines[0];
-    const secondLine = canonical.ingredientLines[1];
+    const firstLine = structured.ingredientLines[0];
+    const secondLine = structured.ingredientLines[1];
     expect(firstLine).toBeDefined();
     expect(secondLine).toBeDefined();
     if (!firstLine || !secondLine) return;
@@ -423,9 +423,9 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByText('250 g pasta')).toBeVisible();
   });
   it('installs independently changed household feedback from the authoritative Save response', async () => {
-    mockGetRecipe.mockResolvedValue({ ...canonical, rating: 0, isDiscoverable: true });
+    mockGetRecipe.mockResolvedValue({ ...structured, rating: 0, isDiscoverable: true });
     mockUpdateRecipe.mockResolvedValue({
-      ...canonical,
+      ...structured,
       rating: 3,
       isDiscoverable: false,
       contentRevision: 'saved-feedback',
@@ -443,7 +443,7 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByTestId('action-toggle-discovery')).toHaveAttribute('aria-pressed', 'false');
   });
   it('retains every draft on a failed or lost save and requires reconciliation before retry', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     mockUpdateRecipe.mockRejectedValue(new Error('Reply lost after possible commit'));
     render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
@@ -462,7 +462,7 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByTestId('recipe-edit-name-input')).toHaveValue('Draft name');
   });
   it('keeps the draft in a Hearth alert with one 48px Retry when the automatic saved-recipe read fails', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     mockUpdateRecipe.mockRejectedValue(new Error('Reply lost after possible commit'));
     render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
@@ -482,8 +482,8 @@ describe('canonical original ingredient editing', () => {
     expect(screen.queryByTestId('recipe-reconcile-error')).not.toBeInTheDocument();
     expect(mockUpdateRecipe).toHaveBeenCalledTimes(1);
   });
-  it('uses the canonical saved basis with its rows when a dated projection has an older basis', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+  it('uses the structured saved basis with its rows when a dated projection has an older basis', async () => {
+    mockGetRecipe.mockResolvedValue(structured);
     render(
       <RecipeDetailSheet
         {...props}
@@ -496,7 +496,7 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByTestId('recipe-edit-amount-0')).toHaveValue('200');
   });
   it('recovers every field after unmount and rereads before a recovered draft can save', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     const first = render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
     fireEvent.change(await edit(), { target: { value: '⅓–½' } });
@@ -555,7 +555,7 @@ describe('canonical original ingredient editing', () => {
   });
 
   it('reconciles changed saved fields automatically with the draft preselected', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     const first = render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
     fireEvent.change(await edit(), { target: { value: '250' } });
@@ -564,7 +564,7 @@ describe('canonical original ingredient editing', () => {
     });
     first.unmount();
     const current = {
-      ...canonical,
+      ...structured,
       contentRevision: 'someone-else',
       name: 'Their name',
       description: 'Their description',
@@ -609,7 +609,7 @@ describe('canonical original ingredient editing', () => {
   });
 
   it('discards persisted field drafts only on explicit Cancel or acknowledged Save', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     const first = render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
     fireEvent.change(await edit(), { target: { value: '250' } });
@@ -622,7 +622,7 @@ describe('canonical original ingredient editing', () => {
   });
 
   it('prevents further field edits while an acknowledged Save is pending', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     let finish!: (saved: Recipe) => void;
     mockUpdateRecipe.mockImplementation(
       () =>
@@ -637,6 +637,6 @@ describe('canonical original ingredient editing', () => {
     expect(screen.getByTestId('recipe-edit-amount-0')).toBeDisabled();
     expect(screen.getByTestId('recipe-edit-name-input')).toBeDisabled();
     expect(screen.getByTestId('recipe-edit-meal-type-pill-lunch')).toBeDisabled();
-    await act(async () => finish({ ...canonical, contentRevision: 'saved' } as Recipe));
+    await act(async () => finish({ ...structured, contentRevision: 'saved' } as Recipe));
   });
 });

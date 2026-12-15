@@ -23,7 +23,7 @@ export async function registerRecipeSearchRoutes(ctx: MockCommonContext): Promis
     }
     const searchMode = mockSearchMode(request);
     const filters = request.filters ?? {};
-    const canonicalFilters = Object.fromEntries(
+    const normalizedFilters = Object.fromEntries(
       Object.entries(filters)
         .filter(([, value]) => value === true || (Array.isArray(value) && value.length > 0))
         .sort(([left], [right]) => left.localeCompare(right))
@@ -34,7 +34,7 @@ export async function registerRecipeSearchRoutes(ctx: MockCommonContext): Promis
         .map((value: string) => value.trim())
         .filter(Boolean)
         .sort(),
-      filters: canonicalFilters,
+      filters: normalizedFilters,
       order: normalizedOrder,
       weekOffset: request.weekOffset ?? null,
       dayIndex: request.dayIndex ?? null,

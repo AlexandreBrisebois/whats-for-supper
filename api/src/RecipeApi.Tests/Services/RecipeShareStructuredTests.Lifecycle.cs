@@ -10,7 +10,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public sealed partial class RecipeShareCanonicalTests
+public sealed partial class RecipeShareStructuredTests
 {
     [Fact]
     public async Task SharedRecipe_OrdinaryEditReadScheduleAndExplicitClearRetainMediaAndOneDemand()

@@ -32,7 +32,7 @@ export function applyStructuredEditorPatch(
     return conflict();
   const invalid = () => ({
     status: 400,
-    body: { message: 'Invalid canonical recipe content. No fields were saved.' },
+    body: { message: 'Invalid structured recipe content. No fields were saved.' },
   });
   if (
     Object.hasOwn(input, 'servings') &&

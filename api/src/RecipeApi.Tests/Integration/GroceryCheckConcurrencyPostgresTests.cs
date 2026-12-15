@@ -95,14 +95,14 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests(ITestOutputHelp
 
     private static readonly JsonSerializerOptions CanonicalJson = new(JsonSerializerDefaults.Web);
 
-    private static string BuildCanonicalContent(
+    private static string BuildStructuredContent(
         IEnumerable<(string name, string? amountText, string? unitText)> lines,
         int? basis = null,
-        string? existingCanonicalContent = null)
+        string? existingStructuredContent = null)
     {
-        var existing = string.IsNullOrWhiteSpace(existingCanonicalContent)
+        var existing = string.IsNullOrWhiteSpace(existingStructuredContent)
             ? null
-            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingCanonicalContent, CanonicalJson);
+            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingStructuredContent, CanonicalJson);
         var existingLines = existing?.IngredientLines ?? [];
         var mapped = lines.Select((line, index) => new RecipeIngredientLineDto
         {

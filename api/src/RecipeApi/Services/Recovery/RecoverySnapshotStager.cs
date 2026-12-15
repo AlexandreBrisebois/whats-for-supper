@@ -67,12 +67,12 @@ internal static class RecoverySnapshotStager
         await File.WriteAllTextAsync(Path.Combine(folder, "recipe.info"),
             JsonSerializer.Serialize(info, JsonDefaults.CamelCase), ct);
 
-        var canonicalJson = JsonCol("canonical_content");
+        var structuredJson = JsonCol("structured_content") ?? JsonCol("canonical_content");
         var rawMetadata = JsonCol("raw_metadata");
         var servings = row.TryGetProperty("servings", out var sv) && sv.ValueKind == JsonValueKind.Number ? (int?)sv.GetInt32() : null;
         string recipeJson;
-        if (!string.IsNullOrWhiteSpace(canonicalJson) &&
-            StructuredRecipeContentStore.Read(new Recipe { Id = id, StructuredContent = canonicalJson }) is { } structured)
+        if (!string.IsNullOrWhiteSpace(structuredJson) &&
+            StructuredRecipeContentStore.Read(new Recipe { Id = id, StructuredContent = structuredJson }) is { } structured)
         {
             recipeJson = StructuredRecipeContentStore.ToSchemaOrgJson(structured, rawMetadata, info.Name, info.Description);
         }

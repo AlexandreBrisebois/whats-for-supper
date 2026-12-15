@@ -28,7 +28,7 @@ public partial class SupperServingsPostgresTests
         Provenance = new("source", "source-v1", [])
     };
 
-    private static string BuildProjectionCanonical(int? basis, params RecipeIngredientLineDto[] lines) =>
+    private static string BuildProjectionStructured(int? basis, params RecipeIngredientLineDto[] lines) =>
         JsonSerializer.Serialize(new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), "source-v1", basis, lines, []), ProjectionWebJson);
 
     [PostgresFact]
@@ -45,7 +45,7 @@ public partial class SupperServingsPostgresTests
                 Servings = 2,
                 Ingredients = "[\"200 g pasta\",\"Salt to taste\"]",
                 RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\",\"Salt to taste\"],\"supply\":[{\"name\":\"pasta\",\"requiredQuantity\":{\"value\":200,\"unitText\":\"g\"}},{\"name\":\"Salt\",\"requiredQuantity\":null}]}",
-                StructuredContent = BuildProjectionCanonical(2, ProjectionLine("pasta", "200", "g"), ProjectionLine("Salt to taste", null))
+                StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", "200", "g"), ProjectionLine("Salt to taste", null))
             };
             db.Recipes.Add(recipe);
             db.FamilySettings.Add(new FamilySetting { Key = "supper_servings_default", Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
@@ -118,9 +118,9 @@ public partial class SupperServingsPostgresTests
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var known = new Recipe { Name = "Known", Servings = 2, Ingredients = "[\"200 g pasta\",\"Salt to taste\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\",\"Salt to taste\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"},{\"name\":\"salt\"}]}", StructuredContent = BuildProjectionCanonical(2, ProjectionLine("pasta", "200", "g"), ProjectionLine("Salt to taste", null, shoppingName: "salt")) };
-            var unknown = new Recipe { Name = "Unknown", Servings = 2, Ingredients = "[\"pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"pasta\"],\"supply\":[{\"name\":\"pasta\",\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionCanonical(2, ProjectionLine("pasta", null, "g")) };
-            var stale = new Recipe { Name = "Stale", Servings = 2, Ingredients = "[\"current sauce\"]", RawMetadata = "{\"recipeIngredient\":[\"old sauce\"],\"supply\":[{\"name\":\"old sauce\",\"quantity\":100,\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionCanonical(2, ProjectionLine("current sauce", null)) };
+            var known = new Recipe { Name = "Known", Servings = 2, Ingredients = "[\"200 g pasta\",\"Salt to taste\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\",\"Salt to taste\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"},{\"name\":\"salt\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", "200", "g"), ProjectionLine("Salt to taste", null, shoppingName: "salt")) };
+            var unknown = new Recipe { Name = "Unknown", Servings = 2, Ingredients = "[\"pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"pasta\"],\"supply\":[{\"name\":\"pasta\",\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", null, "g")) };
+            var stale = new Recipe { Name = "Stale", Servings = 2, Ingredients = "[\"current sauce\"]", RawMetadata = "{\"recipeIngredient\":[\"old sauce\"],\"supply\":[{\"name\":\"old sauce\",\"quantity\":100,\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("current sauce", null)) };
             db.Recipes.AddRange(known, unknown, stale);
             db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(known.Id) }, new CalendarEvent { Date = Wednesday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(unknown.Id) }, new CalendarEvent { Date = Wednesday.AddDays(2), Dishes = SupperDishTestHelpers.SingleDish(stale.Id) });
             db.FamilySettings.Add(new FamilySetting { Key = "supper_servings_default", Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });

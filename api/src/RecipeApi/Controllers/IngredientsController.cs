@@ -14,7 +14,7 @@ public class IngredientsController(IngredientCategoryService ingredientCategoryS
         [FromBody] ReclassifyIngredientDto dto,
         CancellationToken ct)
     {
-        if (!GrocerySections.TryGetCanonicalName(dto?.GrocerySection, out var canonicalSection))
+        if (!GrocerySections.TryGetStandardName(dto?.GrocerySection, out var standardSection))
         {
             return Problem(
                 statusCode: 400,
@@ -23,7 +23,7 @@ public class IngredientsController(IngredientCategoryService ingredientCategoryS
                         $"Valid values: {string.Join(", ", GrocerySections.Names)}.");
         }
 
-        await ingredientCategoryService.ReclassifyAsync(normalizedKey, canonicalSection, ct);
+        await ingredientCategoryService.ReclassifyAsync(normalizedKey, standardSection, ct);
         return NoContent();
     }
 }

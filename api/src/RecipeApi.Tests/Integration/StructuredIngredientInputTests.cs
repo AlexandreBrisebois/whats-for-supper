@@ -8,7 +8,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-public class CanonicalIngredientInputTests
+public class StructuredIngredientInputTests
 {
     public static IEnumerable<object[]> InvalidLines()
     {
@@ -43,7 +43,7 @@ public class CanonicalIngredientInputTests
 
     [Theory]
     [MemberData(nameof(InvalidLines))]
-    public async Task InvalidCanonicalFactsRejectBeforeAnyFieldChanges(Dictionary<string, object?> row)
+    public async Task InvalidStructuredFactsRejectBeforeAnyFieldChanges(Dictionary<string, object?> row)
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync();
         using var scope = factory.Services.CreateScope();

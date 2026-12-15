@@ -28,7 +28,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
         Provenance = new("source", "source-v1", [])
     };
 
-    private static string BuildCanonical(int? basis, params RecipeIngredientLineDto[] lines) =>
+    private static string BuildStructured(int? basis, params RecipeIngredientLineDto[] lines) =>
         JsonSerializer.Serialize(new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), "source-v1", basis, lines, []), WebJson);
 
     internal static Recipe LegacyShells()
@@ -37,7 +37,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
         string[] names = ["coquilles géantes", "oignon haché", "Bœuf haché mi-maigre", "Sauce marinara", "Parmesan râpé", "huile d'olive", "basilic haché"];
         double[] amounts = [12, 1, 450, 500, 80, 30, 30];
         string?[] units = [null, null, "g", "ml", "ml", "ml", "ml"];
-        var canonicalLines = new[]
+        var structuredLines = new[]
         {
             Line("coquilles géantes", "12"),
             Line("oignon haché", "1"),
@@ -60,7 +60,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
                 recipeIngredient = lines,
                 supply = names.Select((name, i) => new { name, requiredQuantity = new { value = amounts[i], unitText = units[i] } })
             }),
-            StructuredContent = BuildCanonical(4, canonicalLines)
+            StructuredContent = BuildStructured(4, structuredLines)
         };
     }
 

@@ -10,7 +10,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed partial class CanonicalIngredientEditPostgresTests
+public sealed partial class StructuredIngredientEditPostgresTests
 {
     [PostgresFact]
     public Task CookingStepScalingPostgres_ConcurrentWinner_IngredientIsQualifiedDeterministically() => ControlledWinner(false);

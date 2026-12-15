@@ -102,7 +102,7 @@ public class CategorizeIngredientsProcessorTests : IDisposable
     }
 
     [Fact]
-    public async Task CanonicalRecipe_UsesCurrentShoppingNamesInsteadOfOldSupply()
+    public async Task StructuredRecipe_UsesCurrentShoppingNamesInsteadOfOldSupply()
     {
         var current = new StructuredRecipeContent(2, "content.current", "source.current", 4,
             [new RecipeIngredientLineDto

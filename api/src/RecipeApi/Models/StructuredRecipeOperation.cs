@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-[Table("canonical_recipe_operations")]
+[Table("structured_recipe_operations")]
 public sealed class StructuredRecipeOperation
 {
     [Column("recipe_id")] public Guid RecipeId { get; set; }

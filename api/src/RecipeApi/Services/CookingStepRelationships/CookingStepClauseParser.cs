@@ -25,7 +25,7 @@ internal static class CookingStepClauseParser
             var match = Regex.Match(text, pattern, Options, MatchTimeout);
             if (!match.Success) continue;
             var quantity = QuantityMath.Parse(match.Groups["amount"].Value.Trim());
-            if (quantity is null || !QuantityMath.IsCanonical(quantity)) return null;
+            if (quantity is null || !QuantityMath.IsNormalized(quantity)) return null;
             var relative = match.Groups["relative"];
             var annotation = match.Groups["measurement"];
             return new(new(relative.Index, relative.Index + relative.Length, relative.Value), quantity, "fraction",
@@ -43,7 +43,7 @@ internal static class CookingStepClauseParser
             var match = Regex.Match(text, pattern, Options, MatchTimeout);
             if (!match.Success) continue;
             var quantity = QuantityMath.Parse(match.Groups["amount"].Value.Trim());
-            if (quantity is null || !QuantityMath.IsCanonical(quantity)) return null;
+            if (quantity is null || !QuantityMath.IsNormalized(quantity)) return null;
             var span = match.Groups["measurement"];
             return new(new(span.Index, span.Index + span.Length, span.Value), quantity, role);
         }
@@ -63,7 +63,7 @@ internal static class CookingStepClauseParser
         var match = Regex.Match(text, pattern, Options, MatchTimeout);
         if (!match.Success) return null;
         var quantity = QuantityMath.Parse(match.Groups["amount"].Value.Trim());
-        if (quantity is not { Kind: "scalar", Value.N: not "0" } || !QuantityMath.IsCanonical(quantity)) return null;
+        if (quantity is not { Kind: "scalar", Value.N: not "0" } || !QuantityMath.IsNormalized(quantity)) return null;
         var span = match.Groups["measurement"];
         return new(new(span.Index, span.Index + span.Length, span.Value), quantity, "fixed");
     }
@@ -81,7 +81,7 @@ internal static class CookingStepClauseParser
 
     internal static bool UsableRow(StructuredRecipeContent content, RecipeIngredientLineDto row) =>
         row.Id != Guid.Empty && content.IngredientLines.Count(other => other.Id == row.Id) == 1 &&
-        row.Amount is not null && QuantityMath.IsCanonical(row.Amount) && row.Scaling == "proportional" && row.Package is null &&
+        row.Amount is not null && QuantityMath.IsNormalized(row.Amount) && row.Scaling == "proportional" && row.Package is null &&
         !string.IsNullOrWhiteSpace(row.Description) && row.Description.IndexOfAny(['\r', '\n', '.', ';', ':', '!', '?']) < 0 &&
         content.IngredientLines.Count(other => string.Equals(other.Description, row.Description, StringComparison.OrdinalIgnoreCase)) == 1;
 
@@ -92,8 +92,8 @@ internal static class CookingStepClauseParser
         content.IngredientLines.Count(other => string.Equals(other.Description, row.Description, StringComparison.OrdinalIgnoreCase)) == 1;
 
     internal static bool FixedAmount(RecipeIngredientLineDto row, GroceryQuantity? amount) =>
-        row.Amount is { Kind: "scalar", Value.N: not "0" } && QuantityMath.IsCanonical(row.Amount) &&
-        amount is { Kind: "scalar", Value.N: not "0" } && QuantityMath.IsCanonical(amount) && row.Unit is not null &&
+        row.Amount is { Kind: "scalar", Value.N: not "0" } && QuantityMath.IsNormalized(row.Amount) &&
+        amount is { Kind: "scalar", Value.N: not "0" } && QuantityMath.IsNormalized(amount) && row.Unit is not null &&
         GroceryUnit.Read(row.Unit.Text).Bucket is "g" or "ml" or "cup" or "tsp" or "tbsp";
 
     internal static bool HalfAmount(RecipeIngredientLineDto row, GroceryQuantity amount) =>

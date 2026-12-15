@@ -166,7 +166,7 @@ public sealed class FoodVocabularyDefinitions
 
     private static bool HasText(string? text) => !string.IsNullOrWhiteSpace(text);
     private static bool IsValidLocale(string? locale) => locale is not null && ValidLocales.Contains(locale);
-    private static string CanonicalJson<T>(T value) => StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(value, Json));
+    private static string NormalizedJson<T>(T value) => StructuredRecipeContentStore.NormalizeJson(JsonSerializer.Serialize(value, Json));
 
     private static void ValidateUniqueJsonProperties(JsonElement value)
     {
@@ -196,7 +196,7 @@ public sealed class FoodVocabularyDefinitions
         {
             Require(unit is not null && HasText(unit.Id) && unitIds.Add(unit.Id) && unit.Aliases is { Length: > 0 }
                 && ValidUnitFamilies.Contains(unit.Family)
-                && unit.Factor is not null && unit.Factor.N != "0" && QuantityMath.IsCanonical(new("scalar", unit.Factor))
+                && unit.Factor is not null && unit.Factor.N != "0" && QuantityMath.IsNormalized(new("scalar", unit.Factor))
                 && (unit.Family == "count" ? HasText(unit.CountKind) : unit.CountKind is null));
             if (UnityFactorFamilies.Contains(unit!.Family)) Require(unit.Factor == UnityFactor);
             foreach (var alias in unit.Aliases)
@@ -238,11 +238,11 @@ public sealed class FoodVocabularyDefinitions
             && food.Qualifiers.All(x => HasText(x.Key) && HasText(x.Value)) && food.Aliases is not null);
         if (food!.Status == "validated") Require(food.Labels.En is not null || food.Labels.Fr is not null);
 
-        var purchase = CanonicalJson(food.Qualifiers);
+        var purchase = NormalizedJson(food.Qualifiers);
         if (qualifiers.TryGetValue(food.Id, out var prior)) Require(prior == purchase);
         else qualifiers.Add(food.Id, purchase);
 
-        var content = CanonicalJson(food);
+        var content = NormalizedJson(food);
         if (revisions.TryGetValue((food.Id, food.Revision), out var previous)) Require(content == previous);
         else revisions.Add((food.Id, food.Revision), content);
 
@@ -303,11 +303,11 @@ public sealed class FoodVocabularyDefinitions
         {
             foreach (var prior in previous.foods.Values.Where(x => x.Id == id))
             {
-                Require(CanonicalJson(food.Qualifiers) == CanonicalJson(prior.Qualifiers));
-                if (food.Revision == prior.Revision) Require(CanonicalJson(food) == CanonicalJson(prior));
+                Require(NormalizedJson(food.Qualifiers) == NormalizedJson(prior.Qualifiers));
+                if (food.Revision == prior.Revision) Require(NormalizedJson(food) == NormalizedJson(prior));
             }
             if (previous.foods.TryGetValue((release, id), out var sameRelease))
-                Require(CanonicalJson(food) == CanonicalJson(sameRelease));
+                Require(NormalizedJson(food) == NormalizedJson(sameRelease));
         }
     }
 }

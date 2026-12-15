@@ -10,7 +10,7 @@ internal static class StructuredRecipeEditPlanner
         RecipeContentInput.Validate(input);
         if (input.Ingredients is not null || input.RecipeInstructions is not null ||
             input.HasServings && input.Servings is not > 0)
-            throw new ArgumentException("Unsupported internal canonical edit fields.");
+            throw new ArgumentException("Unsupported internal structured edit fields.");
     }
 
     internal static StructuredRecipeWriteResult PrepareEdit(

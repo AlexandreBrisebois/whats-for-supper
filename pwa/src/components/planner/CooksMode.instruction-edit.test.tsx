@@ -164,10 +164,10 @@ describe('CooksMode instruction edit', () => {
   });
 
   it.each(['saved', 'conflict', 'refreshed-conflict'] as const)(
-    'guards undated canonical step edits from their captured revision (%s)',
+    'guards undated structured step edits from their captured revision (%s)',
     async (outcome) => {
       const recipe = {
-        id: 'original-canonical',
+        id: 'original-structured',
         canReimport: true,
         importIssue: { reasons: ['steps'], status: 'reported' },
         contentSchemaVersion: 2,
@@ -433,7 +433,7 @@ describe('CooksMode instruction edit', () => {
   );
 
   it.each(['write', 'recovery-read', 'dated-projection'] as const)(
-    'retains newer typing when an older canonical %s resolves',
+    'retains newer typing when an older structured %s resolves',
     async (phase) => {
       const source = 'Add 200 g pasta.';
       const submitted = 'Stir gently.';
@@ -528,9 +528,9 @@ describe('CooksMode instruction edit', () => {
     }
   );
 
-  it('retains a dated canonical draft while its coherent projection is still pending', async () => {
+  it('retains a dated structured draft while its coherent projection is still pending', async () => {
     getRecipeMock.mockResolvedValue({
-      id: 'pending-canonical',
+      id: 'pending-structured',
       contentSchemaVersion: 2,
       contentRevision: 'original',
       ingredients: ['200 g pasta'],
@@ -546,13 +546,13 @@ describe('CooksMode instruction edit', () => {
       })
     );
     updateRecipeMock.mockResolvedValue({
-      id: 'pending-canonical',
+      id: 'pending-structured',
       contentRevision: 'saved',
       recipeInstructions: ['Edited source.'],
     });
     render(
       <CooksMode
-        recipe={{ id: 'pending-canonical', name: 'Pasta', image: '' }}
+        recipe={{ id: 'pending-structured', name: 'Pasta', image: '' }}
         ingredientContext={{ supperDate: '2026-10-16', context: 'proposed' }}
         onClose={vi.fn()}
       />
@@ -566,7 +566,7 @@ describe('CooksMode instruction edit', () => {
     expect(updateRecipeMock).not.toHaveBeenCalled();
     await act(async () =>
       finishProjection({
-        recipeId: 'pending-canonical',
+        recipeId: 'pending-structured',
         contentRevision: 'original',
         version: 'dated-eight',
         targetServings: 8,

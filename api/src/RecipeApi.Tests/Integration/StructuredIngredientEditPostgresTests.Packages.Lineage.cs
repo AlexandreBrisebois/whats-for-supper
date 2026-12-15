@@ -11,7 +11,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed partial class CanonicalIngredientEditPostgresTests
+public sealed partial class StructuredIngredientEditPostgresTests
 {
     [PostgresFact]
     public async Task OrdinaryDeclaredPackage_ClearOneSizePreservesCheckedOtherSizeAcrossFollowingSave()

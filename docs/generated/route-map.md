@@ -160,7 +160,6 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | Object                                  | Kind  | Foreign Keys / Role          |
 | --------------------------------------- | ----- | ---------------------------- |
 | `calendar_events`                       | table | root                         |
-| `canonical_recipe_operations`           | table | `recipes`                    |
 | `family_members`                        | table | root                         |
 | `family_settings`                       | table | root                         |
 | `feature_flag_overrides`                | table | `family_members`             |
@@ -184,6 +183,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `recipes`                               | table | `family_members`             |
 | `recovery_publication`                  | table | root                         |
 | `schedule_revision_state`               | table | root                         |
+| `structured_recipe_operations`          | table | `recipes`                    |
 | `supper_dishes`                         | table | `calendar_events`, `recipes` |
 | `supper_servings`                       | table | root                         |
 | `voting_round_state`                    | table | root                         |

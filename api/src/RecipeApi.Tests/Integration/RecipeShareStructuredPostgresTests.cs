@@ -4,11 +4,11 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed class RecipeShareCanonicalPostgresTests(ITestOutputHelper output)
+public sealed class RecipeShareStructuredPostgresTests(ITestOutputHelper output)
 {
     [PostgresFact]
     public Task SharedRecipe_OrdinaryEditReadScheduleAndClearRetainMediaAndOneDemand() =>
-        WithPostgres(RecipeShareCanonicalTests.QualifySharedLifecycleAsync);
+        WithPostgres(RecipeShareStructuredTests.QualifySharedLifecycleAsync);
 
     [PostgresFact]
     public Task SharedRecipe_PreservesExplicitPositiveBasisWithoutGuessingQuantities() =>

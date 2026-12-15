@@ -157,7 +157,7 @@ internal static class StructuredRecipeVocabularyHistory
                 prepared = StructuredRecipeEditPlanner.PrepareEditV2(current, input, () => ids.Dequeue(), () => revisions.Dequeue(), result.Content);
                 StructuredRecipeOperationHistory.RequireOriginal(ids.Count == 0 && revisions.Count == 0);
             }
-            else throw new InvalidDataException("Unsupported canonical V2 operation.");
+            else throw new InvalidDataException("Unsupported structured V2 operation.");
             StructuredRecipeOperationHistory.RequireOriginal(callerHash == request.CallerInputHash);
             FoodMappingPreparation expected;
             if (request.Kind == "convert" && current is not null)
@@ -174,7 +174,7 @@ internal static class StructuredRecipeVocabularyHistory
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or RecipeContentConflictException)
         {
-            throw new InvalidDataException("Original V2 canonical operation is inconsistent.", error);
+            throw new InvalidDataException("Original V2 structured operation is inconsistent.", error);
         }
     }
 }

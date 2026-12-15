@@ -11,12 +11,12 @@ public static class SupperIngredientProjection
         if (StructuredRecipeContentStore.Read(recipe) is { } structured)
         {
             if (structured.ContentSchemaVersion != 2)
-                throw new InvalidDataException("Unsupported canonical recipe content schema version.");
+                throw new InvalidDataException("Unsupported structured recipe content schema version.");
             return ReadStructured(structured, target);
         }
         if (RecipeMapper.DeserializeIngredients(recipe.Ingredients).Count == 0 && string.IsNullOrWhiteSpace(recipe.RawMetadata))
             return [];
-        throw new InvalidDataException("Recipe requires structured v2 canonical content.");
+        throw new InvalidDataException("Recipe requires structured v2 content.");
     }
 
     private static List<IngredientProjectionLineDto> ReadStructured(StructuredRecipeContent content, int? target)
@@ -50,7 +50,7 @@ public static class SupperIngredientProjection
                 Name = row.Shopping.Name,
                 UnitText = row.Unit?.Text,
                 Quantity = number,
-                GroceryObservation = new(quantity, "canonical_original"),
+                GroceryObservation = new(quantity, "structured_original"),
                 Status = row.Amount is null ? "unquantified" : issues.Count > 0 ? "unresolved" : target is null ? "original" : "scaled",
                 Issues = issues.ToArray()
             };

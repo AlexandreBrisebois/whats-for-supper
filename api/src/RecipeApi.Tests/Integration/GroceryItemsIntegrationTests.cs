@@ -35,7 +35,7 @@ public class GroceryItemsIntegrationTests : IAsyncLifetime
 
     private static readonly JsonSerializerOptions CanonicalJson = new(JsonSerializerDefaults.Web);
 
-    private static string BuildCanonicalContentFromSupplyJson(string supplyJson)
+    private static string BuildStructuredContentFromSupplyJson(string supplyJson)
     {
         using var document = JsonDocument.Parse(supplyJson);
         var lines = new List<RecipeIngredientLineDto>();
@@ -78,7 +78,7 @@ public class GroceryItemsIntegrationTests : IAsyncLifetime
             Name = name,
             ImageCount = 1,
             RawMetadata = supplyJson,
-            StructuredContent = BuildCanonicalContentFromSupplyJson(supplyJson),
+            StructuredContent = BuildStructuredContentFromSupplyJson(supplyJson),
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         };

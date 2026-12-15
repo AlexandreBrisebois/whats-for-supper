@@ -631,7 +631,7 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
             MealTypes = ["Supper"],
             Ingredients = "[\"1 cup lentils\"]",
             AddedBy = firstMember.Id,
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("lentils", "1", "cup")])
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("lentils", "1", "cup")])
         }).ToArray();
         db.Recipes.AddRange(recipes);
         await db.SaveChangesAsync();

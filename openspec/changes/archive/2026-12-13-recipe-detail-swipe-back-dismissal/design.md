@@ -5,6 +5,7 @@ Refer to `openspec/changes/recipe-detail-swipe-back-dismissal/proposal.md` for m
 ## Context and Existing Ownership
 
 ### Observed Current Behavior
+
 - `RecipeDetailSheet` (`pwa/src/components/recipes/RecipeDetailSheet.tsx`) is an overlay dialog rendered in four host contexts without creating a route transition:
   1. Recipes library and grocery source review: `pwa/src/app/(app)/recipes/experience/RecipesModalsSurface.tsx` (`detailRecipeId` state managed in `pwa/src/app/(app)/recipes/experience/useRecipesUrlPlanningContext.ts`, closed via `handleDetailSheetClose` in `pwa/src/app/(app)/recipes/experience/useRecipesSlotAssignment.ts`).
   2. Planner day cards: `pwa/src/app/(app)/planner/_components/PlannerDetailSheetOverlay.tsx` (`usePlannerOverlay` state in `pwa/src/lib/planner/plannerOverlay.ts`).
@@ -20,15 +21,18 @@ Refer to `openspec/changes/recipe-detail-swipe-back-dismissal/proposal.md` for m
 ## Decisions and Tradeoffs
 
 ### 1. Shared LIFO Overlay History Sentinel (Adopted) vs. URL `?open=` Routing
+
 - **Chosen**: A single module-scoped LIFO overlay history manager (`pwa/src/lib/navigation/overlayHistory.ts`) with a React hook (`pwa/src/hooks/useOverlayBackDismiss.ts`). Each participating overlay pushes a same-URL history sentinel (`{ ...window.history.state, __wfsOverlay: token }`) on mount and delegates browser/gesture `popstate` exclusively to the topmost entry on the LIFO stack.
 - **Alternative considered**: Driving `/recipes` detail state through URL `?open=<id>` via `pushState` and using a separate sentinel for Planner, Cook's Mode, and Capture.
 - **Tradeoff**: The shared LIFO sentinel provides one consistent mechanism across all four `RecipeDetailSheet` hosts and all nested/sibling overlays, guarantees swipe-back executes each host's exact Close path (including grocery-return and pending-action guards), and avoids triggering `useSearchParams` churn in `useRecipesSearchSync` / `useRecipesUrlPlanningContext`. Deep-link URL routing enhancements remain cleanly deferred for future work.
 
 ### 2. Single Global `popstate` Coordinator (LIFO) vs. Independent Per-Modal Listeners
+
 - **Chosen**: One shared `popstate` listener in `overlayHistory.ts` that pops and dismisses only `stack[stack.length - 1]`.
 - **Why**: Independent `popstate` listeners in nested modals would all fire on a single swipe-back event and simultaneously dismiss both the top overlay (for example, `OriginalPhotosViewer` or `CooksMode`) and `RecipeDetailSheet` underneath.
 
 ### 3. Synchronous In-Place Close + Deferred Sentinel Cleanup vs. Async `history.back()`-First Close
+
 - **Chosen**:
   - For ordinary in-place closes (`X`, backdrop, Escape, Move to bin), `onClose()` continues executing synchronously so UI dismissal is immediate and existing unit tests remain synchronous and deterministic.
   - On unmount, sentinel cleanup schedules a microtask (`queueMicrotask`) that checks two guards before calling `window.history.back()`:
@@ -40,6 +44,7 @@ Refer to `openspec/changes/recipe-detail-swipe-back-dismissal/proposal.md` for m
     - When no sentinel is active (for example, unit tests that mock `RecipeDetailSheet`), `callback()` runs synchronously.
 
 ### 4. Preserving Non-Interference with `useSupperServingsDraft` and Next.js Router State
+
 - Every `pushState` spreads `...window.history.state` and writes only `__wfsOverlay`, preserving Next.js App Router internal state (`__NA`, tree state) and `useSupperServingsDraft`'s `portionsDraft` key.
 - Pending-save guard: `useRecipeDetailActions` exposes a ref-backed `isActionPending()` getter (`() => actionPendingRef.current`). If `popstate` fires while `canDismiss()` returns `false`, `overlayHistory.ts` re-pushes `{ ...window.history.state, __wfsOverlay: top.token }` and keeps the detail sheet open, matching `X`.
 - Inline editing (`isEditing`): `RecipeDetailToolbar` keeps `X` active while editing and closes the sheet while preserving recoverable drafts; `RecipeDetailSheet` does not block `canDismiss` on `isEditing`, so swipe-back matches `X`.
@@ -54,6 +59,7 @@ Refer to `openspec/changes/recipe-detail-swipe-back-dismissal/proposal.md` for m
 ## State, Concurrency and Recovery
 
 ### Overlay History State Machine
+
 - **States**: `idle` (stack empty) -> `armed(token)` (`pushState` sentinel active at stack top) -> `poppingProgrammatically` (sentinel popped via `X`/unmount, ignoring that single `popstate` and flushing any queued `runAfterOverlayHistoryClean` callback) -> `idle` or previous `armed(parentToken)`.
 - **Invariants**:
   1. Stack order strictly matches the order of active `__wfsOverlay` sentinel entries in `window.history`.

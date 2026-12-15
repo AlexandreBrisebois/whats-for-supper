@@ -48,7 +48,7 @@ public class HostingBackupIntegrationTests
             Name = name,
             Description = $"{name} description",
             Ingredients = $"[\"{ingredient}\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([(ingredient, "1", null)], 4),
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([(ingredient, "1", null)], 4),
             IsSynthesized = true,
             IsReady = true,
             IsDiscoverable = true,

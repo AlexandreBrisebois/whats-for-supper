@@ -17,28 +17,28 @@ public enum GrocerySection
 
 public static class GrocerySections
 {
-    private static readonly string[] CanonicalNames = Enum.GetValues<GrocerySection>()
+    private static readonly string[] StandardNames = Enum.GetValues<GrocerySection>()
         .Select(ToDisplayName)
         .ToArray();
-    private static readonly IReadOnlyDictionary<string, string> CanonicalNamesByInput = CanonicalNames
+    private static readonly IReadOnlyDictionary<string, string> StandardNamesByInput = StandardNames
         .ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
 
-    public static IReadOnlyList<string> Names => CanonicalNames;
+    public static IReadOnlyList<string> Names => StandardNames;
 
-    public static bool TryGetCanonicalName(string? value, out string canonicalName)
+    public static bool TryGetStandardName(string? value, out string standardName)
     {
-        if (value is not null && CanonicalNamesByInput.TryGetValue(value, out var match))
+        if (value is not null && StandardNamesByInput.TryGetValue(value, out var match))
         {
-            canonicalName = match;
+            standardName = match;
             return true;
         }
 
-        canonicalName = string.Empty;
+        standardName = string.Empty;
         return false;
     }
 
-    public static bool IsCanonicalName(string? value) =>
-        value is not null && CanonicalNames.Contains(value, StringComparer.Ordinal);
+    public static bool IsStandardName(string? value) =>
+        value is not null && StandardNames.Contains(value, StringComparer.Ordinal);
 
     public static string ToDisplayName(GrocerySection section) =>
         section == GrocerySection.DairyAndEggs ? "Dairy & Eggs" : section.ToString();
@@ -161,12 +161,12 @@ public class AisleMapper
         ],
     };
 
-    public GrocerySection MapToSection(string canonicalName)
+    public GrocerySection MapToSection(string standardName)
     {
-        if (string.IsNullOrWhiteSpace(canonicalName))
+        if (string.IsNullOrWhiteSpace(standardName))
             return GrocerySection.Grocery;
 
-        var normalized = canonicalName.ToLowerInvariant();
+        var normalized = standardName.ToLowerInvariant();
 
         int bestLength = 0;
         GrocerySection bestSection = GrocerySection.Grocery;

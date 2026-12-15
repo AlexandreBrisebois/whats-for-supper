@@ -22,15 +22,15 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
     private static readonly DateOnly Wednesday = new(2026, 10, 14);
     private static readonly JsonSerializerOptions CanonicalJson = new(JsonSerializerDefaults.Web);
 
-    internal static string BuildCanonicalContent(
+    internal static string BuildStructuredContent(
         IEnumerable<(string name, string? amountText, string? unitText)> lines,
         int? basis = null,
-        string? existingCanonicalContent = null,
+        string? existingStructuredContent = null,
         IReadOnlyList<RecipeInstructionSectionDto>? instructionSections = null)
     {
-        var existing = string.IsNullOrWhiteSpace(existingCanonicalContent)
+        var existing = string.IsNullOrWhiteSpace(existingStructuredContent)
             ? null
-            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingCanonicalContent, CanonicalJson);
+            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingStructuredContent, CanonicalJson);
         var existingLines = existing?.IngredientLines ?? [];
         var mapped = lines.Select((line, index) => new RecipeIngredientLineDto
         {
@@ -67,10 +67,10 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             {
                 using var scope = factory.Services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var recipe = new Recipe { Name = "Pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], 2) };
+                var recipe = new Recipe { Name = "Pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) };
                 recipeId = recipe.Id;
                 db.Recipes.Add(recipe);
-                var unrelated = new Recipe { Name = "Unrelated lunch", Ingredients = "[\"1 g salt\"]", RawMetadata = "{\"recipeIngredient\":[\"1 g salt\"],\"supply\":[{\"name\":\"salt\",\"quantity\":1,\"unitText\":\"g\"}]}", StructuredContent = BuildCanonicalContent([("salt", "1", "g")], null) };
+                var unrelated = new Recipe { Name = "Unrelated lunch", Ingredients = "[\"1 g salt\"]", RawMetadata = "{\"recipeIngredient\":[\"1 g salt\"],\"supply\":[{\"name\":\"salt\",\"quantity\":1,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("salt", "1", "g")], null) };
                 db.Recipes.Add(unrelated); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, MealSlot = 1, Dishes = SupperDishTestHelpers.SingleDish(unrelated.Id) });
                 db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 2 }) });
                 db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned, VoteCount = 7 });

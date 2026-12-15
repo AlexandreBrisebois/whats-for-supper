@@ -62,10 +62,10 @@ export function normalizeAisleOrder(input: unknown): GrocerySection[] {
     return [...DEFAULT_AISLE_ORDER];
   }
 
-  for (const canonical of DEFAULT_AISLE_ORDER) {
-    if (!seen.has(canonical)) {
-      seen.add(canonical);
-      normalized.push(canonical);
+  for (const section of DEFAULT_AISLE_ORDER) {
+    if (!seen.has(section)) {
+      seen.add(section);
+      normalized.push(section);
     }
   }
 

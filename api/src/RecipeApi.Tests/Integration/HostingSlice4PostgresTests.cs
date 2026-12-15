@@ -100,7 +100,7 @@ public sealed class HostingSlice4PostgresTests(ITestOutputHelper output)
         MealTypes = ["Supper"],
         IsReady = true,
         Ingredients = $"[\"{amount} {unit} {ingredient}\"]",
-        StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([(ingredient, amount, unit)], 2),
+        StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([(ingredient, amount, unit)], 2),
     };
 
     [PostgresFact]

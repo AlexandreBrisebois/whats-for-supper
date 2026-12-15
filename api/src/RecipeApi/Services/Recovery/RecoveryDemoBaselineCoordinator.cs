@@ -17,7 +17,7 @@ internal static class RecoveryDemoBaselineCoordinator
     {
         ["family_members"] = "restore",
         ["recipes"] = "restore-clear-cooking-history",
-        ["canonical_recipe_operations"] = "restore",
+        ["structured_recipe_operations"] = "restore",
         ["recipe_file_publications"] = "restore",
         ["recipe_search_documents"] = "restore-compatible-rebuild-lexical",
         ["feature_flag_overrides"] = "restore",

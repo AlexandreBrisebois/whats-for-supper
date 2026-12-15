@@ -7,22 +7,26 @@ Opening a recipe detail sheet (`RecipeDetailSheet`) does not participate in brow
 ## Outcome and Scope
 
 ### Reproducible Defect
+
 - On `/recipes`, `handleCardTap` / `handleStackCardTap` in `pwa/src/app/(app)/recipes/experience/useRecipesUrlPlanningContext.ts` only updates React state (`detailRecipeId`), pushing no history entry. Swiping back leaves `/recipes` for the previous route (such as `/home`) instead of matching the Close (`X`) button.
 - On `/planner` (`PlannerDetailSheetOverlay`), inside Cook's Mode (`CooksModeOverlays`), and on `/capture` (`MinimalCapture`), `RecipeDetailSheet` opens purely in React state; swiping back leaves the host route instead of dismissing the detail sheet.
 - On `/recipes?open=<id>&reviewAmounts=true&sourceGroceryWeekOffset=...&sourceGroceryReferenceWeekStartDate=...` opened from Grocery list sources (`RecipeSourcesRegion`), tapping `X` runs `handleDetailSheetClose` (`usePlannerStore.getState().setActiveTab('grocery')` + `router.replace(sourceGroceryReturn)`), whereas swiping back pops history without running that dismissal handler (losing the Grocery tab if state reset or landing on an unintended prior entry).
 
 ### Intended Correction
+
 - Browser back / mobile edge swipe-back while `RecipeDetailSheet` is open SHALL match tapping the Close (`X`) control across every host that mounts `RecipeDetailSheet` (`/recipes`, Grocery source review, `/planner` day cards, Cook's Mode detail, and `/capture` duplicate preview), including while inline editing is active (closing the sheet and retaining recoverable drafts just like `X`).
 - When a nested or sibling overlay is open on top of `RecipeDetailSheet` (`OriginalPhotosViewer`, `CooksMode` and its sub-overlays, `RecipeImportIssueSheet`, `PairedDuplicateReviewSheet`, `PlanningDayChooser`, `AddOrReplaceSheet`, `NonCookingReplacementConfirmation`), swiping back SHALL dismiss only the topmost active overlay first, keeping `RecipeDetailSheet` open underneath until a subsequent back gesture dismisses it.
 - Closing via `X`, backdrop, or Escape SHALL leave browser history clean so the next back gesture navigates naturally without requiring an extra swipe.
 
 ### Nearby Behavior That Must Remain Working
+
 - Dismissing detail from `/recipes` keeps mounted search query, filters, view mode (stack/list), scroll/stack position, continuation, and connected trigger focus without issuing a dismissal-triggered collection fetch.
 - Forward navigation from inside detail (such as `Planned for ...` opening Planner, or completing meal assignment into Planner) MUST NOT be cancelled or reversed by overlay unmount cleanup.
 - Pending save guards (`actionPendingRef`) block dismissal identically for both `X` and swipe-back.
 - Existing `useSupperServingsDraft` history guards on `/planner` continue working without state key collision.
 
 ### Exclusions (Future Work)
+
 - Changing deep-link URL routing or Home-originated `/recipes?open=<id>` return destinations (for example, Capture Activity deep links) is deferred to future deep-linking work; existing `/recipes?open=<id>` deep-link Close behavior remains unchanged.
 - Non-detail modal sheets unrelated to `RecipeDetailSheet` (such as standalone filters or recycle bin) are out of scope.
 

@@ -13,12 +13,12 @@ namespace RecipeApi.Tests.Integration;
 public partial class PreparedSupperPostgresTests
 {
     [PostgresFact]
-    public Task PreparedSupper_CanonicalCorrection_RecordedSixUsesCurrentContentAndBasis() => CurrentPreparedContent(configured: true);
+    public Task PreparedSupper_StructuredCorrection_RecordedSixUsesCurrentContentAndBasis() => CurrentPreparedContent(configured: true);
 
     [PostgresFact]
-    public Task PreparedSupper_CanonicalCorrection_OriginalRemainsNullAfterDefaultAndRosterChanges() => CurrentPreparedContent(configured: false);
+    public Task PreparedSupper_StructuredCorrection_OriginalRemainsNullAfterDefaultAndRosterChanges() => CurrentPreparedContent(configured: false);
 
-    internal static async Task<JsonElement> SeedCanonicalPreparation(TestWebApplicationFactory app, bool configured)
+    internal static async Task<JsonElement> SeedStructuredPreparation(TestWebApplicationFactory app, bool configured)
     {
         var recipe = TomorrowPushPostgresTests.Selected;
         using (var scope = app.Services.CreateScope())
@@ -48,10 +48,10 @@ public partial class PreparedSupperPostgresTests
 
     private async Task CurrentPreparedContent(bool configured)
     {
-        await new CanonicalIngredientEditPostgresTests(output).WithEditor(async (app, content) =>
+        await new StructuredIngredientEditPostgresTests(output).WithEditor(async (app, content) =>
         {
-            content = await CanonicalIngredientEditPostgresTests.SeedCookingWholeUse(app, content);
-            var receipt = await SeedCanonicalPreparation(app, configured);
+            content = await StructuredIngredientEditPostgresTests.SeedCookingWholeUse(app, content);
+            var receipt = await SeedStructuredPreparation(app, configured);
             var recipeId = TomorrowPushPostgresTests.Selected;
             var occurrenceId = receipt.GetProperty("occurrenceId").GetGuid();
             using var client = app.CreateAuthenticatedClient();

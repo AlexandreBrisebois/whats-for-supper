@@ -13,7 +13,7 @@ import {
 import type { Recipe } from '@/lib/api/recipes';
 
 describe('original instruction editing', () => {
-  it('keeps canonical identities and original text without exporting binding proof', () => {
+  it('keeps structured identities and original text without exporting binding proof', () => {
     const original = originalInstructions({
       instructionSections: [
         {
@@ -46,7 +46,7 @@ describe('original instruction editing', () => {
     );
   });
 
-  it('projects section-grouped canonical drafts and preserves identities across section/step edits', () => {
+  it('projects section-grouped structured drafts and preserves identities across section/step edits', () => {
     const original = originalInstructions({
       instructionSections: [
         {

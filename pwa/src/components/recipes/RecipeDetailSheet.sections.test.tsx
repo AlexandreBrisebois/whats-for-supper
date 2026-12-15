@@ -133,8 +133,8 @@ beforeEach(() => {
   mockAddToast.mockReturnValue('notes');
 });
 
-describe('canonical original ingredient editing — sections and save recovery', () => {
-  const canonical = {
+describe('structured original ingredient editing — sections and save recovery', () => {
+  const structured = {
     ...recipe,
     contentSchemaVersion: 2,
     contentRevision: 'original-revision',
@@ -169,7 +169,7 @@ describe('canonical original ingredient editing — sections and save recovery',
     return screen.findByTestId('recipe-edit-amount-0');
   }
   it('recovers an uncertain save after reload without sending another write', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     mockUpdateRecipe.mockRejectedValue(new Error('Lost committed response'));
     const first = render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
@@ -177,7 +177,7 @@ describe('canonical original ingredient editing — sections and save recovery',
     fireEvent.click(screen.getByTestId('recipe-save-edits'));
     await screen.findByText('Could not save changes. Try again.');
     first.unmount();
-    mockGetRecipe.mockResolvedValue({ ...canonical, contentRevision: 'committed-response-lost' });
+    mockGetRecipe.mockResolvedValue({ ...structured, contentRevision: 'committed-response-lost' });
     render(<RecipeDetailSheet {...props} />);
     expect(await screen.findByTestId('recipe-edit-amount-0')).toHaveValue('250');
     expect(mockUpdateRecipe).toHaveBeenCalledTimes(1);
@@ -186,7 +186,7 @@ describe('canonical original ingredient editing — sections and save recovery',
   });
 
   it('ignores an automatic reconciliation read that settles after the draft was cancelled', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     mockUpdateRecipe.mockRejectedValue(new Error('Uncertain save'));
     render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
@@ -203,14 +203,14 @@ describe('canonical original ingredient editing — sections and save recovery',
     await waitFor(() => expect(mockGetRecipe).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId('recipe-cancel-edits'));
     await act(async () =>
-      lateReply({ ...canonical, name: 'Late current name', contentRevision: 'late' } as Recipe)
+      lateReply({ ...structured, name: 'Late current name', contentRevision: 'late' } as Recipe)
     );
     expect(screen.getByTestId('recipe-detail-name')).not.toHaveTextContent('Late current name');
     expect(screen.queryByTestId('recipe-edit-amount-0')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Keep my draft: Name' })).not.toBeInTheDocument();
   });
   it('retires the old dated projection when a lost-save reread is accepted with Cancel', async () => {
-    mockGetRecipe.mockResolvedValue(canonical);
+    mockGetRecipe.mockResolvedValue(structured);
     mockUpdateRecipe.mockRejectedValue(new Error('Committed response lost'));
     render(
       <RecipeDetailSheet
@@ -222,16 +222,16 @@ describe('canonical original ingredient editing — sections and save recovery',
     await screen.findByTestId('recipe-ingredient-projection');
     fireEvent.change(await edit(), { target: { value: '250' } });
     mockGetRecipe.mockResolvedValue({
-      ...canonical,
+      ...structured,
       contentRevision: 'committed-current',
       ingredients: ['250 g pasta', '100 ml sauce'],
       ingredientLines: [
         {
-          ...canonical.ingredientLines[0],
+          ...structured.ingredientLines[0],
           amountText: '250',
           amount: { kind: 'scalar', value: { n: '250', d: '1' } },
         },
-        canonical.ingredientLines[1],
+        structured.ingredientLines[1],
       ],
     });
     fireEvent.click(screen.getByTestId('recipe-save-edits'));
@@ -250,7 +250,7 @@ describe('canonical original ingredient editing — sections and save recovery',
 
   it('edits step section headers and step content, adds/removes sections and steps, and submits trimmed sections', async () => {
     const sectioned = {
-      ...canonical,
+      ...structured,
       instructionSections: [
         {
           id: '550e8400-e29b-41d4-a716-446655440310',
@@ -345,7 +345,7 @@ describe('canonical original ingredient editing — sections and save recovery',
 
   it('discards section removal and header/step edits when Cancel is activated', async () => {
     const sectioned = {
-      ...canonical,
+      ...structured,
       instructionSections: [
         {
           id: '550e8400-e29b-41d4-a716-446655440320',
@@ -387,7 +387,7 @@ describe('canonical original ingredient editing — sections and save recovery',
 
   it('shows section headers in conflict reconciliation diff and preserves chosen header draft', async () => {
     const sectioned = {
-      ...canonical,
+      ...structured,
       instructionSections: [
         {
           id: '550e8400-e29b-41d4-a716-446655440330',
@@ -435,7 +435,7 @@ describe('canonical original ingredient editing — sections and save recovery',
   });
 
   it('uses a right-aligned joined servings stepper with direct input and below-row error', async () => {
-    mockGetRecipe.mockResolvedValue({ ...canonical, servings: null });
+    mockGetRecipe.mockResolvedValue({ ...structured, servings: null });
     render(<RecipeDetailSheet {...props} />);
     await screen.findByTestId('recipe-detail-name');
     await edit();
@@ -505,10 +505,10 @@ describe('canonical original ingredient editing — sections and save recovery',
       'leaf',
     ];
     mockGetRecipe.mockResolvedValue({
-      ...canonical,
+      ...structured,
       ingredientLines: [
         {
-          ...canonical.ingredientLines[0],
+          ...structured.ingredientLines[0],
           unit: { text: 'dash', definitionId: null },
           packageEscaped: {
             countUnit: { text: 'jar', definitionId: null },
@@ -551,7 +551,7 @@ describe('canonical original ingredient editing — sections and save recovery',
 
   it('uses compact mobile cards, Solar Earth labels, icon remove buttons, and omits footer micro-caption', async () => {
     const sectioned = {
-      ...canonical,
+      ...structured,
       instructionSections: [
         {
           id: '550e8400-e29b-41d4-a716-446655440330',

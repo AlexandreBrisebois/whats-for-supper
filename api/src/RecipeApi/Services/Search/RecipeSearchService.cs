@@ -30,11 +30,11 @@ public class RecipeSearchService(
         var gotoRecipeIds = appliedFilters.GotoOnly == true
             ? await goToService.GetConfiguredRecipeIdsAsync()
             : null;
-        var canonicalFilters = RecipeSearchPredicate.Canonicalize(appliedFilters);
-        var hasEffectiveFilters = canonicalFilters.HasAny;
+        var normalizedFilters = RecipeSearchPredicate.Normalize(appliedFilters);
+        var hasEffectiveFilters = normalizedFilters.HasAny;
         var searchMode = RecipeSearchRanking.ClassifySearchMode(query, concepts, hasEffectiveFilters);
         var recoveryGeneration = await db.RecoveryPublications.AsNoTracking().Select(r => (Guid?)r.OperationId).SingleOrDefaultAsync(ct);
-        var continuationFingerprint = RecipeSearchRanking.CreateContinuationFingerprint(dto, query, concepts, searchMode, canonicalFilters, normalizedOrder) + ":" + recoveryGeneration;
+        var continuationFingerprint = RecipeSearchRanking.CreateContinuationFingerprint(dto, query, concepts, searchMode, normalizedFilters, normalizedOrder) + ":" + recoveryGeneration;
 
         telemetry.Emit(SearchTelemetryEvents.SearchRequested, new()
         {

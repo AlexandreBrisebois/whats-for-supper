@@ -346,11 +346,11 @@ for (const changed of ['count', 'identity'] as const) {
   });
 }
 
-test('canonical prepared correction retains six after defaults and roster change', async ({
+test('structured prepared correction retains six after defaults and roster change', async ({
   page,
 }, info) => {
   const content: any = cookingStepRecipe();
-  content.name = 'Prepared canonical pasta';
+  content.name = 'Prepared structured pasta';
   content.sourceUrl = 'https://example.test/prepared';
   content.canReimport = true;
   const step = content.instructionSections[0].steps[0];

@@ -339,7 +339,7 @@ public sealed partial class RecipeFormatMigrator(
                 var normalizedAmount = RangeConnectorRegex().Replace(rawAmount, "–");
                 var amount = QuantityMath.Parse(normalizedAmount);
                 var description = match.Groups["rest"].Value.Trim();
-                if (amount is not null && QuantityMath.IsCanonical(amount) && !string.IsNullOrWhiteSpace(description))
+                if (amount is not null && QuantityMath.IsNormalized(amount) && !string.IsNullOrWhiteSpace(description))
                 {
                     var unit = NormalizeUnit(match.Groups["unit"].Success ? match.Groups["unit"].Value : null);
                     var rawMatches = string.Equals(normalizedAmount, rawAmount, StringComparison.Ordinal)

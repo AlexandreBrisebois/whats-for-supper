@@ -9,7 +9,7 @@ internal static class StructuredRecipeRepairPlanner
     internal static StructuredRecipeExport PreparePhotoIngredientRepair(RecipePublicationFields captured, string raw, string revision)
     {
         var current = StructuredRecipeContentStore.Read(new Recipe { Id = captured.Id, StructuredContent = captured.StructuredContent })
-            ?? throw new InvalidDataException("Ingredient repair requires captured canonical content.");
+            ?? throw new InvalidDataException("Ingredient repair requires captured structured content.");
         var generated = StructuredRecipeContentStore.PrepareFreshSource(captured.Id, raw, captured.SourceUrl);
 
         static bool IsProtected(RecipeIngredientLineDto line) =>
@@ -119,7 +119,7 @@ internal static class StructuredRecipeRepairPlanner
         string[] reasons, StructuredRecipeContent? originalSteps, string revision, StructuredRecipeContent? recorded = null)
     {
         var current = StructuredRecipeContentStore.Read(new Recipe { Id = captured.Id, StructuredContent = captured.StructuredContent })
-            ?? throw new InvalidDataException("Content repair requires captured canonical facts.");
+            ?? throw new InvalidDataException("Content repair requires captured structured facts.");
         var prepared = reasons.Contains("ingredients") ? PreparePhotoIngredientRepair(captured, raw, revision)
             : new StructuredRecipeExport(captured.Id, current with { ContentRevision = revision }, captured.RawMetadata);
         var content = prepared.Content;

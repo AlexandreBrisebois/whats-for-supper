@@ -32,7 +32,7 @@ internal static class CookingStepPerItemDiscovery
         var countAmount = QuantityMath.Parse(match.Groups["countAmount"].Value.Trim());
         var doseAmount = QuantityMath.Parse(match.Groups["doseAmount"].Value.Trim());
         if (countAmount is not { Kind: "scalar" } || doseAmount is not { Kind: "scalar" } ||
-            !QuantityMath.IsCanonical(countAmount) || !QuantityMath.IsCanonical(doseAmount)) return null;
+            !QuantityMath.IsNormalized(countAmount) || !QuantityMath.IsNormalized(doseAmount)) return null;
         var sourceUnit = match.Groups["doseUnit"].Value;
         if (PartialOrConditional.IsMatch(sourceUnit)) return null;
         var doseUnit = ingredient.Unit is { } unit && string.Equals(unit.Text, sourceUnit, StringComparison.OrdinalIgnoreCase)
@@ -109,11 +109,11 @@ internal static class CookingStepPerItemDiscovery
             if (prior is not { Role: "whole", Status: "validated", Payload.RelationshipEvidence: { Version: 1, Rule: PerItemRule } evidence } ||
                 prior.Id == Guid.Empty || prior.StepId != step.Id || prior.ValidatedContentRevision != previous.ContentRevision ||
                 prior.ValidatedTextRevision != step.TextRevision || evidence.SourceRevision != content.SourceRevision ||
-                evidence.OriginalAmount is not { Kind: "scalar" } || !QuantityMath.IsCanonical(evidence.OriginalAmount)) continue;
+                evidence.OriginalAmount is not { Kind: "scalar" } || !QuantityMath.IsNormalized(evidence.OriginalAmount)) continue;
             var oldRows = previous.IngredientLines.Where(row => row.Id == prior.IngredientLineId).ToArray();
             var rows = content.IngredientLines.Where(row => row.Id == prior.IngredientLineId).ToArray();
             if (oldRows.Length != 1 || rows.Length != 1 || !PerItemNamedRow(content, rows[0]) ||
-                !PerItemSameRow(oldRows[0], rows[0]) || rows[0].Amount is null || !QuantityMath.IsCanonical(rows[0].Amount) ||
+                !PerItemSameRow(oldRows[0], rows[0]) || rows[0].Amount is null || !QuantityMath.IsNormalized(rows[0].Amount) ||
                 rows[0].Unit is not { Text: "pieces" or "morceaux" } unit) continue;
             var row = rows[0];
             var prefix = unit.Text == "pieces" ? @"For[ \t]+all" : @"Pour[ \t]+tous[ \t]+les";
@@ -191,7 +191,7 @@ internal static class CookingStepPerItemDiscovery
                 supplied.Any(binding => binding!.Payload?.RelationshipEvidence?.Rule != PerItemRule))) return [];
         var clause = clauses[0];
         if (clause.Count.Package is not null || clause.Ingredient.Package is not null ||
-            clause.Count.Amount is null || !QuantityMath.IsCanonical(clause.Count.Amount) ||
+            clause.Count.Amount is null || !QuantityMath.IsNormalized(clause.Count.Amount) ||
             clause.Count.Scaling is not ("proportional" or "fixed")) return [];
         foreach (var row in new[] { clause.Count, clause.Ingredient })
         {

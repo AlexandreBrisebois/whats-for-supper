@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_AISLE_ORDER, VALID_SECTIONS, normalizeAisleOrder } from './aisleOrder';
 
 describe('aisleOrder', () => {
-  it('exports all 10 canonical GrocerySection values in VALID_SECTIONS and DEFAULT_AISLE_ORDER', () => {
+  it('exports all 10 standard GrocerySection values in VALID_SECTIONS and DEFAULT_AISLE_ORDER', () => {
     expect(VALID_SECTIONS).toHaveLength(10);
     expect(DEFAULT_AISLE_ORDER).toHaveLength(10);
     expect(new Set(DEFAULT_AISLE_ORDER)).toEqual(new Set(VALID_SECTIONS));

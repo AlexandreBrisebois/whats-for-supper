@@ -35,7 +35,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 }
                 recipe.Ingredients = "[\"pasta\",\"sauce\"]";
                 recipe.RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "pasta", "sauce" }, supply = new[] { new { name = "pasta", quantity = amount, unitText = "g" }, new { name = "sauce", quantity = 100, unitText = "ml" } } });
-                recipe.StructuredContent = BuildCanonicalContent([("pasta", amount.ToString(), "g"), ("sauce", "100", "ml")], recipe.Servings, recipe.StructuredContent);
+                recipe.StructuredContent = BuildStructuredContent([("pasta", amount.ToString(), "g"), ("sauce", "100", "ml")], recipe.Servings, recipe.StructuredContent);
                 await db.SaveChangesAsync();
             }
             async Task Recompute()

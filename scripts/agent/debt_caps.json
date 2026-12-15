@@ -24,7 +24,7 @@
   "scripts/agent/tests/git_fixture.py": 2,
   "scripts/agent/tests/test_boundary_guard.py": 17,
   "scripts/agent/tests/test_bundle_openapi.py": 3,
-  "scripts/agent/tests/test_canonical_migration.py": 4,
+  "scripts/agent/tests/test_structured_migration.py": 4,
   "scripts/agent/tests/test_ci_candidates.py": 3,
   "scripts/agent/tests/test_completion.py": 1,
   "scripts/agent/tests/test_docker_smoke.py": 6,

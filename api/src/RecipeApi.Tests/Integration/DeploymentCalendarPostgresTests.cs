@@ -300,7 +300,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
                 Ingredients = "[\"Carrot\"]",
                 IsReady = true,
                 IsDiscoverable = true,
-                StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Carrot", null, null)])
+                StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)])
             },
             new Recipe
             {
@@ -309,7 +309,7 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
                 Ingredients = "[\"Potato\"]",
                 IsReady = true,
                 IsDiscoverable = true,
-                StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([("Potato", null, null)])
+                StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Potato", null, null)])
             });
         foreach (var entry in db.ChangeTracker.Entries<Recipe>().ToArray())
         {

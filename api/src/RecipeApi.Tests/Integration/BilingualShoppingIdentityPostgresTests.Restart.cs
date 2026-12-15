@@ -81,7 +81,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                 ["RecipesRoot"] = root
             };
             Guid id;
-            string canonical;
+            string structured;
             string evidence;
             string files;
             string membership;
@@ -133,7 +133,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                         new(Guid.Parse(onion.RowId), plan.WeekStartDate, onion.RowVersion, true, Guid.NewGuid(), epoch), reference: plan.WeekStartDate);
                     checkedPlan = await db.WeeklyPlans.AsNoTracking().SingleAsync(x => x.WeekStartDate == plan.WeekStartDate);
                     recipe = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-                    canonical = recipe.StructuredContent!;
+                    structured = recipe.StructuredContent!;
                     evidence = recipe.FoodMappingEvidence!;
                     files = VocabularyFiles(services);
                     membership = (await db.FamilySettings.AsNoTracking().SingleAsync(x => x.Key == "food_vocabulary_publication")).Value.GetRawText();
@@ -161,7 +161,7 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                     using var response = await client.GetAsync($"/api/recipes/{id}");
                     response.EnsureSuccessStatusCode();
                     var recipe = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-                    Assert.Equal(canonical, recipe.StructuredContent);
+                    Assert.Equal(structured, recipe.StructuredContent);
                     Assert.Equal(evidence, recipe.FoodMappingEvidence);
                     Assert.Equal(membership, (await db.FamilySettings.AsNoTracking().SingleAsync(x => x.Key == "food_vocabulary_publication")).Value.GetRawText());
                     Assert.Equal(files, VocabularyFiles(services));
@@ -175,14 +175,14 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                     {
                         id,
                         reference = captured.Reference,
-                        canonicalSha256 = FoodVocabularyDefinitions.Sha256(Encoding.UTF8.GetBytes(canonical)),
+                        structuredSha256 = FoodVocabularyDefinitions.Sha256(Encoding.UTF8.GetBytes(structured)),
                         evidenceSha256 = FoodVocabularyDefinitions.Sha256(Encoding.UTF8.GetBytes(evidence)),
                         vocabularyFiles = JsonSerializer.Deserialize<JsonElement>(files),
                         providerCalls = provider.Invocations.Count,
                         networkCalls = network.Invocations.Count
                     }, Json));
                 }
-                await VerifyProgramRestartsAsync(settings.ConnectionString, root, id, canonical, evidence, files, membership);
+                await VerifyProgramRestartsAsync(settings.ConnectionString, root, id, structured, evidence, files, membership);
                 var options = new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(settings.ConnectionString).Options;
                 await using var finalDb = new RecipeDbContext(options);
                 var overrides = await finalDb.HouseholdFoodOverrides.AsNoTracking().ToArrayAsync();

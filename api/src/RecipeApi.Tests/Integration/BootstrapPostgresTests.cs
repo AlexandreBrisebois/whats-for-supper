@@ -195,7 +195,7 @@ public sealed class BootstrapPostgresTests : IAsyncLifetime, IDisposable
                     category text,
                     is_vegetarian boolean,
                     raw_metadata jsonb,
-                    canonical_content jsonb,
+                    structured_content jsonb,
                     food_mapping_evidence jsonb,
                     ingredients jsonb,
                     cuisine_type text,

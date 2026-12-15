@@ -9,10 +9,10 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public sealed partial class RecipeShareCanonicalTests
+public sealed partial class RecipeShareStructuredTests
 {
     [Fact]
-    public async Task OrdinaryShareImport_PublishesCanonicalTextWithoutInventingQuantityOrBasis()
+    public async Task OrdinaryShareImport_PublishesStructuredTextWithoutInventingQuantityOrBasis()
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync();
         using var client = factory.CreateClient();
@@ -38,19 +38,19 @@ public sealed partial class RecipeShareCanonicalTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-        var canonical = StructuredRecipeContentStore.Read(saved);
-        Assert.NotNull(canonical);
-        Assert.Null(canonical.Servings);
-        Assert.Equal(2, canonical.IngredientLines.Count);
-        Assert.Equal("pasta", canonical.IngredientLines[0].Description);
-        Assert.NotNull(canonical.IngredientLines[0].Amount);
-        Assert.Equal("200", canonical.IngredientLines[0].Amount!.Value!.N);
-        Assert.Equal("1", canonical.IngredientLines[0].Amount!.Value!.D);
-        Assert.Equal("g", canonical.IngredientLines[0].Unit?.Text);
-        Assert.Equal("salt to taste", canonical.IngredientLines[1].Description);
-        Assert.Null(canonical.IngredientLines[1].Amount);
-        Assert.Equal(2, canonical.IngredientLines.Select(x => x.Id).Distinct().Count());
-        Assert.Equal("Cook 200 g pasta for 10 minutes.", Assert.Single(Assert.Single(canonical.InstructionSections).Steps).Text);
+        var structured = StructuredRecipeContentStore.Read(saved);
+        Assert.NotNull(structured);
+        Assert.Null(structured.Servings);
+        Assert.Equal(2, structured.IngredientLines.Count);
+        Assert.Equal("pasta", structured.IngredientLines[0].Description);
+        Assert.NotNull(structured.IngredientLines[0].Amount);
+        Assert.Equal("200", structured.IngredientLines[0].Amount!.Value!.N);
+        Assert.Equal("1", structured.IngredientLines[0].Amount!.Value!.D);
+        Assert.Equal("g", structured.IngredientLines[0].Unit?.Text);
+        Assert.Equal("salt to taste", structured.IngredientLines[1].Description);
+        Assert.Null(structured.IngredientLines[1].Amount);
+        Assert.Equal(2, structured.IngredientLines.Select(x => x.Id).Distinct().Count());
+        Assert.Equal("Cook 200 g pasta for 10 minutes.", Assert.Single(Assert.Single(structured.InstructionSections).Steps).Text);
         Assert.True(saved.IsReady);
         Assert.Equal(factory.DefaultFamilyMemberId, saved.AddedBy);
         var diskJson = await scope.ServiceProvider.GetRequiredService<IRecipeStore>().ReadRecipeJsonAsync(id);

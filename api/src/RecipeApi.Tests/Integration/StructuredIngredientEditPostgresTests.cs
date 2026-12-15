@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Builder;
 
 namespace RecipeApi.Tests.Integration;
 
-public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelper output)
+public sealed partial class StructuredIngredientEditPostgresTests(ITestOutputHelper output)
 {
     private static readonly Guid Id = TomorrowPushPostgresTests.Selected;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -154,7 +154,7 @@ public sealed partial class CanonicalIngredientEditPostgresTests(ITestOutputHelp
     }
 
     [PostgresFact]
-    public async Task BasisOnlyEditUsesTheSameCanonicalGuardAndPreservesOriginalRowsAndSource()
+    public async Task BasisOnlyEditUsesTheSameStructuredGuardAndPreservesOriginalRowsAndSource()
     {
         await WithEditor(async (factory, before) =>
         {

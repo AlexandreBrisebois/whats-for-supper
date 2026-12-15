@@ -26,7 +26,7 @@ public static class RecipeSearchRanking
         string query,
         IReadOnlyCollection<string> concepts,
         string searchMode,
-        RecipeSearchPredicate.CanonicalFilters filters,
+        RecipeSearchPredicate.NormalizedFilters filters,
         string? normalizedOrder = null)
     {
         var serialized = JsonSerializer.Serialize(new

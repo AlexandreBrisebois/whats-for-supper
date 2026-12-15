@@ -67,7 +67,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         await SetChecksAsync(("pasta", true), ("sauce", true));
         var recipe = await _db.Recipes.SingleAsync(r => r.Id == id);
         recipe.RawMetadata = BuildRawMetadata([("pasta", 600, "g"), ("sauce", 300, "ml")]);
-        recipe.StructuredContent = BuildCanonicalContent([("pasta", "600", "g"), ("sauce", "300", "ml")], recipe.Servings, recipe.StructuredContent);
+        recipe.StructuredContent = BuildStructuredContent([("pasta", "600", "g"), ("sauce", "300", "ml")], recipe.Servings, recipe.StructuredContent);
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
         _db.ChangeTracker.Clear();
@@ -93,7 +93,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
         recipe.Servings = 2; recipe.Ingredients = "[\"2 eggs\"]";
         recipe.RawMetadata = "{\"recipeIngredient\":[\"2 eggs\"],\"supply\":[{\"name\":\"eggs\",\"quantity\":2,\"unitText\":\"piece\"}]}";
-        recipe.StructuredContent = BuildCanonicalContent([("eggs", "2", "piece")], 2, recipe.StructuredContent);
+        recipe.StructuredContent = BuildStructuredContent([("eggs", "2", "piece")], 2, recipe.StructuredContent);
         _db.CalendarEvents.AddRange(new CalendarEvent { Date = TestMonday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(id) }, new CalendarEvent { Date = TestMonday.AddDays(2), Status = CalendarEventStatus.Skipped });
         await _db.SaveChangesAsync();
         for (var run = 0; run < 2; run++)
@@ -122,8 +122,8 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             ? "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}"
             : "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"   \",\"quantity\":999,\"unitText\":\"kg\"}]}";
         recipe.StructuredContent = source == "structured"
-            ? BuildCanonicalContent([("pasta", "200", "g")], existingCanonicalContent: recipe.StructuredContent)
-            : BuildCanonicalContent([("200 g pasta", null, null)], existingCanonicalContent: recipe.StructuredContent);
+            ? BuildStructuredContent([("pasta", "200", "g")], existingStructuredContent: recipe.StructuredContent)
+            : BuildStructuredContent([("200 g pasta", null, null)], existingStructuredContent: recipe.StructuredContent);
         await _db.SaveChangesAsync(); await _service.RecomputeForWeekAsync(TestMonday, default);
         var item = Assert.Single(await GetGroceryItemsAsync(TestMonday));
         if (source == "structured") { Assert.Equal("pasta", item.DisplayName); Assert.Equal(200, item.Quantity); Assert.Equal("g", item.UnitText); }
@@ -170,7 +170,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             _db.ChangeTracker.Clear();
             var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
             recipe.RawMetadata = BuildRawMetadata([("pasta", quantity, "g")]);
-            recipe.StructuredContent = BuildCanonicalContent([("pasta", quantity.ToString(System.Globalization.CultureInfo.InvariantCulture), "g")], recipe.Servings, recipe.StructuredContent);
+            recipe.StructuredContent = BuildStructuredContent([("pasta", quantity.ToString(System.Globalization.CultureInfo.InvariantCulture), "g")], recipe.Servings, recipe.StructuredContent);
             await _db.SaveChangesAsync();
             if (check) await SetChecksAsync(("pasta", true));
             await _db.SaveChangesAsync(); await _service.RecomputeForWeekAsync(TestMonday, default); _db.ChangeTracker.Clear();
@@ -198,13 +198,13 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         await SetChecksAsync(("pasta", true));
         var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
         recipe.RawMetadata = BuildRawMetadata([("pasta", 600, "g")]);
-        recipe.StructuredContent = BuildCanonicalContent([("pasta", "600", "g")], recipe.Servings, recipe.StructuredContent);
+        recipe.StructuredContent = BuildStructuredContent([("pasta", "600", "g")], recipe.Servings, recipe.StructuredContent);
         await _db.SaveChangesAsync(); await _service.RecomputeForWeekAsync(TestMonday, default);
         _db.ChangeTracker.Clear();
         Assert.NotNull((await _db.WeeklyPlans.SingleAsync()).GroceryResetSummaryVersion);
         var reverted = await _db.Recipes.SingleAsync(x => x.Id == id);
         reverted.RawMetadata = BuildRawMetadata([("pasta", 200, "g")]);
-        reverted.StructuredContent = BuildCanonicalContent([("pasta", "200", "g")], reverted.Servings, reverted.StructuredContent);
+        reverted.StructuredContent = BuildStructuredContent([("pasta", "200", "g")], reverted.Servings, reverted.StructuredContent);
         await _db.SaveChangesAsync(); await _service.RecomputeForWeekAsync(TestMonday, default); _db.ChangeTracker.Clear();
         Assert.Null((await _db.WeeklyPlans.SingleAsync()).GroceryResetSummaryVersion);
         Assert.False(await IsCheckedAsync("pasta"));
@@ -251,7 +251,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         {
             var id = await SeedRecipeWithSupplyAsync(day, []);
             var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
-            recipe.StructuredContent = BuildCanonicalContent([("pasta", max, "kg")], existingCanonicalContent: recipe.StructuredContent);
+            recipe.StructuredContent = BuildStructuredContent([("pasta", max, "kg")], existingStructuredContent: recipe.StructuredContent);
         }
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
@@ -267,7 +267,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         var id = await SeedRecipeWithSupplyAsync(TestMonday, [("pasta", 200, "g")]);
         var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
         recipe.RawMetadata = "{\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}";
-        recipe.StructuredContent = BuildCanonicalContent([("pasta", null, null)], existingCanonicalContent: recipe.StructuredContent);
+        recipe.StructuredContent = BuildStructuredContent([("pasta", null, null)], existingStructuredContent: recipe.StructuredContent);
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
         var row = Assert.Single(await GetGroceryItemsAsync(TestMonday));
@@ -282,7 +282,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     {
         var id = await SeedRecipeWithSupplyAsync(TestMonday, [("flour", 200.0, "g"), ("flour", 1.0, "cup")]);
         var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
-        recipe.StructuredContent = BuildCanonicalContent([("flour", null, null)], existingCanonicalContent: recipe.StructuredContent);
+        recipe.StructuredContent = BuildStructuredContent([("flour", null, null)], existingStructuredContent: recipe.StructuredContent);
         await _db.SaveChangesAsync();
         await _service.RecomputeForWeekAsync(TestMonday, default);
         var row = Assert.Single(await GetGroceryItemsAsync(TestMonday));
@@ -304,14 +304,14 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
         return JsonSerializer.Serialize(new { recipeIngredient = supplies.Select(s => s.name), supply = items });
     }
 
-    private static string BuildCanonicalContent(
+    private static string BuildStructuredContent(
         IEnumerable<(string name, string? amountText, string? unitText)> lines,
         int? basis = null,
-        string? existingCanonicalContent = null)
+        string? existingStructuredContent = null)
     {
-        var existing = string.IsNullOrWhiteSpace(existingCanonicalContent)
+        var existing = string.IsNullOrWhiteSpace(existingStructuredContent)
             ? null
-            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingCanonicalContent, PackageJson);
+            : JsonSerializer.Deserialize<StructuredRecipeContent>(existingStructuredContent, PackageJson);
         var existingLines = existing?.IngredientLines ?? [];
         var mapped = lines.Select((line, index) => new RecipeIngredientLineDto
         {
@@ -341,7 +341,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             Name = "Test Recipe",
             Servings = basis,
             RawMetadata = BuildRawMetadata(list),
-            StructuredContent = BuildCanonicalContent(
+            StructuredContent = BuildStructuredContent(
                 list.Select(s => (s.name, s.quantity?.ToString("G17", System.Globalization.CultureInfo.InvariantCulture), s.unitText)),
                 basis),
         });
@@ -641,14 +641,14 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                 Id = firstRecipeId,
                 Name = "First",
                 RawMetadata = BuildRawMetadata([("huile d’olive", 1.0, "cup"), ("zucchini(s)", 1.0, "pcs")]),
-                StructuredContent = BuildCanonicalContent([("huile d’olive", "1", "cup"), ("zucchini(s)", "1", "pcs")])
+                StructuredContent = BuildStructuredContent([("huile d’olive", "1", "cup"), ("zucchini(s)", "1", "pcs")])
             },
             new Recipe
             {
                 Id = secondRecipeId,
                 Name = "Second",
                 RawMetadata = BuildRawMetadata([("huile d'olive", 2.0, "cup"), ("zucchinis", 2.0, "pcs")]),
-                StructuredContent = BuildCanonicalContent([("huile d'olive", "2", "cup"), ("zucchinis", "2", "pcs")])
+                StructuredContent = BuildStructuredContent([("huile d'olive", "2", "cup"), ("zucchinis", "2", "pcs")])
             });
         _db.CalendarEvents.AddRange(
             new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(firstRecipeId), Date = firstMonday, Status = CalendarEventStatus.Planned },
@@ -810,7 +810,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
                                     ]
                                 }
                                 """,
-            StructuredContent = BuildCanonicalContent([("garlic cloves", "4", "piece")]),
+            StructuredContent = BuildStructuredContent([("garlic cloves", "4", "piece")]),
         });
         _db.CalendarEvents.Add(new CalendarEvent
         {
@@ -1034,7 +1034,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             Id = recipeId,
             Name = "Test Recipe",
             RawMetadata = BuildRawMetadata([("chicken", 200.0, "g")]),
-            StructuredContent = BuildCanonicalContent([("chicken", "200", "g")]),
+            StructuredContent = BuildStructuredContent([("chicken", "200", "g")]),
         });
         _db.CalendarEvents.Add(new CalendarEvent
         {

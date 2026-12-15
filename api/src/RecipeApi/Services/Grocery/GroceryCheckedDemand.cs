@@ -36,7 +36,7 @@ internal sealed record GroceryCheckedDemand(GroceryQuantity? Quantity, bool? Qua
     internal static GroceryCheckedDemand Capture(GroceryLineItemDto row, string acknowledgedAt, string? inputFingerprint) =>
         new(row.ExactQuantity, row.QuantityComplete, row.UnitText, row.DemandIdentity, acknowledgedAt, inputFingerprint);
 
-    internal bool IsValid => (Quantity is null || QuantityMath.IsCanonical(Quantity))
+    internal bool IsValid => (Quantity is null || QuantityMath.IsNormalized(Quantity))
         && GroceryRowState.IsVersion(AcknowledgedAtRowVersion) && !string.IsNullOrEmpty(DemandIdentity);
 
     internal bool ProvesIncrease(GroceryLineItemDto current, string persistedRowVersion, string? inputFingerprint)

@@ -32,7 +32,7 @@ public class HostingSlice2Tests
             Name = name,
             Description = $"{name} description",
             Ingredients = $"[\"{ing}\"]",
-            StructuredContent = SupperServingsPostgresTests.BuildCanonicalContent([(ing, "1", null)], 4),
+            StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([(ing, "1", null)], 4),
             IsReady = true,
             IsDiscoverable = true,
             Servings = 4,

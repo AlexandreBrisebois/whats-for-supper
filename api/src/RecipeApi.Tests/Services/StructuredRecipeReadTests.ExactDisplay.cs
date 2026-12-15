@@ -6,7 +6,7 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public sealed partial class CanonicalRecipeReadTests
+public sealed partial class StructuredRecipeReadTests
 {
     private static RecipeIngredientLineDto ExactDisplayLine(string description, string? amount,
         string? unit = "cup", string scaling = "proportional", string? shoppingName = null) => new()

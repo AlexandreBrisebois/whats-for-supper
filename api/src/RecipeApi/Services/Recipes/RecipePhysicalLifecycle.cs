@@ -297,7 +297,7 @@ internal static class RecipePhysicalLifecycle
         try
         {
             await RecipeRotation.LockRowAsync(db, id, ct);
-            await db.Database.ExecuteSqlAsync($"SELECT recipe_id FROM recipe_file_publications WHERE recipe_id = {id} ORDER BY operation_id FOR UPDATE; SELECT recipe_id FROM canonical_recipe_operations WHERE recipe_id = {id} ORDER BY operation_id FOR UPDATE; SELECT recipe_id FROM recipe_import_reports WHERE recipe_id = {id} FOR UPDATE", ct);
+            await db.Database.ExecuteSqlAsync($"SELECT recipe_id FROM recipe_file_publications WHERE recipe_id = {id} ORDER BY operation_id FOR UPDATE; SELECT recipe_id FROM structured_recipe_operations WHERE recipe_id = {id} ORDER BY operation_id FOR UPDATE; SELECT recipe_id FROM recipe_import_reports WHERE recipe_id = {id} FOR UPDATE", ct);
             await work();
             attempted = db.ChangeTracker.Entries().Where(x => x.State != EntityState.Unchanged).ToArray();
             await db.SaveChangesAsync(ct);

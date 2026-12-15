@@ -24,7 +24,7 @@ internal static class CookingStepAllocationGroupResolver
             return null;
 
         var row = content.IngredientLines.Single(x => x.Id == binding.IngredientLineId);
-        if (!QuantityMath.IsCanonical(row.Amount)) return null;
+        if (!QuantityMath.IsNormalized(row.Amount)) return null;
 
         var amounts = new Dictionary<Guid, GroceryQuantity>();
         var sum = QuantityMath.Parse("0");
@@ -47,7 +47,7 @@ internal static class CookingStepAllocationGroupResolver
             }
 
             var amount = CookingStepBindingValidator.OriginalUse(row, use);
-            if (!QuantityMath.IsCanonical(amount)) return null;
+            if (!QuantityMath.IsNormalized(amount)) return null;
             amounts[use.Id] = amount!;
 
             if (use.Role == "fraction")

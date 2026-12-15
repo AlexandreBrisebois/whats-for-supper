@@ -223,7 +223,7 @@ export async function registerRecipeCrudRoutes(
       )
         return ctx.fulfill(route, {
           status: 400,
-          json: { message: 'Invalid canonical recipe content. No fields were saved.' },
+          json: { message: 'Invalid structured recipe content. No fields were saved.' },
         });
       if (
         (ctx.recoveryOptions.structuredEditor?.id === id || ctx.importedShares.has(id)) &&

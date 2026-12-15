@@ -17,7 +17,7 @@ public sealed class GroceryLineItemJsonConverter : JsonConverter<GroceryLineItem
         GroceryQuantity? exact = quantity.ValueKind == JsonValueKind.Number
             ? QuantityMath.Parse(quantity.GetRawText())
             : quantity.ValueKind == JsonValueKind.Object ? quantity.Deserialize<GroceryQuantity>(options) : null;
-        if (quantity.ValueKind == JsonValueKind.Object && !QuantityMath.IsCanonical(exact))
+        if (quantity.ValueKind == JsonValueKind.Object && !QuantityMath.IsNormalized(exact))
             throw new JsonException("Invalid persisted exact grocery quantity.");
         double? numeric = quantity.ValueKind == JsonValueKind.Number && quantity.TryGetDouble(out var number) && double.IsFinite(number)
             ? number : exact?.Value is { } scalar ? double.Parse(scalar.N, CultureInfo.InvariantCulture) / double.Parse(scalar.D, CultureInfo.InvariantCulture) : null;
@@ -44,7 +44,7 @@ public sealed class GroceryLineItemJsonConverter : JsonConverter<GroceryLineItem
     public override void Write(Utf8JsonWriter writer, GroceryLineItemDto value, JsonSerializerOptions options)
     {
         var exact = value.ExactQuantity ?? (value.Quantity.HasValue ? QuantityMath.Parse(value.Quantity.Value == 0 ? "0" : value.Quantity.Value.ToString("R", CultureInfo.InvariantCulture)) : null);
-        if (exact is not null && !QuantityMath.IsCanonical(exact)) throw new JsonException("Invalid exact grocery quantity.");
+        if (exact is not null && !QuantityMath.IsNormalized(exact)) throw new JsonException("Invalid exact grocery quantity.");
         var fields = new Dictionary<string, object?>
         {
             ["displayName"] = value.DisplayName,

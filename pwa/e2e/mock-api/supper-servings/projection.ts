@@ -10,8 +10,9 @@ export function createProjectionHandlers(store: ServingsStore) {
   const { known, sourceTexts } = store;
 
   const knownLines = (target: number | null) => {
-    const canonical = store.options.readRecipe?.(known!.id);
-    if (canonical?.contentSchemaVersion === 2) return structuredIngredientLines(canonical, target);
+    const structured = store.options.readRecipe?.(known!.id);
+    if (structured?.contentSchemaVersion === 2)
+      return structuredIngredientLines(structured, target);
     const supplies =
       known?.source?.supplies ??
       (known ? [{ name: known.ingredient, quantity: known.quantity, unitText: known.unit }] : []);

@@ -27,29 +27,29 @@ The application now supports only the current recipe content format and backups 
 
 - **The Decision:** Deleting it early strands any install that upgrades later, because its old recipes can no longer be converted.
 - **Propositions:**
-    - **Option A — Next release after all known installs have run it:** delete once you have confirmed every install, and state in the release notes that upgrades must pass through the migration release first.
-    - **Option B — Keep for several releases:** safer for late upgraders, but the old parser stays in the codebase.
-    - **Option C — Delete now:** smallest code, and any unmigrated recipe becomes permanently uneditable.
+  - **Option A — Next release after all known installs have run it:** delete once you have confirmed every install, and state in the release notes that upgrades must pass through the migration release first.
+  - **Option B — Keep for several releases:** safer for late upgraders, but the old parser stays in the codebase.
+  - **Option C — Delete now:** smallest code, and any unmigrated recipe becomes permanently uneditable.
 - **Strong Recommendation — Option A:**
-    - **Panel & North Star validation:** The Brand-New User and Grandparents lenses fail Option C: a household would find recipes it cannot edit, with no recovery. Option A is enough because the workflow ships in a published image that late upgraders can still run.
+  - **Panel & North Star validation:** The Brand-New User and Grandparents lenses fail Option C: a household would find recipes it cannot edit, with no recovery. Option A is enough because the workflow ships in a published image that late upgraders can still run.
 
 ### Decision 2 · `D2` The API's rejection of retired edit fields
 
 - **The Decision:** `PATCH /api/recipes/{id}` answers `upgradeRequired` for retired fields, for current content fields on a recipe that has none, and for a serving change that skips the current-content edit path.
 - **Propositions:**
-    - **Option A — Keep it:** recipes that are still being captured have no current content, so the guard stays meaningful.
-    - **Option B — Remove the retired fields from the contract:** cleaner, but it is a breaking contract change for little gain.
+  - **Option A — Keep it:** recipes that are still being captured have no current content, so the guard stays meaningful.
+  - **Option B — Remove the retired fields from the contract:** cleaner, but it is a breaking contract change for little gain.
 - **Strong Recommendation — Option A:**
-    - **Panel & North Star validation:** An explicit refusal is honest. Silently ignoring a field would tell a household that a change was saved when it was not.
+  - **Panel & North Star validation:** An explicit refusal is honest. Silently ignoring a field would tell a household that a change was saved when it was not.
 
 ### Decision 3 · `D3` Finished-dish photo repair during restore
 
 - **The Decision:** `BackfillFinishedDishIndicesAsync` repairs the finished-dish photo for recipes without current content. It was written for old data, but recipes still being captured also match.
 - **Propositions:**
-    - **Option A — Remove it after proving a test covers restore of an unfinished recipe's chosen photo:** less code in restore.
-    - **Option B — Keep it:** no risk, a few lines of dead-looking code.
+  - **Option A — Remove it after proving a test covers restore of an unfinished recipe's chosen photo:** less code in restore.
+  - **Option B — Keep it:** no risk, a few lines of dead-looking code.
 - **Strong Recommendation — Option A, only with that test:**
-    - **Panel & North Star validation:** The seed step already copies the chosen photo for recipes it restores. The unproven case is a recipe the seed step skips, and a household would notice a lost photo choice.
+  - **Panel & North Star validation:** The seed step already copies the chosen photo for recipes it restores. The unproven case is a recipe the seed step skips, and a household would notice a lost photo choice.
 
 ---
 
@@ -94,14 +94,14 @@ The application now supports only the current recipe content format and backups 
 ### Scope
 
 1. **`R0` · Run on every install** (local, beta, and any other household)
-    - **Current:** the workflow does not run by itself.
-    - **Target:** every install reports success.
-    - **Steps:**
-        1. Take a backup.
-        2. `POST /api/workflows/recipe-format-migration/trigger` with `{"parameters":{}}` and `X-Hearth-Secret`.
-        3. Check `GET /api/workflows/instances/{instanceId}`. A failed task lists the recipe IDs it could not convert. Fix or delete them.
-        4. Trigger once more. The result must be success with `migratedRecipes: 0`.
-        5. Capture a new exact snapshot, demo baseline and `sync/to-disk` export. Older ones can no longer be restored.
+   - **Current:** the workflow does not run by itself.
+   - **Target:** every install reports success.
+   - **Steps:**
+     1. Take a backup.
+     2. `POST /api/workflows/recipe-format-migration/trigger` with `{"parameters":{}}` and `X-Hearth-Secret`.
+     3. Check `GET /api/workflows/instances/{instanceId}`. A failed task lists the recipe IDs it could not convert. Fix or delete them.
+     4. Trigger once more. The result must be success with `migratedRecipes: 0`.
+     5. Capture a new exact snapshot, demo baseline and `sync/to-disk` export. Older ones can no longer be restored.
 
 | Install | Ran and `migratedRecipes: 0` on rerun | New snapshot and export |
 | :------ | :------------------------------------ | :---------------------- |
@@ -125,22 +125,22 @@ This slice is an operator step on live household data. Do it yourself; do not ha
 ### Scope
 
 1. **`R1` · Delete**
-    - `api/src/RecipeApi/Workflows/recipe-format-migration.yaml`
-    - `api/src/RecipeApi/Services/Processors/MigrateRecipeFormatProcessor.cs`
-    - `api/src/RecipeApi/Services/Recipes/RecipeFormatMigrator.cs` (includes the legacy metadata parser, the result record and the retired grocery-state reset)
-    - `api/src/RecipeApi.Tests/Services/RecipeFormatMigrationWorkflowTests.cs`
-    - `api/src/RecipeApi.Tests/Services/RecipeFormatMigrationExecutionTests.cs`
-    - `api/src/RecipeApi.Tests/Services/BilingualRecipeFormatMigrationTests.cs`
-    - `docs/operations/recipe-format-migration.md`
+   - `api/src/RecipeApi/Workflows/recipe-format-migration.yaml`
+   - `api/src/RecipeApi/Services/Processors/MigrateRecipeFormatProcessor.cs`
+   - `api/src/RecipeApi/Services/Recipes/RecipeFormatMigrator.cs` (includes the legacy metadata parser, the result record and the retired grocery-state reset)
+   - `api/src/RecipeApi.Tests/Services/RecipeFormatMigrationWorkflowTests.cs`
+   - `api/src/RecipeApi.Tests/Services/RecipeFormatMigrationExecutionTests.cs`
+   - `api/src/RecipeApi.Tests/Services/BilingualRecipeFormatMigrationTests.cs`
+   - `docs/operations/recipe-format-migration.md`
 2. **`R1` · Edit**
-    - `Infrastructure/DependencyInjection/WorkflowServiceCollectionExtensions.cs` and `RecipeServiceCollectionExtensions.cs`: remove the two registrations.
-    - `api/src/RecipeApi.Tests/Integration/CanonicalIngredientConversionPostgresTests.cs` and its `ResetToLegacyAsync` helper: the test converts an old row with the migrator before editing it. Seed current content instead, and keep the edit assertions.
-    - `api/src/RestClient/07-workflow.rest`: remove block C4.
-    - `docs/operations/recovery-exports.md`: remove the link to the operator guide.
+   - `Infrastructure/DependencyInjection/WorkflowServiceCollectionExtensions.cs` and `RecipeServiceCollectionExtensions.cs`: remove the two registrations.
+   - `api/src/RecipeApi.Tests/Integration/CanonicalIngredientConversionPostgresTests.cs` and its `ResetToLegacyAsync` helper: the test converts an old row with the migrator before editing it. Seed current content instead, and keep the edit assertions.
+   - `api/src/RestClient/07-workflow.rest`: remove block C4.
+   - `docs/operations/recovery-exports.md`: remove the link to the operator guide.
 3. **Guardrails**
-    - Before deleting `BilingualRecipeFormatMigrationTests.cs`, check whether any assertion covers behavior that is not migration (ingredient parsing, grocery totals, the check that no offline migration operator exists). Move what does.
-    - Keep `RecipeServings`, `QuantityMath`, `CookingStepRelationshipProducer`, `FoodMappingQualification` and `GroceryRowState`; other code uses them.
-    - Regenerate the maps; do not edit `docs/generated/` by hand.
+   - Before deleting `BilingualRecipeFormatMigrationTests.cs`, check whether any assertion covers behavior that is not migration (ingredient parsing, grocery totals, the check that no offline migration operator exists). Move what does.
+   - Keep `RecipeServings`, `QuantityMath`, `CookingStepRelationshipProducer`, `FoodMappingQualification` and `GroceryRowState`; other code uses them.
+   - Regenerate the maps; do not edit `docs/generated/` by hand.
 
 ### Verification Commands for Slice 1A
 
@@ -168,9 +168,9 @@ Execute Slice 1A (R1) from docs/design/plans/retired-format-removal-plan.md. Fir
 ### Scope
 
 1. **`R2`**
-    - **Owner:** `api/src/RecipeApi/Services/Management/ManagementRestoreService.cs`, `api/src/RecipeApi/Models/SeedResult.cs`, `api/src/RecipeApi.Tests/Services/Management/ManagementRestoreServiceTests.cs`
-    - **Current:** restore rereads `recipe.info` for every recipe without current content and reapplies the finished-dish index.
-    - **Target:** a test proves the chosen photo survives restore of an unfinished recipe without this step; then the step and its `FinishedDishIndicesBackfilled` result are removed. If the test cannot pass without it, keep the step and close the slice.
+   - **Owner:** `api/src/RecipeApi/Services/Management/ManagementRestoreService.cs`, `api/src/RecipeApi/Models/SeedResult.cs`, `api/src/RecipeApi.Tests/Services/Management/ManagementRestoreServiceTests.cs`
+   - **Current:** restore rereads `recipe.info` for every recipe without current content and reapplies the finished-dish index.
+   - **Target:** a test proves the chosen photo survives restore of an unfinished recipe without this step; then the step and its `FinishedDishIndicesBackfilled` result are removed. If the test cannot pass without it, keep the step and close the slice.
 
 ### Verification Commands for Slice 1B
 
@@ -194,9 +194,9 @@ Execute Slice 1B (R2) from docs/design/plans/retired-format-removal-plan.md usin
 ### Scope
 
 1. **`R3`**
-    - **Owner:** `pwa/e2e/mock-api/routes/recipes/crud.ts` (the `PATCH` handler), plus any spec or fixture that relies on it
-    - **Current:** for recipes outside the structured-editor scenarios, the mock accepts `ingredients` and `recipeInstructions`.
-    - **Target:** it returns the same `409` `upgradeRequired` response as `RecipeMutationService`. Affected fixtures use current-format recipes (`contentSchemaVersion: 2`).
+   - **Owner:** `pwa/e2e/mock-api/routes/recipes/crud.ts` (the `PATCH` handler), plus any spec or fixture that relies on it
+   - **Current:** for recipes outside the structured-editor scenarios, the mock accepts `ingredients` and `recipeInstructions`.
+   - **Target:** it returns the same `409` `upgradeRequired` response as `RecipeMutationService`. Affected fixtures use current-format recipes (`contentSchemaVersion: 2`).
 
 ### Verification Commands for Slice 2A
 
@@ -221,11 +221,11 @@ Execute Slice 2A (R3) from docs/design/plans/retired-format-removal-plan.md usin
 ### Scope
 
 1. **`R4`**
-    - **Owner:** `openspec/specs/` through an OpenSpec change
-    - **Confirmed drift in `data-backup-and-recovery`:** "Legacy backup with retired category populates meal types", "Serialized ingredient array", and the `category` fallback mentioned under "Unbacked-up metadata without classification facts".
-    - **To check:** the rest of `data-backup-and-recovery` for older snapshot versions, pre-dish calendar exports and startup migration; and `demo-household`, `recipe-editing`, `cooking`, `grocery-shopping`, `supper-servings`, `recipe-capture` for legacy recipe editing and startup upgrade wording.
-    - **Target:** specs state current-format-only behavior and the manual migration workflow. After Slice 1A, remove the workflow wording.
-    - **Gate:** your approval, because this modifies specification files.
+   - **Owner:** `openspec/specs/` through an OpenSpec change
+   - **Confirmed drift in `data-backup-and-recovery`:** "Legacy backup with retired category populates meal types", "Serialized ingredient array", and the `category` fallback mentioned under "Unbacked-up metadata without classification facts".
+   - **To check:** the rest of `data-backup-and-recovery` for older snapshot versions, pre-dish calendar exports and startup migration; and `demo-household`, `recipe-editing`, `cooking`, `grocery-shopping`, `supper-servings`, `recipe-capture` for legacy recipe editing and startup upgrade wording.
+   - **Target:** specs state current-format-only behavior and the manual migration workflow. After Slice 1A, remove the workflow wording.
+   - **Gate:** your approval, because this modifies specification files.
 
 ### Verification Commands for Slice 2B
 

@@ -20,7 +20,7 @@ internal static class StructuredRecipeFormatting
 
     internal static StructuredRecipeContent? Read(Recipe recipe) => recipe.StructuredContent is null ? null
         : JsonSerializer.Deserialize<StructuredRecipeContent>(recipe.StructuredContent, Json)
-            ?? throw new InvalidDataException("Invalid saved canonical recipe content.");
+            ?? throw new InvalidDataException("Invalid saved structured recipe content.");
 
     internal static string Render(RecipeIngredientLineDto row)
     {

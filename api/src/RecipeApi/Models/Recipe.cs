@@ -81,7 +81,7 @@ public class Recipe
     [Column("ingredients", TypeName = "jsonb")]
     public string? Ingredients { get; set; }
 
-    [Column("canonical_content", TypeName = "jsonb")]
+    [Column("structured_content", TypeName = "jsonb")]
     public string? StructuredContent { get; set; }
 
     [Column("food_mapping_evidence", TypeName = "jsonb")]

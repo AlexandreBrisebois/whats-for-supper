@@ -25,7 +25,7 @@ function serialize<T>(
   return JSON.parse(new TextDecoder().decode(writer.getSerializedContent()));
 }
 
-describe('canonical generated wire shapes', () => {
+describe('structured generated wire shapes', () => {
   it('retains unknown authorship and protected original notation through generated reads and writes', () => {
     expect(Object.values(RecipeIngredientProvenance_originObject)).toContain('unknown');
     expect(Object.values(RecipeIngredientProvenance_protectedFieldsObject)).toContain('amountText');

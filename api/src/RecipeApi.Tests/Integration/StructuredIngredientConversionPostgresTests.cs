@@ -10,7 +10,7 @@ using Xunit.Abstractions;
 
 namespace RecipeApi.Tests.Integration;
 
-public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output)
+public class StructuredIngredientConversionPostgresTests(ITestOutputHelper output)
 {
     [PostgresFact]
     public async Task LegacyGet_DoesNotAllocateIdentitiesOrChangeStoredFacts()
@@ -44,7 +44,7 @@ public class CanonicalIngredientConversionPostgresTests(ITestOutputHelper output
     }
 
     [PostgresFact]
-    public async Task CanonicalPayloadBeforeActivation_IsAtomicUpgradeConflict()
+    public async Task StructuredPayloadBeforeActivation_IsAtomicUpgradeConflict()
     {
         await new TomorrowPushPostgresTests(output).WithDatabase(async settings =>
         {

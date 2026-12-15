@@ -41,14 +41,14 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
             Id = Guid.NewGuid(),
             Name = "Carrot supper",
             Ingredients = "[\"carrots\"]",
-            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildCanonicalContent([("carrots", null, null)])
+            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildStructuredContent([("carrots", null, null)])
         };
         var existing = new Recipe
         {
             Id = Guid.NewGuid(),
             Name = "Onion supper",
             Ingredients = "[\"onions\"]",
-            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildCanonicalContent([("onions", null, null)])
+            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildStructuredContent([("onions", null, null)])
         };
         _db.Recipes.AddRange(recipe, existing);
         _db.CalendarEvents.AddRange(
@@ -87,14 +87,14 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
             Id = Guid.NewGuid(),
             Name = "Move this",
             Ingredients = "[\"carrots\"]",
-            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildCanonicalContent([("carrots", null, null)])
+            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildStructuredContent([("carrots", null, null)])
         };
         var malformed = new Recipe
         {
             Id = Guid.NewGuid(),
             Name = "Existing bad metadata",
             RawMetadata = "[]",
-            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildCanonicalContent([])
+            StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildStructuredContent([])
         };
         _db.Recipes.AddRange(moved, malformed);
         _db.CalendarEvents.AddRange(new CalendarEvent { Date = sourceMonday, Dishes = SupperDishTestHelpers.SingleDish(moved.Id) },

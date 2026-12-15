@@ -18,13 +18,13 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public sealed partial class RecipeSynthesisCanonicalTests
+public sealed partial class RecipeSynthesisStructuredTests
 {
     [Theory]
     [InlineData("valid")]
     [InlineData("malformed")]
     [InlineData("missing-name")]
-    public async Task DescribeBootstrap_RealSynthesisPublishesCanonicalGeneratedFactsOrHonestEmptyFallback(string mode)
+    public async Task DescribeBootstrap_RealSynthesisPublishesStructuredGeneratedFactsOrHonestEmptyFallback(string mode)
     {
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(
             new Integration.DeploymentCalendarIntegrationTests.CalendarClock { UtcNow = DateTimeOffset.Parse("2026-10-12T16:00:00Z") }, new()
@@ -66,29 +66,29 @@ public sealed partial class RecipeSynthesisCanonicalTests
         var returned = await agent.ExecuteAsync(task, default);
         db.ChangeTracker.Clear();
         var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-        var canonical = StructuredRecipeContentStore.Read(saved);
-        Assert.NotNull(canonical);
+        var structured = StructuredRecipeContentStore.Read(saved);
+        Assert.NotNull(structured);
         Assert.True(saved.IsSynthesized);
         Assert.False(saved.IsReady);
         if (mode == "valid")
         {
             Assert.Equal(4, saved.Servings);
-            Assert.Equal(4, canonical.Servings);
-            Assert.Equal("200", canonical.IngredientLines[0].Amount!.Value!.N);
-            Assert.Equal("g", canonical.IngredientLines[0].Unit!.Text);
-            Assert.Equal(new[] { "200 g pasta", "salt to taste" }, canonical.IngredientLines.Select(StructuredRecipeContentStore.Render));
-            Assert.All(canonical.IngredientLines, line =>
+            Assert.Equal(4, structured.Servings);
+            Assert.Equal("200", structured.IngredientLines[0].Amount!.Value!.N);
+            Assert.Equal("g", structured.IngredientLines[0].Unit!.Text);
+            Assert.Equal(new[] { "200 g pasta", "salt to taste" }, structured.IngredientLines.Select(StructuredRecipeContentStore.Render));
+            Assert.All(structured.IngredientLines, line =>
             {
                 Assert.Equal("source", line.Provenance.Origin);
-                Assert.Equal(canonical.SourceRevision, line.Provenance.SourceRef);
+                Assert.Equal(structured.SourceRevision, line.Provenance.SourceRef);
             });
         }
         else
         {
             Assert.Equal("Requested pasta", saved.Name);
-            Assert.Empty(canonical.IngredientLines);
-            Assert.Empty(canonical.InstructionSections);
-            Assert.Null(canonical.Servings);
+            Assert.Empty(structured.IngredientLines);
+            Assert.Empty(structured.InstructionSections);
+            Assert.Null(structured.Servings);
         }
         var beforeReplay = calls;
         await agent.ExecuteAsync(task, default);
@@ -148,9 +148,9 @@ public sealed partial class RecipeSynthesisCanonicalTests
             Assert.Equal("1", pasta.GetProperty("quantity").GetProperty("value").GetProperty("d").GetString());
             using var cleared = await client.PatchAsJsonAsync($"/api/recipes/{id}", new
             {
-                expectedContentRevision = canonical.ContentRevision,
+                expectedContentRevision = structured.ContentRevision,
                 servings = 4,
-                ingredientLines = canonical.IngredientLines.Select((line, index) => new
+                ingredientLines = structured.IngredientLines.Select((line, index) => new
                 {
                     id = line.Id,
                     description = line.Description,
@@ -390,12 +390,12 @@ public sealed partial class RecipeSynthesisCanonicalTests
 
         db.ChangeTracker.Clear();
         var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-        var canonical = StructuredRecipeContentStore.Read(saved);
-        Assert.NotNull(canonical);
+        var structured = StructuredRecipeContentStore.Read(saved);
+        Assert.NotNull(structured);
         Assert.True(saved.IsSynthesized);
         Assert.Equal("Poulet au beurre VH", saved.Name);
-        Assert.Equal(8, canonical.IngredientLines.Count);
-        var section = Assert.Single(canonical.InstructionSections);
+        Assert.Equal(8, structured.IngredientLines.Count);
+        var section = Assert.Single(structured.InstructionSections);
         Assert.Equal(3, section.Steps.Count);
     }
 
@@ -460,12 +460,12 @@ public sealed partial class RecipeSynthesisCanonicalTests
 
         db.ChangeTracker.Clear();
         var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-        var canonical = StructuredRecipeContentStore.Read(saved);
-        Assert.NotNull(canonical);
+        var structured = StructuredRecipeContentStore.Read(saved);
+        Assert.NotNull(structured);
         Assert.Equal(2, synthesisCalls);
         Assert.Equal("Quick Chili", saved.Name);
-        Assert.Equal(2, canonical.IngredientLines.Count);
-        Assert.Single(canonical.InstructionSections);
+        Assert.Equal(2, structured.IngredientLines.Count);
+        Assert.Single(structured.InstructionSections);
     }
 
     [Fact]

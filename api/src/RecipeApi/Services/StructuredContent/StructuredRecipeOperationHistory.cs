@@ -149,7 +149,7 @@ internal static class StructuredRecipeOperationHistory
                 expected = StructuredRecipeEditPlanner.PrepareEdit(current, input, () => newIds.Dequeue(), () => revisions.Dequeue());
                 RequireOriginal(newIds.Count == 0 && revisions.Count == 0);
             }
-            else throw new InvalidDataException("Unsupported original canonical operation.");
+            else throw new InvalidDataException("Unsupported original structured operation.");
             RequireOriginal(inputHash == operation.InputHash
                 && StructuredRecipeFormatting.NormalizeJson(JsonSerializer.Serialize(expected, StructuredRecipeFormatting.Json))
                     == StructuredRecipeFormatting.NormalizeJson(operation.Result));
@@ -157,13 +157,13 @@ internal static class StructuredRecipeOperationHistory
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or RecipeContentConflictException)
         {
-            throw new InvalidDataException("Original canonical operation is inconsistent.", error);
+            throw new InvalidDataException("Original structured operation is inconsistent.", error);
         }
     }
 
     internal static void RequireOriginal([DoesNotReturnIf(false)] bool condition)
     {
-        if (!condition) throw new InvalidDataException("Original canonical operation is inconsistent.");
+        if (!condition) throw new InvalidDataException("Original structured operation is inconsistent.");
     }
 
     internal static T ReadOriginal<T>(string raw)
@@ -184,6 +184,6 @@ internal static class StructuredRecipeOperationHistory
                 foreach (var value in element.EnumerateArray()) Unique(value);
         }
         Unique(document.RootElement);
-        return document.RootElement.Deserialize<T>(OriginalJson) ?? throw new InvalidDataException("Original canonical observation is absent.");
+        return document.RootElement.Deserialize<T>(OriginalJson) ?? throw new InvalidDataException("Original structured observation is absent.");
     }
 }

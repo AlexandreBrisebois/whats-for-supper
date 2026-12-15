@@ -28,7 +28,7 @@ public sealed class QuantityMathTests
     [InlineData("1", null)]
     [InlineData("100000000000000000000000000000000000000", "1")]
     public void PersistedRationalValidationRejectsMalformedOperandsWithoutThrowing(string? n, string? d)
-        => Assert.False(QuantityMath.IsCanonical(new("scalar", new(n!, d!))));
+        => Assert.False(QuantityMath.IsNormalized(new("scalar", new(n!, d!))));
 
     [Theory]
     [InlineData("{\"kind\":\"scalar\",\"value\":{\"n\":\"1\",\"d\":\"0\"}}")]

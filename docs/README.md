@@ -14,4 +14,5 @@ The repository separates specifications, contracts, and documentation by role:
   - [`design/plans/`](design/plans/ux-quality-ratchet-plan.md) — prioritized UX & quality work plan (post–quality ratchet).
     - [`ci-velocity-plan.md`](design/plans/ci-velocity-plan.md) — CI trust and release velocity work plan.
     - [`retired-format-removal-plan.md`](design/plans/retired-format-removal-plan.md) — removal of the recipe format migration and remaining retired-format cleanup.
+    - [`retire-legacy-canonical-compatibility-plan.md`](design/plans/retire-legacy-canonical-compatibility-plan.md) — post-upgrade retirement of legacy `canonical_*` DB migration and recovery snapshot fallback shims.
   - [`archive/`](archive/visual-language-session-history.md) — historical visual-language session history, archived SVG boards, and early inspiration mockups (`archive/mockups/`).

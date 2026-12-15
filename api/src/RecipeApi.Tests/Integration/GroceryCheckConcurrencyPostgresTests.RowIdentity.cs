@@ -31,7 +31,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                 Servings = 4,
                 Ingredients = JsonSerializer.Serialize(new[] { normalized }),
                 RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { normalized }, supply = new[] { new { name = normalized, quantity = 1 } } }),
-                StructuredContent = BuildCanonicalContent([(normalized, "1", null)], 4)
+                StructuredContent = BuildStructuredContent([(normalized, "1", null)], 4)
             };
             db.Recipes.Add(recipe);
             db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = Monday.AddDays(offset), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
@@ -72,7 +72,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                         Name = $"Water fixture {index}",
                         Ingredients = "[\"Water\"]",
                         RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "Water" }, supply = new[] { new { name = "Water", unitText = units[index] } } }),
-                        StructuredContent = BuildCanonicalContent([("Water", null, units[index])]),
+                        StructuredContent = BuildStructuredContent([("Water", null, units[index])]),
                     };
                     db.Recipes.Add(recipe);
                     db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Date = Monday.AddDays(index) });
