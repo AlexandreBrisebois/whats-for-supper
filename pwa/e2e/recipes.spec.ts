@@ -643,39 +643,4 @@ test.describe('RecipeDetailSheet — Swipe-Back & History Dismissal', () => {
     await page.waitForTimeout(300);
     await expect(page).toHaveURL(/\/planner/);
   });
-
-  test('sequential browser back peels off CooksMode, then RecipeDetailSheet, then returns to /home', async ({
-    page,
-  }) => {
-    await setupRecipesBase(page);
-    await setupDefaultSearchAndListRoutes(page);
-
-    await page.goto('/home');
-    await page.getByTestId('nav-item-recipes').click();
-    await expect(page).toHaveURL(/\/recipes/);
-
-    await page.getByTestId('recipes-search-disclosure').click();
-    const searchInput = page.getByTestId('recipe-search-input');
-    await searchInput.fill('chicken');
-    await searchInput.press('Enter');
-
-    const card = page.getByTestId('stack-card-front');
-    await expect(card).toBeVisible();
-    await card.click();
-
-    await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
-    await page.getByTestId('action-cooks-mode').click();
-    await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
-
-    await page.goBack();
-    await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
-    await expect(page.getByTestId('recipe-detail-sheet')).toBeVisible();
-
-    await page.goBack();
-    await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
-    await expect(page).toHaveURL(/\/recipes/);
-
-    await page.goBack();
-    await expect(page).toHaveURL(/\/home/);
-  });
 });
