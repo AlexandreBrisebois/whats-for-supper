@@ -49,6 +49,7 @@
 - [x] 5.1 Reconcile all scenario acceptance against `openspec/changes/recipe-corpus-rebuild/specs/**/*.md`, run `task prepare -- <changed-paths>`, review the complete diff, and run `task verify -- <changed-paths>` (plus `task check:push`). Record actual statuses and `record_path`.
 
 > **Verification Summary:**
+>
 > - `openspec validate recipe-corpus-rebuild --strict`: passed (`Change 'recipe-corpus-rebuild' is valid`).
 > - `task gen:client && task typecheck`: passed (`specs/openapi.yaml` bundled: 215 schemas, 107 paths; `tsc --noEmit` clean).
 > - `task agent:boundaries`: passed.

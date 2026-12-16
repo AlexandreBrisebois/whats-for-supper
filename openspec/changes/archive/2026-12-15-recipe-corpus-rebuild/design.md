@@ -15,16 +15,19 @@
 ## Decisions and Tradeoffs
 
 ### 1. Trigger Surface: API + YAML Workflows + `task` Shortcuts (No PWA UI)
+
 - **Chosen:** Expose `POST /api/management/recipes/rebuild` and `GET /api/management/recipes/rebuild/status` on `ManagementController`, backed by `recipe-corpus-rebuild.yaml` and `recipe-rebuild.yaml`, plus `task recipes:upgrade` and `task recipes:rebuild` in `scripts/agent/taskfiles/ops.yml` and examples in `api/src/RestClient/07-workflow.rest`.
 - **Alternative:** Add an elevated-PIN Settings UI panel in `pwa/`. Rejected to avoid accidental household triggers that consume Gemini quota and because existing corpus operations (`sync/to-disk`, `sync/from-disk`, `backfill-search`) are operator API/workflow actions.
 
 ### 2. Edit Preservation in `mode: "upgrade"` vs. Clean Extraction in `mode: "rebuild"`
+
 - **Chosen:**
   - `mode: "upgrade"` passes `rebuildMode: "upgrade-v3"` to `recipe-rebuild`, routing `ExtractRecipeProcessor` through `StructuredRecipeRepairPlanner` + `StructuredRecipeV3RepairBindings` so protected ingredient edits, manual `servings`, and manually edited steps are preserved while untouched ingredients/steps gain v3 bindings.
   - `mode: "rebuild"` passes `rebuildMode: "force-rebuild"` for clean extraction from `original/*` (and upgrades `is_synthesized = true` or empty-source fallback recipes from existing `recipe.json` text via Pass 1C + Pass 2).
 - **Alternative:** Always overwrite with clean re-extraction in both modes. Rejected because it would discard intentional household corrections made in v2.
 
 ### 3. Bare-Metal Disk Discovery & Stub Reconstruction in `mode: "rebuild"`
+
 - **Chosen:** `RecipeCorpusRebuildService` scans `data/app/recipes/` for valid GUID directory names (ignoring non-GUID directories such as `.recovery-generations`).
   - When `recipe.info` exists, it hydrates household metadata (`addedBy`, `rating`, `notes`, `sourceUrl`, `isDiscoverable`, `isSynthesized`, `lastCookedDate`, `finishedDishIndex`, rotation).
   - When `recipe.info` is missing, it creates a stub row using the folder GUID, `is_synthesized = false`, `is_discoverable = true`, and `image_count` inferred from `original/*.jpg`.

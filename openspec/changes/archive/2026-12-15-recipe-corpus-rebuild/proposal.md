@@ -7,10 +7,12 @@ Schema.org Recipe v3 (`content_schema_version = 3`) introduced strict JSON-LD do
 ## Outcome and Scope
 
 An operator can trigger a resumable, idempotent corpus rebuild workflow via API (`POST /api/management/recipes/rebuild`), inspect live progress (`GET /api/management/recipes/rebuild/status`), or invoke `task recipes:upgrade` / `task recipes:rebuild` to:
+
 1. **Upgrade (`mode: "upgrade"`):** Upgrade all active v2 recipes in PostgreSQL to Schema.org Recipe v3 while preserving `recipes.id` UUIDs, protected user edits (ingredients, `servings`, edited steps), existing `hero.webp` (unless `regenerateHero: true`), household metadata/history, and read-only `original/*` assets.
 2. **Disaster-Recovery Rebuild (`mode: "rebuild"`):** Scan `data/app/recipes/<guid>/` on disk (hydrating `recipe.info` when present or reconstructing a minimal stub from `original/*` when absent, ignoring non-GUID folders), perform a zero-AI fast path when valid v3 `recipe.json` already exists and `force: false`, and otherwise cleanly re-extract/re-hydrate every recipe from raw `original/*` (or upgrade synthesized / empty-source fallback recipes from existing `recipe.json` text) and regenerate missing `hero.webp` images.
 
 **Non-goals / Exclusions:**
+
 - No PWA Settings UI panel or elevated-PIN frontend flow (operator-only API, YAML workflows, REST examples, and `task` shortcuts).
 - No mutation or deletion of read-only `data/app/recipes/*/original/*` files.
 - No changes to the online exact recovery snapshot format (`RecoverySnapshotService`).

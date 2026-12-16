@@ -22,20 +22,20 @@ BOUNDARY 1 SCHEMA.ORG PROTOCOL (STRICT):
      - `"@type": "HowToSupply"`
      - `"identifier"`: unique kebab-case slug `"supply-01-<short-slug>"`, etc.
      - `"name"`: **CLEAN GROCERY NOUN ONLY** in source language:
-       * NO leading numbers, units, or `"de "` / `"d'"` / `"of "` prefixes.
-       * NO parentheticals (`(voir note)`, `(environ 100 g ou 3,5 oz)`, `(facultatif)`, `(ou autres pâtes courtes)`, `(ou autre...)` -> put in `description`!).
-       * NO commas (`"Beurre, pour badigeonner"` -> `name`: `"Beurre"`, `description`: `"pour badigeonner"`; `"1 gousse d’ail, hachée"` -> `name`: `"Ail"`, `description`: `"hachée"` or `name`: `"Gousse d'ail"`, `description`: `"hachée"`).
-       * NO prep qualifiers on produce/cheese/herbs (`hachée`, `haché`, `râpé`, `râpée`, `déchirés en deux`, `coupées en cubes de 1 po`, `la chair seulement`, `divisé`, `pour le service`, `et plus pour le service`). Put ALL prep/cut/optional/serving qualifiers into `description`!
-       * Keep `"Poivre et sel"` or split if listed as one line; strip `", au goût"`.
-       * NO alternatives (`ou` / `or`) in `name` (`"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes, au choix (voir note)"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes, la chair seulement"`).
-       * PANTRY / COOKING WATER: Whenever any step measures water or cooking/pasta water (e.g., `"125 ml (½ tasse) d’eau de cuisson"`, `"60 ml (1/4 tasse) de l’eau de cuisson"`), include `"Eau"` (FR) or `"Water"` (EN) in `recipeIngredient` and `supply` with `name: "Eau"` / `"Water"` (NEVER `"Eau de cuisson"` or `"Pasta water"`!).
+       - NO leading numbers, units, or `"de "` / `"d'"` / `"of "` prefixes.
+       - NO parentheticals (`(voir note)`, `(environ 100 g ou 3,5 oz)`, `(facultatif)`, `(ou autres pâtes courtes)`, `(ou autre...)` -> put in `description`!).
+       - NO commas (`"Beurre, pour badigeonner"` -> `name`: `"Beurre"`, `description`: `"pour badigeonner"`; `"1 gousse d’ail, hachée"` -> `name`: `"Ail"`, `description`: `"hachée"` or `name`: `"Gousse d'ail"`, `description`: `"hachée"`).
+       - NO prep qualifiers on produce/cheese/herbs (`hachée`, `haché`, `râpé`, `râpée`, `déchirés en deux`, `coupées en cubes de 1 po`, `la chair seulement`, `divisé`, `pour le service`, `et plus pour le service`). Put ALL prep/cut/optional/serving qualifiers into `description`!
+       - Keep `"Poivre et sel"` or split if listed as one line; strip `", au goût"`.
+       - NO alternatives (`ou` / `or`) in `name` (`"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes, au choix (voir note)"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes, la chair seulement"`).
+       - PANTRY / COOKING WATER: Whenever any step measures water or cooking/pasta water (e.g., `"125 ml (½ tasse) d’eau de cuisson"`, `"60 ml (1/4 tasse) de l’eau de cuisson"`), include `"Eau"` (FR) or `"Water"` (EN) in `recipeIngredient` and `supply` with `name: "Eau"` / `"Water"` (NEVER `"Eau de cuisson"` or `"Pasta water"`!).
      - `"description"`: extracted prep/cut/optional/note text, or `null` if none.
      - `"requiredQuantity"`: `QuantitativeValue` or `null` (when unquantified like `Beurre, pour badigeonner` or `Poivre et sel`):
-       * `"@type": "QuantitativeValue"`
-       * `"value"`: JSON number (`310`, `1.5`, `0.25` — NEVER a fraction string; prefer the primary metric/first printed value when both metric and imperial are in the ingredient line, e.g. `310 ml (1 1/4 tasse)` -> `value: 310, unitText: "ml"`).
-       * `"unitText"`: unit string (`"ml"`, `"g"`, `"tasse"`, `"c. à soupe"`, `"c. à thé"`, `"lb"`, `"boîte"`, `"couronne"`, `"gousse"`, etc.) or `null` if unitless count (e.g. `2 oeufs`).
-       * `"additionalProperty"`: `[{"@type": "PropertyValue", "name": "numerator", "value": <int>}, {"@type": "PropertyValue", "name": "denominator", "value": <int>}, {"@type": "PropertyValue", "name": "scalingMode", "value": "proportional" | "fixed" | "toTaste"}]`.
-       * NEVER put `additionalProperty` on `HowToSupply`!
+       - `"@type": "QuantitativeValue"`
+       - `"value"`: JSON number (`310`, `1.5`, `0.25` — NEVER a fraction string; prefer the primary metric/first printed value when both metric and imperial are in the ingredient line, e.g. `310 ml (1 1/4 tasse)` -> `value: 310, unitText: "ml"`).
+       - `"unitText"`: unit string (`"ml"`, `"g"`, `"tasse"`, `"c. à soupe"`, `"c. à thé"`, `"lb"`, `"boîte"`, `"couronne"`, `"gousse"`, etc.) or `null` if unitless count (e.g. `2 oeufs`).
+       - `"additionalProperty"`: `[{"@type": "PropertyValue", "name": "numerator", "value": <int>}, {"@type": "PropertyValue", "name": "denominator", "value": <int>}, {"@type": "PropertyValue", "name": "scalingMode", "value": "proportional" | "fixed" | "toTaste"}]`.
+       - NEVER put `additionalProperty` on `HowToSupply`!
 
 5. REUSABLE EQUIPMENT (`tool: HowToTool[]`):
    - Extract reusable cookware/utensils/appliances mentioned in instructions (e.g., `Mélangeur`, `Poêle antiadhésive`, `Robot culinaire`, `Plaque de cuisson`, `Plat de cuisson`) into `"tool"`:

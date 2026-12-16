@@ -1016,11 +1016,7 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
     const spreadGroups = page
       .getByTestId('cooks-mode-spread-ingredients')
       .getByTestId('ingredient-step-group-header');
-    await expect(spreadGroups).toHaveText([
-      '1. Sear chicken',
-      '2. Roast with garlic',
-      '3. Whisk glaze',
-    ]);
+    await expect(spreadGroups).toHaveText(['1Sear chicken', '2Roast with garlic', '3Whisk glaze']);
     const spreadItems = page
       .getByTestId('cooks-mode-spread-ingredients')
       .getByTestId('ingredient-toggle');

@@ -10,65 +10,65 @@
 
 On a **100% cold, uncached end-to-end run** (`cold_final`, zero Pass-1 or Pass-2 cache hits) across the 24-recipe stratified golden slice (`17` FR, `7` EN; `20` photo cards, `4` offline web captures):
 
-| Gate | Requirement | Cold-Run Result | Status |
-| :--- | :--- | :--- | :---: |
-| **Gate 1 — Safety** | `0` unsafe scalings across all `24 × {4p, 6p}` + `{2x, 3x}` item-yield stress | **`0` unsafe scalings** (`0` scaled times/temps/pan sizes, `0` uncollapsed dual tiers, `0` broken equivalences, `0` anatomy cross-wires) | **PASS** |
-| **Gate 2 — Recall & Clean Nouns** | `>= 85%` consuming-addition recall + `100%` clean `HowToSupply.name` vs `description` | **`97.50%` recall (`351 / 360`)** + **`100.00%` clean nouns (`302 / 302`, `0` issues)** | **PASS** |
-| **Gate 3 — Dense-Step UX Bake-Off** | Rendered `Original` vs `4p` vs `6p` on 5 densest `6+`-item steps (`320px / 200%` EN/FR) | **41** dense `6+`-item steps evaluated; top 5 compared -> **Adaptive Thresholded Step Cues** selected for `Slice 2A` | **PASS** |
-| **Gate 4 — Strict Schema.org & Telemetry** | `24 / 24` strict `https://schema.org/Recipe` JSON-LD validity + token/latency metrics | **`24 / 24` valid** (`0` schema errors); `565,793` total tokens (`P1=285,854`, `P2=279,939`); `P1 p50=40.2 s` (`p95=50.3 s`), `P2 p50=27.1 s` (`p95=76.5 s`), `415.21 s` wall (`6` workers) | **PASS** |
+| Gate                                       | Requirement                                                                             | Cold-Run Result                                                                                                                                                                             |  Status  |
+| :----------------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------: |
+| **Gate 1 — Safety**                        | `0` unsafe scalings across all `24 × {4p, 6p}` + `{2x, 3x}` item-yield stress           | **`0` unsafe scalings** (`0` scaled times/temps/pan sizes, `0` uncollapsed dual tiers, `0` broken equivalences, `0` anatomy cross-wires)                                                    | **PASS** |
+| **Gate 2 — Recall & Clean Nouns**          | `>= 85%` consuming-addition recall + `100%` clean `HowToSupply.name` vs `description`   | **`97.50%` recall (`351 / 360`)** + **`100.00%` clean nouns (`302 / 302`, `0` issues)**                                                                                                     | **PASS** |
+| **Gate 3 — Dense-Step UX Bake-Off**        | Rendered `Original` vs `4p` vs `6p` on 5 densest `6+`-item steps (`320px / 200%` EN/FR) | **41** dense `6+`-item steps evaluated; top 5 compared -> **Adaptive Thresholded Step Cues** selected for `Slice 2A`                                                                        | **PASS** |
+| **Gate 4 — Strict Schema.org & Telemetry** | `24 / 24` strict `https://schema.org/Recipe` JSON-LD validity + token/latency metrics   | **`24 / 24` valid** (`0` schema errors); `565,793` total tokens (`P1=285,854`, `P2=279,939`); `P1 p50=40.2 s` (`p95=50.3 s`), `P2 p50=27.1 s` (`p95=76.5 s`), `415.21 s` wall (`6` workers) | **PASS** |
 
 ### Auxiliary & Integrity Checks
 
 - **Synthesized Text-Only Upgrade (`synthesize-recipe.md` + Pass 2):** Verified on 2 read-only `isSynthesized: true` recipes (`25f38bfb-33aa-4db6-abbd-e1545cab9090` FR: `schema=0, noun=0, g1=0, recall=9/9, validBindings=10`; `3fe040b3-29e8-4e26-90b6-1401c0bf3d03` EN: `schema=0, noun=0, g1=0, recall=6/7, validBindings=12`).
-- **Sacred Originals & Zero-Mutation Checksum Proof:** `129 / 129` `original/*`, `recipe.json`, and `recipe.info` files across all 26 inspected recipes matched their pre-flight SHA-256 baseline (`0` modified, `0` added, `0` deleted; `git status --short` clean). *(Note: `search.index.json` had an external local indexer mtime and was excluded from source-artifact mutation checks.)*
+- **Sacred Originals & Zero-Mutation Checksum Proof:** `129 / 129` `original/*`, `recipe.json`, and `recipe.info` files across all 26 inspected recipes matched their pre-flight SHA-256 baseline (`0` modified, `0` added, `0` deleted; `git status --short` clean). _(Note: `search.index.json` had an external local indexer mtime and was excluded from source-artifact mutation checks.)_
 - **Critical Web-Extraction Finding for `Slice 3A` (`1eafe1c9`):** In `data/app/recipes/1eafe1c9-00d6-4cd4-b1ee-fb1c87a6e0d9/original/content.html` (`264 KB`), the recipe DOM begins at char `120,956` and the `<script type="application/ld+json">` block starts at char `134,865`. Current `ExtractRecipeProcessor.cs` / `WebAcquisitionAgent.cs` slices raw HTML at `50,000` chars (`htmlContent[..50000]`), which truncated the recipe completely and caused a hallucinated recipe in v2. Pre-extracting `<script type="application/ld+json">` blocks and stripping `<style>`, non-LD `<script>`, `<svg>`, `<noscript>`, and HTML comments before capping compacted `1eafe1c9` to `7,522` chars and achieved **`13 / 13` recall** and **`0` schema errors** in `Slice 1A`.
 
 ---
 
 ## 2. Multi-Iteration Progression Log (`Iter 1` -> `Iter 8` -> `Cold Final`)
 
-| Run | Mode | Completed | Gate 1 (Unsafe) | Gate 2 Recall | Clean Nouns | Gate 4 Valid | Wall (s) | Key Finding / Fix Applied |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Iter 1** | Cached P1 | `23/24` | `4` | `301/319 (94.36%)` | `289/289` | `0/24` | `396.72` | Compact Pass-2 output + deterministic assembler cut token bloat; surfaced `un filet d'huile` bound as `pantry_dose`, formed-patty `dual_tier` (`2 galettes`), `@context` trailing-slash normalization, and `HowToStep.name` stripping. |
-| **Iter 2** | Cached P1 | `23/24` | `2` | `298/319 (93.42%)` | `289/289` | `23/24` | `351.60` | `NUTRITION_ALLOWED` + `assemble_pass2_into_recipe` raised Gate 4 to `23/23` completed; `0a9a6a28` missed `1/2 tasse d'eau de cuisson (doubler...)` because `Eau` was absent from Pass-1 `supply[]`. |
-| **Iter 3** | Fresh P1 | `24/24` | `2` | `338/356 (94.94%)` | `302/302` | `24/24` | `332.69` | Added `Eau`/`Water` extraction rule; adversarial audit caught uncollapsed EN same-unit tiers (`1 cup (1 ½ cups)`, `1/4 cup (1/2 cup)`), `half of the vinegar (use all for 4 ppl)` double-scaling, `Eau de cuisson` noun leakage, and `orange juice (2)` over-binding. |
-| **Iter 4** | Fresh P1 | `23/24` | `0` | `322/330 (97.58%)` | `290/290` | `23/24` | `414.74` | Strengthened Gate 1/2 auditors (`SAME_UNIT_TIER_RE`, `Eau de cuisson`, `ou`/`or` checks) and share-based `dual_tier` scaling -> **Gate 1 dropped to `0`**; `2ead03e5` hit transient Pass-2 JSON syntax error. |
-| **Iter 5** | Cached P1 | `24/24` | `6` | `342/355 (96.34%)` | `303/303` | `24/24` | `261.57` | Temperature jitter (`[0.1, 0.0, 0.25, 0.35]`) resolved `2ead03e5` JSON parse; newly tightened Gate 1 auditor flagged `2ead03e5` (`1 cup (1 ½ cups)`, `2 tsp (4 tsp)`) and `007b65f4` (`1/4 cup (1/2 cup)`). |
-| **Iter 6** | Cached P1 | `23/24` | `0` | `322/330 (97.58%)` | `290/290` | `23/24` | `438.45` | Tightened `bind-recipe-steps.md` on reserved pasta water and measured citrus juice `dual_tier` -> `007b65f4` hit `22/22, g1=0`; `2ead03e5` hit transient Pass-2 JSON syntax error. |
-| **Iter 7** | Cached P1 | `24/24` | `8` | `329/355 (92.68%)` | `303/303` | `24/24` | `220.38` | JSON-repair fallback fired on attempt 0 for `2ead03e5` and truncated steps `2–6` (`8` bindings). |
-| **Iter 8** | Cached P1 | **`24/24`** | **`0`** | **`347/355 (97.75%)`** | **`303/303`** | **`24/24`** | `284.53` | Moved JSON-repair after full prompt retries -> **`24/24` all gates green** (`2ead03e5`: `25/25`, `g1=0`). |
-| **Cold Final** | **Uncached** | **`24/24`** | **`0`** | **`351/360 (97.50%)`** | **`302/302`** | **`24/24`** | `415.21` | Added deterministic Pass-2 trailing-step completeness retry + `PropertyValue` numerator/denominator splitter + deterministic `section`/`step`/`dir` identifiers -> **cold uncached `24/24` pass**. |
+| Run            | Mode         |  Completed  | Gate 1 (Unsafe) |     Gate 2 Recall      |  Clean Nouns  | Gate 4 Valid | Wall (s) | Key Finding / Fix Applied                                                                                                                                                                                                                                             |
+| :------------- | :----------- | :---------: | :-------------: | :--------------------: | :-----------: | :----------: | :------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Iter 1**     | Cached P1    |   `23/24`   |       `4`       |   `301/319 (94.36%)`   |   `289/289`   |    `0/24`    | `396.72` | Compact Pass-2 output + deterministic assembler cut token bloat; surfaced `un filet d'huile` bound as `pantry_dose`, formed-patty `dual_tier` (`2 galettes`), `@context` trailing-slash normalization, and `HowToStep.name` stripping.                                |
+| **Iter 2**     | Cached P1    |   `23/24`   |       `2`       |   `298/319 (93.42%)`   |   `289/289`   |   `23/24`    | `351.60` | `NUTRITION_ALLOWED` + `assemble_pass2_into_recipe` raised Gate 4 to `23/23` completed; `0a9a6a28` missed `1/2 tasse d'eau de cuisson (doubler...)` because `Eau` was absent from Pass-1 `supply[]`.                                                                   |
+| **Iter 3**     | Fresh P1     |   `24/24`   |       `2`       |   `338/356 (94.94%)`   |   `302/302`   |   `24/24`    | `332.69` | Added `Eau`/`Water` extraction rule; adversarial audit caught uncollapsed EN same-unit tiers (`1 cup (1 ½ cups)`, `1/4 cup (1/2 cup)`), `half of the vinegar (use all for 4 ppl)` double-scaling, `Eau de cuisson` noun leakage, and `orange juice (2)` over-binding. |
+| **Iter 4**     | Fresh P1     |   `23/24`   |       `0`       |   `322/330 (97.58%)`   |   `290/290`   |   `23/24`    | `414.74` | Strengthened Gate 1/2 auditors (`SAME_UNIT_TIER_RE`, `Eau de cuisson`, `ou`/`or` checks) and share-based `dual_tier` scaling -> **Gate 1 dropped to `0`**; `2ead03e5` hit transient Pass-2 JSON syntax error.                                                         |
+| **Iter 5**     | Cached P1    |   `24/24`   |       `6`       |   `342/355 (96.34%)`   |   `303/303`   |   `24/24`    | `261.57` | Temperature jitter (`[0.1, 0.0, 0.25, 0.35]`) resolved `2ead03e5` JSON parse; newly tightened Gate 1 auditor flagged `2ead03e5` (`1 cup (1 ½ cups)`, `2 tsp (4 tsp)`) and `007b65f4` (`1/4 cup (1/2 cup)`).                                                           |
+| **Iter 6**     | Cached P1    |   `23/24`   |       `0`       |   `322/330 (97.58%)`   |   `290/290`   |   `23/24`    | `438.45` | Tightened `bind-recipe-steps.md` on reserved pasta water and measured citrus juice `dual_tier` -> `007b65f4` hit `22/22, g1=0`; `2ead03e5` hit transient Pass-2 JSON syntax error.                                                                                    |
+| **Iter 7**     | Cached P1    |   `24/24`   |       `8`       |   `329/355 (92.68%)`   |   `303/303`   |   `24/24`    | `220.38` | JSON-repair fallback fired on attempt 0 for `2ead03e5` and truncated steps `2–6` (`8` bindings).                                                                                                                                                                      |
+| **Iter 8**     | Cached P1    | **`24/24`** |     **`0`**     | **`347/355 (97.75%)`** | **`303/303`** | **`24/24`**  | `284.53` | Moved JSON-repair after full prompt retries -> **`24/24` all gates green** (`2ead03e5`: `25/25`, `g1=0`).                                                                                                                                                             |
+| **Cold Final** | **Uncached** | **`24/24`** |     **`0`**     | **`351/360 (97.50%)`** | **`302/302`** | **`24/24`**  | `415.21` | Added deterministic Pass-2 trailing-step completeness retry + `PropertyValue` numerator/denominator splitter + deterministic `section`/`step`/`dir` identifiers -> **cold uncached `24/24` pass**.                                                                    |
 
 ---
 
 ## 3. Cold-Run Per-Recipe Breakdown (All 24 Golden Recipes)
 
-| Stratum | Recipe ID | Lang | Yield | Supplies | Tools | Bindings (Rej) | Recall | Gate 1 | Schema Errs | P1 / P2 (ms) |
-| :--- | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **FR Goodfood** | `0384639a-96e2-48d9-89fe-c30d55e06c98` | `fr` | `2 portions` | 11 | 4 | `19 (-0)` | `9/10` | `0` | `0` | `36,118 / 33,690` |
-| **FR Goodfood** | `08ec7c3a-f1d3-4cea-b888-6abfb917e9ca` | `fr` | `2 portions` | 14 | 6 | `28 (-1)` | `15/16` | `0` | `0` | `50,178 / 11,866` |
-| **FR Goodfood** | `0a9a6a28-d41b-4105-874f-f1fe79885b7b` | `fr` | `2 portions` | 12 | 5 | `20 (-2)` | `13/14` | `0` | `0` | `36,263 / 25,418` |
-| **FR Goodfood** | `11b5b3fd-b40a-4cf2-bcbc-2c3c0d07faeb` | `fr` | `4 portions` | 12 | 5 | `22 (-0)` | `12/12` | `0` | `0` | `43,192 / 24,353` |
-| **FR Goodfood** | `16c94fe1-ea93-4adc-884d-381b0983a4a6` | `fr` | `2 portions` | 12 | 4 | `21 (-0)` | `13/13` | `0` | `0` | `31,711 / 9,210` |
-| **FR Goodfood** | `19a624d1-95a2-4790-9744-329e3e018dd2` | `fr` | `4 portions` | 14 | 11 | `31 (-1)` | `13/15` | `0` | `0` | `40,415 / 12,691` |
-| **EN HelloFresh** | `007b65f4-9d46-43b6-b3d3-7b566e58585f` | `en` | `2 portions` | 15 | 5 | `30 (-2)` | `21/21` | `0` | `0` | `43,392 / 14,150` |
-| **EN HelloFresh** | `0f5f607a-148c-4368-b582-f93d418d2b5f` | `en` | `2 portions` | 14 | 5 | `17 (-0)` | `16/17` | `0` | `0` | `40,715 / 76,459` |
-| **EN HelloFresh** | `19e4d2f8-d6f9-49e3-9b80-1489d47015ba` | `en` | `2 portions` | 17 | 9 | `32 (-0)` | `27/27` | `0` | `0` | `40,164 / 27,372` |
-| **EN HelloFresh** | `2ead03e5-bb41-42c3-b4ce-dbc2179e9fce` | `en` | `2 portions` | 13 | 6 | `34 (-0)` | `27/27` | `0` | `0` | `32,445 / 54,812` |
-| **EN HelloFresh** | `2f59bd4d-e1c8-4d6c-b6bd-4d5e00955ca9` | `en` | `2 portions` | 14 | 8 | `35 (-0)` | `26/27` | `0` | `0` | `48,126 / 15,739` |
-| **EN HelloFresh** | `2f9c7ac6-f26e-4591-ab60-bc0ca8809d1d` | `en` | `2 portions` | 15 | 6 | `31 (-0)` | `20/20` | `0` | `0` | `61,276 / 49,520` |
-| **FR Cook it** | `0c846008-571d-429f-9d8e-96aa0473523a` | `fr` | `4 portions` | 11 | 4 | `20 (-0)` | `11/11` | `0` | `0` | `26,004 / 97,174` |
-| **FR Cook it** | `1179c55d-8a18-4c63-89b5-8de3a240bb74` | `fr` | `2 portions` | 10 | 4 | `19 (-0)` | `8/8` | `0` | `0` | `31,701 / 28,707` |
-| **FR Cook it** | `16c8a98f-354a-4105-8eb5-205ea6fedbb3` | `fr` | `2 portions` | 14 | 4 | `32 (-0)` | `10/10` | `0` | `0` | `43,663 / 26,264` |
-| **FR Cook it** | `18bda135-3bfe-4534-bdf9-442222a4a3a6` | `fr` | `4 portions` | 12 | 4 | `24 (-0)` | `15/15` | `0` | `0` | `36,910 / 27,033` |
-| **Ricardo & QC Web** | `4533ccc8-85c7-4861-925e-cfa25c92bf5e` | `fr` | `8 à 10 crêpes` | 6 | 5 | `6 (-0)` | `5/6` | `0` | `0` | `22,393 / 13,728` |
-| **Ricardo & QC Web** | `ac4fa345-df11-40ff-af2d-41fc0e709d8b` | `fr` | `4 à 6 portions` | 10 | 5 | `23 (-1)` | `11/12` | `0` | `0` | `50,279 / 62,521` |
-| **Ricardo & QC Web** | `020e28e5-42de-4564-a7da-4fc10fc8cec9` | `fr` | `4 portions` | 9 | 2 | `13 (-0)` | `9/9` | `0` | `0` | `23,258 / 25,385` |
-| **Ricardo & QC Web** | `1eafe1c9-00d6-4cd4-b1ee-fb1c87a6e0d9` | `fr` | `6 portions` | 13 | 4 | `18 (-0)` | `13/13` | `0` | `0` | `31,170 / 27,134` |
-| **Collisions/Anatomy/Pantry** | `0732fd95-15ab-4ac2-8f68-3f42e811d6f0` | `fr` | `2 portions` | 13 | 7 | `24 (-0)` | `13/13` | `0` | `0` | `35,935 / 39,600` |
-| **Collisions/Anatomy/Pantry** | `0b226176-c826-4279-a12a-60215265218d` | `fr` | `2 portions` | 15 | 4 | `27 (-0)` | `13/13` | `0` | `0` | `47,810 / 70,607` |
-| **Collisions/Anatomy/Pantry** | `416a1ebd-b3a0-43fd-8e0a-f0a42f9dc844` | `fr` | `2 portions` | 14 | 2 | `37 (-2)` | `17/17` | `0` | `0` | `35,409 / 13,503` |
-| **Collisions/Anatomy/Pantry** | `665c0479-5b3d-442e-9c29-4b98dfbc6e41` | `fr` | `4 portions` | 12 | 3 | `25 (-0)` | `14/14` | `0` | `0` | `43,598 / 30,179` |
+| Stratum                       | Recipe ID                              | Lang | Yield            | Supplies | Tools | Bindings (Rej) | Recall  | Gate 1 | Schema Errs |   P1 / P2 (ms)    |
+| :---------------------------- | :------------------------------------- | :--: | :--------------- | :------: | :---: | :------------: | :-----: | :----: | :---------: | :---------------: |
+| **FR Goodfood**               | `0384639a-96e2-48d9-89fe-c30d55e06c98` | `fr` | `2 portions`     |    11    |   4   |   `19 (-0)`    | `9/10`  |  `0`   |     `0`     | `36,118 / 33,690` |
+| **FR Goodfood**               | `08ec7c3a-f1d3-4cea-b888-6abfb917e9ca` | `fr` | `2 portions`     |    14    |   6   |   `28 (-1)`    | `15/16` |  `0`   |     `0`     | `50,178 / 11,866` |
+| **FR Goodfood**               | `0a9a6a28-d41b-4105-874f-f1fe79885b7b` | `fr` | `2 portions`     |    12    |   5   |   `20 (-2)`    | `13/14` |  `0`   |     `0`     | `36,263 / 25,418` |
+| **FR Goodfood**               | `11b5b3fd-b40a-4cf2-bcbc-2c3c0d07faeb` | `fr` | `4 portions`     |    12    |   5   |   `22 (-0)`    | `12/12` |  `0`   |     `0`     | `43,192 / 24,353` |
+| **FR Goodfood**               | `16c94fe1-ea93-4adc-884d-381b0983a4a6` | `fr` | `2 portions`     |    12    |   4   |   `21 (-0)`    | `13/13` |  `0`   |     `0`     | `31,711 / 9,210`  |
+| **FR Goodfood**               | `19a624d1-95a2-4790-9744-329e3e018dd2` | `fr` | `4 portions`     |    14    |  11   |   `31 (-1)`    | `13/15` |  `0`   |     `0`     | `40,415 / 12,691` |
+| **EN HelloFresh**             | `007b65f4-9d46-43b6-b3d3-7b566e58585f` | `en` | `2 portions`     |    15    |   5   |   `30 (-2)`    | `21/21` |  `0`   |     `0`     | `43,392 / 14,150` |
+| **EN HelloFresh**             | `0f5f607a-148c-4368-b582-f93d418d2b5f` | `en` | `2 portions`     |    14    |   5   |   `17 (-0)`    | `16/17` |  `0`   |     `0`     | `40,715 / 76,459` |
+| **EN HelloFresh**             | `19e4d2f8-d6f9-49e3-9b80-1489d47015ba` | `en` | `2 portions`     |    17    |   9   |   `32 (-0)`    | `27/27` |  `0`   |     `0`     | `40,164 / 27,372` |
+| **EN HelloFresh**             | `2ead03e5-bb41-42c3-b4ce-dbc2179e9fce` | `en` | `2 portions`     |    13    |   6   |   `34 (-0)`    | `27/27` |  `0`   |     `0`     | `32,445 / 54,812` |
+| **EN HelloFresh**             | `2f59bd4d-e1c8-4d6c-b6bd-4d5e00955ca9` | `en` | `2 portions`     |    14    |   8   |   `35 (-0)`    | `26/27` |  `0`   |     `0`     | `48,126 / 15,739` |
+| **EN HelloFresh**             | `2f9c7ac6-f26e-4591-ab60-bc0ca8809d1d` | `en` | `2 portions`     |    15    |   6   |   `31 (-0)`    | `20/20` |  `0`   |     `0`     | `61,276 / 49,520` |
+| **FR Cook it**                | `0c846008-571d-429f-9d8e-96aa0473523a` | `fr` | `4 portions`     |    11    |   4   |   `20 (-0)`    | `11/11` |  `0`   |     `0`     | `26,004 / 97,174` |
+| **FR Cook it**                | `1179c55d-8a18-4c63-89b5-8de3a240bb74` | `fr` | `2 portions`     |    10    |   4   |   `19 (-0)`    |  `8/8`  |  `0`   |     `0`     | `31,701 / 28,707` |
+| **FR Cook it**                | `16c8a98f-354a-4105-8eb5-205ea6fedbb3` | `fr` | `2 portions`     |    14    |   4   |   `32 (-0)`    | `10/10` |  `0`   |     `0`     | `43,663 / 26,264` |
+| **FR Cook it**                | `18bda135-3bfe-4534-bdf9-442222a4a3a6` | `fr` | `4 portions`     |    12    |   4   |   `24 (-0)`    | `15/15` |  `0`   |     `0`     | `36,910 / 27,033` |
+| **Ricardo & QC Web**          | `4533ccc8-85c7-4861-925e-cfa25c92bf5e` | `fr` | `8 à 10 crêpes`  |    6     |   5   |    `6 (-0)`    |  `5/6`  |  `0`   |     `0`     | `22,393 / 13,728` |
+| **Ricardo & QC Web**          | `ac4fa345-df11-40ff-af2d-41fc0e709d8b` | `fr` | `4 à 6 portions` |    10    |   5   |   `23 (-1)`    | `11/12` |  `0`   |     `0`     | `50,279 / 62,521` |
+| **Ricardo & QC Web**          | `020e28e5-42de-4564-a7da-4fc10fc8cec9` | `fr` | `4 portions`     |    9     |   2   |   `13 (-0)`    |  `9/9`  |  `0`   |     `0`     | `23,258 / 25,385` |
+| **Ricardo & QC Web**          | `1eafe1c9-00d6-4cd4-b1ee-fb1c87a6e0d9` | `fr` | `6 portions`     |    13    |   4   |   `18 (-0)`    | `13/13` |  `0`   |     `0`     | `31,170 / 27,134` |
+| **Collisions/Anatomy/Pantry** | `0732fd95-15ab-4ac2-8f68-3f42e811d6f0` | `fr` | `2 portions`     |    13    |   7   |   `24 (-0)`    | `13/13` |  `0`   |     `0`     | `35,935 / 39,600` |
+| **Collisions/Anatomy/Pantry** | `0b226176-c826-4279-a12a-60215265218d` | `fr` | `2 portions`     |    15    |   4   |   `27 (-0)`    | `13/13` |  `0`   |     `0`     | `47,810 / 70,607` |
+| **Collisions/Anatomy/Pantry** | `416a1ebd-b3a0-43fd-8e0a-f0a42f9dc844` | `fr` | `2 portions`     |    14    |   2   |   `37 (-2)`    | `17/17` |  `0`   |     `0`     | `35,409 / 13,503` |
+| **Collisions/Anatomy/Pantry** | `665c0479-5b3d-442e-9c29-4b98dfbc6e41` | `fr` | `4 portions`     |    12    |   3   |   `25 (-0)`    | `14/14` |  `0`   |     `0`     | `43,598 / 30,179` |
 
 ### Verified Gate 1 Cold-Run Safety Proofs
 
@@ -94,13 +94,13 @@ On a **100% cold, uncached end-to-end run** (`cold_final`, zero Pass-1 or Pass-2
 
 We compared **Variant A (Inline Parenthetical Noun Annotations)** against **Variant B (Inline Numeric Collapse + 1-Line Calm Marginalia Subline)** across the **5 densest `6+`-binding steps** in `cold_final` at `320px` / `200%` text scaling (`~20 chars/line`).
 
-| # | Recipe & Step | Bindings | `320px/200%` Lines (`Orig` -> `Var A 6p` / `Var B 6p`) | Rendered `Original` vs `4p` vs `6p` Comparison |
-| :---: | :--- | :---: | :---: | :--- |
-| **1** | `2ead03e5` (`en`) `step-01-05` | `13` | `25` -> `26 (+1)` / `25 (+0) + subline` | **Orig:** `Reduce heat to medium-low, then add water, cream, remaining garlic salt and spinach. Stir until spinach wilts, 1 min. Remove from heat. Add linguine, lemon zest, half the Parmesan, 2 tbsp (4 tbsp) butter, 2 tsp (4 tsp) lemon juice and half the reserved pasta water to the sauce. Season with salt and pepper, to taste, then toss to combine. (TIP: If you prefer a lighter sauce, add more reserved pasta water, 1-2 tbsp at a time.)`<br>**Var A (4p):** `...cream (112 ml), remaining garlic salt (1 tsp)... half the Parmesan (1/4 cup), 4 tbsp butter, 4 tsp lemon juice...` *(Note: `"half the reserved pasta water"` must be bound as `mention`, not `fraction` of `10 cups` pot water)*<br>**Var B (4p):** Inline numeric collapse (`4 tbsp butter, 4 tsp lemon juice`), prose clean + subline `↳ cream: 112 ml · garlic salt: 1 tsp · parmesan cheese: 1/4 cup` |
-| **2** | `416a1ebd` (`fr`) `step-01-05` | `10` | `18` -> `19 (+1)` / `17 (-1) + subline` | **Orig:** `Dans un petit bol, mélanger jusqu'à ½ des bulbes d'oignons verts, le vinaigre et les épices restants, l'ail restant (omettre pour une saveur plus douce) et 1 c. à s. d'huile (doubler pour 4 portions). Incorporer les concombres. Dans un autre bol moyen, mélanger le chou, ½ de la sauce wafu et les bulbes d'oignons verts restants; S-P.`<br>**Var A (6p):** `...le vinaigre (60 ml) et les épices restants (24 g), l'ail restant (1 1/2) (omettre pour une saveur plus douce) et 3 c. à s. d'huile... le chou (450 g), ½ de la sauce wafu (90 ml)...` *(Back-to-back `(1 1/2) (omettre...)` collision!)*<br>**Var B (6p):** Collapses `3 c. à s. d'huile` inline; subline `↳ vinaigre de riz: 60 ml · épices sésame doux: 24 g · ail: 1 1/2 · chou vert: 450 g · sauce wafu: 90 ml` |
-| **3** | `1179c55d` (`fr`) `step-01-04` | `10` | `14` -> `15 (+1)` / `15 (+1) + subline` | **Orig:** `Mélanger la laitue avec le concombre, un filet d'huile, sel et poivre. Chauffer les pitas au micro-ondes quelques secondes pour réchauffer. Garnir avec le seitan, la tomate, l'oignon et le tzatziki. Servir les pitas avec la salade. Bon appétit!`<br>**Var A (4p / 6p):** `...Chauffer les pitas (4 / 6) au micro-ondes... Garnir avec le seitan, la tomate, l'oignon et le tzatziki (240 ml / 360 ml)...`<br>**Var B (4p / 6p):** Clean prose + subline `↳ pains pitas grecs: 4 (6) · tzatziki: 240 ml (360 ml)` |
-| **4** | `11b5b3fd` (`fr`) `step-01-04` | `9` | `26` -> `27 (+1)` / `27 (+1) + subline` | **Orig:** `Dans la poêle réservée, chauffer un filet d'huile à feu moyen-vif. Faire sauter les tomates et ½ des poivrons rôtis 30 sec à 1 min, jusqu'à ce que ce soit parfumé. Ajouter la crème, l'eau de cuisson réservée et les épices restantes; S-P. Cuire 1 à 2 min... Ajouter les pâtes et 2 c. à s. de beurre...`<br>**Var A (6p):** `...les tomates (90 g) et ½ des poivrons rôtis (1 1/2)... la crème (180 ml)... les épices restantes (6 g); S-P. ... Ajouter les pâtes et 3 c. à s. de beurre.`<br>**Var B (6p):** Collapses `3 c. à s. de beurre` inline; subline `↳ tomates séchées: 90 g · poivrons rôtis: 1 1/2 · crème: 180 ml · épices poivrons et olives: 6 g` |
-| **5** | `2f59bd4d` (`en`) `step-01-02` | `9` | `24` -> `23 (+-1)` / `23 (+-1) + subline` | **Orig:** `• Peel, then halve carrot lengthwise. Cut into 1/4-inch half-moons. • Thinly slice green onion, keeping white and green parts separate. • Zest, then juice orange. • Combine honey-garlic sauce, soy sauce, 1/3 cup (1/2 cup) water, orange juice, half of the vinegar (use all for 4 ppl) and 1/2 tsp (1 tsp) orange zest as desired in a medium bowl. (TIP: ...)`<br>**Var A (4p):** `...halve carrot (2)... juice orange (2). • Combine honey-garlic sauce (8 tbsp), soy sauce (4 tbsp), 1/2 cup water, orange juice, 1/2 tbsp vinegar and 1 tsp orange zest...`<br>**Var B (4p):** Collapses `1/2 cup water`, `1/2 tbsp vinegar`, `1 tsp orange zest` inline; subline `↳ carrot: 2 · orange: 2 · honey-garlic sauce: 8 tbsp · soy sauce: 4 tbsp` |
+|   #   | Recipe & Step                  | Bindings | `320px/200%` Lines (`Orig` -> `Var A 6p` / `Var B 6p`) | Rendered `Original` vs `4p` vs `6p` Comparison                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| :---: | :----------------------------- | :------: | :----------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1** | `2ead03e5` (`en`) `step-01-05` |   `13`   |        `25` -> `26 (+1)` / `25 (+0) + subline`         | **Orig:** `Reduce heat to medium-low, then add water, cream, remaining garlic salt and spinach. Stir until spinach wilts, 1 min. Remove from heat. Add linguine, lemon zest, half the Parmesan, 2 tbsp (4 tbsp) butter, 2 tsp (4 tsp) lemon juice and half the reserved pasta water to the sauce. Season with salt and pepper, to taste, then toss to combine. (TIP: If you prefer a lighter sauce, add more reserved pasta water, 1-2 tbsp at a time.)`<br>**Var A (4p):** `...cream (112 ml), remaining garlic salt (1 tsp)... half the Parmesan (1/4 cup), 4 tbsp butter, 4 tsp lemon juice...` _(Note: `"half the reserved pasta water"` must be bound as `mention`, not `fraction` of `10 cups` pot water)_<br>**Var B (4p):** Inline numeric collapse (`4 tbsp butter, 4 tsp lemon juice`), prose clean + subline `↳ cream: 112 ml · garlic salt: 1 tsp · parmesan cheese: 1/4 cup` |
+| **2** | `416a1ebd` (`fr`) `step-01-05` |   `10`   |        `18` -> `19 (+1)` / `17 (-1) + subline`         | **Orig:** `Dans un petit bol, mélanger jusqu'à ½ des bulbes d'oignons verts, le vinaigre et les épices restants, l'ail restant (omettre pour une saveur plus douce) et 1 c. à s. d'huile (doubler pour 4 portions). Incorporer les concombres. Dans un autre bol moyen, mélanger le chou, ½ de la sauce wafu et les bulbes d'oignons verts restants; S-P.`<br>**Var A (6p):** `...le vinaigre (60 ml) et les épices restants (24 g), l'ail restant (1 1/2) (omettre pour une saveur plus douce) et 3 c. à s. d'huile... le chou (450 g), ½ de la sauce wafu (90 ml)...` _(Back-to-back `(1 1/2) (omettre...)` collision!)_<br>**Var B (6p):** Collapses `3 c. à s. d'huile` inline; subline `↳ vinaigre de riz: 60 ml · épices sésame doux: 24 g · ail: 1 1/2 · chou vert: 450 g · sauce wafu: 90 ml`                                                                                     |
+| **3** | `1179c55d` (`fr`) `step-01-04` |   `10`   |        `14` -> `15 (+1)` / `15 (+1) + subline`         | **Orig:** `Mélanger la laitue avec le concombre, un filet d'huile, sel et poivre. Chauffer les pitas au micro-ondes quelques secondes pour réchauffer. Garnir avec le seitan, la tomate, l'oignon et le tzatziki. Servir les pitas avec la salade. Bon appétit!`<br>**Var A (4p / 6p):** `...Chauffer les pitas (4 / 6) au micro-ondes... Garnir avec le seitan, la tomate, l'oignon et le tzatziki (240 ml / 360 ml)...`<br>**Var B (4p / 6p):** Clean prose + subline `↳ pains pitas grecs: 4 (6) · tzatziki: 240 ml (360 ml)`                                                                                                                                                                                                                                                                                                                                                          |
+| **4** | `11b5b3fd` (`fr`) `step-01-04` |   `9`    |        `26` -> `27 (+1)` / `27 (+1) + subline`         | **Orig:** `Dans la poêle réservée, chauffer un filet d'huile à feu moyen-vif. Faire sauter les tomates et ½ des poivrons rôtis 30 sec à 1 min, jusqu'à ce que ce soit parfumé. Ajouter la crème, l'eau de cuisson réservée et les épices restantes; S-P. Cuire 1 à 2 min... Ajouter les pâtes et 2 c. à s. de beurre...`<br>**Var A (6p):** `...les tomates (90 g) et ½ des poivrons rôtis (1 1/2)... la crème (180 ml)... les épices restantes (6 g); S-P. ... Ajouter les pâtes et 3 c. à s. de beurre.`<br>**Var B (6p):** Collapses `3 c. à s. de beurre` inline; subline `↳ tomates séchées: 90 g · poivrons rôtis: 1 1/2 · crème: 180 ml · épices poivrons et olives: 6 g`                                                                                                                                                                                                          |
+| **5** | `2f59bd4d` (`en`) `step-01-02` |   `9`    |       `24` -> `23 (+-1)` / `23 (+-1) + subline`        | **Orig:** `• Peel, then halve carrot lengthwise. Cut into 1/4-inch half-moons. • Thinly slice green onion, keeping white and green parts separate. • Zest, then juice orange. • Combine honey-garlic sauce, soy sauce, 1/3 cup (1/2 cup) water, orange juice, half of the vinegar (use all for 4 ppl) and 1/2 tsp (1 tsp) orange zest as desired in a medium bowl. (TIP: ...)`<br>**Var A (4p):** `...halve carrot (2)... juice orange (2). • Combine honey-garlic sauce (8 tbsp), soy sauce (4 tbsp), 1/2 cup water, orange juice, 1/2 tbsp vinegar and 1 tsp orange zest...`<br>**Var B (4p):** Collapses `1/2 cup water`, `1/2 tbsp vinegar`, `1 tsp orange zest` inline; subline `↳ carrot: 2 · orange: 2 · honey-garlic sauce: 8 tbsp · soy sauce: 4 tbsp`                                                                                                                           |
 
 ### Gate 3 UX Winner for `Slice 2A`: **Adaptive Thresholded Step Cues**
 
@@ -151,24 +151,24 @@ BOUNDARY 1 SCHEMA.ORG PROTOCOL (STRICT):
      - `"@type": "HowToSupply"`
      - `"identifier"`: unique kebab-case slug `"supply-01-<short-slug>"`, `"supply-02-..."`, etc.
      - `"name"`: **CLEAN GROCERY NOUN ONLY** in source language:
-       * NO leading numbers or units.
-       * NO parentheticals (strip `(sel, paprika, ...)`, `(laitue mixte, ...)`, `(S-P)`, `(orange ou multicolores)`, `(verts, jaunes ou ancestraux)`, `(contient présure)`, `(faible en sodium)` -> put those in `description`!).
-       * NO commas (never `"Carrot, julienned"` or `"Garlic, cloves"` -> `name`: `"Carrot"` / `"Garlic"`, `description`: `"julienned"` / `"cloves"`).
-       * NO cut/grated/chopped/minced/shredded/crumbled/sliced prep qualifiers on produce, cheese, herbs, or nuts (`en juliennes`, `en dés`, `émincé`, `émincées`, `râpé`, `râpée`, `haché`, `hachées`, `coupées en...`, `divisé`, `la chair seulement`, `pour badigeonner`). Put all prep/cut/sub-ingredient/dietary notes into `description`!
-       * KEEP intrinsic grocery product forms as part of the grocery noun: e.g., `Porc haché`, `Bœuf haché`, `Ground Beef`, `Ground Turkey`, `Tomates séchées`, `Crushed Tomatoes`, `Poivron rôti`, `Oignons caramélisés`, `Crispy Shallots`, `Huile de sésame grillé`, `Graines de sésame grillées`, `Roasted Red Pepper`.
-       * Normalize `"Sel et poivre (S-P)"` -> `name`: `"Sel et poivre"`, `description`: `"S-P"`.
-       * NO alternatives (`ou` / `or`, e.g., `"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes"`).
-       * NEVER name water `"Eau de cuisson"` or `"Pasta water"` — ALWAYS name it `"Eau"` (FR) or `"Water"` (EN)!
+       - NO leading numbers or units.
+       - NO parentheticals (strip `(sel, paprika, ...)`, `(laitue mixte, ...)`, `(S-P)`, `(orange ou multicolores)`, `(verts, jaunes ou ancestraux)`, `(contient présure)`, `(faible en sodium)` -> put those in `description`!).
+       - NO commas (never `"Carrot, julienned"` or `"Garlic, cloves"` -> `name`: `"Carrot"` / `"Garlic"`, `description`: `"julienned"` / `"cloves"`).
+       - NO cut/grated/chopped/minced/shredded/crumbled/sliced prep qualifiers on produce, cheese, herbs, or nuts (`en juliennes`, `en dés`, `émincé`, `émincées`, `râpé`, `râpée`, `haché`, `hachées`, `coupées en...`, `divisé`, `la chair seulement`, `pour badigeonner`). Put all prep/cut/sub-ingredient/dietary notes into `description`!
+       - KEEP intrinsic grocery product forms as part of the grocery noun: e.g., `Porc haché`, `Bœuf haché`, `Ground Beef`, `Ground Turkey`, `Tomates séchées`, `Crushed Tomatoes`, `Poivron rôti`, `Oignons caramélisés`, `Crispy Shallots`, `Huile de sésame grillé`, `Graines de sésame grillées`, `Roasted Red Pepper`.
+       - Normalize `"Sel et poivre (S-P)"` -> `name`: `"Sel et poivre"`, `description`: `"S-P"`.
+       - NO alternatives (`ou` / `or`, e.g., `"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes"`).
+       - NEVER name water `"Eau de cuisson"` or `"Pasta water"` — ALWAYS name it `"Eau"` (FR) or `"Water"` (EN)!
      - `"description"`: string containing the extracted prep, cut, sub-ingredient blend list, or dietary note, or `null` if none.
      - `"requiredQuantity"`: `QuantitativeValue` or `null` (when no numeric amount is stated, e.g. `Huile`, `Sel`, `Pepper`, `Eau`):
-       * `"@type": "QuantitativeValue"`
-       * `"value"`: JSON number (`0.25`, `0.5`, `1.5`, `200` — NEVER a fraction string like `"1/4"`)
-       * `"unitText"`: standardized unit string (`"g"`, `"ml"`, `"tbsp"`, `"tsp"`, `"cup"`, `"c. à soupe"`, `"c. à thé"`, `"tasse"`, etc.) or `null` if unitless count.
-       * `"additionalProperty"`: array of `PropertyValue` with:
+       - `"@type": "QuantitativeValue"`
+       - `"value"`: JSON number (`0.25`, `0.5`, `1.5`, `200` — NEVER a fraction string like `"1/4"`)
+       - `"unitText"`: standardized unit string (`"g"`, `"ml"`, `"tbsp"`, `"tsp"`, `"cup"`, `"c. à soupe"`, `"c. à thé"`, `"tasse"`, etc.) or `null` if unitless count.
+       - `"additionalProperty"`: array of `PropertyValue` with:
          - `{"@type": "PropertyValue", "name": "numerator", "value": <int>}`
          - `{"@type": "PropertyValue", "name": "denominator", "value": <int>}`
          - `{"@type": "PropertyValue", "name": "scalingMode", "value": "proportional" | "fixed" | "toTaste"}`
-       * NEVER put `additionalProperty` directly on `HowToSupply`!
+       - NEVER put `additionalProperty` directly on `HowToSupply`!
    - PANTRY ITEMS: Scan the entire card (including `Pantry items` / `Il vous faudra` / step text) for food ingredients (`Huile`, `Beurre`, `Sel`, `Poivre`, `Sucre`, `Eau` / `Oil`, `Butter`, `Salt`, `Pepper`, `Sugar`, `Water`). Include them in `recipeIngredient` and `supply` even when listed outside the main ingredient table — including `"Eau"` / `"Water"` whenever a step measures water or cooking/pasta water (e.g., `"1/2 tasse d'eau de cuisson"`).
    - Strip all superscripts and footnote markers (`*`, `**`) from quantities and ingredient names.
 
@@ -235,20 +235,20 @@ BOUNDARY 1 SCHEMA.ORG PROTOCOL (STRICT):
      - `"@type": "HowToSupply"`
      - `"identifier"`: unique kebab-case slug `"supply-01-<short-slug>"`, etc.
      - `"name"`: **CLEAN GROCERY NOUN ONLY** in source language:
-       * NO leading numbers, units, or `"de "` / `"d'"` / `"of "` prefixes.
-       * NO parentheticals (`(voir note)`, `(environ 100 g ou 3,5 oz)`, `(facultatif)`, `(ou autres pâtes courtes)`, `(ou autre...)` -> put in `description`!).
-       * NO commas (`"Beurre, pour badigeonner"` -> `name`: `"Beurre"`, `description`: `"pour badigeonner"`; `"1 gousse d’ail, hachée"` -> `name`: `"Ail"`, `description`: `"hachée"` or `name`: `"Gousse d'ail"`, `description`: `"hachée"`).
-       * NO prep qualifiers on produce/cheese/herbs (`hachée`, `haché`, `râpé`, `râpée`, `déchirés en deux`, `coupées en cubes de 1 po`, `la chair seulement`, `divisé`, `pour le service`, `et plus pour le service`). Put ALL prep/cut/optional/serving qualifiers into `description`!
-       * Keep `"Poivre et sel"` or split if listed as one line; strip `", au goût"`.
-       * NO alternatives (`ou` / `or`) in `name` (`"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes, au choix (voir note)"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes, la chair seulement"`).
-       * PANTRY / COOKING WATER: Whenever any step measures water or cooking/pasta water (e.g., `"125 ml (½ tasse) d’eau de cuisson"`, `"60 ml (1/4 tasse) de l’eau de cuisson"`), include `"Eau"` (FR) or `"Water"` (EN) in `recipeIngredient` and `supply` with `name: "Eau"` / `"Water"` (NEVER `"Eau de cuisson"` or `"Pasta water"`!).
+       - NO leading numbers, units, or `"de "` / `"d'"` / `"of "` prefixes.
+       - NO parentheticals (`(voir note)`, `(environ 100 g ou 3,5 oz)`, `(facultatif)`, `(ou autres pâtes courtes)`, `(ou autre...)` -> put in `description`!).
+       - NO commas (`"Beurre, pour badigeonner"` -> `name`: `"Beurre"`, `description`: `"pour badigeonner"`; `"1 gousse d’ail, hachée"` -> `name`: `"Ail"`, `description`: `"hachée"` or `name`: `"Gousse d'ail"`, `description`: `"hachée"`).
+       - NO prep qualifiers on produce/cheese/herbs (`hachée`, `haché`, `râpé`, `râpée`, `déchirés en deux`, `coupées en cubes de 1 po`, `la chair seulement`, `divisé`, `pour le service`, `et plus pour le service`). Put ALL prep/cut/optional/serving qualifiers into `description`!
+       - Keep `"Poivre et sel"` or split if listed as one line; strip `", au goût"`.
+       - NO alternatives (`ou` / `or`) in `name` (`"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes, au choix (voir note)"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes, la chair seulement"`).
+       - PANTRY / COOKING WATER: Whenever any step measures water or cooking/pasta water (e.g., `"125 ml (½ tasse) d’eau de cuisson"`, `"60 ml (1/4 tasse) de l’eau de cuisson"`), include `"Eau"` (FR) or `"Water"` (EN) in `recipeIngredient` and `supply` with `name: "Eau"` / `"Water"` (NEVER `"Eau de cuisson"` or `"Pasta water"`!).
      - `"description"`: extracted prep/cut/optional/note text, or `null` if none.
      - `"requiredQuantity"`: `QuantitativeValue` or `null` (when unquantified like `Beurre, pour badigeonner` or `Poivre et sel`):
-       * `"@type": "QuantitativeValue"`
-       * `"value"`: JSON number (`310`, `1.5`, `0.25` — NEVER a fraction string; prefer the primary metric/first printed value when both metric and imperial are in the ingredient line, e.g. `310 ml (1 1/4 tasse)` -> `value: 310, unitText: "ml"`).
-       * `"unitText"`: unit string (`"ml"`, `"g"`, `"tasse"`, `"c. à soupe"`, `"c. à thé"`, `"lb"`, `"boîte"`, `"couronne"`, `"gousse"`, etc.) or `null` if unitless count (e.g. `2 oeufs`).
-       * `"additionalProperty"`: `[{"@type": "PropertyValue", "name": "numerator", "value": <int>}, {"@type": "PropertyValue", "name": "denominator", "value": <int>}, {"@type": "PropertyValue", "name": "scalingMode", "value": "proportional" | "fixed" | "toTaste"}]`.
-       * NEVER put `additionalProperty` on `HowToSupply`!
+       - `"@type": "QuantitativeValue"`
+       - `"value"`: JSON number (`310`, `1.5`, `0.25` — NEVER a fraction string; prefer the primary metric/first printed value when both metric and imperial are in the ingredient line, e.g. `310 ml (1 1/4 tasse)` -> `value: 310, unitText: "ml"`).
+       - `"unitText"`: unit string (`"ml"`, `"g"`, `"tasse"`, `"c. à soupe"`, `"c. à thé"`, `"lb"`, `"boîte"`, `"couronne"`, `"gousse"`, etc.) or `null` if unitless count (e.g. `2 oeufs`).
+       - `"additionalProperty"`: `[{"@type": "PropertyValue", "name": "numerator", "value": <int>}, {"@type": "PropertyValue", "name": "denominator", "value": <int>}, {"@type": "PropertyValue", "name": "scalingMode", "value": "proportional" | "fixed" | "toTaste"}]`.
+       - NEVER put `additionalProperty` on `HowToSupply`!
 
 5. REUSABLE EQUIPMENT (`tool: HowToTool[]`):
    - Extract reusable cookware/utensils/appliances mentioned in instructions (e.g., `Mélangeur`, `Poêle antiadhésive`, `Robot culinaire`, `Plaque de cuisson`, `Plat de cuisson`) into `"tool"`:
@@ -319,34 +319,34 @@ CRITICAL SAFETY & PRECISION RULES (ZERO UNSAFE SCALINGS):
 1. COMPACT OUTPUT FORMAT:
    Return ONLY a JSON object:
    {
-     "steps": [
-       {
-         "stepId": "step-01-01",
-         "performTime": "PT6M",
-         "toolIds": ["tool-01-poele"],
-         "bindings": [
-           {
-             "supplyRef": "supply-01-...",
-             "bindingRole": "inline_quantity | dual_tier | equivalence | omitted_amount | fraction | remainder | pantry_dose | fixed | mention",
-             "quote": "exact verbatim substring from HowToStep.text",
-             "occurrence": 1,
-             "numerator": 1,
-             "denominator": 1,
-             "proseUnit": "c. à s.",
-             "shareNumerator": 1,
-             "shareDenominator": 2,
-             "tier4pNumerator": 2,
-             "tier4pDenominator": 1,
-             "proseTemplate": "{qty} d'huile",
-             "secondaryNumerator": 1,
-             "secondaryDenominator": 2,
-             "secondaryUnit": "tasse",
-             "equivalenceFormat": "paren",
-             "collectiveGroup": null
-           }
-         ]
-       }
-     ]
+   "steps": [
+   {
+   "stepId": "step-01-01",
+   "performTime": "PT6M",
+   "toolIds": ["tool-01-poele"],
+   "bindings": [
+   {
+   "supplyRef": "supply-01-...",
+   "bindingRole": "inline_quantity | dual_tier | equivalence | omitted_amount | fraction | remainder | pantry_dose | fixed | mention",
+   "quote": "exact verbatim substring from HowToStep.text",
+   "occurrence": 1,
+   "numerator": 1,
+   "denominator": 1,
+   "proseUnit": "c. à s.",
+   "shareNumerator": 1,
+   "shareDenominator": 2,
+   "tier4pNumerator": 2,
+   "tier4pDenominator": 1,
+   "proseTemplate": "{qty} d'huile",
+   "secondaryNumerator": 1,
+   "secondaryDenominator": 2,
+   "secondaryUnit": "tasse",
+   "equivalenceFormat": "paren",
+   "collectiveGroup": null
+   }
+   ]
+   }
+   ]
    }
    Omit optional fields that do not apply to that `bindingRole` to keep output compact and fast.
 
@@ -356,14 +356,14 @@ CRITICAL SAFETY & PRECISION RULES (ZERO UNSAFE SCALINGS):
    - **Pan / pot / cut dimensions:** NEVER bind `"18 cm (7 po)"`, `"1/4-inch"`, `"1/2 po"`, `"2 cm"`, `"2 pintes (2 L)"`, `"1 po (2,5 cm)"`.
    - **Fixed boiling pot water/salt:** When a step says `"(use same for 4 ppl)"` (e.g., `"add 10 cups water and 2 tsp salt to a large pot (use same for 4 ppl)"`), use `"bindingRole": "fixed"` (or omit) so it NEVER scales!
    - **Per-item / per-batch / incremental ladles & scoops:**
-     * `"Pour chaque crêpe, verser environ 60 ml (1/4 tasse) de pâte"` -> use `"bindingRole": "fixed"` (or `"mention"`), NEVER `"inline_quantity"` or `"equivalence"`!
-     * `"boulettes d’environ 7,5 ml (1 1/2 c. à thé) chacune"` -> use `"bindingRole": "fixed"`.
-     * `"1-2 tbsp at a time"`, `"1 Teaspoon d'eau à la fois"`, `"1 tbsp butter and 2 tbsp water per batch"` -> use `"bindingRole": "fixed"`.
+     - `"Pour chaque crêpe, verser environ 60 ml (1/4 tasse) de pâte"` -> use `"bindingRole": "fixed"` (or `"mention"`), NEVER `"inline_quantity"` or `"equivalence"`!
+     - `"boulettes d’environ 7,5 ml (1 1/2 c. à thé) chacune"` -> use `"bindingRole": "fixed"`.
+     - `"1-2 tbsp at a time"`, `"1 Teaspoon d'eau à la fois"`, `"1 tbsp butter and 2 tbsp water per batch"` -> use `"bindingRole": "fixed"`.
    - **Anatomy splits:**
-     * `"bulbes d'oignons verts"` / `"green onion whites"` vs `"tiges d'oignons verts"` / `"remaining green onions"` both map to the Green Onion `supplyRef`, NEVER to yellow onion (`Oignon jaune`)!
-     * Bind `"bulbes d'oignons verts"` and `"tiges d'oignons verts"` (or `"green onion whites"`) as `"bindingRole": "mention"` so they are highlighted without wrong whole-onion quantities.
+     - `"bulbes d'oignons verts"` / `"green onion whites"` vs `"tiges d'oignons verts"` / `"remaining green onions"` both map to the Green Onion `supplyRef`, NEVER to yellow onion (`Oignon jaune`)!
+     - Bind `"bulbes d'oignons verts"` and `"tiges d'oignons verts"` (or `"green onion whites"`) as `"bindingRole": "mention"` so they are highlighted without wrong whole-onion quantities.
    - **Head-noun disambiguation:**
-     * Never confuse `lait` vs `lait en poudre`, `Oignon jaune` vs `Oignons verts`, `Huile` vs `Huile de sésame`, `Vinaigre de riz` vs `Vinaigre balsamique`, `Sauce soya` vs `Sauce wafu`, `Sauce chili` vs `Sweet Chili Sauce`.
+     - Never confuse `lait` vs `lait en poudre`, `Oignon jaune` vs `Oignons verts`, `Huile` vs `Huile de sésame`, `Vinaigre de riz` vs `Vinaigre balsamique`, `Sauce soya` vs `Sauce wafu`, `Sauce chili` vs `Sweet Chili Sauce`.
 
 3. BINDING ROLES:
    - `"inline_quantity"`: Explicit scalar amount in prose (`numerator`, `denominator`, `proseUnit`, `proseTemplate`).
@@ -500,12 +500,20 @@ STRICT OUTPUT: Return ONLY valid JSON. No markdown fences. No preamble.
                     "additionalProperty": [
                       { "@type": "PropertyValue", "name": "supplyRef", "value": "supply-02-lait" },
                       { "@type": "PropertyValue", "name": "bindingRole", "value": "equivalence" },
-                      { "@type": "PropertyValue", "name": "quote", "value": "125 ml (1/2 tasse) de lait" },
+                      {
+                        "@type": "PropertyValue",
+                        "name": "quote",
+                        "value": "125 ml (1/2 tasse) de lait"
+                      },
                       { "@type": "PropertyValue", "name": "occurrence", "value": 1 },
                       { "@type": "PropertyValue", "name": "numerator", "value": 125 },
                       { "@type": "PropertyValue", "name": "denominator", "value": 1 },
                       { "@type": "PropertyValue", "name": "proseUnit", "value": "ml" },
-                      { "@type": "PropertyValue", "name": "proseTemplate", "value": "{qty} de lait" },
+                      {
+                        "@type": "PropertyValue",
+                        "name": "proseTemplate",
+                        "value": "{qty} de lait"
+                      },
                       { "@type": "PropertyValue", "name": "secondaryNumerator", "value": 1 },
                       { "@type": "PropertyValue", "name": "secondaryDenominator", "value": 2 },
                       { "@type": "PropertyValue", "name": "secondaryUnit", "value": "tasse" },

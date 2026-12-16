@@ -45,6 +45,7 @@
 - [x] 4.3 Capture fresh v3 baselines: Capture a fresh post-v3 exact recovery snapshot, demo baseline, and `sync/to-disk` export, and verify with `task test:database` (satisfying the pre-flight gate for `Slice 4B` and `docs/design/plans/retire-legacy-canonical-compatibility-plan.md`).
 
 > **Slice 4A Verification & Parity Summary:**
+>
 > - **Pre-Flight Backups:** `task db:backup` archived to `data/backups/pre-v3-20261215_152427/backup_20261215_152427.sql` (`18M`); `recipe.{json,info}` archived to `data/backups/pre-v3-20261215_152427/recipes-json-info-pre-v3.tar.gz` (`565` entries).
 > - **Sacred `original/*` SHA-256 Parity:** `516 / 516` files (`258.23 MB` across `270` directories, aggregate SHA-256 `0d0f6cd81bc3ba07b1f94f257f9c998d5476322fb24e393fa7b552efb8abbd6c`) matched pre-flight baseline byte-for-byte after upgrade and `sync/to-disk` (`Added=0, Deleted=0, Modified=0`).
 > - **282/282 Boundary 1 Validation:** `282 / 282` undeleted recipes (`269` `original/*`-backed including `65374de0` 0-byte HTML text fallback + `13` `isSynthesized: true`; `142` `fr`, `140` `en`; `3,606` supplies, `1,324` tools, `1,539` steps, `6,476` validated `HowToDirection` bindings) passed `SchemaOrgRecipeDocumentReader.ParseStrict`, `StructuredRecipeContentStore.FromSchemaOrg`, and `SchemaOrgRecipeDocumentWriter.Write` fixed-point round-trip (`0` failures).

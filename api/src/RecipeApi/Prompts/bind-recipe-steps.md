@@ -6,34 +6,34 @@ CRITICAL SAFETY & PRECISION RULES (ZERO UNSAFE SCALINGS):
 1. COMPACT OUTPUT FORMAT:
    Return ONLY a JSON object:
    {
-     "steps": [
-       {
-         "stepId": "step-01-01",
-         "performTime": "PT6M",
-         "toolIds": ["tool-01-poele"],
-         "bindings": [
-           {
-             "supplyRef": "supply-01-...",
-             "bindingRole": "inline_quantity | dual_tier | equivalence | omitted_amount | fraction | remainder | pantry_dose | fixed | mention",
-             "quote": "exact verbatim substring from HowToStep.text",
-             "occurrence": 1,
-             "numerator": 1,
-             "denominator": 1,
-             "proseUnit": "c. à s.",
-             "shareNumerator": 1,
-             "shareDenominator": 2,
-             "tier4pNumerator": 2,
-             "tier4pDenominator": 1,
-             "proseTemplate": "{qty} d'huile",
-             "secondaryNumerator": 1,
-             "secondaryDenominator": 2,
-             "secondaryUnit": "tasse",
-             "equivalenceFormat": "paren",
-             "collectiveGroup": null
-           }
-         ]
-       }
-     ]
+   "steps": [
+   {
+   "stepId": "step-01-01",
+   "performTime": "PT6M",
+   "toolIds": ["tool-01-poele"],
+   "bindings": [
+   {
+   "supplyRef": "supply-01-...",
+   "bindingRole": "inline_quantity | dual_tier | equivalence | omitted_amount | fraction | remainder | pantry_dose | fixed | mention",
+   "quote": "exact verbatim substring from HowToStep.text",
+   "occurrence": 1,
+   "numerator": 1,
+   "denominator": 1,
+   "proseUnit": "c. à s.",
+   "shareNumerator": 1,
+   "shareDenominator": 2,
+   "tier4pNumerator": 2,
+   "tier4pDenominator": 1,
+   "proseTemplate": "{qty} d'huile",
+   "secondaryNumerator": 1,
+   "secondaryDenominator": 2,
+   "secondaryUnit": "tasse",
+   "equivalenceFormat": "paren",
+   "collectiveGroup": null
+   }
+   ]
+   }
+   ]
    }
    Omit optional fields that do not apply to that `bindingRole` to keep output compact and fast.
 
@@ -43,14 +43,14 @@ CRITICAL SAFETY & PRECISION RULES (ZERO UNSAFE SCALINGS):
    - **Pan / pot / cut dimensions:** NEVER bind `"18 cm (7 po)"`, `"1/4-inch"`, `"1/2 po"`, `"2 cm"`, `"2 pintes (2 L)"`, `"1 po (2,5 cm)"`.
    - **Fixed boiling pot water/salt:** When a step says `"(use same for 4 ppl)"` (e.g., `"add 10 cups water and 2 tsp salt to a large pot (use same for 4 ppl)"`), use `"bindingRole": "fixed"` (or omit) so it NEVER scales!
    - **Per-item / per-batch / incremental ladles & scoops:**
-     * `"Pour chaque crêpe, verser environ 60 ml (1/4 tasse) de pâte"` -> use `"bindingRole": "fixed"` (or `"mention"`), NEVER `"inline_quantity"` or `"equivalence"`!
-     * `"boulettes d’environ 7,5 ml (1 1/2 c. à thé) chacune"` -> use `"bindingRole": "fixed"`.
-     * `"1-2 tbsp at a time"`, `"1 Teaspoon d'eau à la fois"`, `"1 tbsp butter and 2 tbsp water per batch"` -> use `"bindingRole": "fixed"`.
+     - `"Pour chaque crêpe, verser environ 60 ml (1/4 tasse) de pâte"` -> use `"bindingRole": "fixed"` (or `"mention"`), NEVER `"inline_quantity"` or `"equivalence"`!
+     - `"boulettes d’environ 7,5 ml (1 1/2 c. à thé) chacune"` -> use `"bindingRole": "fixed"`.
+     - `"1-2 tbsp at a time"`, `"1 Teaspoon d'eau à la fois"`, `"1 tbsp butter and 2 tbsp water per batch"` -> use `"bindingRole": "fixed"`.
    - **Anatomy splits:**
-     * `"bulbes d'oignons verts"` / `"green onion whites"` vs `"tiges d'oignons verts"` / `"remaining green onions"` both map to the Green Onion `supplyRef`, NEVER to yellow onion (`Oignon jaune`)!
-     * Bind `"bulbes d'oignons verts"` and `"tiges d'oignons verts"` (or `"green onion whites"`) as `"bindingRole": "mention"` so they are highlighted without wrong whole-onion quantities.
+     - `"bulbes d'oignons verts"` / `"green onion whites"` vs `"tiges d'oignons verts"` / `"remaining green onions"` both map to the Green Onion `supplyRef`, NEVER to yellow onion (`Oignon jaune`)!
+     - Bind `"bulbes d'oignons verts"` and `"tiges d'oignons verts"` (or `"green onion whites"`) as `"bindingRole": "mention"` so they are highlighted without wrong whole-onion quantities.
    - **Head-noun disambiguation:**
-     * Never confuse `lait` vs `lait en poudre`, `Oignon jaune` vs `Oignons verts`, `Huile` vs `Huile de sésame`, `Vinaigre de riz` vs `Vinaigre balsamique`, `Sauce soya` vs `Sauce wafu`, `Sauce chili` vs `Sweet Chili Sauce`.
+     - Never confuse `lait` vs `lait en poudre`, `Oignon jaune` vs `Oignons verts`, `Huile` vs `Huile de sésame`, `Vinaigre de riz` vs `Vinaigre balsamique`, `Sauce soya` vs `Sauce wafu`, `Sauce chili` vs `Sweet Chili Sauce`.
 
 3. BINDING ROLES:
    - `"inline_quantity"`: Explicit scalar amount in prose (`numerator`, `denominator`, `proseUnit`, `proseTemplate`).

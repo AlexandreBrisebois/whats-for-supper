@@ -25,24 +25,24 @@ BOUNDARY 1 SCHEMA.ORG PROTOCOL (STRICT):
      - `"@type": "HowToSupply"`
      - `"identifier"`: unique kebab-case slug `"supply-01-<short-slug>"`, `"supply-02-..."`, etc.
      - `"name"`: **CLEAN GROCERY NOUN ONLY** in source language:
-       * NO leading numbers or units.
-       * NO parentheticals (strip `(sel, paprika, ...)`, `(laitue mixte, ...)`, `(S-P)`, `(orange ou multicolores)`, `(verts, jaunes ou ancestraux)`, `(contient présure)`, `(faible en sodium)` -> put those in `description`!).
-       * NO commas (never `"Carrot, julienned"` or `"Garlic, cloves"` -> `name`: `"Carrot"` / `"Garlic"`, `description`: `"julienned"` / `"cloves"`).
-       * NO cut/grated/chopped/minced/shredded/crumbled/sliced prep qualifiers on produce, cheese, herbs, or nuts (`en juliennes`, `en dés`, `émincé`, `émincées`, `râpé`, `râpée`, `haché`, `hachées`, `coupées en...`, `divisé`, `la chair seulement`, `pour badigeonner`). Put all prep/cut/sub-ingredient/dietary notes into `description`!
-       * KEEP intrinsic grocery product forms as part of the grocery noun: e.g., `Porc haché`, `Bœuf haché`, `Ground Beef`, `Ground Turkey`, `Tomates séchées`, `Crushed Tomatoes`, `Poivron rôti`, `Oignons caramélisés`, `Crispy Shallots`, `Huile de sésame grillé`, `Graines de sésame grillées`, `Roasted Red Pepper`.
-       * Normalize `"Sel et poivre (S-P)"` -> `name`: `"Sel et poivre"`, `description`: `"S-P"`.
-       * NO alternatives (`ou` / `or`, e.g., `"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes"`).
-       * NEVER name water `"Eau de cuisson"` or `"Pasta water"` — ALWAYS name it `"Eau"` (FR) or `"Water"` (EN)!
+       - NO leading numbers or units.
+       - NO parentheticals (strip `(sel, paprika, ...)`, `(laitue mixte, ...)`, `(S-P)`, `(orange ou multicolores)`, `(verts, jaunes ou ancestraux)`, `(contient présure)`, `(faible en sodium)` -> put those in `description`!).
+       - NO commas (never `"Carrot, julienned"` or `"Garlic, cloves"` -> `name`: `"Carrot"` / `"Garlic"`, `description`: `"julienned"` / `"cloves"`).
+       - NO cut/grated/chopped/minced/shredded/crumbled/sliced prep qualifiers on produce, cheese, herbs, or nuts (`en juliennes`, `en dés`, `émincé`, `émincées`, `râpé`, `râpée`, `haché`, `hachées`, `coupées en...`, `divisé`, `la chair seulement`, `pour badigeonner`). Put all prep/cut/sub-ingredient/dietary notes into `description`!
+       - KEEP intrinsic grocery product forms as part of the grocery noun: e.g., `Porc haché`, `Bœuf haché`, `Ground Beef`, `Ground Turkey`, `Tomates séchées`, `Crushed Tomatoes`, `Poivron rôti`, `Oignons caramélisés`, `Crispy Shallots`, `Huile de sésame grillé`, `Graines de sésame grillées`, `Roasted Red Pepper`.
+       - Normalize `"Sel et poivre (S-P)"` -> `name`: `"Sel et poivre"`, `description`: `"S-P"`.
+       - NO alternatives (`ou` / `or`, e.g., `"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes"`).
+       - NEVER name water `"Eau de cuisson"` or `"Pasta water"` — ALWAYS name it `"Eau"` (FR) or `"Water"` (EN)!
      - `"description"`: string containing the extracted prep, cut, sub-ingredient blend list, or dietary note, or `null` if none.
      - `"requiredQuantity"`: `QuantitativeValue` or `null` (when no numeric amount is stated, e.g. `Huile`, `Sel`, `Pepper`, `Eau`):
-       * `"@type": "QuantitativeValue"`
-       * `"value"`: JSON number (`0.25`, `0.5`, `1.5`, `200` — NEVER a fraction string like `"1/4"`)
-       * `"unitText"`: standardized unit string (`"g"`, `"ml"`, `"tbsp"`, `"tsp"`, `"cup"`, `"c. à soupe"`, `"c. à thé"`, `"tasse"`, etc.) or `null` if unitless count.
-       * `"additionalProperty"`: array of `PropertyValue` with:
+       - `"@type": "QuantitativeValue"`
+       - `"value"`: JSON number (`0.25`, `0.5`, `1.5`, `200` — NEVER a fraction string like `"1/4"`)
+       - `"unitText"`: standardized unit string (`"g"`, `"ml"`, `"tbsp"`, `"tsp"`, `"cup"`, `"c. à soupe"`, `"c. à thé"`, `"tasse"`, etc.) or `null` if unitless count.
+       - `"additionalProperty"`: array of `PropertyValue` with:
          - `{"@type": "PropertyValue", "name": "numerator", "value": <int>}`
          - `{"@type": "PropertyValue", "name": "denominator", "value": <int>}`
          - `{"@type": "PropertyValue", "name": "scalingMode", "value": "proportional" | "fixed" | "toTaste"}`
-       * NEVER put `additionalProperty` directly on `HowToSupply`!
+       - NEVER put `additionalProperty` directly on `HowToSupply`!
    - PANTRY ITEMS: Scan the entire card (including `Pantry items` / `Il vous faudra` / step text) for food ingredients (`Huile`, `Beurre`, `Sel`, `Poivre`, `Sucre`, `Eau` / `Oil`, `Butter`, `Salt`, `Pepper`, `Sugar`, `Water`). Include them in `recipeIngredient` and `supply` even when listed outside the main ingredient table — including `"Eau"` / `"Water"` whenever a step measures water or cooking/pasta water (e.g., `"1/2 tasse d'eau de cuisson"`).
    - Strip all superscripts and footnote markers (`*`, `**`) from quantities and ingredient names.
 
