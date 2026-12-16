@@ -48,6 +48,7 @@ export function CooksMode({
   ingredientContext,
 }: CooksModeProps) {
   const stackedLayout = useMediaQuery('(max-width: 767px)');
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const instructionScrollRef = useRef<HTMLDivElement>(null);
   const originalActionRef = useRef<HTMLButtonElement>(null);
   const ingredientsTriggerRef = useRef<HTMLButtonElement>(null);
@@ -240,9 +241,9 @@ export function CooksMode({
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={reducedMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      transition={reducedMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }}
       data-testid="cooks-mode-overlay"
       inert={completion.showOriginals || sheetOpen || undefined}
       aria-hidden={completion.showOriginals || sheetOpen || undefined}

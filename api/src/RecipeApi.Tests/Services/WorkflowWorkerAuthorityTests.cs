@@ -95,7 +95,7 @@ public sealed partial class WorkflowWorkerAuthorityTests
             entered.TrySetResult();
             await release.Task.WaitAsync(TimeSpan.FromSeconds(10));
         };
-        var throttles = (Dictionary<string, SemaphoreSlim>)typeof(WorkflowWorker)
+        var throttles = (IDictionary<string, SemaphoreSlim>)typeof(WorkflowWorker)
             .GetField("_processorThrottles", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(fixture.Worker)!;
         using var throttle = new SemaphoreSlim(1, 1);
         throttles.Add("AuthorityProbe", throttle);
