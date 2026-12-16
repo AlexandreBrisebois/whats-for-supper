@@ -174,7 +174,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
                 MaxOutputTokens = 2048
             }, cancellationToken: ct);
             var candidate = response.Candidates?.FirstOrDefault();
-            var part = candidate?.Content?.Parts?.FirstOrDefault(p => p.InlineData != null);
+            var part = candidate?.Content?.Parts?.FirstOrDefault(p => p.InlineData != null && p.Thought != true);
 
             if (part?.InlineData?.Data != null)
             {
