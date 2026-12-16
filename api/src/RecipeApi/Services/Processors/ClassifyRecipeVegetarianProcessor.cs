@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Models;
@@ -20,6 +21,9 @@ public sealed class ClassifyRecipeVegetarianProcessor(
         var recipeId = ReadRecipeId(task.Payload);
         var recipe = await db.Recipes.FindAsync([recipeId], ct);
         if (recipe is null) return new { recipeId, outcome = "not-found" };
+
+        if (recipe.IsVegetarian is bool current && current == await ReadCategorizedFactAsync(task.InstanceId, ct))
+            return new { recipeId, outcome = "classified", isVegetarian = current };
 
         var ingredients = RecipeMapper.GetUnscaledIngredientLines(recipe).ToArray();
         if (ingredients.Length == 0) return new { recipeId, outcome = "unknown-no-ingredients" };
@@ -45,6 +49,20 @@ public sealed class ClassifyRecipeVegetarianProcessor(
         {
             throw;
         }
+    }
+
+    private async Task<bool?> ReadCategorizedFactAsync(Guid instanceId, CancellationToken ct)
+    {
+        var receipt = await db.WorkflowTasks.AsNoTracking()
+            .Where(x => x.InstanceId == instanceId && x.ProcessorName == "CategorizeRecipe" && x.Status == Models.TaskStatus.Completed)
+            .Select(x => x.Result)
+            .FirstOrDefaultAsync(ct);
+        if (receipt is null) return null;
+
+        using var json = JsonDocument.Parse(receipt);
+        return json.RootElement.TryGetProperty("isVegetarian", out var fact) && fact.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? fact.GetBoolean()
+            : null;
     }
 
     private static Guid ReadRecipeId(string? payload)

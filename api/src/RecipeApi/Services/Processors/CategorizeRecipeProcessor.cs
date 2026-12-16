@@ -49,16 +49,19 @@ public class CategorizeRecipeProcessor(
             return new { Message = MissingMessage(recipeId) };
         }
 
+        bool? isVegetarian = null;
         try
         {
-            await CategorizeAsync(recipe, ct);
+            isVegetarian = await CategorizeAsync(recipe, ct);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "CategorizeRecipe: unexpected error for recipe {RecipeId} — workflow continues", recipeId);
         }
 
-        return new { Message = CompletionMessage(recipeId) };
+        return isVegetarian is bool classified
+            ? new { Message = CompletionMessage(recipeId), IsVegetarian = classified }
+            : new { Message = CompletionMessage(recipeId) };
     }
 
     private static Guid ReadRecipeId(string? payload)
@@ -87,13 +90,13 @@ public class CategorizeRecipeProcessor(
         return recipeId;
     }
 
-    private async Task CategorizeAsync(Recipe recipe, CancellationToken ct)
+    private async Task<bool?> CategorizeAsync(Recipe recipe, CancellationToken ct)
     {
         var categorization = await categorizer.CategorizeAsync(recipe, ct);
         if (!categorization.Succeeded)
         {
             logger.LogWarning("CategorizeRecipe: skipping persistence for recipe {RecipeId} because LLM categorization did not succeed", recipe.Id);
-            return;
+            return null;
         }
 
         var recipeId = recipe.Id;
@@ -103,7 +106,7 @@ public class CategorizeRecipeProcessor(
         {
             if (transaction is not null) await transaction.CommitAsync(ct);
             logger.LogWarning("CategorizeRecipe: recipe {RecipeId} vanished before persistence — skipping", recipeId);
-            return;
+            return null;
         }
 
         var previousDiscoverable = tracked.IsDiscoverable;
@@ -133,5 +136,6 @@ public class CategorizeRecipeProcessor(
         logger.LogInformation(
             "CategorizeRecipe: categorized recipe {RecipeId} (CuisineType: {CuisineType}, MealTypes: {MealTypes}, IsDiscoverable: {IsDiscoverable})",
             tracked.Id, tracked.CuisineType, string.Join(", ", tracked.MealTypes ?? []), tracked.IsDiscoverable);
+        return categorization.IsVegetarian;
     }
 }

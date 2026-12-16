@@ -148,11 +148,11 @@ public class RecipeHeroAgent : IWorkflowProcessor
         }
         else
         {
-            logger.LogInformation("No designated finished dish image found for recipe {RecipeId}. Attempting to generate from raw metadata.", recipeId);
+            logger.LogInformation("No designated finished dish image found for recipe {RecipeId}. Attempting to generate from recipe summary.", recipeId);
             var recipeJson = await recipeStore.ReadRecipeJsonAsync(recipeId, ct);
             if (!string.IsNullOrWhiteSpace(recipeJson))
             {
-                var taskPrompt = $"Generate a high-quality 400x400 WebP hero image of the finished dish for this recipe based on its raw metadata. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.\n\nRaw Metadata: \n{recipeJson}";
+                var taskPrompt = $"Generate a high-quality 400x400 WebP hero image of the finished dish for this recipe based on its summary. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.\n\nRecipe Summary (JSON):\n{CompactRecipePromptSummaryBuilder.Build(recipeJson)}";
                 content.Parts.Add(new Part { Text = taskPrompt });
             }
             else
