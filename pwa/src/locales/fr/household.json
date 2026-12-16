@@ -36,10 +36,13 @@
     "namePlaceholder": "ex: Alex",
     "addMemberButton": "Ajouter le membre",
     "nameError": "Veuillez entrer un nom.",
+    "nameTakenError": "Un membre de la famille porte déjà ce nom.",
+    "saveError": "Impossible d'enregistrer ce nom. Vérifiez votre connexion et réessayez.",
     "editNameFor": "Modifier le nom de {{name}}"
   },
   "profile": {
     "title": "À table !",
+    "selectMemberError": "Impossible de changer de membre. Réessayez.",
     "activeMember": "Membre actif",
     "language": "Langue",
     "english": "Anglais",

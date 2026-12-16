@@ -50,6 +50,38 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UpdateRecipe_Cuisine_EmptyStringClearsWhileNullAndOmittedPreserve()
+    {
+        var id = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe { Id = id, Name = "Lasagna", CuisineType = "Italian", IsReady = true });
+        await _db.SaveChangesAsync();
+        var store = _factory.Services.GetRequiredService<IRecipeStore>();
+        await store.WriteInfoAsync(new RecipeInfo { Id = id, Name = "Lasagna", CuisineType = "Italian", IsReady = true });
+
+        foreach (var payload in new object[] { new { name = "Lasagna Al Forno" }, new { cuisineType = (string?)null } })
+        {
+            var preserved = await _client.PatchAsJsonAsync($"/api/recipes/{id}", payload);
+            Assert.Equal(HttpStatusCode.OK, preserved.StatusCode);
+            _db.ChangeTracker.Clear();
+            Assert.Equal("Italian", (await _db.Recipes.FindAsync(id))!.CuisineType);
+        }
+
+        var cleared = await _client.PatchAsJsonAsync($"/api/recipes/{id}", new { cuisineType = "" });
+        Assert.Equal(HttpStatusCode.OK, cleared.StatusCode);
+        using (var body = JsonDocument.Parse(await cleared.Content.ReadAsStringAsync()))
+        {
+            Assert.True(!body.RootElement.GetProperty("recipe").TryGetProperty("cuisineType", out var returned)
+                || returned.ValueKind == JsonValueKind.Null);
+        }
+        _db.ChangeTracker.Clear();
+        Assert.Null((await _db.Recipes.FindAsync(id))!.CuisineType);
+        Assert.Null((await store.ReadInfoAsync(id))!.CuisineType);
+        using var detail = JsonDocument.Parse(await _client.GetStringAsync($"/api/recipes/{id}"));
+        Assert.True(!detail.RootElement.GetProperty("recipe").TryGetProperty("cuisineType", out var reread)
+            || reread.ValueKind == JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task Patch_RejectsRetiredFreeTextInstructions_AndLeavesTheRecipeUnchanged()
     {
         var recipeId = Guid.NewGuid();

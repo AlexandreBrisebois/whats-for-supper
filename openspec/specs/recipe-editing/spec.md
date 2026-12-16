@@ -81,7 +81,7 @@ The editor SHALL disable Save changes when the trimmed draft name is empty or no
 
 ### Requirement: Submit normalized detail fields for the loaded recipe
 
-Activating enabled Save changes SHALL request PATCH `/api/recipes/{id}` for the loaded recipe's ID with all five draft fields. Name, description and ingredient strings SHALL be trimmed; empty ingredient strings SHALL be removed in order. Cuisine SHALL be trimmed and represented as null when blank. Selected meal types SHALL be submitted as an array.
+Activating enabled Save changes SHALL request PATCH `/api/recipes/{id}` for the loaded recipe's ID with all five draft fields. Name, description and ingredient strings SHALL be trimmed; empty ingredient strings SHALL be removed in order. Cuisine SHALL be trimmed and submitted only when it differs from the loaded cuisine; clearing a previously set cuisine SHALL submit an empty string. Selected meal types SHALL be submitted as an array.
 
 #### Scenario: Submit edited fields
 
@@ -91,7 +91,12 @@ Activating enabled Save changes SHALL request PATCH `/api/recipes/{id}` for the 
 #### Scenario: Submit blank optional drafts
 
 - **WHEN** Save changes is activated with blank description, blank cuisine and only blank ingredient rows, with a valid name and meal selection
-- **THEN** the submission contains description as an empty string, cuisineType as null and ingredients as an empty array
+- **THEN** the submission contains description as an empty string, no cuisineType when none was previously set, and ingredients as an empty array
+
+#### Scenario: Clear a previously set cuisine
+
+- **WHEN** Save changes is activated after blanking a cuisine that was previously set
+- **THEN** the submission contains cuisineType as an empty string and the saved detail shows no cuisine
 
 ### Requirement: Apply supplied non-null recipe-detail update fields
 
@@ -110,7 +115,7 @@ For an authorized PATCH of an existing recipe, when persistence and response com
 #### Scenario: Replace with empty values
 
 - **WHEN** an authorized PATCH supplies an empty description, an empty cuisine string, empty ingredients or empty meal types and succeeds
-- **THEN** each supplied empty value replaces its stored value, storing empty meal types without assigning any retired category field
+- **THEN** each supplied empty value replaces its stored value, with an empty or whitespace cuisine clearing it to no cuisine, storing empty meal types without assigning any retired category field
 
 ### Requirement: Show pending detail-save feedback
 
@@ -415,7 +420,7 @@ After saving a PATCH with a supplied non-null supported fact, the service SHALL 
 
 ### Requirement: Write the supported recipe-info projection after the database save
 
-After a successful PATCH database save, the service SHALL write recipe-info with supplied non-null name, description, notes, rating and instruction values, retaining omitted values and creating info when absent. This projection SHALL NOT promise that ingredients, cuisine, meal types or discoverability are mirrored into that file.
+After a successful PATCH database save, the service SHALL write recipe-info with supplied non-null name, description, notes, rating, instruction and cuisine values, retaining omitted values and creating info when absent. This projection SHALL NOT promise that ingredients, meal types or discoverability are mirrored into that file.
 
 #### Scenario: Persist supplied info projection fields
 

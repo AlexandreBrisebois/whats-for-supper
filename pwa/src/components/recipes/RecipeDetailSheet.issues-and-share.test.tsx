@@ -792,6 +792,61 @@ describe('RecipeDetailSheet', () => {
     });
   });
 
+  it('sends an empty cuisineType when a set cuisine is cleared and shows the persisted result', async () => {
+    const stored = await mockGetRecipe();
+    mockUpdateRecipe.mockResolvedValue({ ...stored, cuisineType: null });
+
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={vi.fn()}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    await screen.findByTestId('recipe-detail-sheet');
+    expect(screen.getByTestId('recipe-detail-cuisine-badge')).toHaveTextContent('Italian');
+    fireEvent.click(screen.getByTestId('action-gear-menu'));
+    fireEvent.click(await screen.findByTestId('action-edit-recipe'));
+    fireEvent.change(await screen.findByTestId('recipe-edit-cuisine-input'), {
+      target: { value: '  ' },
+    });
+    fireEvent.click(screen.getByTestId('recipe-save-edits'));
+
+    await waitFor(() => {
+      expect(mockUpdateRecipe).toHaveBeenCalledWith(
+        '550e8400-e29b-41d4-a716-446655440111',
+        expect.objectContaining({ cuisineType: '' })
+      );
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId('recipe-detail-cuisine-badge')).not.toBeInTheDocument();
+    });
+  });
+
+  it('omits cuisineType from the PATCH when the cuisine is unchanged', async () => {
+    mockUpdateRecipe.mockResolvedValue(await mockGetRecipe());
+
+    render(
+      <RecipeDetailSheet
+        recipeId="550e8400-e29b-41d4-a716-446655440111"
+        onClose={vi.fn()}
+        onUseForDay={vi.fn()}
+      />
+    );
+
+    await screen.findByTestId('recipe-detail-sheet');
+    fireEvent.click(screen.getByTestId('action-gear-menu'));
+    fireEvent.click(await screen.findByTestId('action-edit-recipe'));
+    fireEvent.change(await screen.findByTestId('recipe-edit-name-input'), {
+      target: { value: 'Renamed Pasta' },
+    });
+    fireEvent.click(screen.getByTestId('recipe-save-edits'));
+
+    await waitFor(() => expect(mockUpdateRecipe).toHaveBeenCalledTimes(1));
+    expect(mockUpdateRecipe.mock.calls[0]?.[1]).not.toHaveProperty('cuisineType');
+  });
+
   it('defaults empty mealTypes to Supper in edit mode without falling back to retired category', async () => {
     mockGetRecipe.mockResolvedValueOnce({
       id: '550e8400-e29b-41d4-a716-446655440111',

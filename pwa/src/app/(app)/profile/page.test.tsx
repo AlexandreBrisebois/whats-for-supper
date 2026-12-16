@@ -81,6 +81,19 @@ describe('ProfilePage', () => {
     expect(screen.getByTestId('settings-btn')).toHaveAttribute('href', '/profile/settings');
   });
 
+  it('shows feedback and does not navigate when selectFamilyMember rejects', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    state.selectFamilyMember.mockRejectedValueOnce(new Error('boom'));
+
+    render(<ProfilePage />);
+    fireEvent.click(screen.getByTestId('profile-dropdown-stub'));
+
+    expect(await screen.findByTestId('profile-select-error')).toHaveAttribute('role', 'alert');
+    expect(state.completeOnboarding).not.toHaveBeenCalled();
+    expect(state.push).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it('awaits selectFamilyMember before completing onboarding and navigating to /home', async () => {
     let resolveSelection!: () => void;
     state.selectFamilyMember.mockReturnValueOnce(

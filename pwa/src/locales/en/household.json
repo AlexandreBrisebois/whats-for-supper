@@ -36,10 +36,13 @@
     "namePlaceholder": "e.g. Alex",
     "addMemberButton": "Add Member",
     "nameError": "Please enter a name.",
+    "nameTakenError": "A family member with this name already exists.",
+    "saveError": "Could not save this name. Check your connection and try again.",
     "editNameFor": "Edit name for {{name}}"
   },
   "profile": {
     "title": "Table's Set!",
+    "selectMemberError": "Couldn't switch member. Try again.",
     "activeMember": "Active member",
     "language": "Language",
     "english": "English",

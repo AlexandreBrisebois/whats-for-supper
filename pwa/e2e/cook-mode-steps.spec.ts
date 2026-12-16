@@ -688,6 +688,8 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
     await page.getByTestId('cooking-view-step-by-step').click();
     await expect(page.getByTestId('cooks-mode-step-prev')).toBeDisabled();
     await page.getByTestId('close-cooks-mode').click();
+    await expect(page.getByTestId('cooks-mode-overlay')).toBeHidden();
+    await expect(page.getByTestId('action-cooks-mode')).toBeVisible();
 
     await page.setViewportSize({ width: 320, height: 568 });
     for (const locale of ['en', 'fr'] as const) {
@@ -740,6 +742,8 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
       await expect(sheet).toHaveCount(0);
 
       await page.getByTestId('close-cooks-mode').click();
+      await expect(page.getByTestId('cooks-mode-overlay')).toBeHidden();
+      await expect(page.getByTestId('action-cooks-mode')).toBeVisible();
     }
   });
 

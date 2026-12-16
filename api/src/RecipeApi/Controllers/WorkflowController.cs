@@ -53,6 +53,7 @@ public class WorkflowController(
     public async Task<IActionResult> GetActive()
     {
         var active = await db.WorkflowInstances
+            .Include(i => i.Tasks)
             .Where(i => i.Status == WorkflowStatus.Processing || i.Status == WorkflowStatus.Paused)
             .OrderByDescending(i => i.UpdatedAt)
             .ToListAsync();

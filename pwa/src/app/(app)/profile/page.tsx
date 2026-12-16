@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -19,6 +19,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const { selectFamilyMember, loadFamily, hasLoaded } = useFamily();
   const completeOnboarding = useOnboardingStore((s) => s.completeOnboarding);
+  const [selectError, setSelectError] = useState(false);
 
   useEffect(() => {
     if (!hasLoaded) {
@@ -27,12 +28,14 @@ export default function ProfilePage() {
   }, [hasLoaded, loadFamily]);
 
   async function handleFamilyMemberSelected(familyMemberId: string) {
+    setSelectError(false);
     try {
       await selectFamilyMember(familyMemberId);
       completeOnboarding();
       router.push(ROUTES.HOME);
     } catch (error) {
       console.error('Failed to select family member:', error);
+      setSelectError(true);
     }
   }
 
@@ -59,6 +62,15 @@ export default function ProfilePage() {
 
       <div className="flex w-full flex-col gap-6">
         <ProfileDropdown onSelect={handleFamilyMemberSelected} />
+        {selectError && (
+          <p
+            data-testid="profile-select-error"
+            className="text-sm font-semibold text-hearth-ink"
+            role="alert"
+          >
+            {t('profile.selectMemberError', "Couldn't switch member. Try again.")}
+          </p>
+        )}
 
         <LanguageSelection />
 

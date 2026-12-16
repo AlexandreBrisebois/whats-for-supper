@@ -5,9 +5,13 @@ import { useState, type FormEvent } from 'react';
 import { FormInput } from '@/components/common/FormInput';
 import { Button } from '@/components/ui/button';
 import { t } from '@/locales';
+import {
+  memberMutationErrorMessage,
+  type MemberMutationOutcome,
+} from '@/lib/identity/memberMutationOutcome';
 
 interface AddFamilyMemberFormProps {
-  onSubmit: (name: string) => Promise<void> | void;
+  onSubmit: (name: string) => Promise<MemberMutationOutcome>;
   isLoading?: boolean;
 }
 
@@ -25,8 +29,12 @@ export function AddFamilyMemberForm({ onSubmit, isLoading = false }: AddFamilyMe
     }
 
     setError('');
-    await onSubmit(trimmed);
-    setName('');
+    const outcome = await onSubmit(trimmed);
+    if (outcome === 'ok') {
+      setName('');
+      return;
+    }
+    setError(memberMutationErrorMessage(outcome));
   }
 
   return (
