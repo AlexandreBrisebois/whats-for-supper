@@ -1,4 +1,5 @@
-import type { StepTextSegment } from '@/lib/cooking/stepSpans';
+import type { ReactNode } from 'react';
+import type { StepBlockWithSpans, StepTextSegment } from '@/lib/cooking/stepSpans';
 
 export function StepParagraphSegments({ segments }: { segments: readonly StepTextSegment[] }) {
   return (
@@ -20,6 +21,53 @@ export function StepParagraphSegments({ segments }: { segments: readonly StepTex
           <span key={segIndex}>{segment.text}</span>
         )
       )}
+    </>
+  );
+}
+
+export function StepInstructionBlocks({
+  blocks,
+  leadingAction,
+  paragraphClassName,
+  listClassName,
+}: {
+  blocks: readonly StepBlockWithSpans[];
+  leadingAction?: ReactNode;
+  paragraphClassName?: string;
+  listClassName?: string;
+}) {
+  return (
+    <>
+      {blocks.map((block, blockIndex) => {
+        const action = blockIndex === 0 ? leadingAction : null;
+        if (block.kind === 'list') {
+          const list = (
+            <ul
+              className={`list-disc space-y-1.5 pl-6 marker:text-ink-muted${listClassName ? ` ${listClassName}` : ''}`}
+            >
+              {block.items.map((itemSegments, itemIndex) => (
+                <li key={itemIndex} className="min-w-0 break-words">
+                  <StepParagraphSegments segments={itemSegments} />
+                </li>
+              ))}
+            </ul>
+          );
+          return action ? (
+            <div key={blockIndex} className="flow-root">
+              {action}
+              {list}
+            </div>
+          ) : (
+            <div key={blockIndex}>{list}</div>
+          );
+        }
+        return (
+          <p key={blockIndex} className={paragraphClassName}>
+            {action}
+            <StepParagraphSegments segments={block.segments} />
+          </p>
+        );
+      })}
     </>
   );
 }

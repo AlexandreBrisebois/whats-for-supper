@@ -1,8 +1,8 @@
 import { Pencil } from 'lucide-react';
-import { StepMarginalia, StepParagraphSegments } from '@/components/cooking/StepCues';
+import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
 import { Button } from '@/components/ui/button';
 import type { CookingStep } from '@/lib/cooking/stepParser';
-import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
+import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
 import { CookSectionHeading, resolveStepSectionHeadings } from './CookSectionHeading';
 import { StepEditErrorAlert } from './CooksModeStepByStepView';
 
@@ -78,16 +78,16 @@ export function CooksModeAllStepsView({
               {sectionHeading && (
                 <CookSectionHeading
                   as="h3"
-                  size="sm"
+                  size="md"
                   number={sectionHeading.number}
                   title={sectionHeading.title}
-                  className="mb-2"
+                  className="mb-2.5"
                 />
               )}
               <div className="grid grid-cols-[minmax(0,1fr)_3rem] items-start gap-x-3 gap-y-2">
                 <div className="contents">
                   {showTitle && (
-                    <h4 className="col-start-1 row-start-1 min-w-0 break-words pt-1.5 font-heading text-xl font-semibold leading-[1.5] text-ink-body">
+                    <h4 className="col-start-1 row-start-1 min-w-0 break-words pt-1.5 font-heading text-xl md:text-2xl font-bold leading-snug text-ink-body">
                       {step.title}
                     </h4>
                   )}
@@ -138,14 +138,11 @@ export function CooksModeAllStepsView({
                             : 'col-span-2 col-start-1 row-start-1 pt-1.5'
                       }`}
                     >
-                      {sliceStepParagraphsWithSpans(instruction, step.activeSpans).map(
-                        (paragraph, paragraphIndex) => (
-                          <p key={paragraphIndex} className="flow-root">
-                            {!showTitle && paragraphIndex === 0 && editButton}
-                            <StepParagraphSegments segments={paragraph.segments} />
-                          </p>
-                        )
-                      )}
+                      <StepInstructionBlocks
+                        blocks={sliceStepBlocksWithSpans(instruction, step.activeSpans)}
+                        leadingAction={!showTitle ? editButton : null}
+                        paragraphClassName="flow-root"
+                      />
                       {step.marginalia ? <StepMarginalia marginalia={step.marginalia} /> : null}
                     </div>
                   )}

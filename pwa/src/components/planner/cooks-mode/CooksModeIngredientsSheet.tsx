@@ -41,7 +41,7 @@ export function CooksModeIngredientsSheet({
         aria-label={t('cook.ingredients', 'Ingredients')}
         data-testid="cooks-mode-ingredients-sheet"
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-chrome-line bg-cream shadow-2xl"
+        className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-chrome-line bg-white shadow-2xl"
       >
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-chrome-line px-4 py-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">

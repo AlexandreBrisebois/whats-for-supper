@@ -1,5 +1,9 @@
 import { Trash2 } from 'lucide-react';
-import { StepMarginalia, StepParagraphSegments } from '@/components/cooking/StepCues';
+import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
+import {
+  CookSectionHeading,
+  resolveStepSectionHeadings,
+} from '@/components/planner/cooks-mode/CookSectionHeading';
 import { Button } from '@/components/ui/button';
 import {
   originalInstructions,
@@ -15,7 +19,7 @@ import {
   projectedCookingSteps,
   projectionHasScaledStepSpans,
 } from '@/lib/cooking/stepParser';
-import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
+import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
 import { t, tWithVars } from '@/locales';
 import type { Recipe } from '@/lib/api/recipes';
 import type { IngredientPreview, IngredientProjection } from '@/lib/api/generated/models/index';
@@ -40,6 +44,7 @@ export function RecipeInstructionsSection({
   const projectedSteps = projectedCookingSteps(displayedProjection);
   const hasScaledStepSpans = projectionHasScaledStepSpans(displayedProjection);
   const steps = projectedSteps ?? parseRecipeSteps(recipe.recipeInstructions);
+  const stepSectionHeadings = resolveStepSectionHeadings(steps);
 
   return (
     <section role="region" aria-labelledby="recipe-instructions-heading" className="min-w-0">
@@ -223,41 +228,41 @@ export function RecipeInstructionsSection({
           })()}
         </div>
       ) : steps.length ? (
-        <ol className="space-y-5">
-          {steps.map((step, index) => (
-            <li
-              key={step.index}
-              value={step.index}
-              className="text-base leading-relaxed text-ink-body"
-            >
-              {step.sectionTitle && step.sectionTitle !== steps[index - 1]?.sectionTitle && (
-                <h4 className="mb-3 text-lg font-semibold text-garden-ink">{step.sectionTitle}</h4>
-              )}
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-50 border border-garden-line text-sm font-semibold text-garden-ink"
-                >
-                  {step.index}
-                </span>
-                <div className="min-w-0 whitespace-pre-wrap break-words">
-                  {sliceStepParagraphsWithSpans(
-                    projectedSteps
-                      ? step.instruction
-                      : (step.editableInstruction ?? step.instruction),
-                    projectedSteps ? step.projectedSpans : undefined
-                  ).map((paragraph, part) => (
-                    <p key={part} className={part ? 'mt-3' : undefined}>
-                      <StepParagraphSegments segments={paragraph.segments} />
-                    </p>
-                  ))}
+        <ol className="list-none divide-y divide-chrome-line">
+          {steps.map((step, index) => {
+            const sectionEntry = stepSectionHeadings[index];
+            const sectionHeading = sectionEntry?.isSectionStart ? sectionEntry.heading : null;
+            return (
+              <li
+                key={step.index}
+                value={step.index}
+                className="py-4 text-base leading-relaxed text-ink-body first:pt-0 last:pb-0"
+              >
+                {sectionHeading && (
+                  <CookSectionHeading
+                    as="h4"
+                    size="sm"
+                    number={sectionHeading.number}
+                    title={sectionHeading.title}
+                    className="mb-2"
+                  />
+                )}
+                <div className="min-w-0 space-y-3 whitespace-pre-wrap break-words">
+                  <StepInstructionBlocks
+                    blocks={sliceStepBlocksWithSpans(
+                      projectedSteps
+                        ? step.instruction
+                        : (step.editableInstruction ?? step.instruction),
+                      projectedSteps ? step.projectedSpans : undefined
+                    )}
+                  />
                   {projectedSteps && step.marginalia ? (
                     <StepMarginalia marginalia={step.marginalia} />
                   ) : null}
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <p className="text-base leading-relaxed text-ink-muted">

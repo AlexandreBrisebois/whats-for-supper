@@ -56,14 +56,14 @@ export function resolveStepSectionHeadings(
 
 const SIZE_CLASSES = {
   xs: { text: 'text-xs leading-tight', bar: 'h-3' },
-  sm: { text: 'text-sm', bar: 'h-3.5' },
-  md: { text: 'text-sm md:text-base', bar: 'h-3.5 md:h-4' },
+  sm: { text: 'text-base leading-snug', bar: 'h-4' },
+  md: { text: 'text-base md:text-lg leading-snug', bar: 'h-4 md:h-[1.125rem]' },
 } as const;
 
 export interface CookSectionHeadingProps {
   number: number | null;
   title: string;
-  as?: 'h3' | 'p';
+  as?: 'h3' | 'h4' | 'p';
   size?: keyof typeof SIZE_CLASSES;
   className?: string;
   'data-testid'?: string;

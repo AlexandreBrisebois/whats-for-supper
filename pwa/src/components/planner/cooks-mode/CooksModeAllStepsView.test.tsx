@@ -112,4 +112,20 @@ describe('CooksModeAllStepsView section headers', () => {
     expect(headings[1]).toHaveTextContent('1.');
     expect(headings[1]?.querySelector('[aria-hidden="true"]')).not.toBeInTheDocument();
   });
+
+  it('renders dotted bullet steps as a semantic bullet list instead of a flat string', () => {
+    renderAllSteps([
+      makeStep({
+        index: 1,
+        sectionTitle: 'Season',
+        instruction: 'Combine:\n• Pat thighs dry\n• Rub with salt',
+      }),
+    ]);
+
+    const body = screen.getByTestId('single-page-step-body-1');
+    const items = body.querySelectorAll('ul > li');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Pat thighs dry');
+    expect(items[1]).toHaveTextContent('Rub with salt');
+  });
 });

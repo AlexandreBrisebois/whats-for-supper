@@ -1,8 +1,8 @@
 import { Check, Pencil, X } from 'lucide-react';
-import { StepMarginalia, StepParagraphSegments } from '@/components/cooking/StepCues';
+import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
 import { Button } from '@/components/ui/button';
 import type { CookingStep } from '@/lib/cooking/stepParser';
-import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
+import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
 import { t } from '@/locales';
 import { CookSectionHeading, type SectionHeading } from './CookSectionHeading';
 
@@ -89,7 +89,7 @@ export function CooksModeStepByStepView({
             />
           )}
           {hasTitle && (
-            <h3 className="min-w-0 break-words text-2xl md:text-4xl lg:text-5xl font-heading font-black text-ink-body leading-tight">
+            <h3 className="min-w-0 break-words text-[1.75rem] md:text-4xl lg:text-5xl font-heading font-black text-ink-body leading-tight">
               {trimmedTitle}
             </h3>
           )}
@@ -140,14 +140,12 @@ export function CooksModeStepByStepView({
           data-testid="cooks-mode-step-text"
           className="min-w-0 break-words space-y-4 text-2xl md:text-3xl lg:text-4xl font-normal text-ink-body leading-[1.4] md:leading-[1.5]"
         >
-          {sliceStepParagraphsWithSpans(
-            currentStepData.instruction,
-            currentStepData.activeSpans
-          ).map((paragraph, paragraphIndex) => (
-            <p key={paragraphIndex}>
-              <StepParagraphSegments segments={paragraph.segments} />
-            </p>
-          ))}
+          <StepInstructionBlocks
+            blocks={sliceStepBlocksWithSpans(
+              currentStepData.instruction,
+              currentStepData.activeSpans
+            )}
+          />
           {currentStepData.marginalia ? (
             <StepMarginalia marginalia={currentStepData.marginalia} />
           ) : null}

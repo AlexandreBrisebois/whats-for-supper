@@ -524,8 +524,8 @@ describe('dated ingredient projection', () => {
         )
       ).toBeVisible()
     );
-    expect(within(instructions).getByRole('heading', { name: 'Sauce' })).toBeVisible();
-    expect(within(instructions).getByRole('heading', { name: 'Finish' })).toBeVisible();
+    expect(within(instructions).getByRole('heading', { name: /Sauce/ })).toBeVisible();
+    expect(within(instructions).getByRole('heading', { name: /Finish/ })).toBeVisible();
     expect(
       within(instructions).getByText('Toss with 400 g pasta and salt to taste.')
     ).toBeVisible();
