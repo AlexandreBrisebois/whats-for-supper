@@ -168,13 +168,15 @@ export function useRecipeInlineEditor({
     const totalTimeChanged = nextTotalTime !== initialTotalTime;
     const totalTimeUpdate = totalTimeChanged ? { totalTime: nextTotalTime } : {};
 
+    const nextCuisine = draftCuisineType.trim();
+    const cuisineUpdate = nextCuisine === (recipe.cuisineType ?? '') ? undefined : nextCuisine;
+
     const nextRecipe: Recipe = {
       ...recipe,
       ...servingsUpdate,
       ...(totalTimeChanged ? { totalTime: nextTotalTime ?? '' } : {}),
       name: draftName.trim(),
       description: draftDescription.trim(),
-      cuisineType: draftCuisineType.trim() || null,
       mealTypes: draftMealTypes,
     };
 
@@ -195,7 +197,7 @@ export function useRecipeInlineEditor({
                 : { instructionSections: structuredInstructionInput(draftInstructions) }),
             }
           : {}),
-        cuisineType: nextRecipe.cuisineType,
+        ...(cuisineUpdate === undefined ? {} : { cuisineType: cuisineUpdate }),
         mealTypes: nextRecipe.mealTypes ?? [],
       });
       if (saveVisitRef.current !== savingVisit) return;

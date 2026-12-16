@@ -30,6 +30,7 @@ export interface FamilyState {
   selectedFamilyMemberId: string | null;
   isLoading: boolean;
   error: string | null;
+  errorStatus: number | null;
   _hasHydrated: boolean;
   hasLoaded: boolean;
   familySettings: Record<string, unknown>;
@@ -51,7 +52,7 @@ export interface FamilyState {
   endBootstrapError: (error?: string) => void;
   selectFamilyMember: (id: string | null) => Promise<void>;
   addMember: (name: string) => Promise<FamilyMember | null>;
-  updateMember: (id: string, name: string) => Promise<void>;
+  updateMember: (id: string, name: string) => Promise<FamilyMember | null>;
   updateMemberPreferences: (
     id: string,
     preferences: {
@@ -79,12 +80,18 @@ let selectMemberGeneration = 0;
 let rosterLoadInFlight = false;
 let activeMutationCount = 0;
 
+function responseStatusOf(err: unknown): number | null {
+  const status = (err as { responseStatusCode?: unknown } | null | undefined)?.responseStatusCode;
+  return typeof status === 'number' ? status : null;
+}
+
 export const useFamilyStore = create<FamilyState>((set, get) => ({
   familyMembers: [],
   selectedFamilyMemberId:
     typeof window !== 'undefined' ? (getFamilyMemberIdCookie() ?? null) : null,
   isLoading: false,
   error: null,
+  errorStatus: null,
   _hasHydrated: typeof window !== 'undefined',
   hasLoaded: false,
 
@@ -142,7 +149,7 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
     const trimmed = name.trim();
     if (!trimmed) return null;
     activeMutationCount++;
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, errorStatus: null });
     try {
       const member = await createFamilyMember({ name: trimmed });
       activeMutationCount = Math.max(0, activeMutationCount - 1);
@@ -154,16 +161,20 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
     } catch (err) {
       activeMutationCount = Math.max(0, activeMutationCount - 1);
       const message = err instanceof Error ? err.message : 'Failed to add member';
-      set({ isLoading: rosterLoadInFlight || activeMutationCount > 0, error: message });
+      set({
+        isLoading: rosterLoadInFlight || activeMutationCount > 0,
+        error: message,
+        errorStatus: responseStatusOf(err),
+      });
       return null;
     }
   },
 
   updateMember: async (id: string, name: string) => {
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed) return null;
     activeMutationCount++;
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, errorStatus: null });
     try {
       const updated = await updateFamilyMember(id, { name: trimmed });
       activeMutationCount = Math.max(0, activeMutationCount - 1);
@@ -171,10 +182,16 @@ export const useFamilyStore = create<FamilyState>((set, get) => ({
         familyMembers: state.familyMembers.map((m) => (m.id === id ? updated : m)),
         isLoading: rosterLoadInFlight || activeMutationCount > 0,
       }));
+      return updated;
     } catch (err) {
       activeMutationCount = Math.max(0, activeMutationCount - 1);
       const message = err instanceof Error ? err.message : 'Failed to update member';
-      set({ isLoading: rosterLoadInFlight || activeMutationCount > 0, error: message });
+      set({
+        isLoading: rosterLoadInFlight || activeMutationCount > 0,
+        error: message,
+        errorStatus: responseStatusOf(err),
+      });
+      return null;
     }
   },
 

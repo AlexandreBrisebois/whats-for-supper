@@ -3,6 +3,10 @@
 import { useState } from 'react';
 
 import { FamilyMemberList } from '@/components/identity/FamilyMemberList';
+import {
+  memberMutationFailure,
+  type MemberMutationOutcome,
+} from '@/lib/identity/memberMutationOutcome';
 import { AddFamilyMemberForm } from '@/components/identity/AddFamilyMemberForm';
 import { Button } from '@/components/ui/button';
 import { useFamily } from '@/hooks/useFamily';
@@ -24,11 +28,11 @@ export function FamilySelector({
 
   const isBusy = isLoading || storeLoading;
 
-  async function handleAddAndSelect(name: string) {
+  async function handleAddAndSelect(name: string): Promise<MemberMutationOutcome> {
     const member = await addMember(name);
-    if (member) {
-      onFamilyMemberSelected(member.id);
-    }
+    if (!member) return memberMutationFailure();
+    onFamilyMemberSelected(member.id);
+    return 'ok';
   }
 
   return (

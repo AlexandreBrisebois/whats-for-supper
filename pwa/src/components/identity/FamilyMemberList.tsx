@@ -5,6 +5,10 @@ import { Pencil, Check, X, Share2 } from 'lucide-react';
 import type { FamilyMember } from '@/types/domain';
 import { useFamily } from '@/hooks/useFamily';
 import { t, tWithVars } from '@/locales';
+import {
+  memberMutationErrorMessage,
+  memberMutationFailure,
+} from '@/lib/identity/memberMutationOutcome';
 
 interface FamilyMemberListProps {
   members: FamilyMember[];
@@ -22,21 +26,29 @@ export function FamilyMemberList({
   const { updateMember, isLoading } = useFamily();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [editError, setEditError] = useState('');
 
   const startEditing = (member: FamilyMember) => {
     setEditingId(member.id);
     setEditName(member.name);
+    setEditError('');
   };
 
   const cancelEditing = () => {
     setEditingId(null);
     setEditName('');
+    setEditError('');
   };
 
   const handleUpdate = async (id: string) => {
     if (!editName.trim()) return;
-    await updateMember(id, editName);
+    const updated = await updateMember(id, editName);
+    if (!updated) {
+      setEditError(memberMutationErrorMessage(memberMutationFailure()));
+      return;
+    }
     setEditingId(null);
+    setEditError('');
   };
 
   return (
@@ -54,43 +66,62 @@ export function FamilyMemberList({
             return (
               <li key={member.id}>
                 {isEditing ? (
-                  <div className="flex w-full items-center gap-2 rounded-2xl bg-white border border-hearth-line p-2 shadow-card ring-2 ring-hearth-line">
-                    <input
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      data-testid={`family-member-edit-input-${member.id}`}
-                      aria-label={tWithVars('family.editNameFor', 'Edit name for {name}', {
-                        name: member.name,
-                      })}
-                      className="min-w-0 min-h-12 flex-1 rounded-xl bg-terracotta-50 px-3 py-2 text-sm font-medium text-ink-body focus:outline-none"
-                      autoFocus
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleUpdate(member.id);
-                        if (e.key === 'Escape') cancelEditing();
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleUpdate(member.id)}
-                      disabled={isLoading || !editName.trim()}
-                      data-testid={`family-member-save-${member.id}`}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-hearth-ink hover:bg-terracotta-50 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-hearth-ink"
-                      aria-label={t('family.saveName', 'Save name')}
-                    >
-                      <Check className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={cancelEditing}
-                      disabled={isLoading}
-                      data-testid={`family-member-cancel-${member.id}`}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-ink-body"
-                      aria-label={t('family.cancelEditing', 'Cancel editing')}
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <>
+                    <div className="flex w-full items-center gap-2 rounded-2xl bg-white border border-hearth-line p-2 shadow-card ring-2 ring-hearth-line">
+                      <input
+                        type="text"
+                        value={editName}
+                        onChange={(e) => {
+                          setEditName(e.target.value);
+                          if (editError) setEditError('');
+                        }}
+                        aria-invalid={editError ? true : undefined}
+                        aria-describedby={
+                          editError ? `family-member-edit-error-${member.id}` : undefined
+                        }
+                        data-testid={`family-member-edit-input-${member.id}`}
+                        aria-label={tWithVars('family.editNameFor', 'Edit name for {name}', {
+                          name: member.name,
+                        })}
+                        className="min-w-0 min-h-12 flex-1 rounded-xl bg-terracotta-50 px-3 py-2 text-sm font-medium text-ink-body focus:outline-none"
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleUpdate(member.id);
+                          if (e.key === 'Escape') cancelEditing();
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleUpdate(member.id)}
+                        disabled={isLoading || !editName.trim()}
+                        data-testid={`family-member-save-${member.id}`}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-hearth-ink hover:bg-terracotta-50 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-hearth-ink"
+                        aria-label={t('family.saveName', 'Save name')}
+                      >
+                        <Check className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelEditing}
+                        disabled={isLoading}
+                        data-testid={`family-member-cancel-${member.id}`}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-ink-body"
+                        aria-label={t('family.cancelEditing', 'Cancel editing')}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    {editError && (
+                      <p
+                        id={`family-member-edit-error-${member.id}`}
+                        role="alert"
+                        data-testid={`family-member-edit-error-${member.id}`}
+                        className="px-3 pt-1 text-xs font-medium text-hearth-ink"
+                      >
+                        {editError}
+                      </p>
+                    )}
+                  </>
                 ) : (
                   <div className="group relative">
                     <button

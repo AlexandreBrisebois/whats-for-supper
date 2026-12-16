@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useFamily } from '@/hooks/useFamily';
 import { useOnboardingStore } from '@/store/onboardingStore';
 
-import { validateHearthSecret, setHearthCookie, setFamilyMemberCookie } from '@/lib/auth';
+import { validateHearthSecret, setHearthCookie } from '@/lib/auth';
+import { ROUTES } from '@/lib/constants/routes';
 import { t } from '@/locales';
 
 export default function InvitePage() {
@@ -33,8 +34,13 @@ export default function InvitePage() {
           await setHearthCookie(secret);
 
           if (memberId) {
-            await setFamilyMemberCookie(memberId);
-            selectFamilyMember(memberId);
+            try {
+              await selectFamilyMember(memberId);
+            } catch (error) {
+              console.error('Failed to select family member:', error);
+              router.replace(ROUTES.PROFILE);
+              return;
+            }
             completeOnboarding();
           }
 

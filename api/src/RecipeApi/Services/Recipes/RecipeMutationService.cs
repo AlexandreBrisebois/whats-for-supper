@@ -150,7 +150,7 @@ public sealed class RecipeMutationService(
         }
 
         if (dto.CuisineType is not null)
-            recipe.CuisineType = dto.CuisineType;
+            recipe.CuisineType = string.IsNullOrWhiteSpace(dto.CuisineType) ? null : dto.CuisineType.Trim();
 
         if (dto.MealTypes is not null)
         {
@@ -173,7 +173,7 @@ public sealed class RecipeMutationService(
             hasTotalTime: dto.HasTotalTime,
             totalTime: recipe.TotalTime);
 
-        if (dto.IsDiscoverable.HasValue || dto.MealTypes is not null)
+        if (dto.IsDiscoverable.HasValue || dto.MealTypes is not null || dto.CuisineType is not null)
         {
             var info = await recipeStore.ReadInfoAsync(id) ?? new RecipeInfo { Id = id };
             info.IsDiscoverable = recipe.IsDiscoverable;
@@ -183,6 +183,7 @@ public sealed class RecipeMutationService(
             info.CookedSuppressed = recipe.CookedSuppressed;
             info.SupperSuitable = recipe.SupperSuitable;
             info.MealTypes = recipe.MealTypes;
+            info.CuisineType = recipe.CuisineType;
             await recipeStore.WriteInfoAsync(info);
         }
         if (recipe.StructuredContent is not null && StructuredRecipeContentStore.Read(recipe) is { } structuredContent)

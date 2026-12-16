@@ -60,8 +60,10 @@ export function applyStructuredEditorPatch(
   };
   try {
     const recipe = structuredClone(current);
-    for (const key of ['name', 'description', 'notes', 'cuisineType', 'mealTypes', 'rating'])
+    for (const key of ['name', 'description', 'notes', 'mealTypes', 'rating'])
       if (input[key] != null) recipe[key] = input[key];
+    if (typeof input.cuisineType === 'string')
+      recipe.cuisineType = input.cuisineType.trim() || null;
     if (input.isDiscoverable != null) {
       recipe.isDiscoverable = input.isDiscoverable;
     }

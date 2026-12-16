@@ -42,7 +42,7 @@ vi.mock('@/lib/api/api-client', () => ({
 }));
 
 import { useFamilyStore } from './familyStore';
-import { createFamilyMember, getFamilyMembers } from '@/lib/api/family';
+import { createFamilyMember, getFamilyMembers, updateFamilyMember } from '@/lib/api/family';
 import { demoSession } from '@/lib/api/demo-session';
 
 const alex = {
@@ -394,5 +394,65 @@ describe('familyStore browseSortMode, selectFamilyMember race guard, and roster 
     });
     await addPromise;
     expect(useFamilyStore.getState().isLoading).toBe(false);
+  });
+});
+
+describe('familyStore updateMember outcome', () => {
+  beforeEach(() => {
+    vi.mocked(updateFamilyMember).mockReset();
+    useFamilyStore.setState({
+      familyMembers: [alex],
+      selectedFamilyMemberId: alex.id,
+      isLoading: false,
+      error: null,
+      errorStatus: null,
+    });
+  });
+
+  it('returns the updated member and replaces it in the roster', async () => {
+    const renamed = {
+      ...alex,
+      name: 'Sam',
+      browseSortMode: 'alphabetical' as const,
+      contrastMode: null,
+    };
+    vi.mocked(updateFamilyMember).mockResolvedValueOnce(renamed);
+
+    const result = await useFamilyStore.getState().updateMember(alex.id, ' Sam ');
+
+    expect(result).toEqual(renamed);
+    expect(updateFamilyMember).toHaveBeenCalledWith(alex.id, { name: 'Sam' });
+    expect(useFamilyStore.getState().familyMembers[0]?.name).toBe('Sam');
+    expect(useFamilyStore.getState().error).toBeNull();
+  });
+
+  it('returns null and records the conflict status when the rename is rejected with 409', async () => {
+    vi.mocked(updateFamilyMember).mockRejectedValueOnce(
+      Object.assign(new Error('duplicate'), { responseStatusCode: 409 })
+    );
+
+    const result = await useFamilyStore.getState().updateMember(alex.id, 'Sam');
+
+    expect(result).toBeNull();
+    expect(useFamilyStore.getState().familyMembers[0]?.name).toBe('Alex');
+    expect(useFamilyStore.getState().error).toBe('duplicate');
+    expect(useFamilyStore.getState().errorStatus).toBe(409);
+    expect(useFamilyStore.getState().selectedFamilyMemberId).toBe(alex.id);
+  });
+
+  it('returns null without a status when the rename fails on the network', async () => {
+    vi.mocked(updateFamilyMember).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    const result = await useFamilyStore.getState().updateMember(alex.id, 'Sam');
+
+    expect(result).toBeNull();
+    expect(useFamilyStore.getState().errorStatus).toBeNull();
+  });
+
+  it('returns null for a blank name without calling the API', async () => {
+    const result = await useFamilyStore.getState().updateMember(alex.id, '   ');
+
+    expect(result).toBeNull();
+    expect(updateFamilyMember).not.toHaveBeenCalled();
   });
 });
