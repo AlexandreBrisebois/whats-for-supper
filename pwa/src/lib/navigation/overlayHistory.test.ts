@@ -196,7 +196,7 @@ describe('overlayHistory', () => {
     expect(backSpy).not.toHaveBeenCalled();
   });
 
-  it('coordinates runAfterOverlayHistoryClean for both popstate and explicit X close', () => {
+  it('coordinates runAfterOverlayHistoryClean for both popstate and explicit X close', async () => {
     const callbackSync = vi.fn();
     runAfterOverlayHistoryClean(callbackSync);
     expect(callbackSync).toHaveBeenCalledTimes(1);
@@ -214,6 +214,9 @@ describe('overlayHistory', () => {
     expect(callbackAfterBack).not.toHaveBeenCalled();
 
     dispatchPopState();
+    expect(callbackAfterBack).not.toHaveBeenCalled();
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(callbackAfterBack).toHaveBeenCalledTimes(1);
   });
 
@@ -229,6 +232,9 @@ describe('overlayHistory', () => {
     expect(callback).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(200);
+    expect(callback).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(350);
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -252,6 +258,7 @@ describe('overlayHistory', () => {
     await flushMicrotasks();
 
     dispatchPopState();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(callback).toHaveBeenCalledTimes(1);
   });
 });

@@ -454,8 +454,10 @@ describe('RecipesPage', () => {
         true
       )
     );
-    expect(mocks.push).toHaveBeenCalledWith(
-      '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/planner?success=1&dayIndex=2&weekOffset=0&referenceWeekStartDate=2026-05-04'
+      )
     );
   });
 
@@ -1265,10 +1267,12 @@ describe('RecipesPage', () => {
       window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
     });
 
-    expect(mocks.replace).toHaveBeenCalledTimes(1);
-    expect(mocks.replace).toHaveBeenCalledWith(
-      '/planner?weekOffset=1&referenceWeekStartDate=2026-05-04'
-    );
+    await waitFor(() => {
+      expect(mocks.replace).toHaveBeenCalledTimes(1);
+      expect(mocks.replace).toHaveBeenCalledWith(
+        '/planner?weekOffset=1&referenceWeekStartDate=2026-05-04'
+      );
+    });
   });
 
   it('dismisses PlanningDayChooser before RecipeDetailSheet on sequential popstate', async () => {

@@ -1,5 +1,5 @@
 const OVERLAY_STATE_KEY = '__wfsOverlay';
-const CLEAN_FALLBACK_TIMEOUT_MS = 150;
+const CLEAN_FALLBACK_TIMEOUT_MS = 500;
 
 export interface OverlayRegistration {
   token: string;
@@ -20,6 +20,7 @@ const afterCleanCallbacks: Array<() => void> = [];
 let flushScheduled = false;
 let programmaticPopsPending = 0;
 let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let deferredFlushTimer: ReturnType<typeof setTimeout> | null = null;
 let listenerAttached = false;
 let nextTokenId = 0;
 
@@ -42,9 +43,26 @@ function flushAfterCleanCallbacks() {
     clearTimeout(fallbackTimer);
     fallbackTimer = null;
   }
+  if (deferredFlushTimer !== null) {
+    clearTimeout(deferredFlushTimer);
+    deferredFlushTimer = null;
+  }
   while (afterCleanCallbacks.length > 0) {
     const callback = afterCleanCallbacks.shift();
     callback?.();
+  }
+}
+
+function scheduleDeferredFlush() {
+  if (fallbackTimer !== null) {
+    clearTimeout(fallbackTimer);
+    fallbackTimer = null;
+  }
+  if (deferredFlushTimer === null) {
+    deferredFlushTimer = setTimeout(() => {
+      deferredFlushTimer = null;
+      flushAfterCleanCallbacks();
+    }, 0);
   }
 }
 
@@ -65,7 +83,10 @@ function handlePopState() {
   if (programmaticPopsPending > 0) {
     programmaticPopsPending -= 1;
     if (programmaticPopsPending === 0) {
-      flushAfterCleanCallbacks();
+      detachPopStateListenerIfIdle();
+      if (afterCleanCallbacks.length > 0) {
+        scheduleDeferredFlush();
+      }
     }
     return;
   }
@@ -220,6 +241,11 @@ export function runAfterOverlayHistoryClean(callback: () => void) {
     return;
   }
 
+  if (deferredFlushTimer !== null) {
+    afterCleanCallbacks.push(callback);
+    return;
+  }
+
   const top = stack[stack.length - 1];
   if (top && readOverlayToken() === top.token) {
     const popCount = stack.length;
@@ -247,6 +273,10 @@ export function resetOverlayHistoryForTests() {
   if (fallbackTimer !== null) {
     clearTimeout(fallbackTimer);
     fallbackTimer = null;
+  }
+  if (deferredFlushTimer !== null) {
+    clearTimeout(deferredFlushTimer);
+    deferredFlushTimer = null;
   }
   stack.length = 0;
   pendingUnregister.clear();

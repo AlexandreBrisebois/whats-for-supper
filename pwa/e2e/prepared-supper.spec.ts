@@ -212,6 +212,7 @@ test('planned-day Home, Planner, detail and table retain frozen prepared context
   await openCooking(page);
   await page.getByRole('button', { name: 'Mark recipe as cooked' }).click();
   await expect.poll(async () => (await read(page)).days[4].status).toBe(2);
+  await expect(page.getByTestId('cooks-mode-overlay')).toHaveCount(0);
   await page.evaluate(async () => {
     const state = (
       await (await fetch('/api/schedule/servings?referenceWeekStartDate=2026-05-04')).json()
