@@ -2,12 +2,13 @@
 
 import { ChevronDown, Utensils } from 'lucide-react';
 import { useId, useState } from 'react';
+import { FlatIngredientChecklist } from '@/components/cooking/IngredientChecklistRow';
 import type { IngredientContext } from '@/lib/api/recipes';
 import { getImageUrl } from '@/lib/imageUtils';
-import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import type { SupperDish } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
+import { useDishChecklist } from './useDishChecklist';
 import { useDishIngredientProjection } from './useDishIngredientProjection';
 
 function DishRowThumbnail({ image }: { image?: string | null }) {
@@ -48,7 +49,11 @@ function SecondaryDishIngredients({
       ingredientContext,
     });
   const datedReading = ingredientContext !== undefined;
-  const displayedIngredients = (projection?.lines ?? []).map(ingredientProjectionText);
+  const { items, gathered, readyLabel, onToggle } = useDishChecklist({
+    recipeId,
+    ingredientContext,
+    projection,
+  });
 
   return (
     <div className="px-1 pb-1">
@@ -61,11 +66,21 @@ function SecondaryDishIngredients({
           if (!expanded) resetProjection();
           setExpanded((prev) => !prev);
         }}
-        className="flex min-h-12 min-w-12 items-center justify-start gap-1.5 rounded-xl px-1 py-1.5 text-sm font-medium text-hearth-ink hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+        className="flex min-h-12 min-w-12 max-w-full flex-wrap items-center justify-start gap-x-1.5 gap-y-0.5 rounded-xl px-1 py-1.5 text-left text-sm font-medium text-hearth-ink hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
       >
-        {expanded
-          ? t('home.hideIngredients', 'Hide ingredients')
-          : t('home.viewIngredients', 'View ingredients')}
+        <span className="min-w-0 break-words">
+          {expanded
+            ? t('home.hideIngredients', 'Hide ingredients')
+            : t('home.viewIngredients', 'View ingredients')}
+        </span>
+        {readyLabel && (
+          <span
+            data-testid={`tonight-dish-ingredients-ready-count-${dishId}`}
+            className="text-xs font-semibold text-garden-ink"
+          >
+            · {readyLabel}
+          </span>
+        )}
         <ChevronDown
           size={16}
           aria-hidden="true"
@@ -88,19 +103,24 @@ function SecondaryDishIngredients({
               </p>
             )}
             {projectionError && (
-              <p role="alert" className="mb-2 text-xs text-ink-body">
-                {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}{' '}
+              <div
+                role="alert"
+                className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hearth-line bg-terracotta-50 px-3 py-2 text-xs text-ink-body"
+              >
+                <p className="min-w-0 flex-1 font-semibold">
+                  {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}
+                </p>
                 {ingredientContext && (
                   <button
                     type="button"
                     data-testid={`tonight-dish-ingredients-retry-${dishId}`}
-                    className="min-h-12 min-w-12 rounded-xl px-2 font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                    className="min-h-12 min-w-12 rounded-xl bg-hearth-fill px-3 py-2 text-xs font-semibold text-cream-100 hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     onClick={() => reloadProjection.current()}
                   >
                     {t('common.retry', 'Retry')}
                   </button>
                 )}
-              </p>
+              </div>
             )}
             {(projection?.status === 'partial' || projection?.status === 'unresolved') && (
               <p className="mb-2 text-xs text-ink-muted">
@@ -110,21 +130,14 @@ function SecondaryDishIngredients({
                 )}
               </p>
             )}
-            <div className="flex flex-wrap gap-1.5">
-              {displayedIngredients.map((ing, i) => (
-                <span
-                  key={i}
-                  className="text-xs font-medium bg-charcoal/10 px-2.5 py-1 rounded-xl text-ink-body"
-                >
-                  {ing}
-                </span>
-              ))}
-              {displayedIngredients.length === 0 && (!datedReading || projection) && (
-                <span className="text-xs text-ink-muted italic">
-                  {t('home.noIngredients', 'No ingredients listed')}
-                </span>
-              )}
-            </div>
+            {items.length > 0 && (
+              <FlatIngredientChecklist items={items} gathered={gathered} onToggle={onToggle} />
+            )}
+            {items.length === 0 && (!datedReading || projection) && (
+              <span className="text-xs text-ink-muted italic">
+                {t('home.noIngredients', 'No ingredients listed')}
+              </span>
+            )}
           </div>
         )}
       </div>

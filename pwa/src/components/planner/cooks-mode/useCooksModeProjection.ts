@@ -2,6 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { getIngredientProjection, getRecipe } from '@/lib/api/recipes';
 import type { IngredientContext, Recipe } from '@/lib/api/recipes';
+import {
+  buildPlainIngredientKey,
+  buildProjectedIngredientKey,
+} from '@/lib/cooking/ingredientChecklist';
 import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import {
   parseRecipeSteps,
@@ -296,7 +300,7 @@ export function useCooksModeProjection(
   const undatedStepMap = ingredientContext ? null : correlateUndatedIngredientSteps(recipeDetails);
   const ingredients: CookingIngredientItem[] = ingredientContext
     ? (projection?.lines ?? []).map((line, index) => ({
-        key: `${index}:${line.originalText}`,
+        key: buildProjectedIngredientKey(index, line.originalText),
         text: effectiveShowOriginal ? (line.originalText ?? '') : ingredientProjectionText(line),
         sortName: (line.name ?? line.originalText ?? '').trim(),
         ingredientLineId: line.ingredientLineId ? String(line.ingredientLineId) : null,
@@ -311,7 +315,7 @@ export function useCooksModeProjection(
             : undefined;
         const lineId = structuredLine?.id ? String(structuredLine.id) : null;
         return {
-          key: `${index}:${text}`,
+          key: buildPlainIngredientKey(index, text),
           text,
           sortName: (structuredLine?.shopping?.name ?? structuredLine?.description ?? text).trim(),
           ingredientLineId: lineId,

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1140" viewBox="0 0 920 1140" role="img" aria-labelledby="title desc">
+<title id="title">Home Meal Card Ingredient Checklist Journeys (Option A)</title>
+<desc id="desc">End-to-end fridge-check and prep-ahead journeys on TonightMenuCard and TonightSecondaryDishes, localStorage persistence and past-date expiry, seamless continuity into Cook's Mode and Original toggle parity, multi-dish isolation, and zero-dead-end recovery.</desc>
+<style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
+
+<rect x="0" y="0" width="920" height="1140" fill="#FDFCF0"/>
+
+<!-- Header -->
+<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Home Ingredient Checklist Journeys (Option A)</text>
+<rect x="688" y="26" width="200" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="788" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Zero Dead Ends · Continuity</text>
+<text x="32" y="82" font-size="28" fill="#28231F" font-weight="700" class="heading">Fridge Check → Cook’s Mode Continuity &amp; Recovery</text>
+<text x="32" y="110" font-size="14" fill="#6E645B" font-weight="400">How Home drawers, persisted cookGathered state, multi-dish cards, and Cook’s Mode stay aligned without server sync.</text>
+<line x1="32" y1="128" x2="888" y2="128" stroke="#E5DFD7" stroke-width="1"/>
+
+<!-- Row 1: Primary Fridge-Check to Cook's Mode Flow -->
+<text x="32" y="164" font-size="17" fill="#28231F" font-weight="700" class="heading">1 · Primary Continuity Flow (Home Drawer → Interruption → Cook’s Mode → Done)</text>
+
+<rect x="32" y="180" width="192" height="136" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="48" y="208" font-size="13.5" fill="#28231F" font-weight="700">1. Open Home Drawer</text>
+<text x="48" y="232" font-size="12" fill="#6E645B">Tap View ingredients on</text>
+<text x="48" y="250" font-size="12" fill="#6E645B">main or secondary dish.</text>
+<text x="48" y="268" font-size="12" fill="#6E645B">Loads planned portions.</text>
+<text x="48" y="298" font-size="12" fill="#A44A37" font-weight="600">Flat A–Z by ingredient</text>
+
+<line x1="224" y1="248" x2="250" y2="248" stroke="#9B9085" stroke-width="2"/>
+
+<rect x="250" y="180" width="194" height="136" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="266" y="208" font-size="13.5" fill="#28231F" font-weight="700">2. Check Off Items</text>
+<text x="266" y="232" font-size="12" fill="#6E645B">Tap 48px checkbox rows</text>
+<text x="266" y="250" font-size="12" fill="#6E645B">while checking fridge.</text>
+<text x="266" y="268" font-size="12" fill="#6E645B">Toggle updates N/M ready.</text>
+<text x="266" y="298" font-size="12" fill="#4E6E52" font-weight="600">Saved in localStorage</text>
+
+<line x1="444" y1="248" x2="470" y2="248" stroke="#9B9085" stroke-width="2"/>
+
+<rect x="470" y="180" width="198" height="136" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="486" y="208" font-size="13.5" fill="#28231F" font-weight="700">3. Enter Cook’s Mode</text>
+<text x="486" y="232" font-size="12" fill="#6E645B">Tap Cook or dish row.</text>
+<text x="486" y="250" font-size="12" fill="#6E645B">Same progressKey &amp; item</text>
+<text x="486" y="268" font-size="12" fill="#6E645B">keys → checks carry over.</text>
+<text x="486" y="298" font-size="12" fill="#4E6E52" font-weight="600">0ms ⇄ Original keeps ✓</text>
+
+<line x1="668" y1="248" x2="694" y2="248" stroke="#9B9085" stroke-width="2"/>
+
+<rect x="694" y="180" width="194" height="136" rx="18" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="710" y="208" font-size="13.5" fill="#4E6E52" font-weight="700">4. Finish or Expire</text>
+<text x="710" y="232" font-size="12" fill="#28231F">Marking dish Cooked</text>
+<text x="710" y="250" font-size="12" fill="#28231F">calls resetCookGathered.</text>
+<text x="710" y="268" font-size="12" fill="#28231F">Past supperDate keys</text>
+<text x="710" y="298" font-size="12" fill="#4E6E52" font-weight="600">prune on next hydration</text>
+
+<!-- Row 2: Multi-Dish, Interruption & Scope Boundaries -->
+<text x="32" y="364" font-size="17" fill="#28231F" font-weight="700" class="heading">2 · Multi-Dish Isolation, Interruption &amp; Honest Boundaries</text>
+
+<rect x="32" y="380" width="272" height="172" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="50" y="410" font-size="14" fill="#28231F" font-weight="700">Multi-Dish Meal Cards</text>
+<text x="50" y="436" font-size="12" fill="#6E645B">• Main dish and each secondary dish</text>
+<text x="50" y="456" font-size="12" fill="#6E645B">  keep separate drawers (not merged).</text>
+<text x="50" y="476" font-size="12" fill="#6E645B">• Each dish has its own progressKey</text>
+<text x="50" y="496" font-size="12" fill="#6E645B">  and independent N/M ready count.</text>
+<text x="50" y="528" font-size="12" fill="#4E6E52" font-weight="600">Drawers stay collapsed by default</text>
+
+<rect x="324" y="380" width="272" height="172" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="342" y="410" font-size="14" fill="#28231F" font-weight="700">Reload &amp; Return Continuity</text>
+<text x="342" y="436" font-size="12" fill="#6E645B">• Checks survive tab switches, phone</text>
+<text x="342" y="456" font-size="12" fill="#6E645B">  locks, and PWA reloads via persist.</text>
+<text x="342" y="476" font-size="12" fill="#6E645B">• Collapsed returning toggle shows</text>
+<text x="342" y="496" font-size="12" fill="#6E645B">  “2 ready” without eager API fetch.</text>
+<text x="342" y="528" font-size="12" fill="#A44A37" font-weight="600">Reversible 1-tap uncheck · no modal</text>
+
+<rect x="616" y="380" width="272" height="172" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="634" y="410" font-size="14" fill="#28231F" font-weight="700">Honest Option A Scope</text>
+<text x="634" y="436" font-size="12" fill="#6E645B">• “Ready” means checked for prep —</text>
+<text x="634" y="456" font-size="12" fill="#6E645B">  never alters the Grocery checklist.</text>
+<text x="634" y="476" font-size="12" fill="#6E645B">• Local device only (no server sync).</text>
+<text x="634" y="496" font-size="12" fill="#6E645B">• No ⇄ Original toggle on Home;</text>
+<text x="634" y="528" font-size="12" fill="#4E6E52" font-weight="600">  always scaled to planned portions</text>
+
+<!-- Row 3: Live Updates & Failure Recovery -->
+<text x="32" y="598" font-size="17" fill="#28231F" font-weight="700" class="heading">3 · Live Plan Updates &amp; Zero-Dead-End Failure Recovery</text>
+
+<rect x="32" y="614" width="416" height="168" rx="18" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="52" y="644" font-size="14" fill="#A44A37" font-weight="700">Plan Changes &amp; Background Projection Refresh</text>
+<text x="52" y="670" font-size="12" fill="#28231F">• If portions change (SSE invalidation) while a drawer is open,</text>
+<text x="52" y="690" font-size="12" fill="#28231F">  current rows stay visible and interactive during refresh.</text>
+<text x="52" y="710" font-size="12" fill="#28231F">• If tonight’s recipe is replaced via Change plan, new recipeId</text>
+<text x="52" y="730" font-size="12" fill="#28231F">  automatically collapses drawer and uses a fresh progressKey.</text>
+<text x="52" y="760" font-size="12" fill="#A44A37" font-weight="600">No layout shift under a finger · no cross-recipe check leaks</text>
+
+<rect x="472" y="614" width="416" height="168" rx="18" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="492" y="644" font-size="14" fill="#A44A37" font-weight="700">Projection Error, Partial Review &amp; Empty Paths</text>
+<text x="492" y="670" font-size="12" fill="#28231F">• Load failure shows persistent role="alert" + 48px Retry;</text>
+<text x="492" y="690" font-size="12" fill="#28231F">  user can also collapse or tap Cook to recover in Cook’s Mode.</text>
+<text x="492" y="710" font-size="12" fill="#28231F">• Partial / unresolved projection shows review note above active</text>
+<text x="492" y="730" font-size="12" fill="#28231F">  checklist; empty list renders honest “No ingredients listed”.</text>
+<text x="492" y="760" font-size="12" fill="#A44A37" font-weight="600">No vanishing errors · no dead ends</text>
+
+<!-- Row 4: Shared Architecture & Accessibility Contract -->
+<text x="32" y="828" font-size="17" fill="#28231F" font-weight="700" class="heading">4 · Shared Code Seam &amp; AA/AAA Accessibility Contract</text>
+<rect x="32" y="844" width="856" height="196" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="52" y="878" font-size="13.5" fill="#28231F" font-weight="700">Shared Keys · Extract buildCookProgressKey(recipeId, ctx) &amp; buildIngredientKey(index, originalText).</text>
+<text x="52" y="910" font-size="13.5" fill="#28231F" font-weight="700">Shared Row · Extract IngredientChecklistRow (role="checkbox", min-h-12, ingredient-toggle, no strikethrough).</text>
+<text x="52" y="942" font-size="13.5" fill="#28231F" font-weight="700">Ordering · Home sorts flat A–Z by sortName (localeCompare); Cook’s Mode retains step-grouped A–Z.</text>
+<text x="52" y="974" font-size="13.5" fill="#28231F" font-weight="700">Persistence · Persist cookGathered in plannerStore (localStorage) and prune entries for past supperDate.</text>
+<text x="52" y="1006" font-size="13.5" fill="#28231F" font-weight="700">AA / AAA &amp; 320px · Dual-mode semantic tokens, >= 48×48px targets, EN/FR 200% zoom reflow, focus-visible ring.</text>
+<text x="52" y="1030" font-size="12" fill="#6E645B">Next phase: OpenSpec proposal/specs/tasks mapped against TonightMenuIngredientsSection, TonightSecondaryDishes, CooksMode &amp; plannerStore.</text>
+
+<!-- Footer -->
+<text x="32" y="1106" font-size="13" fill="#6E645B" font-weight="400">Companion suite: home-ingredient-checklist-suite.svg · Guarded by task design:check and task design:render.</text>
+</svg>

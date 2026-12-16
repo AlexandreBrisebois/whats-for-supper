@@ -32,9 +32,11 @@ export function useDishIngredientProjection({
     let active = true;
     let generation = 0;
     const [id, context] = JSON.parse(contextKey);
-    const load = () => {
+    const load = (clearError = false) => {
       const request = ++generation;
-      setProjectionRead(null);
+      if (clearError) {
+        setProjectionRead((prev) => (prev?.error ? null : prev));
+      }
       void getIngredientProjection(id, context)
         .then((data) => {
           if (active && request === generation) setProjectionRead({ key: contextKey, data });
@@ -43,9 +45,9 @@ export function useDishIngredientProjection({
           if (active && request === generation) setProjectionRead({ key: contextKey, error: true });
         });
     };
-    reloadProjection.current = load;
+    reloadProjection.current = () => load(true);
     load();
-    const unsubscribe = subscribeIngredientProjectionInvalidation(context, load);
+    const unsubscribe = subscribeIngredientProjectionInvalidation(context, () => load(false));
     return () => {
       active = false;
       generation++;
