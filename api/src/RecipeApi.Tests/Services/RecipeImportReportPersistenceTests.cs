@@ -18,7 +18,7 @@ public class RecipeImportReportPersistenceTests
         await using var db = CreateContext();
         var (recipe, member) = await SeedAsync(db);
         recipe.IsReady = false;
-        recipe.Ingredients = "[\"Salt\"]";
+        recipe.RawMetadata = """{"recipeIngredient":["Salt"]}""";
         var workflow = new WorkflowInstance
         {
             Id = Guid.NewGuid(),
@@ -69,8 +69,7 @@ public class RecipeImportReportPersistenceTests
         await using var db = CreateContext();
         var (recipe, _) = await SeedAsync(db);
         recipe.IsReady = false;
-        recipe.Ingredients = retainedContent ? "[\"Salt\"]" : null;
-        recipe.RawMetadata = null;
+        recipe.RawMetadata = retainedContent ? """{"recipeIngredient":["Salt"]}""" : null;
         var workflow = new WorkflowInstance
         {
             Id = Guid.NewGuid(),

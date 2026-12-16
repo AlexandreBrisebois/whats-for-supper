@@ -88,7 +88,7 @@ public class DemoSearchTests
             Name = name,
             IsReady = true,
             ImageCount = 1,
-            Ingredients = "[\"lentils\",\"tomato\"]",
+            RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"lentils\",\"tomato\"]}",
             AddedBy = member,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow

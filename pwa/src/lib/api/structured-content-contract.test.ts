@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { JsonParseNode, JsonSerializationWriter } from '@microsoft/kiota-serialization-json';
 import {
+  createIngredientProjectionFromDiscriminatorValue,
   createRecipeDtoFromDiscriminatorValue,
+  serializeIngredientProjection,
   serializeRecipeDto,
   serializeUpdateRecipeDto,
+  type IngredientProjection,
   type UpdateRecipeDto,
   type RecipeDto,
   RecipeIngredientProvenance_originObject,
@@ -46,6 +49,66 @@ describe('structured generated wire shapes', () => {
     }).getObjectValue<RecipeDto>(createRecipeDtoFromDiscriminatorValue)!;
     expect(recipe.contentSchemaVersion).toBe(2);
     expect(serialize(recipe, serializeRecipeDto).contentSchemaVersion).toBe(2);
+
+    const v3Recipe = new JsonParseNode({
+      contentSchemaVersion: 3,
+      contentRevision: 'opaque-v3',
+    }).getObjectValue<RecipeDto>(createRecipeDtoFromDiscriminatorValue)!;
+    expect(v3Recipe.contentSchemaVersion).toBe(3);
+    expect(serialize(v3Recipe, serializeRecipeDto).contentSchemaVersion).toBe(3);
+  });
+
+  it('round-trips v3 projection marginalia, ingredientLineId, and stepNumbers through Kiota models', () => {
+    const raw = {
+      recipeId: '550e8400-e29b-41d4-a716-446655440212',
+      lines: [
+        {
+          ingredientLineId: '550e8400-e29b-41d4-a716-446655440213',
+          stepNumbers: [1, 3],
+          originalText: '2 cloves garlic',
+          name: 'garlic',
+          quantity: 4,
+          unitText: 'cloves',
+          status: 'scaled',
+          issues: [],
+        },
+      ],
+      instructionProjection: {
+        validatedUses: 4,
+        uncertainUses: 0,
+        sections: [
+          {
+            sectionId: '550e8400-e29b-41d4-a716-446655440214',
+            name: null,
+            steps: [
+              {
+                stepId: '550e8400-e29b-41d4-a716-446655440215',
+                textRevision: 'r1',
+                originalText: 'Whisk vinegar, spice, garlic, and cabbage.',
+                text: 'Whisk vinegar, spice, garlic, and cabbage.',
+                marginalia: '↳ vinegar: 60 ml · spice: 24 g · garlic: 4 · cabbage: 450 g',
+                projectedSpans: [],
+                originalSpans: [],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const parsed = new JsonParseNode(raw).getObjectValue<IngredientProjection>(
+      createIngredientProjectionFromDiscriminatorValue
+    )!;
+    expect(parsed.lines?.[0]?.ingredientLineId).toBe('550e8400-e29b-41d4-a716-446655440213');
+    expect(parsed.lines?.[0]?.stepNumbers).toEqual([1, 3]);
+    expect(parsed.instructionProjection?.sections?.[0]?.steps?.[0]?.marginalia).toBe(
+      '↳ vinegar: 60 ml · spice: 24 g · garlic: 4 · cabbage: 450 g'
+    );
+    const serialized = serialize(parsed, serializeIngredientProjection);
+    expect(serialized.lines[0].ingredientLineId).toBe('550e8400-e29b-41d4-a716-446655440213');
+    expect(serialized.lines[0].stepNumbers).toEqual([1, 3]);
+    expect(serialized.instructionProjection.sections[0].steps[0].marginalia).toBe(
+      '↳ vinegar: 60 ml · spice: 24 g · garlic: 4 · cabbage: 450 g'
+    );
   });
 
   it.each([{ kind: 'scalar', value: { n: '1', d: '3' } }, amount, null])(

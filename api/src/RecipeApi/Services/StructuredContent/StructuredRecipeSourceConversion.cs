@@ -1,8 +1,6 @@
-using RecipeApi.Services.Recipes;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using RecipeApi.Dto;
 using RecipeApi.Models;
@@ -22,63 +20,17 @@ internal static class StructuredRecipeSourceConversion
         return new StructuredRecipeExport(id, content, normalizedJson);
     }
 
-    internal static StructuredRecipeExport PrepareReviewedSource(RecipePublicationFields saved)
-    {
-        if (saved.Ingredients is null || saved.RawMetadata is null || saved.StructuredContent is not null || saved.IsReady)
-            throw new InvalidDataException("Reviewed source needs captured editable content.");
-        var raw = JsonNode.Parse(saved.RawMetadata) as JsonObject
-            ?? throw new InvalidDataException("Reviewed source metadata is invalid.");
-        raw["recipeIngredient"] = JsonSerializer.SerializeToNode(RecipeMapper.DeserializeIngredients(saved.Ingredients));
-        if (!string.IsNullOrWhiteSpace(saved.Name)) raw["name"] = saved.Name;
-        var prepared = PrepareFreshSource(saved.Id, raw.ToJsonString(), saved.SourceUrl);
-        var lines = prepared.Content.IngredientLines.Select(line => line with
-        {
-            Provenance = new("human", prepared.Content.SourceRevision, StructuredRecipeFormatting.ProtectedFacts)
-        }).ToArray();
-        var result = prepared with { Content = prepared.Content with { IngredientLines = lines } };
-        SchemaOrgRecipeMapper.ValidateContent(result.Content, rawMetadata: result.RawMetadata);
-        return result;
-    }
-
-    internal static StructuredRecipeExport PrepareSharedSource(Guid id, string rawMetadata, string? sourceUrl)
-    {
-        using var raw = JsonDocument.Parse(rawMetadata);
-        var texts = raw.RootElement.GetProperty("recipeIngredient").Deserialize<string[]>()
-            ?? throw new InvalidDataException("Shared ingredient text is missing.");
-        int? servings = raw.RootElement.TryGetProperty("servings", out var declared)
-            && declared.ValueKind == JsonValueKind.Number && declared.TryGetInt32(out var count) && count > 0 ? count : null;
-        var source = new Recipe { Id = id, SourceUrl = sourceUrl, RawMetadata = rawMetadata };
-        var lines = texts.Select(text => new RecipeIngredientLineDto
-        {
-            Id = Guid.NewGuid(),
-            Description = text,
-            Amount = null,
-            AmountText = null,
-            Unit = null,
-            Package = null,
-            Scaling = "proportional",
-            Shopping = new(text, null, null),
-            Provenance = new("legacy_unknown", null, StructuredRecipeFormatting.ProtectedFacts)
-        }).ToArray();
-        var content = new StructuredRecipeContent(2, StructuredRecipeFormatting.NewRevision(),
-            StructuredRecipeFormatting.InspectSourceRevision(source), servings,
-            lines, ConvertInstructions(rawMetadata, Guid.NewGuid, Guid.NewGuid, StructuredRecipeFormatting.NewRevision));
-        var export = new StructuredRecipeExport(id, content, rawMetadata);
-        SchemaOrgRecipeMapper.ValidateContent(content, rawMetadata: rawMetadata);
-        return export;
-    }
-
     internal static StructuredRecipeExport PrepareSynthesizedSource(Guid id, string normalizedJson)
     {
         var (content, _) = SchemaOrgRecipeMapper.FromSchemaOrg(id, normalizedJson, sourceUrl: null, authority: null, origin: "source");
         return new StructuredRecipeExport(id, content, normalizedJson);
     }
 
-    internal static IReadOnlyList<RecipeIngredientLineDto> ConvertLines(Recipe recipe, Func<Guid> newId)
+    internal static IReadOnlyList<RecipeIngredientLineDto> ConvertLines(Recipe recipe, Func<Guid> newId, string? historicalIngredients = null)
     {
-        var texts = RecipeMapper.DeserializeIngredients(recipe.Ingredients);
-        if (texts.Count == 0 && recipe.Ingredients is not null) return [];
-        var observations = ReadSourceSupplyObservations(recipe);
+        var texts = DeserializeStringArray(historicalIngredients);
+        if (texts.Count == 0 && historicalIngredients is not null) return [];
+        var observations = ReadSourceSupplyObservations(recipe, historicalIngredients);
         if (observations.Count != texts.Count) throw new InvalidDataException("Legacy conversion requires explicit reconciliation.");
         return texts.Select((text, index) =>
         {
@@ -170,9 +122,9 @@ internal static class StructuredRecipeSourceConversion
         return sections;
     }
 
-    private static List<SourceSupplyObservation> ReadSourceSupplyObservations(Recipe recipe)
+    private static List<SourceSupplyObservation> ReadSourceSupplyObservations(Recipe recipe, string? historicalIngredients = null)
     {
-        var ingredients = RecipeMapper.DeserializeIngredients(recipe.Ingredients ?? "[]");
+        var ingredients = DeserializeStringArray(historicalIngredients);
         using var metadata = StructuredRecipeFormatting.Metadata(recipe.RawMetadata);
         var root = metadata?.RootElement;
         var source = root is { ValueKind: JsonValueKind.Object } value &&
@@ -180,7 +132,7 @@ internal static class StructuredRecipeSourceConversion
             && retained.ValueKind == JsonValueKind.Array ? retained : default;
         var supply = root is { ValueKind: JsonValueKind.Object } data && data.TryGetProperty("supply", out var supplies)
             && supplies.ValueKind == JsonValueKind.Array ? supplies : default;
-        if (recipe.Ingredients is null && source.ValueKind == JsonValueKind.Array && source.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String))
+        if (historicalIngredients is null && source.ValueKind == JsonValueKind.Array && source.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String))
             ingredients = source.EnumerateArray().Select(x => x.GetString()!).ToList();
         var coherent = source.ValueKind == JsonValueKind.Array && source.GetArrayLength() == ingredients.Count
             && source.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString()?.Trim() : null)
@@ -238,6 +190,13 @@ internal static class StructuredRecipeSourceConversion
             }
         }
         return null;
+    }
+
+    private static List<string> DeserializeStringArray(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return [];
+        try { return JsonSerializer.Deserialize<List<string>>(json) ?? []; }
+        catch (JsonException) { return []; }
     }
 
     private static string NormalizeWhitespace(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormC), @"\s+", " ").Trim();

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services.Management;
 
@@ -195,8 +196,7 @@ internal sealed class ManagementSeedService(
         var rawJson = await recipeStore.ReadRecipeJsonAsync(recipeId, ct);
         if (rawJson == null) return recipe;
 
-        var currentJson = ManagementSharedHelpers.RemoveRetiredRecipeFields(rawJson);
-        using var doc = JsonDocument.Parse(currentJson);
+        using var doc = JsonDocument.Parse(rawJson);
         var rootElement = doc.RootElement;
 
         StructuredRecipeContentStore.RejectRetiredRecipeWrapper(rootElement);
@@ -205,29 +205,27 @@ internal sealed class ManagementSeedService(
 
         logger.LogDebug("Loaded recipe.json for {RecipeId}", recipeId);
 
-        recipe.RawMetadata = currentJson;
+        recipe.RawMetadata = rawJson;
         recipe.Servings = RecipeServings.FromMetadata(recipe.RawMetadata);
 
-        if (rootElement.TryGetProperty("recipeIngredient", out var ingProp) && ingProp.ValueKind == JsonValueKind.Array)
-            recipe.Ingredients = ingProp.GetRawText().Contains('\n') ? JsonSerializer.Serialize(ingProp) : ingProp.GetRawText();
-        else if (rootElement.TryGetProperty("ingredients", out var legacyIngProp) && legacyIngProp.ValueKind == JsonValueKind.Array)
-            recipe.Ingredients = legacyIngProp.GetRawText();
-        else if (rootElement.TryGetProperty("ingredients", out var serialized) && serialized.ValueKind == JsonValueKind.String)
+        if (rootElement.TryGetProperty("ingredients", out var serialized) && serialized.ValueKind == JsonValueKind.String)
             throw new InvalidDataException("Unsupported recipe backup format; serialized ingredients are retired.");
 
         if (!string.IsNullOrWhiteSpace(recipe.RawMetadata))
         {
             try
             {
+                var deterministicOpId = RecipeDeterministicIdentity.DeriveId(
+                    recipeId,
+                    $"seed-op:{StructuredRecipeContentStore.NormalizeJson(recipe.RawMetadata)}");
                 var (derived, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
-                    recipeId, recipe.RawMetadata, recipe.SourceUrl, vocabularyAuthority, Guid.NewGuid(), "source");
+                    recipeId, recipe.RawMetadata, recipe.SourceUrl, vocabularyAuthority, deterministicOpId, "source");
                 if (recipe.Servings is > 0 && derived.Servings is null)
                     derived = derived with { Servings = recipe.Servings };
+                recipe.ContentSchemaVersion = derived.ContentSchemaVersion;
                 recipe.StructuredContent = JsonSerializer.Serialize(derived, new JsonSerializerOptions(JsonSerializerDefaults.Web));
                 recipe.FoodMappingEvidence = evidence;
                 recipe.Servings = derived.Servings;
-                if (string.IsNullOrWhiteSpace(recipe.Ingredients) && derived.IngredientLines.Count > 0)
-                    recipe.Ingredients = JsonSerializer.Serialize(derived.IngredientLines.Select(StructuredRecipeContentStore.Render), new JsonSerializerOptions(JsonSerializerDefaults.Web));
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException)
             {
@@ -237,12 +235,37 @@ internal sealed class ManagementSeedService(
             }
         }
 
+        if (rootElement.TryGetProperty("inLanguage", out var langProp) && langProp.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(langProp.GetString()))
+            recipe.InLanguage = langProp.GetString()!.Trim().ToLowerInvariant();
+        if (rootElement.TryGetProperty("prepTime", out var prepProp) && prepProp.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(prepProp.GetString()))
+            recipe.PrepTime = prepProp.GetString()!.Trim();
+        if (rootElement.TryGetProperty("cookTime", out var cookProp) && cookProp.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(cookProp.GetString()))
+            recipe.CookTime = cookProp.GetString()!.Trim();
         if (string.IsNullOrEmpty(recipe.Name) && rootElement.TryGetProperty("name", out var nameProp))
             recipe.Name = nameProp.GetString();
         if (string.IsNullOrEmpty(recipe.TotalTime) && rootElement.TryGetProperty("totalTime", out var timeProp))
             recipe.TotalTime = timeProp.GetString();
-        if (string.IsNullOrEmpty(recipe.SourceUrl) && rootElement.TryGetProperty("sourceUrl", out var sourceUrlProp))
-            recipe.SourceUrl = sourceUrlProp.GetString();
+        if (string.IsNullOrEmpty(recipe.SourceUrl))
+        {
+            if (rootElement.TryGetProperty("isBasedOn", out var basedOnProp) && basedOnProp.ValueKind == JsonValueKind.String)
+                recipe.SourceUrl = basedOnProp.GetString();
+            else if (rootElement.TryGetProperty("sourceUrl", out var sourceUrlProp) && sourceUrlProp.ValueKind == JsonValueKind.String)
+                recipe.SourceUrl = sourceUrlProp.GetString();
+        }
+        if (string.IsNullOrWhiteSpace(recipe.CuisineType)
+            && rootElement.TryGetProperty("recipeCuisine", out var cuisineProp)
+            && cuisineProp.ValueKind == JsonValueKind.String
+            && !string.IsNullOrWhiteSpace(cuisineProp.GetString()))
+            recipe.CuisineType = cuisineProp.GetString()!.Trim();
+        if (recipe.IsVegetarian is null
+            && rootElement.TryGetProperty("suitableForDiet", out var dietProp)
+            && dietProp.ValueKind == JsonValueKind.Array
+            && dietProp.EnumerateArray().Any(d => d.ValueKind == JsonValueKind.String
+                && d.GetString() is "https://schema.org/VegetarianDiet" or "https://schema.org/VeganDiet"))
+            recipe.IsVegetarian = true;
         if (recipe.ImageCount == 0 && rootElement.TryGetProperty("image_count", out var imgProp))
             recipe.ImageCount = imgProp.GetInt32();
 
@@ -255,8 +278,11 @@ internal sealed class ManagementSeedService(
         existing.Notes = recipe.Notes;
         existing.Description = recipe.Description;
         existing.Name = recipe.Name;
+        existing.ContentSchemaVersion = recipe.ContentSchemaVersion;
+        existing.InLanguage = recipe.InLanguage;
+        existing.PrepTime = recipe.PrepTime;
+        existing.CookTime = recipe.CookTime;
         existing.TotalTime = recipe.TotalTime;
-        existing.Ingredients = recipe.Ingredients;
         existing.RawMetadata = recipe.RawMetadata;
         existing.StructuredContent = recipe.StructuredContent ?? existing.StructuredContent;
         existing.FoodMappingEvidence = recipe.FoodMappingEvidence ?? existing.FoodMappingEvidence;

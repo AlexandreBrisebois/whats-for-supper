@@ -90,7 +90,6 @@ public sealed class BilingualGroceryPostgresTests(ITestOutputHelper output)
             StructuredContent = JsonSerializer.Serialize(mapped.Export.Content, Json),
             FoodMappingEvidence = mapped.Evidence,
             RawMetadata = source,
-            Ingredients = JsonSerializer.Serialize(new[] { StructuredRecipeContentStore.Render(row) }),
             CreatedAt = services.GetRequiredService<IClock>().UtcNow,
             UpdatedAt = services.GetRequiredService<IClock>().UtcNow
         });

@@ -1,4 +1,9 @@
 import { Trash2 } from 'lucide-react';
+import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
+import {
+  CookSectionHeading,
+  resolveStepSectionHeadings,
+} from '@/components/planner/cooks-mode/CookSectionHeading';
 import { Button } from '@/components/ui/button';
 import {
   originalInstructions,
@@ -9,10 +14,14 @@ import {
   addInstructionSection,
   removeInstructionSection,
 } from '@/lib/recipes/instruction-draft';
-import { parseRecipeSteps, projectedCookingSteps } from '@/lib/cooking/stepParser';
-import { formatCookingInstruction } from '@/lib/cooking/instructionPresentation';
+import {
+  parseRecipeSteps,
+  projectedCookingSteps,
+  projectionHasScaledStepSpans,
+} from '@/lib/cooking/stepParser';
+import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
 import { t, tWithVars } from '@/locales';
-import type { PreviewPortions, Recipe } from '@/lib/api/recipes';
+import type { Recipe } from '@/lib/api/recipes';
 import type { IngredientPreview, IngredientProjection } from '@/lib/api/generated/models/index';
 
 export interface RecipeInstructionsSectionProps {
@@ -21,7 +30,6 @@ export interface RecipeInstructionsSectionProps {
   isSavingRecipe: boolean;
   draftInstructions: unknown[] | undefined;
   setDraftInstructions: React.Dispatch<React.SetStateAction<unknown[] | undefined>>;
-  previewTarget: PreviewPortions | null;
   displayedProjection?: IngredientPreview | IngredientProjection;
 }
 
@@ -31,19 +39,21 @@ export function RecipeInstructionsSection({
   isSavingRecipe,
   draftInstructions,
   setDraftInstructions,
-  previewTarget,
   displayedProjection,
 }: RecipeInstructionsSectionProps) {
   const projectedSteps = projectedCookingSteps(displayedProjection);
+  const hasScaledStepSpans = projectionHasScaledStepSpans(displayedProjection);
   const steps = projectedSteps ?? parseRecipeSteps(recipe.recipeInstructions);
+  const stepSectionHeadings = resolveStepSectionHeadings(steps);
 
   return (
     <section role="region" aria-labelledby="recipe-instructions-heading" className="min-w-0">
       <h3 id="recipe-instructions-heading" className="mb-4 text-xl font-semibold text-ink-body">
         {t('recipes.instructions', 'Instructions')}
       </h3>
-      {previewTarget &&
-        !projectedSteps &&
+      {!isEditing &&
+        steps.length > 0 &&
+        !hasScaledStepSpans &&
         displayedProjection?.factor != null &&
         displayedProjection.factor !== 1 &&
         displayedProjection.lines?.some((line) => line.status === 'scaled') && (
@@ -218,37 +228,41 @@ export function RecipeInstructionsSection({
           })()}
         </div>
       ) : steps.length ? (
-        <ol className="space-y-5">
-          {steps.map((step, index) => (
-            <li
-              key={step.index}
-              value={step.index}
-              className="text-base leading-relaxed text-ink-body"
-            >
-              {step.sectionTitle && step.sectionTitle !== steps[index - 1]?.sectionTitle && (
-                <h4 className="mb-3 text-lg font-semibold text-garden-ink">{step.sectionTitle}</h4>
-              )}
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-50 border border-garden-line text-sm font-semibold text-garden-ink"
-                >
-                  {step.index}
-                </span>
-                <div className="min-w-0 whitespace-pre-wrap break-words">
-                  {formatCookingInstruction(
-                    projectedSteps
-                      ? step.instruction
-                      : (step.editableInstruction ?? step.instruction)
-                  ).map((paragraph, part) => (
-                    <p key={part} className={part ? 'mt-3' : undefined}>
-                      {paragraph}
-                    </p>
-                  ))}
+        <ol className="list-none divide-y divide-chrome-line">
+          {steps.map((step, index) => {
+            const sectionEntry = stepSectionHeadings[index];
+            const sectionHeading = sectionEntry?.isSectionStart ? sectionEntry.heading : null;
+            return (
+              <li
+                key={step.index}
+                value={step.index}
+                className="py-4 text-base leading-relaxed text-ink-body first:pt-0 last:pb-0"
+              >
+                {sectionHeading && (
+                  <CookSectionHeading
+                    as="h4"
+                    size="sm"
+                    number={sectionHeading.number}
+                    title={sectionHeading.title}
+                    className="mb-2"
+                  />
+                )}
+                <div className="min-w-0 space-y-3 whitespace-pre-wrap break-words">
+                  <StepInstructionBlocks
+                    blocks={sliceStepBlocksWithSpans(
+                      projectedSteps
+                        ? step.instruction
+                        : (step.editableInstruction ?? step.instruction),
+                      projectedSteps ? step.projectedSpans : undefined
+                    )}
+                  />
+                  {projectedSteps && step.marginalia ? (
+                    <StepMarginalia marginalia={step.marginalia} />
+                  ) : null}
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <p className="text-base leading-relaxed text-ink-muted">

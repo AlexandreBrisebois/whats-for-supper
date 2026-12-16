@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sliceStepParagraphsWithSpans } from './stepSpans';
+import { sliceStepBlocksWithSpans, sliceStepParagraphsWithSpans } from './stepSpans';
 
 describe('sliceStepParagraphsWithSpans', () => {
   it('returns plain paragraph segments when spans are omitted or empty', () => {
@@ -60,6 +60,58 @@ describe('sliceStepParagraphsWithSpans', () => {
           { text: '200 g', kind: 'scaled' },
           { text: ' ', kind: null },
           { text: 'pasta.', kind: 'unscaled' },
+        ],
+      },
+    ]);
+  });
+});
+
+describe('sliceStepBlocksWithSpans', () => {
+  it('parses multiline bullet lists and preserves scaled span offsets', () => {
+    const instruction = 'Season well:\n• 1 tsp kosher salt\n• 2 tbsp olive oil';
+    const saltStart = instruction.indexOf('1 tsp');
+    const oilStart = instruction.indexOf('2 tbsp');
+    const blocks = sliceStepBlocksWithSpans(instruction, [
+      { start: saltStart, end: saltStart + 5, kind: 'scaled' },
+      { start: oilStart, end: oilStart + 6, kind: 'scaled' },
+    ]);
+
+    expect(blocks).toEqual([
+      { kind: 'paragraph', segments: [{ text: 'Season well:', kind: null }] },
+      {
+        kind: 'list',
+        items: [
+          [
+            { text: '1 tsp', kind: 'scaled' },
+            { text: ' kosher salt', kind: null },
+          ],
+          [
+            { text: '2 tbsp', kind: 'scaled' },
+            { text: ' olive oil', kind: null },
+          ],
+        ],
+      },
+    ]);
+  });
+
+  it('splits inline dotted bullet lists into list items while preserving spans', () => {
+    const instruction = 'Prepare:\u0020• Pat thighs dry • Rub with 1 tsp salt';
+    const tspStart = instruction.indexOf('1 tsp');
+    const blocks = sliceStepBlocksWithSpans(instruction, [
+      { start: tspStart, end: tspStart + 5, kind: 'scaled' },
+    ]);
+
+    expect(blocks).toEqual([
+      { kind: 'paragraph', segments: [{ text: 'Prepare:', kind: null }] },
+      {
+        kind: 'list',
+        items: [
+          [{ text: 'Pat thighs dry', kind: null }],
+          [
+            { text: 'Rub with ', kind: null },
+            { text: '1 tsp', kind: 'scaled' },
+            { text: ' salt', kind: null },
+          ],
         ],
       },
     ]);

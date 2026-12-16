@@ -42,7 +42,7 @@ public class ScheduleGapFillService(
                 x.Recipe.Name,
                 $"/api/recipes/{x.Recipe.Id}/hero",
                 x.Match.LikeCount,
-                RecipeMapper.DeserializeIngredients(x.Recipe.Ingredients),
+                RecipeMapper.GetUnscaledIngredientLines(x.Recipe),
                 x.Recipe.Description,
                 x.Recipe.TotalTime))
             .ToList();
@@ -56,7 +56,7 @@ public class ScheduleGapFillService(
                 .OrderBy(r => r.LastCookedDate == null ? 0 : 1).ThenBy(r => r.LastCookedDate).ThenBy(r => r.Id)
                 .Take(5 - dtos.Count).ToListAsync();
             dtos.AddRange(historical.Select(r => new ScheduleRecipeDto(r.Id, r.Name, $"/api/recipes/{r.Id}/hero", null,
-                RecipeMapper.DeserializeIngredients(r.Ingredients), r.Description, r.TotalTime)));
+                RecipeMapper.GetUnscaledIngredientLines(r), r.Description, r.TotalTime)));
         }
 
         if (dtos.Count < 5)
@@ -80,7 +80,7 @@ public class ScheduleGapFillService(
                     dr.Name,
                     $"/api/recipes/{dr.Id}/hero",
                     null,
-                    RecipeMapper.DeserializeIngredients(dr.Ingredients),
+                    RecipeMapper.GetUnscaledIngredientLines(dr.ToRecipe()),
                     dr.Description,
                     dr.TotalTime)));
         }

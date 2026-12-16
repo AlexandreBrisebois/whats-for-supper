@@ -62,7 +62,7 @@ public sealed class PdfRecipeReadyTests
             AddedBy = factory.DefaultFamilyMemberId,
             Name = "Tuscan Bean Soup",
             Description = "Hearty supper soup.",
-            Ingredients = """["cannellini beans","kale","garlic"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["cannellini beans","kale","garlic"]}""",
             ImageCount = 1,
             IsReady = false,
             IsDiscoverable = false,

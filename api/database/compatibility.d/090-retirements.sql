@@ -64,15 +64,6 @@ BEGIN
         DROP VIEW IF EXISTS public.vw_discovery_recipes;
         DROP INDEX IF EXISTS public.idx_recipes_discovery_lookup;
         ALTER TABLE public.recipes DROP COLUMN IF EXISTS category;
-
-        IF to_regclass('public.recipe_votes') IS NOT NULL THEN
-            CREATE OR REPLACE VIEW public.vw_discovery_recipes AS
-            SELECT r.id, r.name, r.cuisine_type, r.meal_types, r.description, r.ingredients, r.image_count, r.total_time, r.is_vegetarian, r.last_cooked_date, r.created_at, r.finished_dish_index,
-            COALESCE(v.vote_count, 0) AS vote_count, r.supper_suitable, r.servings
-            FROM public.recipes r
-            LEFT JOIN (SELECT recipe_id, count(recipe_id) AS vote_count FROM public.recipe_votes WHERE vote = 1 GROUP BY recipe_id) v ON r.id = v.recipe_id
-            WHERE r.is_discoverable = true AND r.is_ready = true AND r.deleted_at IS NULL;
-        END IF;
     END IF;
 END
 $$;

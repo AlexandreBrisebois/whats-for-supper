@@ -596,7 +596,6 @@ public sealed class SupperDishesPostgresTests(ITestOutputHelper output)
             Servings = servings,
             IsReady = true,
             IsDiscoverable = true,
-            Ingredients = JsonSerializer.Serialize(lines.Select(l => string.IsNullOrWhiteSpace(l.unit) ? $"{l.amount} {l.name}" : $"{l.amount} {l.unit} {l.name}")),
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent(lines.Select(l => (l.name, (string?)l.amount, l.unit)), servings),
         };
     }

@@ -18,23 +18,21 @@ internal static class StructuredRecipeEditPlanner
         UpdateRecipeDto input,
         Func<Guid> newId,
         Func<string> newRevision) =>
-        PrepareCore(current, input, newId, newRevision, allowUnmappedShoppingClear: false, recordedResult: null);
+        PrepareCore(current, input, newId, newRevision, allowUnmappedShoppingClear: false);
 
     internal static StructuredRecipeWriteResult PrepareEditV2(
         StructuredRecipeContent current,
         UpdateRecipeDto input,
         Func<Guid> newId,
-        Func<string> newRevision,
-        StructuredRecipeContent? recordedResult = null) =>
-        PrepareCore(current, input, newId, newRevision, allowUnmappedShoppingClear: true, recordedResult);
+        Func<string> newRevision) =>
+        PrepareCore(current, input, newId, newRevision, allowUnmappedShoppingClear: true);
 
     private static StructuredRecipeWriteResult PrepareCore(
         StructuredRecipeContent current,
         UpdateRecipeDto input,
         Func<Guid> newId,
         Func<string> newRevision,
-        bool allowUnmappedShoppingClear,
-        StructuredRecipeContent? recordedResult)
+        bool allowUnmappedShoppingClear)
     {
         var created = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var lines = input.IngredientLines.ValueKind == JsonValueKind.Undefined ? current.IngredientLines
@@ -81,9 +79,7 @@ internal static class StructuredRecipeEditPlanner
             InstructionSections = sections
         };
         var revalidated = CookingStepProjection.Revalidate(current, content);
-        return new StructuredRecipeWriteResult(recordedResult is null
-            ? CookingStepRelationshipProducer.Discover(revalidated, current)
-            : CookingStepRelationshipProducer.DiscoverRecorded(revalidated, current, recordedResult), created);
+        return new StructuredRecipeWriteResult(revalidated, created);
     }
 
     private static bool SameFacts(RecipeIngredientLineDto saved, RecipeIngredientLineInput input) =>

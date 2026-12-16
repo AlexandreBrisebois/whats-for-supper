@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -201,6 +203,77 @@ public sealed class MaintenanceCommandPruningTests : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, snapshot.RootElement.GetProperty("command").GetProperty("completedAt").ValueKind);
         Assert.Equal(command.Result, snapshot.RootElement.GetProperty("command").GetProperty("result").GetString());
         Assert.Equal(Now, (await db.MaintenanceCommands.SingleAsync()).CompletedAt);
+    }
+
+    [Theory]
+    [InlineData("live")]
+    [InlineData("pruned")]
+    [InlineData("missing-link")]
+    public async Task ActualMaintenancePrune_RetainsCommandAndRequiresItsActualWorkflowClosure(string scenario)
+    {
+        var at = Now.AddDays(-31);
+        var command = new MaintenanceCommand
+        {
+            Id = Guid.NewGuid(),
+            CommandType = "PruneWorkflows",
+            Status = "completed",
+            Payload = "{}",
+            Result = "{}",
+            Attempts = 1,
+            CreatedAt = at,
+            CompletedAt = at
+        };
+        db.MaintenanceCommands.Add(command);
+        await db.SaveChangesAsync();
+        if (scenario != "live")
+        {
+            var workflow = new WorkflowInstance
+            {
+                Id = Guid.NewGuid(),
+                WorkflowId = "prune-workflows-test",
+                Status = WorkflowStatus.Completed,
+                Parameters = "{}",
+                CreatedAt = command.CreatedAt,
+                UpdatedAt = command.CreatedAt
+            };
+            db.WorkflowInstances.Add(workflow);
+            await db.SaveChangesAsync();
+            var workflowLifecycle = typeof(RecipeDbContext).Assembly.GetType("RecipeApi.Services.WorkflowLifecycle")!;
+            await Invoke<Task>(workflowLifecycle, "RetainAsync", db, workflow, "pruned", command.Id, command.CreatedAt, CancellationToken.None, null!);
+            await db.SaveChangesAsync();
+            await service.PruneMaintenanceCommandsAsync();
+            Assert.False(await db.MaintenanceCommands.AnyAsync(x => x.Id == command.Id));
+            Assert.True(await db.MaintenanceCommandLifecycleRecords.AnyAsync(x => x.Id == command.Id));
+            if (scenario == "missing-link")
+            {
+                db.WorkflowLifecycleRecords.Remove(await db.WorkflowLifecycleRecords.SingleAsync(x => x.Id == workflow.Id));
+                await db.SaveChangesAsync();
+            }
+        }
+        var maintenanceLifecycle = typeof(RecipeDbContext).Assembly.GetType("RecipeApi.Services.MaintenanceCommandLifecycle")!;
+        var workflows = await db.WorkflowLifecycleRecords.AsNoTracking().ToArrayAsync();
+        var physical = await db.RecipePhysicalDeletions.AsNoTracking().ToArrayAsync();
+        if (scenario == "live")
+        {
+            var observation = new MaintenanceCommandObservation(command.Id, command.CommandType, command.Status,
+                command.Payload, command.Result, command.Attempts, command.RequestedBy, command.CreatedAt,
+                command.ScheduledFor, command.StartedAt, command.CompletedAt, command.LastError);
+            Invoke<object?>(maintenanceLifecycle, "ValidateCurrentReferences", observation, workflows, physical);
+        }
+        else
+        {
+            var retained = await db.MaintenanceCommandLifecycleRecords.AsNoTracking().SingleAsync(x => x.Id == command.Id);
+            void Validate() => Invoke<object?>(maintenanceLifecycle, "ValidateRetainedReferences", retained, workflows, physical);
+            if (scenario == "missing-link") Assert.Throws<InvalidDataException>(Validate);
+            else Validate();
+        }
+    }
+
+    private static T Invoke<T>(Type type, string method, params object[] args)
+    {
+        try { return (T)type.GetMethod(method, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(null, args)!; }
+        catch (TargetInvocationException error) when (error.InnerException is not null)
+        { ExceptionDispatchInfo.Capture(error.InnerException).Throw(); throw; }
     }
 
     private static MaintenanceCommand Command(string status, DateTimeOffset? completedAt, DateTimeOffset createdAt) => new()

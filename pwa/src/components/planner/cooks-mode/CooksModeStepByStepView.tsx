@@ -1,8 +1,10 @@
 import { Check, Pencil, X } from 'lucide-react';
+import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
 import { Button } from '@/components/ui/button';
 import type { CookingStep } from '@/lib/cooking/stepParser';
-import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
+import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
 import { t } from '@/locales';
+import { CookSectionHeading, type SectionHeading } from './CookSectionHeading';
 
 export function StepEditErrorAlert({
   editPending,
@@ -40,6 +42,7 @@ export function FocusedEditStepButton({ onStartEdit }: { onStartEdit: () => void
 
 export interface CooksModeStepByStepViewProps {
   currentStepData: CookingStep;
+  sectionHeading?: SectionHeading | null;
   isEditing: boolean;
   editingValue: string;
   editPending: boolean;
@@ -51,6 +54,7 @@ export interface CooksModeStepByStepViewProps {
 
 export function CooksModeStepByStepView({
   currentStepData,
+  sectionHeading,
   isEditing,
   editingValue,
   editPending,
@@ -59,15 +63,38 @@ export function CooksModeStepByStepView({
   onSaveEdit,
   onCancelEdit,
 }: CooksModeStepByStepViewProps) {
+  const trimmedTitle = currentStepData.title.trim();
+  const hasTitle = Boolean(trimmedTitle);
+  const hasHeader = Boolean(sectionHeading || hasTitle);
+
   return (
     <>
-      <div
-        className={`border-b border-charcoal/5 ${isEditing ? 'mb-4 pb-3 md:mb-8 md:pb-6' : 'mb-8 pb-6'}`}
-      >
-        <h3 className="text-2xl md:text-4xl lg:text-5xl font-heading font-black text-ink-body leading-tight">
-          {currentStepData.title}
-        </h3>
-      </div>
+      {hasHeader && (
+        <div
+          className={`border-b border-charcoal/5 ${
+            isEditing
+              ? 'mb-4 pb-3 md:mb-8 md:pb-6'
+              : hasTitle
+                ? 'mb-8 pb-6'
+                : 'mb-5 pb-4 md:mb-8 md:pb-6'
+          }`}
+        >
+          {sectionHeading && (
+            <CookSectionHeading
+              as={hasTitle ? 'p' : 'h3'}
+              size="md"
+              number={sectionHeading.number}
+              title={sectionHeading.title}
+              className={hasTitle ? 'mb-2' : undefined}
+            />
+          )}
+          {hasTitle && (
+            <h3 className="min-w-0 break-words text-[1.75rem] md:text-4xl lg:text-5xl font-heading font-black text-ink-body leading-tight">
+              {trimmedTitle}
+            </h3>
+          )}
+        </div>
+      )}
 
       {isEditing ? (
         <div className="w-full space-y-4">
@@ -111,36 +138,17 @@ export function CooksModeStepByStepView({
       ) : (
         <div
           data-testid="cooks-mode-step-text"
-          className="space-y-4 text-2xl md:text-3xl lg:text-4xl font-bold text-ink-muted leading-[1.4] md:leading-[1.5]"
+          className="min-w-0 break-words space-y-4 text-2xl md:text-3xl lg:text-4xl font-normal text-ink-body leading-[1.4] md:leading-[1.5]"
         >
-          {sliceStepParagraphsWithSpans(
-            currentStepData.instruction,
-            currentStepData.activeSpans
-          ).map((paragraph, paragraphIndex) => (
-            <p key={paragraphIndex}>
-              {paragraph.segments.map((segment, segIndex) =>
-                segment.kind === 'scaled' ? (
-                  <span
-                    key={segIndex}
-                    data-span-kind="scaled"
-                    className="font-semibold text-hearth-ink underline decoration-hearth-line decoration-2 underline-offset-4"
-                  >
-                    {segment.text}
-                  </span>
-                ) : segment.kind === 'unscaled' ? (
-                  <span
-                    key={segIndex}
-                    data-span-kind="unscaled"
-                    className="font-semibold text-ink-body"
-                  >
-                    {segment.text}
-                  </span>
-                ) : (
-                  <span key={segIndex}>{segment.text}</span>
-                )
-              )}
-            </p>
-          ))}
+          <StepInstructionBlocks
+            blocks={sliceStepBlocksWithSpans(
+              currentStepData.instruction,
+              currentStepData.activeSpans
+            )}
+          />
+          {currentStepData.marginalia ? (
+            <StepMarginalia marginalia={currentStepData.marginalia} />
+          ) : null}
         </div>
       )}
     </>

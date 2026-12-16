@@ -41,7 +41,7 @@ public class CaptureFailureService(
         CaptureActivityReader.TryGetRecipeId(parameters);
 
     internal static bool HasRetainedRecipeContent(Recipe recipe) =>
-        recipe.Ingredients is not null || recipe.RawMetadata is not null || recipe.StructuredContent is not null;
+        recipe.RawMetadata is not null || recipe.StructuredContent is not null;
 
     internal static bool ShouldRetainRecipe(Recipe recipe) => recipe.IsReady;
 

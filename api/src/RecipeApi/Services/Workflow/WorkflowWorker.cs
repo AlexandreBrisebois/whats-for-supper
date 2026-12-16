@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -17,9 +18,8 @@ public class WorkflowWorker : BackgroundService
     private readonly IOptions<WorkflowRetryOptions> _retryOptions;
     private readonly WorkflowZombieReaper _zombieReaper;
     private readonly WorkflowTaskExecutor _taskExecutor;
-    private readonly Dictionary<string, SemaphoreSlim> _processorThrottles = [];
-    private volatile bool _initialized = false;
-    private int _idleCount = 0;
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _processorThrottles = new();
+    private int _initialized;
     private DateTimeOffset _lastReapTime = DateTimeOffset.MinValue;
     private const int MinDelayMs = 500;
     private const int MaxDelayMs = 60_000;
@@ -67,13 +67,13 @@ public class WorkflowWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!_initialized)
+        if (Interlocked.CompareExchange(ref _initialized, 1, 0) == 0)
         {
             await InitializeThrottles();
-            _initialized = true;
         }
 
         _logger.LogInformation("WorkflowWorker started");
+        var idleCount = 0;
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -89,13 +89,13 @@ public class WorkflowWorker : BackgroundService
 
                 if (taskCount > 0)
                 {
-                    _idleCount = 0;
+                    idleCount = 0;
                     await Task.Delay(MinDelayMs, stoppingToken);
                 }
                 else
                 {
-                    _idleCount++;
-                    var delay = (int)Math.Min(MinDelayMs * Math.Pow(2, _idleCount), MaxDelayMs);
+                    idleCount++;
+                    var delay = (int)Math.Min(MinDelayMs * Math.Pow(2, idleCount), MaxDelayMs);
                     await Task.Delay(delay, stoppingToken);
                 }
             }
@@ -166,15 +166,11 @@ public class WorkflowWorker : BackgroundService
 
     private SemaphoreSlim GetOrCreateThrottle(string processorName)
     {
-        if (_processorThrottles.TryGetValue(processorName, out var semaphore))
+        return _processorThrottles.GetOrAdd(processorName, name =>
         {
-            return semaphore;
-        }
-
-        var defaultThrottle = new SemaphoreSlim(5, 5);
-        _processorThrottles[processorName] = defaultThrottle;
-        _logger.LogInformation("Created default throttle for processor {ProcessorName} with limit 5", processorName);
-        return defaultThrottle;
+            _logger.LogInformation("Created default throttle for processor {ProcessorName} with limit 5", name);
+            return new SemaphoreSlim(5, 5);
+        });
     }
 
     private async Task<int> ProcessPendingTasks(CancellationToken ct)

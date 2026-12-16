@@ -1,7 +1,9 @@
 import { Pencil } from 'lucide-react';
+import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
 import { Button } from '@/components/ui/button';
 import type { CookingStep } from '@/lib/cooking/stepParser';
-import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
+import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
+import { CookSectionHeading, resolveStepSectionHeadings } from './CookSectionHeading';
 import { StepEditErrorAlert } from './CooksModeStepByStepView';
 
 export interface CooksModeAllStepsViewProps {
@@ -31,6 +33,8 @@ export function CooksModeAllStepsView({
   onSaveEdit,
   onCancelEdit,
 }: CooksModeAllStepsViewProps) {
+  const stepSectionHeadings = resolveStepSectionHeadings(steps);
+
   return (
     <div data-testid="all-steps-recipe-list">
       <ol role="list" aria-label="Cooking steps" className="list-none space-y-4">
@@ -41,10 +45,10 @@ export function CooksModeAllStepsView({
             : (step.editableInstruction ?? step.instruction);
           const showTitle =
             Boolean(step.title.trim()) &&
-            !/^step\s+\d+$/i.test(step.title.trim()) &&
+            !/^(?:step|étape)\s+\d+$/i.test(step.title.trim()) &&
             step.title.trim() !== instruction.trim();
-          const showSection =
-            step.sectionTitle && step.sectionTitle !== steps[index - 1]?.sectionTitle;
+          const sectionEntry = stepSectionHeadings[index];
+          const sectionHeading = sectionEntry?.isSectionStart ? sectionEntry.heading : null;
           const editButton =
             onStartEdit && !rowEditing ? (
               <button
@@ -71,13 +75,19 @@ export function CooksModeAllStepsView({
               data-testid={`single-page-step-${step.index}`}
               className="border-b border-charcoal/10 py-5 first:pt-0 last:border-0"
             >
-              {showSection && (
-                <p className="mb-3 text-sm font-bold text-hearth-ink">{step.sectionTitle}</p>
+              {sectionHeading && (
+                <CookSectionHeading
+                  as="h3"
+                  size="md"
+                  number={sectionHeading.number}
+                  title={sectionHeading.title}
+                  className="mb-2.5"
+                />
               )}
               <div className="grid grid-cols-[minmax(0,1fr)_3rem] items-start gap-x-3 gap-y-2">
                 <div className="contents">
                   {showTitle && (
-                    <h4 className="col-start-1 row-start-1 min-w-0 break-words pt-1.5 font-heading text-xl font-semibold leading-[1.5] text-ink-body">
+                    <h4 className="col-start-1 row-start-1 min-w-0 break-words pt-1.5 font-heading text-xl md:text-2xl font-bold leading-snug text-ink-body">
                       {step.title}
                     </h4>
                   )}
@@ -121,37 +131,19 @@ export function CooksModeAllStepsView({
                     <div
                       data-testid={`single-page-step-body-${step.index}`}
                       className={`min-w-0 space-y-3 break-words text-xl font-normal leading-[1.5] text-ink-body ${
-                        showTitle ? 'col-span-2' : 'col-span-2 col-start-1 row-start-1 pt-1.5'
+                        showTitle
+                          ? 'col-span-2'
+                          : sectionHeading
+                            ? 'col-span-2 col-start-1 row-start-1'
+                            : 'col-span-2 col-start-1 row-start-1 pt-1.5'
                       }`}
                     >
-                      {sliceStepParagraphsWithSpans(instruction, step.activeSpans).map(
-                        (paragraph, paragraphIndex) => (
-                          <p key={paragraphIndex} className="flow-root">
-                            {!showTitle && paragraphIndex === 0 && editButton}
-                            {paragraph.segments.map((segment, segIndex) =>
-                              segment.kind === 'scaled' ? (
-                                <span
-                                  key={segIndex}
-                                  data-span-kind="scaled"
-                                  className="font-semibold text-hearth-ink underline decoration-hearth-line decoration-2 underline-offset-4"
-                                >
-                                  {segment.text}
-                                </span>
-                              ) : segment.kind === 'unscaled' ? (
-                                <span
-                                  key={segIndex}
-                                  data-span-kind="unscaled"
-                                  className="font-semibold text-ink-body"
-                                >
-                                  {segment.text}
-                                </span>
-                              ) : (
-                                <span key={segIndex}>{segment.text}</span>
-                              )
-                            )}
-                          </p>
-                        )
-                      )}
+                      <StepInstructionBlocks
+                        blocks={sliceStepBlocksWithSpans(instruction, step.activeSpans)}
+                        leadingAction={!showTitle ? editButton : null}
+                        paragraphClassName="flow-root"
+                      />
+                      {step.marginalia ? <StepMarginalia marginalia={step.marginalia} /> : null}
                     </div>
                   )}
                 </div>

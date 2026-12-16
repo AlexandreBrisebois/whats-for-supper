@@ -33,8 +33,14 @@ internal sealed class TolerantSupplyListJsonConverter : JsonConverter<List<HowTo
                 continue;
             }
 
+            var supplyId = item.TryGetPropertyIgnoreCase("identifier", out var idEl) && idEl.ValueKind == JsonValueKind.String
+                ? idEl.GetString()
+                : null;
             var supplyName = item.TryGetPropertyIgnoreCase("name", out var nameEl) && nameEl.ValueKind == JsonValueKind.String
                 ? nameEl.GetString()
+                : null;
+            var supplyDescription = item.TryGetPropertyIgnoreCase("description", out var descEl) && descEl.ValueKind == JsonValueKind.String
+                ? descEl.GetString()
                 : null;
 
             QuantitativeValue? requiredQuantity = null;
@@ -51,12 +57,17 @@ internal sealed class TolerantSupplyListJsonConverter : JsonConverter<List<HowTo
                     string? unitCode = reqEl.TryGetPropertyIgnoreCase("unitCode", out var unitCodeEl) && unitCodeEl.ValueKind == JsonValueKind.String
                         ? unitCodeEl.GetString()
                         : null;
+                    List<SchemaOrgPropertyValue>? additionalProperty = reqEl.TryGetPropertyIgnoreCase("additionalProperty", out var addEl)
+                        && addEl.ValueKind == JsonValueKind.Array
+                        ? JsonSerializer.Deserialize<List<SchemaOrgPropertyValue>>(addEl.GetRawText(), options)
+                        : null;
 
                     requiredQuantity = new QuantitativeValue
                     {
                         Value = value,
                         UnitText = unitText,
-                        UnitCode = unitCode
+                        UnitCode = unitCode,
+                        AdditionalProperty = additionalProperty
                     };
                 }
                 else if (reqEl.ValueKind == JsonValueKind.Number && reqEl.TryGetDouble(out var directValue) && double.IsFinite(directValue))
@@ -67,7 +78,9 @@ internal sealed class TolerantSupplyListJsonConverter : JsonConverter<List<HowTo
 
             supplies.Add(new HowToSupply
             {
+                Identifier = supplyId,
                 Name = supplyName,
+                Description = supplyDescription,
                 RequiredQuantity = requiredQuantity
             });
         }

@@ -76,7 +76,7 @@ public class NonCookingPostgresTests
             Assert.Equal(CalendarEventStatus.Skipped, plan.Status);
             Assert.Equal("Supper at Grandma’s", plan.NonCookingLabel);
             var recipeId = Guid.NewGuid();
-            db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta", Ingredients = "[]" });
+            db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta" });
             db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId), Status = CalendarEventStatus.Planned });
             await db.SaveChangesAsync();
             await movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipeId, 1, FromIndex: 0));

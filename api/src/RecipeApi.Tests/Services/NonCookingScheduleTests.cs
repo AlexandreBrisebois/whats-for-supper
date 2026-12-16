@@ -103,7 +103,7 @@ public class NonCookingScheduleTests : IDisposable
     public async Task DragOntoPlan_SwapsSkippedPlanAndMessageToSource(string kind, string? label)
     {
         var recipeId = Guid.NewGuid();
-        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta", Ingredients = "[]" });
+        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Pasta" });
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = _monday, Dishes = SupperDishTestHelpers.SingleDish(recipeId), Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
         await _service.Lifecycle.ValidateDayAsync("2026-10-13", Plan(kind, label));
@@ -152,7 +152,7 @@ public class NonCookingScheduleTests : IDisposable
         await _service.Lifecycle.ValidateDayAsync("2026-10-12", new ValidationDto(3));
         Assert.Equal("Birthday supper", (await Day()).GetProperty("plan").GetProperty("notCooking").GetProperty("customLabel").GetString());
         var recipeId = Guid.NewGuid();
-        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Soup", Ingredients = "[]" });
+        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Soup" });
         await _db.SaveChangesAsync();
         await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 0, recipeId));
         Assert.Equal("meal", (await Day()).GetProperty("plan").GetProperty("kind").GetString());
@@ -277,7 +277,7 @@ public class NonCookingScheduleTests : IDisposable
         var displaced = await AddRecipe(_monday.AddDays(6));
         await _service.Lifecycle.ValidateDayAsync("2026-10-19", Plan("custom", "Grandma"));
         var replacement = Guid.NewGuid();
-        _db.Recipes.Add(new Recipe { Id = replacement, Name = "Soup", Ingredients = "[]" });
+        _db.Recipes.Add(new Recipe { Id = replacement, Name = "Soup" });
         await _db.SaveChangesAsync();
         await _assignment.AssignRecipeAsync(new AssignScheduleDto(0, 6, replacement));
         var target = _db.CalendarEvents.Include(e => e.Dishes).Single(e => e.Date == _monday.AddDays(7));
@@ -297,7 +297,7 @@ public class NonCookingScheduleTests : IDisposable
                 Id = plannedRecipeId,
                 Name = "Lemon Chicken",
                 Description = "Bright roast chicken",
-                Ingredients = "[\"1 whole chicken\",\"2 lemons\"]",
+                RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"1 whole chicken\",\"2 lemons\"]}",
                 TotalTime = "PT45M",
                 IsReady = true,
             },
@@ -306,7 +306,7 @@ public class NonCookingScheduleTests : IDisposable
                 Id = skippedRecipeId,
                 Name = "Leftover Soup",
                 Description = "Warming soup",
-                Ingredients = "[\"2 cups broth\"]",
+                RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"2 cups broth\"]}",
                 TotalTime = "PT20M",
                 IsReady = true,
             });
@@ -397,7 +397,7 @@ public class NonCookingScheduleTests : IDisposable
     private async Task<Guid> AddRecipe(DateOnly date)
     {
         var id = Guid.NewGuid();
-        _db.Recipes.Add(new Recipe { Id = id, Name = "Pasta", Ingredients = "[]" });
+        _db.Recipes.Add(new Recipe { Id = id, Name = "Pasta" });
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = date, Dishes = SupperDishTestHelpers.SingleDish(id), Status = CalendarEventStatus.Planned });
         await _db.SaveChangesAsync();
         return id;

@@ -1,32 +1,12 @@
-using RecipeApi.Services.Recipes;
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Portability;
 
 namespace RecipeApi.Services.Management;
 
 internal static class ManagementSharedHelpers
 {
-    private static readonly HashSet<string> RetiredRecipeBackupFields = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "isHealthyChoice",
-        "dietaryProfile",
-        "fopFlags",
-        "fopClassification",
-        "healthProfile",
-        "healthEvent",
-        "balanceSummary"
-    };
-
-    internal static readonly JsonSerializerOptions CycleIgnoreOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = true,
-        ReferenceHandler = ReferenceHandler.IgnoreCycles
-    };
-
     internal static async Task WriteJsonAsync<T>(string path, T value, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -40,61 +20,8 @@ internal static class ManagementSharedHelpers
         return JsonSerializer.Deserialize<T>(json, JsonDefaults.CamelCase);
     }
 
-    internal static string SerializeRecipeBackup(Recipe recipe)
-    {
-        if (StructuredRecipeContentStore.Read(recipe) is { } content)
-            return StructuredRecipeContentStore.ToSchemaOrgJson(content, recipe.RawMetadata, recipe.Name, recipe.Description);
-
-        if (!string.IsNullOrWhiteSpace(recipe.RawMetadata))
-        {
-            var cleaned = RemoveRetiredRecipeFields(recipe.RawMetadata);
-            try
-            {
-                using var doc = JsonDocument.Parse(cleaned);
-                if (doc.RootElement.ValueKind == JsonValueKind.Object)
-                {
-                    var node = JsonNode.Parse(cleaned)!.AsObject();
-                    node["@context"] ??= "https://schema.org/";
-                    node["@type"] ??= "Recipe";
-                    if (!string.IsNullOrWhiteSpace(recipe.Name) && node["name"] is null) node["name"] = recipe.Name;
-                    if (!string.IsNullOrWhiteSpace(recipe.Description) && node["description"] is null) node["description"] = recipe.Description;
-                    if (recipe.Servings is > 0) node["recipeYield"] = $"{recipe.Servings} portions";
-                    if (node["recipeIngredient"] is null && !string.IsNullOrWhiteSpace(recipe.Ingredients))
-                    {
-                        var list = RecipeMapper.DeserializeIngredients(recipe.Ingredients);
-                        if (list.Count > 0) node["recipeIngredient"] = JsonSerializer.SerializeToNode(list);
-                    }
-                    return node.ToJsonString(new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
-                }
-            }
-            catch (JsonException) { }
-        }
-
-        var fallback = new SchemaOrgRecipe
-        {
-            Context = "https://schema.org/",
-            Type = "Recipe",
-            Name = recipe.Name ?? string.Empty,
-            Description = recipe.Description,
-            RecipeYield = recipe.Servings is > 0 ? $"{recipe.Servings} portions" : null,
-            TotalTime = recipe.TotalTime,
-            RecipeIngredient = RecipeMapper.DeserializeIngredients(recipe.Ingredients)
-        };
-        return JsonSerializer.Serialize(fallback, new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
-    }
-
-    internal static string RemoveRetiredRecipeFields(string json)
-    {
-        var root = JsonNode.Parse(json);
-        if (root is not JsonObject recipe)
-            return json;
-        var retiredFields = recipe.Select(property => property.Key).Where(RetiredRecipeBackupFields.Contains).ToArray();
-        if (retiredFields.Length == 0)
-            return json;
-        foreach (var field in retiredFields)
-            recipe.Remove(field);
-        return recipe.ToJsonString(CycleIgnoreOptions);
-    }
+    internal static string SerializeRecipeBackup(Recipe recipe) =>
+        PortableRecipeEnvelopeBuilder.BuildStrictBoundary1RecipeJson(recipe);
 
     internal static string EscapeCsvField(string value)
     {

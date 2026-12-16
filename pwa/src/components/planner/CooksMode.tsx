@@ -24,6 +24,7 @@ import {
 } from './cooks-mode/CooksModeIngredientsPrep';
 import { CooksModeIngredientsSheet } from './cooks-mode/CooksModeIngredientsSheet';
 import { CooksModeCelebrationOverlay, CooksModeOverlays } from './cooks-mode/CooksModeOverlays';
+import { resolveStepSectionHeadings } from './cooks-mode/CookSectionHeading';
 import {
   CooksModeStepByStepView,
   FocusedEditStepButton,
@@ -47,6 +48,7 @@ export function CooksMode({
   ingredientContext,
 }: CooksModeProps) {
   const stackedLayout = useMediaQuery('(max-width: 767px)');
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const instructionScrollRef = useRef<HTMLDivElement>(null);
   const originalActionRef = useRef<HTMLButtonElement>(null);
   const ingredientsTriggerRef = useRef<HTMLButtonElement>(null);
@@ -189,8 +191,13 @@ export function CooksMode({
       />
     ) : null;
 
+  const stepSectionHeadings = resolveStepSectionHeadings(projectionState.steps);
   const currentStepData = projectionState.steps[navigation.activeRecipeStepIndex];
-  const canEditSteps = projectionState.recipeDetails?.contentSchemaVersion === 2;
+  const currentStepSectionHeading =
+    stepSectionHeadings[navigation.activeRecipeStepIndex]?.heading ?? null;
+  const canEditSteps =
+    projectionState.recipeDetails?.contentSchemaVersion === 2 ||
+    projectionState.recipeDetails?.contentSchemaVersion === 3;
   const focusedEdit = canEditSteps &&
     navigation.hasInstructions &&
     !isEditing &&
@@ -201,12 +208,10 @@ export function CooksMode({
       />
     );
 
-  const readyCount = projectionState.ingredients.filter(({ key }) => gathered[key]).length;
-  const totalIngredients = projectionState.ingredients.length;
-
   const ingredientsPaneProps = {
     ingredients: projectionState.ingredients,
     fallbackIngredients: projectionState.fallbackIngredients,
+    steps: projectionState.steps,
     gathered,
     hasIngredientContext: Boolean(ingredientContext),
     displayedServings,
@@ -236,9 +241,9 @@ export function CooksMode({
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={reducedMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      transition={reducedMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }}
       data-testid="cooks-mode-overlay"
       inert={completion.showOriginals || sheetOpen || undefined}
       aria-hidden={completion.showOriginals || sheetOpen || undefined}
@@ -382,16 +387,16 @@ export function CooksMode({
           <div
             className={`min-h-full flex flex-col items-start justify-start ${
               navigation.isPrepStep
-                ? 'px-5 pt-4 pb-20 md:px-12 md:pt-8 lg:px-20'
+                ? 'px-4 pt-4 pb-16 sm:px-5 md:px-12 md:pt-8 lg:px-20'
                 : navigation.singlePageCooking || isEditing
                   ? 'px-4 pt-5 pb-8 md:px-10 md:pt-8 lg:px-16'
-                  : 'px-8 pt-12 pb-24 md:px-16 md:pt-16 lg:px-24 lg:pt-16'
+                  : 'px-5 pt-10 pb-20 sm:px-8 sm:pt-12 sm:pb-24 md:px-16 md:pt-16 lg:px-24 lg:pt-16'
             } text-left`}
           >
             <motion.div
               key={navigation.singlePageEnabled ? 'single-page' : projectionState.currentStep}
               initial={false}
-              className="w-full max-w-4xl"
+              className="min-w-0 w-full max-w-4xl"
             >
               {!navigation.hasInstructions ? (
                 <CooksModeNoStepsCard
@@ -420,6 +425,7 @@ export function CooksMode({
               ) : currentStepData ? (
                 <CooksModeStepByStepView
                   currentStepData={currentStepData}
+                  sectionHeading={currentStepSectionHeading}
                   isEditing={isEditing}
                   editingValue={editor.editingValue}
                   editPending={editor.editPending}
@@ -450,8 +456,6 @@ export function CooksMode({
           ingredientContext={ingredientContext}
           projection={projectionState.projection}
           projectionError={projectionState.projectionError}
-          readyCount={readyCount}
-          totalIngredients={totalIngredients}
           ingredientsTriggerRef={ingredientsTriggerRef}
           onOpenIngredientsSheet={() => setShowIngredientsSheet(true)}
           onRetryViewSave={navigation.retrySaveCookingView}

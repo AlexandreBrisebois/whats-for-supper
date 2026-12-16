@@ -57,7 +57,7 @@ public class ManagementServiceTests : IAsyncLifetime
         {
             var result = await _service.RestoreAsync(); Assert.Equal(0, result.Errors);
             _db.ChangeTracker.Clear(); var saved = await _db.Recipes.SingleAsync(r => r.Id == recipe.Id);
-            Assert.Equal(expected, saved.Servings); Assert.Contains("340 g pasta", saved.Ingredients);
+            Assert.Equal(expected, saved.Servings); Assert.Contains("340 g pasta", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(saved));
         }
     }
 
@@ -287,7 +287,7 @@ public class ManagementServiceTests : IAsyncLifetime
     {
         var id = Guid.NewGuid();
         const string explanation = "The import did not provide usable cooking steps. Please review and correct them.";
-        _db.Recipes.Add(new Recipe { Id = id, Name = "System review", Ingredients = "[\"Salt\"]", SourceUrl = "https://example.invalid/review" });
+        _db.Recipes.Add(new Recipe { Id = id, Name = "System review", RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"Salt\"]}", SourceUrl = "https://example.invalid/review" });
         _db.RecipeImportReports.Add(new RecipeImportReport { RecipeId = id, Reasons = ["steps"], Note = explanation, Status = RecipeImportReportStatus.ReadyToReview });
         await _db.SaveChangesAsync();
         await _recipeStore.WriteInfoAsync(new RecipeInfo { Id = id, Name = "System review", SourceUrl = "https://example.invalid/review" });
@@ -905,7 +905,7 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.NotNull(restored.MealTypes);
         Assert.Equal(["Supper", "Sides"], restored.MealTypes!);
         Assert.Equal("Legacy Recipe", restored.Name);
-        Assert.Equal("[\"orzo\", \"tomato\"]", restored.Ingredients);
+        Assert.Equal(["orzo", "tomato"], RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(restored));
         Assert.Equal("https://example.test/legacy", restored.SourceUrl);
         Assert.True(restored.IsVegetarian);
     }
@@ -967,7 +967,7 @@ public class ManagementServiceTests : IAsyncLifetime
             MealTypes = ["Supper"],
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
-            Ingredients = "[\"lentils\"]"
+            RawMetadata = """{"recipeIngredient":["lentils"]}"""
         });
         await _db.SaveChangesAsync();
 
@@ -1035,7 +1035,7 @@ public class ManagementServiceTests : IAsyncLifetime
             CuisineType = "French",
             MealTypes = ["Supper", "Weeknight"],
             IsVegetarian = true,
-            Ingredients = "[\"lentils\",\"tomato\"]",
+            RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"lentils\",\"tomato\"]}",
             SourceUrl = "https://example.test/lentils",
             CreatedAt = DateTimeOffset.Parse("2026-09-21T12:00:00Z"),
             UpdatedAt = DateTimeOffset.Parse("2026-09-21T12:00:00Z")
@@ -1065,7 +1065,7 @@ public class ManagementServiceTests : IAsyncLifetime
         Assert.NotNull(restoredRecipe.MealTypes);
         Assert.Equal(["Supper", "Weeknight"], restoredRecipe.MealTypes!);
         Assert.True(restoredRecipe.IsVegetarian);
-        DatabaseSeeds.AssertSameJson("[\"lentils\",\"tomato\"]", restoredRecipe.Ingredients);
+        Assert.Equal(["lentils", "tomato"], RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(restoredRecipe));
         Assert.Equal("https://example.test/lentils", restoredRecipe.SourceUrl);
         Assert.NotNull(restoredPlan);
         Assert.Equal(weekStart, restoredPlan!.WeekStartDate);

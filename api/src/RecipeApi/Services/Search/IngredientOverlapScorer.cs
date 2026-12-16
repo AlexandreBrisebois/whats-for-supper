@@ -83,14 +83,17 @@ public static partial class IngredientOverlapScorer
         return builder.ToString();
     }
 
-    public static IngredientOverlapScore Score(string? query, string? recipeName, string? ingredientsJson)
+    public static IngredientOverlapScore Score(string? query, string? recipeName, string? ingredientsJson) =>
+        Score(query, recipeName, RecipeSearchDocumentBuilder.ReadIngredients(ingredientsJson));
+
+    public static IngredientOverlapScore Score(string? query, string? recipeName, IEnumerable<string> ingredientLines)
     {
         var queryTerms = ExtractQueryTerms(query);
         if (queryTerms.Count < 2)
             return new IngredientOverlapScore(false, 0, queryTerms.Count, 0d, false, 0d);
 
         var ingredientTokens = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var line in RecipeSearchDocumentBuilder.ReadIngredients(ingredientsJson))
+        foreach (var line in ingredientLines)
             AddFoldedTokens(line, ingredientTokens);
 
         var matchedTerms = 0;

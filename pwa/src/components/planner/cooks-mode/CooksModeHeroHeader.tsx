@@ -25,7 +25,7 @@ export function CookingViewToggle({
       aria-label={t('cook.view', 'View')}
       data-testid="cooking-view-toggle"
       onClick={(event) => event.stopPropagation()}
-      className="relative z-20 inline-flex min-h-12 shrink-0 rounded-full border border-chrome-line bg-white/95 p-0.5 text-ink-body shadow-sm backdrop-blur-md"
+      className="relative z-20 inline-flex min-h-12 max-w-full flex-wrap rounded-3xl border border-chrome-line bg-white/95 p-0.5 text-ink-body shadow-sm backdrop-blur-md"
     >
       {(['step-by-step', 'all-steps'] as const).map((mode) => {
         const selected = cookingViewMode === mode;
@@ -230,17 +230,22 @@ export function CooksModeHeroHeader({
                     window.open(originalUrl, '_blank', 'noopener,noreferrer');
                 } else onOpenOriginals();
               }}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-chrome-line bg-white/95 px-3 py-2 text-sm font-semibold text-ink-body shadow-md transition hover:bg-white active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-[48px] max-w-full items-center justify-center gap-2 rounded-full border border-chrome-line bg-white/95 px-3 py-2 text-sm font-semibold text-ink-body shadow-md transition hover:bg-white active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-wait disabled:opacity-60"
             >
               {originalUrl ? (
-                <ExternalLink size={18} aria-hidden="true" />
+                <ExternalLink size={18} aria-hidden="true" className="shrink-0" />
               ) : (
-                <Images size={18} aria-hidden="true" />
+                <Images size={18} aria-hidden="true" className="shrink-0" />
               )}
-              {t('recipes.viewOriginal', 'View Original')}
+              <span className="min-w-0 break-words">
+                {t('recipes.viewOriginal', 'View Original')}
+              </span>
             </button>
           )}
-          <div data-testid="cooks-mode-top-actions" className="ml-auto flex items-center gap-2">
+          <div
+            data-testid="cooks-mode-top-actions"
+            className="ml-auto flex max-w-full flex-wrap items-center gap-2"
+          >
             {hasInstructions && !isEditing && recipeDetails?.canReimport && (
               <button
                 type="button"

@@ -44,7 +44,7 @@ public class WorkflowStandardizationIntegrationTests : IAsyncLifetime
             Id = recipeId,
             Name = "Spaghetti Carbonara",
             Description = "Creamy pasta with pancetta",
-            Ingredients = "[\"spaghetti\", \"eggs\", \"pancetta\"]",
+            RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"spaghetti\", \"eggs\", \"pancetta\"]}",
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };

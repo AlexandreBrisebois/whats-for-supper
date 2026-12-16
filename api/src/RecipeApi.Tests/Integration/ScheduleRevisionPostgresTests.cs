@@ -37,7 +37,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                 {
                     Id = recipeId,
                     Name = "Postgres Revision Stew",
-                    Ingredients = "[\"3 potatoes\",\"1 carrot\"]",
                     StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("potatoes", "3", null), ("carrot", "1", null)], 4),
                     IsReady = true,
                     Servings = 4,
@@ -134,7 +133,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                     {
                         Id = recipeA,
                         Name = "Concurrent A",
-                        Ingredients = "[\"2 apples\"]",
                         StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("apples", "2", null)], 4),
                         IsReady = true,
                         Servings = 4,
@@ -143,7 +141,6 @@ public sealed class ScheduleRevisionPostgresTests(ITestOutputHelper output)
                     {
                         Id = recipeB,
                         Name = "Concurrent B",
-                        Ingredients = "[\"3 bananas\"]",
                         StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("bananas", "3", null)], 4),
                         IsReady = true,
                         Servings = 4,

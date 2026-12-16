@@ -283,7 +283,6 @@ public sealed class HostingSlice2PostgresTests(ITestOutputHelper output)
                 {
                     Name = "Pasta",
                     Servings = 2,
-                    Ingredients = "[\"200 g pasta\"]",
                     RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}",
                     StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("pasta", "200", "g")], 2),
                 };

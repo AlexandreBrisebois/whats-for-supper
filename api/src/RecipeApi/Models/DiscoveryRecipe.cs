@@ -22,8 +22,11 @@ public class DiscoveryRecipe
     [Column("description")]
     public string? Description { get; set; }
 
-    [Column("ingredients", TypeName = "jsonb")]
-    public string? Ingredients { get; set; }
+    [Column("structured_content", TypeName = "jsonb")]
+    public string? StructuredContent { get; set; }
+
+    [Column("raw_metadata", TypeName = "jsonb")]
+    public string? RawMetadata { get; set; }
 
     [Column("servings")]
     public int? Servings { get; set; }
@@ -61,7 +64,8 @@ public class DiscoveryRecipe
         IsVegetarian = IsVegetarian,
         LastCookedDate = LastCookedDate,
         CreatedAt = CreatedAt,
-        Ingredients = Ingredients,
+        StructuredContent = StructuredContent,
+        RawMetadata = RawMetadata,
         Servings = Servings
     };
 }

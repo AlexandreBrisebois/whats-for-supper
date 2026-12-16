@@ -45,7 +45,6 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                 Id = recipeId,
                 Name = "Shareable Pasta",
                 Description = "Tomato pasta for weeknights.",
-                Ingredients = """["Pasta","Tomato sauce","Basil"]""",
                 RawMetadata = """{"recipeInstructions":["Boil pasta","Finish in sauce"]}""",
                 SourceUrl = "https://example.com/shareable-pasta",
                 MealTypes = ["Supper"],
@@ -84,7 +83,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         var bundle = doc.RootElement;
         var exportedRecipe = bundle.GetProperty("recipe");
 
-        Assert.Equal("1.0", bundle.GetProperty("version").GetString());
+        Assert.Equal("2.0", bundle.GetProperty("version").GetString());
         Assert.Equal("Shareable Pasta", exportedRecipe.GetProperty("name").GetString());
         Assert.Equal("Tomato pasta for weeknights.", exportedRecipe.GetProperty("description").GetString());
         Assert.Equal("https://example.com/shareable-pasta", exportedRecipe.GetProperty("sourceUrl").GetString());
@@ -287,7 +286,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/recipes/import-bundle")
         {
-            Content = new StringContent("""{"version":"1.0","recipe":null}""", Encoding.UTF8, "application/json"),
+            Content = new StringContent("""{"version":"2.0","recipe":null}""", Encoding.UTF8, "application/json"),
         };
         request.Headers.Add("X-Family-Member-Id", _factory.DefaultFamilyMemberId.ToString());
 
@@ -302,7 +301,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         using var request = BuildBundleRequest(
             new
             {
-                version = "1.0",
+                version = "2.0",
                 recipe = new
                 {
                     name = "Imported Shared Recipe",
@@ -329,6 +328,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                     category = "Soup",
                     isSynthesized = true,
                 },
+                recipeJson = BuildSampleRecipeJson("Imported Shared Recipe", ["1 onion", "2 carrots"], ["Chop vegetables", "Simmer gently"]),
                 info = new
                 {
                     exportedAtUtc = "2026-05-14T16:00:00Z",
@@ -380,7 +380,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         using var request = BuildBundleRequest(
             new
             {
-                version = "1.0",
+                version = "2.0",
                 recipe = new
                 {
                     name = "Full Fidelity Recipe",
@@ -393,6 +393,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                     rating = 3,
                     isSynthesized = true,
                 },
+                recipeJson = BuildSampleRecipeJson("Full Fidelity Recipe", ["A"], ["B"]),
                 info = new
                 {
                     exportedAtUtc = "2026-05-14T16:00:00Z",
@@ -421,12 +422,12 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ImportBundle_WithoutCategoryOrMealTypes_QueuesCategorizeRecipeWorkflow()
+    public async Task ImportBundle_WithoutCategoryOrMealTypes_ZeroAi_DoesNotQueueCategorizeRecipeWorkflow()
     {
         using var request = BuildBundleRequest(
             new
             {
-                version = "1.0",
+                version = "2.0",
                 recipe = new
                 {
                     name = "Uncategorized Shared Soup",
@@ -437,6 +438,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                     },
                     isSynthesized = false,
                 },
+                recipeJson = BuildSampleRecipeJson("Uncategorized Shared Soup", ["2 carrots", "1 L broth"], ["Simmer"]),
                 info = new
                 {
                     exportedAtUtc = "2026-05-14T16:00:00Z",
@@ -449,14 +451,9 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         var response = await _client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var recipeId = doc.RootElement.GetProperty("data").GetProperty("id").GetGuid();
-
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var workflow = Assert.Single(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
-        using var parameters = JsonDocument.Parse(workflow.Parameters!);
-        Assert.Equal(recipeId.ToString(), parameters.RootElement.GetProperty("recipeId").GetString());
+        Assert.Empty(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
     }
 
     [Fact]
@@ -465,7 +462,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
         using var request = BuildBundleRequest(
             new
             {
-                version = "1.0",
+                version = "2.0",
                 recipe = new
                 {
                     name = "Legacy Shared Dinner",
@@ -478,6 +475,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                     mealTypes = Array.Empty<string>(),
                     isSynthesized = false,
                 },
+                recipeJson = BuildSampleRecipeJson("Legacy Shared Dinner", ["Pasta"], ["Boil"]),
                 info = new
                 {
                     exportedAtUtc = "2026-05-14T16:00:00Z",
@@ -505,12 +503,12 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ImportBundle_WithInvalidLegacyCategoryAndEmptyMealTypes_QueuesCategorizeRecipeWorkflow()
+    public async Task ImportBundle_WithInvalidLegacyCategoryAndEmptyMealTypes_ZeroAi_DoesNotQueueCategorizeRecipeWorkflow()
     {
         using var request = BuildBundleRequest(
             new
             {
-                version = "1.0",
+                version = "2.0",
                 recipe = new
                 {
                     name = "Legacy Invalid Category Soup",
@@ -523,6 +521,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                     mealTypes = Array.Empty<string>(),
                     isSynthesized = false,
                 },
+                recipeJson = BuildSampleRecipeJson("Legacy Invalid Category Soup", ["Broth"], ["Simmer"]),
                 info = new
                 {
                     exportedAtUtc = "2026-05-14T16:00:00Z",
@@ -537,8 +536,53 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        Assert.Single(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
+        Assert.Empty(db.WorkflowInstances.Where(i => i.WorkflowId == "categorize-recipe"));
     }
+
+    private static string BuildSampleRecipeJson(string name, string[] ingredients, string[] steps) =>
+        JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org/",
+            ["@type"] = "Recipe",
+            ["inLanguage"] = "en",
+            ["name"] = name,
+            ["recipeIngredient"] = ingredients,
+            ["supply"] = ingredients.Select((ing, idx) => new Dictionary<string, object?>
+            {
+                ["@type"] = "HowToSupply",
+                ["identifier"] = $"supply-{idx + 1:00}-item",
+                ["name"] = ing,
+                ["description"] = ing
+            }).ToArray(),
+            ["tool"] = Array.Empty<object>(),
+            ["recipeInstructions"] = new[]
+            {
+                new Dictionary<string, object?>
+                {
+                    ["@type"] = "HowToSection",
+                    ["identifier"] = "section-01",
+                    ["position"] = 1,
+                    ["name"] = "Instructions",
+                    ["itemListElement"] = steps.Select((step, sIdx) => new Dictionary<string, object?>
+                    {
+                        ["@type"] = "HowToStep",
+                        ["identifier"] = $"step-01-{sIdx + 1:00}",
+                        ["position"] = sIdx + 1,
+                        ["text"] = step,
+                        ["itemListElement"] = new[]
+                        {
+                            new Dictionary<string, object?>
+                            {
+                                ["@type"] = "HowToDirection",
+                                ["identifier"] = $"dir-01-{sIdx + 1:00}-01",
+                                ["position"] = 1,
+                                ["text"] = step
+                            }
+                        }
+                    }).ToArray()
+                }
+            }
+        });
 
     private HttpRequestMessage BuildBundleRequest<TBody>(TBody body)
     {

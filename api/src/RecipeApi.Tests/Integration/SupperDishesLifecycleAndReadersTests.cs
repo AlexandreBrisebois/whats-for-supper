@@ -64,8 +64,6 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             IsReady = true,
             IsDiscoverable = true,
             SupperSuitable = true,
-            Ingredients = JsonSerializer.Serialize(lines.Select(l =>
-                string.IsNullOrWhiteSpace(l.unit) ? $"{l.amount} {l.name}" : $"{l.amount} {l.unit} {l.name}")),
             StructuredContent = lines.Length > 0
                 ? SupperServingsPostgresTests.BuildStructuredContent(lines.Select(l => (l.name, (string?)l.amount, l.unit)), servings)
                 : null,
@@ -314,9 +312,9 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             (lasagna, "main", 0),
             (caesar, "side", 1)));
         db.AddDiscoverable(
-            new DiscoveryRecipe { Id = lasagna.Id, Name = lasagna.Name, MealTypes = lasagna.MealTypes, SupperSuitable = true, Ingredients = "[]" },
-            new DiscoveryRecipe { Id = caesar.Id, Name = caesar.Name, MealTypes = caesar.MealTypes, SupperSuitable = true, Ingredients = "[]" },
-            new DiscoveryRecipe { Id = curry.Id, Name = curry.Name, MealTypes = curry.MealTypes, SupperSuitable = true, Ingredients = "[]" });
+            new DiscoveryRecipe { Id = lasagna.Id, Name = lasagna.Name, MealTypes = lasagna.MealTypes, SupperSuitable = true },
+            new DiscoveryRecipe { Id = caesar.Id, Name = caesar.Name, MealTypes = caesar.MealTypes, SupperSuitable = true },
+            new DiscoveryRecipe { Id = curry.Id, Name = curry.Name, MealTypes = curry.MealTypes, SupperSuitable = true });
         foreach (var m in members)
         {
             db.RecipeVotes.AddRange(

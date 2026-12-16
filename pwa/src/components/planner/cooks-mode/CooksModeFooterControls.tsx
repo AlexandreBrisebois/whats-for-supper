@@ -23,8 +23,6 @@ export interface CooksModeFooterControlsProps {
   ingredientContext?: IngredientContext;
   projection?: IngredientProjection;
   projectionError?: boolean;
-  readyCount: number;
-  totalIngredients: number;
   ingredientsTriggerRef: RefObject<HTMLButtonElement | null>;
   onOpenIngredientsSheet: () => void;
   onRetryViewSave: () => void;
@@ -100,7 +98,7 @@ export function CooksModeFooterControls({
       )}
       <div
         data-testid="cooks-mode-controls"
-        className={`px-3 sm:px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 flex flex-nowrap items-center gap-2 sm:gap-3 bg-white border-t border-chrome-line shrink-0 ${isEditing ? 'max-md:hidden' : ''}`}
+        className={`px-3 sm:px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 flex flex-wrap items-center gap-2 sm:gap-3 bg-white border-t border-chrome-line shrink-0 ${isEditing ? 'max-md:hidden' : ''}`}
       >
         {showBackButton && (
           <button
@@ -110,7 +108,7 @@ export function CooksModeFooterControls({
             data-testid="cooks-mode-step-prev"
             className={
               compactStepFooter
-                ? 'inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body transition hover:bg-charcoal-50 active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50 sm:text-base'
+                ? 'inline-flex min-h-12 min-w-12 flex-1 items-center justify-center gap-1 rounded-2xl border border-chrome-line bg-white px-3 py-2 text-sm font-semibold text-ink-body transition hover:bg-charcoal-50 active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50 sm:text-base'
                 : 'inline-flex h-auto min-h-12 min-w-0 flex-auto items-center justify-center space-x-2 whitespace-normal rounded-2xl border border-chrome-line bg-white px-6 py-2 text-base font-semibold text-ink-body transition-all hover:bg-terracotta-50 active:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50'
             }
           >
@@ -120,9 +118,9 @@ export function CooksModeFooterControls({
               className="shrink-0"
             />
             {compactStepFooter ? (
-              <span className="truncate">{t('cook.back', 'Back')}</span>
+              <span className="min-w-0 truncate">{t('cook.back', 'Back')}</span>
             ) : (
-              <span>{t('cook.back', 'Back')}</span>
+              <span className="min-w-0 break-words">{t('cook.back', 'Back')}</span>
             )}
           </button>
         )}
@@ -136,12 +134,12 @@ export function CooksModeFooterControls({
             title={compactStepFooter ? peekLabel : undefined}
             className={
               compactStepFooter
-                ? 'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-chrome-line bg-white text-ink-body transition hover:bg-charcoal-50 active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body'
+                ? 'inline-flex min-h-12 min-w-12 h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-chrome-line bg-white text-ink-body transition hover:bg-charcoal-50 active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body'
                 : 'inline-flex h-auto min-h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-chrome-line bg-white px-2.5 py-2 text-sm font-semibold text-ink-body transition hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body'
             }
           >
             <ListChecks size={20} aria-hidden="true" className="shrink-0 text-ink-body" />
-            {!compactStepFooter && <span className="truncate">{peekLabel}</span>}
+            {!compactStepFooter && <span className="min-w-0 truncate">{peekLabel}</span>}
           </button>
         )}
         {!((projection?.preparation || projection?.dishPreparation) && isCompletionAction) && (
@@ -154,14 +152,14 @@ export function CooksModeFooterControls({
             aria-label={nextAriaLabel}
             className={
               compactStepFooter
-                ? 'inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-2xl bg-hearth-fill px-3 py-2 text-center text-sm font-bold leading-tight whitespace-normal text-cream-100 shadow-sm transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50 sm:text-base'
+                ? 'inline-flex min-h-12 min-w-12 flex-1 items-center justify-center gap-1 rounded-2xl bg-hearth-fill px-3 py-2 text-center text-sm font-bold leading-tight whitespace-normal text-cream-100 shadow-sm transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50 sm:text-base'
                 : 'inline-flex h-auto min-h-12 min-w-0 flex-auto items-center justify-center gap-1.5 whitespace-normal rounded-2xl bg-hearth-fill px-5 py-2 text-lg font-bold text-cream-100 shadow-sm transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50'
             }
           >
             {isCompletionAction && !checkingPreparation && (
               <Check size={18} strokeWidth={2.5} aria-hidden="true" className="shrink-0" />
             )}
-            <span>{nextLabel}</span>
+            <span className="min-w-0 break-words">{nextLabel}</span>
             {!isCompletionAction && (
               <ChevronRight
                 size={compactStepFooter ? 18 : 20}

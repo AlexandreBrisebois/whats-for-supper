@@ -13,8 +13,8 @@ public sealed class RecipeContentConflictException(string currentContentRevision
 
 internal static class RecipeContentRevision
 {
-    public static string Legacy(Recipe recipe) => "legacy." + Convert.ToHexString(SHA256.HashData(
-        JsonSerializer.SerializeToUtf8Bytes(new { recipe.Id, Ingredients = Stable(recipe.Ingredients), recipe.Servings, RawMetadata = Stable(recipe.RawMetadata) })));
+    public static string Legacy(Recipe recipe, string? legacyIngredients = null) => "legacy." + Convert.ToHexString(SHA256.HashData(
+        JsonSerializer.SerializeToUtf8Bytes(new { recipe.Id, Ingredients = Stable(legacyIngredients), recipe.Servings, RawMetadata = Stable(recipe.RawMetadata) })));
 
     private static string? Stable(string? value)
     {

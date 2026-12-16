@@ -33,7 +33,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                 });
                 using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var recipes = new[] { new Recipe { Name = "Known", Servings = 4, IsSynthesized = true }, new Recipe { Name = "Unknown", Servings = null, IsSynthesized = true } };
-                foreach (var row in recipes) { row.RawMetadata = "{\"recipeYield\":\"4 portions\"}"; row.Ingredients = "[\"510 g beef\",\"340 g pasta\"]"; }
+                foreach (var row in recipes) { row.RawMetadata = "{\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"]}"; }
                 db.Recipes.AddRange(recipes); await db.SaveChangesAsync(); using var client = factory.CreateAuthenticatedClient();
                 foreach (var row in recipes)
                 {
@@ -69,7 +69,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                     foreach (var row in recipes)
                     {
                         await RecipeServingsTests.Sync(db, scope.ServiceProvider.GetRequiredService<IStorageProvider>(), new WorkflowTask { Payload = JsonSerializer.Serialize(new { recipeId = row.Id }) });
-                        var saved = await db.Recipes.SingleAsync(r => r.Id == row.Id); Assert.Equal(row.Id == recipes[0].Id ? 3 : 2, saved.Servings); Assert.Equal(RecipeMapper.DeserializeIngredients(row.Ingredients), RecipeMapper.DeserializeIngredients(saved.Ingredients));
+                        var saved = await db.Recipes.SingleAsync(r => r.Id == row.Id); Assert.Equal(row.Id == recipes[0].Id ? 3 : 2, saved.Servings); Assert.Equal(RecipeMapper.GetUnscaledIngredientLines(row), RecipeMapper.GetUnscaledIngredientLines(saved));
                         var info = JsonSerializer.Serialize(await scope.ServiceProvider.GetRequiredService<IRecipeStore>().ReadInfoAsync(row.Id), JsonDefaults.CamelCase); Assert.DoesNotContain("servings", info); Assert.DoesNotContain("recipeYield", info);
                     }
                     using var restoreResponse = await client.PostAsync($"/api/management/recovery/restore/{snapshot.SnapshotId}", null);
@@ -157,7 +157,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                 }
             }
             await RejectNonPositive();
-            await using (var setupCmd = new NpgsqlCommand("INSERT INTO recipes (id,rating,is_discoverable,is_ready,ingredients) VALUES ('11111111-1111-1111-1111-111111111111',0,true,true,'[\"340 g pasta\"]'); DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings", connection))
+            await using (var setupCmd = new NpgsqlCommand("INSERT INTO recipes (id,rating,is_discoverable,is_ready,raw_metadata) VALUES ('11111111-1111-1111-1111-111111111111',0,true,true,'{\"recipeIngredient\":[\"340 g pasta\"]}'); DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings", connection))
                 await setupCmd.ExecuteNonQueryAsync();
             var compatibility = await File.ReadAllTextAsync(Path.Combine(TomorrowPushPostgresTests.Root(), "api/database/compatibility.sql"));
             for (var attempt = 0; attempt < 2; attempt++)
@@ -170,8 +170,8 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                     Assert.Equal(DBNull.Value, await tableCmd.ExecuteScalarAsync());
                 await RejectNonPositive();
             }
-            await using var ingredientsCmd = new NpgsqlCommand("SELECT ingredients::text FROM recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection);
-            Assert.Contains("340 g pasta", (string)(await ingredientsCmd.ExecuteScalarAsync())!);
+            await using var rawCmd = new NpgsqlCommand("SELECT raw_metadata::text FROM recipes WHERE id='11111111-1111-1111-1111-111111111111'", connection);
+            Assert.Contains("340 g pasta", (string)(await rawCmd.ExecuteScalarAsync())!);
         });
     }
 

@@ -23,7 +23,6 @@ public class SyncRecipeProcessorTests
             StructuredContent = JsonSerializer.Serialize(export.Content, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
             RawMetadata = export.RawMetadata,
             Servings = export.Content.Servings,
-            Ingredients = "[]"
         };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();

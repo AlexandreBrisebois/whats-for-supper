@@ -261,7 +261,8 @@ internal static class WorkflowProcessorHistoryFormatter
             "ConvertPdf" => Processors.PdfConversionProcessor.ValidateOriginalHistory(request.Task.Payload),
             "RecipeReady" => Processors.RecipeReadyProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult),
             "FetchUrlContent" => Agents.WebAcquisitionAgent.ValidateOriginalHistory(request.Task.Payload),
-            "ExtractRecipe" or "GenerateDescription" or "SynthesizeRecipe" => Agents.RecipeAgentSupport.ValidateOriginalHistory(request.Task.Payload),
+            "ExtractRecipe" or "SynthesizeRecipe" => Agents.RecipeAgentSupport.ValidateExtractionOrSynthesisHistory(request.Task.Payload, outcome.ReturnedResult),
+            "GenerateDescription" => Agents.RecipeAgentSupport.ValidateOriginalHistory(request.Task.Payload),
             "GenerateHero" => Agents.RecipeHeroAgent.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult),
             "CompleteRecipeImportReport" => Processors.CompleteRecipeImportReportProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult, request.Task.InstanceId),
             "CategorizeIngredients" => Processors.CategorizeIngredientsProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult),
@@ -272,8 +273,29 @@ internal static class WorkflowProcessorHistoryFormatter
             _ => null
         };
 
+        if (request.Task.ProcessorName is "ExportRecipes" or "ImportRecipes")
+            ValidatePortabilityReceipt(request.Task.Payload, outcome.ReturnedResult);
+
         if (recipeId is { } id)
             ValidateRecipeAssociation(request, id);
+    }
+
+    private static void ValidatePortabilityReceipt(string? payload, string? returnedResult)
+    {
+        Require(!string.IsNullOrWhiteSpace(payload));
+        using var payloadDoc = JsonDocument.Parse(payload!);
+        Require(payloadDoc.RootElement.TryGetProperty("exportId", out var exportProp)
+            && exportProp.ValueKind == JsonValueKind.String
+            && Management.RecipeLibraryExportService.IsValidExportId(exportProp.GetString()));
+        var exportId = exportProp.GetString()!;
+
+        if (!string.IsNullOrWhiteSpace(returnedResult))
+        {
+            using var resultDoc = JsonDocument.Parse(returnedResult);
+            Require(resultDoc.RootElement.ValueKind == JsonValueKind.Object);
+            if (resultDoc.RootElement.TryGetProperty("exportId", out var retExport))
+                Require(retExport.ValueKind == JsonValueKind.String && string.Equals(retExport.GetString(), exportId, StringComparison.Ordinal));
+        }
     }
 
     private static void ValidateStructuredOperations(WorkflowProcessorAttempt attempt, Request request, Outcome outcome)

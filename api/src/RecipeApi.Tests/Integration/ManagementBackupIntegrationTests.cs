@@ -213,7 +213,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             RawMetadata = raw,
             StructuredContent = System.Text.Json.JsonSerializer.Serialize(content, webJson),
             FoodMappingEvidence = evidence,
-            Ingredients = """["500 g beef","2 carrots"]""",
             Notes = "Original backup note",
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -311,10 +310,10 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         var valid = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == validId);
         Assert.NotNull(valid.StructuredContent);
         Assert.Equal(4, valid.Servings);
-        Assert.Contains("500 g carrots", valid.Ingredients);
+        Assert.Contains("500 g carrots", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(valid));
 
         var legacyArray = await _db.Recipes.AsNoTracking().SingleAsync(r => r.Id == legacyArrayId);
-        Assert.Contains("2 cups flour", legacyArray.Ingredients);
+        Assert.Contains("2 cups flour", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(legacyArray));
 
         Assert.Null(await _db.Recipes.IgnoreQueryFilters().SingleOrDefaultAsync(r => r.Id == legacyStringId));
     }
@@ -334,7 +333,6 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Roasted Chickpea Bowl",
             Description = "Crispy roasted chickpeas.",
-            Ingredients = """["400 g chickpeas","1 tbsp olive oil"]""",
             RawMetadata = schemaOrg,
             ImageCount = 1,
             IsReady = false,

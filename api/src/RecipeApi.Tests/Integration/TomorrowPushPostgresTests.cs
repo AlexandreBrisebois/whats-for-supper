@@ -261,7 +261,6 @@ public class TomorrowPushPostgresTests(ITestOutputHelper output)
             {
                 Id = Selected,
                 Name = "Sunday Chicken",
-                Ingredients = "[\"Carrot\"]",
                 StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)]),
                 IsReady = true
             },
@@ -269,7 +268,6 @@ public class TomorrowPushPostgresTests(ITestOutputHelper output)
             {
                 Id = Other,
                 Name = "Chain Lasagna",
-                Ingredients = "[\"Potato\"]",
                 StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Potato", null, null)]),
                 IsReady = true
             });

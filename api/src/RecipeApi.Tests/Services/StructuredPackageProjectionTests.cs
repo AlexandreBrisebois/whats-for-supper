@@ -29,7 +29,6 @@ public sealed class StructuredPackageProjectionTests
         {
             Servings = basis,
             StructuredContent = JsonSerializer.Serialize(content, Json),
-            Ingredients = "[\"original source tomatoes\"]",
             RawMetadata = "{\"recipeIngredient\":[\"original source tomatoes\"]}"
         }, row);
     }

@@ -18,7 +18,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
     public async Task TonightReplacement_GuardConflictHasNoPlanOrPublicationSideEffects()
     {
         var recipe = Guid.NewGuid();
-        _db.Recipes.Add(new Recipe { Id = recipe, Name = "Retained supper", Ingredients = "[]" });
+        _db.Recipes.Add(new Recipe { Id = recipe, Name = "Retained supper" });
         _db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 11), Dishes = SupperDishTestHelpers.SingleDish(recipe) });
         await _db.SaveChangesAsync();
         var plansBefore = _db.WeeklyPlans.Count();
@@ -40,14 +40,12 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
         {
             Id = Guid.NewGuid(),
             Name = "Carrot supper",
-            Ingredients = "[\"carrots\"]",
             StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildStructuredContent([("carrots", null, null)])
         };
         var existing = new Recipe
         {
             Id = Guid.NewGuid(),
             Name = "Onion supper",
-            Ingredients = "[\"onions\"]",
             StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildStructuredContent([("onions", null, null)])
         };
         _db.Recipes.AddRange(recipe, existing);
@@ -86,7 +84,6 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
         {
             Id = Guid.NewGuid(),
             Name = "Move this",
-            Ingredients = "[\"carrots\"]",
             StructuredContent = RecipeApi.Tests.Integration.SupperServingsPostgresTests.BuildStructuredContent([("carrots", null, null)])
         };
         var malformed = new Recipe
@@ -129,7 +126,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
     public async Task PlanLater_FullTargetSpillsToFollowingWeekAndPublishesAffectedWeeks()
     {
         var monday = new DateOnly(2026, 10, 12);
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Full week", Ingredients = "[]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Full week" };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent { Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         _db.CalendarEvents.AddRange(Enumerable.Range(0, 7).Select(i => new CalendarEvent
@@ -153,7 +150,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
     public async Task TomorrowPush_FirstGapStopsMovementAndPublicationFailureNeverMeansRollback()
     {
         var sunday = new DateOnly(2026, 10, 11); var recipe = Guid.NewGuid();
-        _db.Recipes.Add(new Recipe { Id = recipe, Name = "First gap", Ingredients = "[]" });
+        _db.Recipes.Add(new Recipe { Id = recipe, Name = "First gap" });
         var source = new CalendarEvent { Id = Guid.NewGuid(), Date = sunday, Dishes = SupperDishTestHelpers.SingleDish(recipe) };
         var monday = new CalendarEvent { Id = Guid.NewGuid(), Date = sunday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(recipe), Status = CalendarEventStatus.Locked, VoteCount = 7 };
         var sentinel = new CalendarEvent { Id = Guid.NewGuid(), Date = sunday.AddDays(3), Dishes = SupperDishTestHelpers.SingleDish(recipe) };
@@ -173,7 +170,7 @@ public class ScheduleServiceMovementTests : ScheduleServiceTestBase
     public async Task TomorrowPush_CancellationBeforeCommitLeavesSourceUntouched()
     {
         var recipe = Guid.NewGuid(); var source = new CalendarEvent { Date = new(2026, 10, 11), Dishes = SupperDishTestHelpers.SingleDish(recipe) };
-        _db.Recipes.Add(new Recipe { Id = recipe, Name = "Cancelled", Ingredients = "[]" }); _db.CalendarEvents.Add(source); await _db.SaveChangesAsync();
+        _db.Recipes.Add(new Recipe { Id = recipe, Name = "Cancelled" }); _db.CalendarEvents.Add(source); await _db.SaveChangesAsync();
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _movement.MoveScheduleEventAsync(new MoveScheduleDto(0, recipe, 0, "tomorrow", 1, 6), referenceWeekStartDate: new DateOnly(2026, 10, 5), ct: cancellation.Token));
         Assert.Equal(new DateOnly(2026, 10, 11), source.Date);

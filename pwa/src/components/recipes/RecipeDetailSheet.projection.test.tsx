@@ -177,7 +177,9 @@ describe('dated ingredient projection', () => {
       props.recipeId,
       props.ingredientContext
     );
-    expect(screen.queryByTestId('recipe-instruction-limitation')).not.toBeInTheDocument();
+    expect(screen.getByTestId('recipe-instruction-limitation')).toHaveTextContent(
+      'Ingredients are adjusted; step amounts remain original.'
+    );
     expect(mockUpdateRecipe).not.toHaveBeenCalled();
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
   });
@@ -522,8 +524,8 @@ describe('dated ingredient projection', () => {
         )
       ).toBeVisible()
     );
-    expect(within(instructions).getByRole('heading', { name: 'Sauce' })).toBeVisible();
-    expect(within(instructions).getByRole('heading', { name: 'Finish' })).toBeVisible();
+    expect(within(instructions).getByRole('heading', { name: /Sauce/ })).toBeVisible();
+    expect(within(instructions).getByRole('heading', { name: /Finish/ })).toBeVisible();
     expect(
       within(instructions).getByText('Toss with 400 g pasta and salt to taste.')
     ).toBeVisible();
@@ -801,5 +803,193 @@ describe('dated ingredient projection', () => {
     expect(await within(overlay).findByText('400 g pasta')).toBeInTheDocument();
     expect(mockGetRecipe).toHaveBeenCalledTimes(recipeCallsBeforeCook);
     expect(mockGetIngredientProjection).toHaveBeenCalledTimes(projectionCallsBeforeCook);
+  });
+
+  it('shows honesty notice when projectedSteps exists with zero scaled spans, renders scaled/unscaled spans and marginalia in dated and 2/4/6 previews, and edits untouched originalText on v3 recipes', async () => {
+    const id = '550e8400-e29b-41d4-a716-446655440333';
+    mockGetRecipe.mockResolvedValue({
+      id,
+      name: 'Glazed Chicken',
+      servings: 2,
+      isReady: true,
+      contentSchemaVersion: 3,
+      contentRevision: 'rev-v3',
+      mealTypes: ['Supper'],
+      ingredients: ['2 cloves garlic', '2 tbsp sesame oil'],
+      ingredientLines: [
+        {
+          id: '550e8400-e29b-41d4-a716-446655440334',
+          description: 'cloves garlic',
+          amount: { kind: 'scalar', value: { n: '2', d: '1' } },
+          amountText: '2',
+          unit: { text: 'cloves', definitionId: null },
+          scaling: 'proportional',
+          package: null,
+          shopping: { name: 'garlic', foodId: null, mappingRevision: null },
+          provenance: { origin: 'source', sourceRef: null, protectedFields: [] },
+        },
+      ],
+      instructionSections: [
+        {
+          id: '550e8400-e29b-41d4-a716-446655440335',
+          name: 'Instructions',
+          steps: [
+            {
+              id: '550e8400-e29b-41d4-a716-446655440336',
+              text: 'Add 2 cloves garlic and half the oil.',
+              textRevision: 'tr-1',
+              bindings: [],
+            },
+          ],
+        },
+      ],
+      recipeInstructions: [
+        {
+          '@type': 'HowToSection',
+          name: 'Instructions',
+          itemListElement: [
+            { '@type': 'HowToStep', text: 'Add 2 cloves garlic and half the oil.' },
+          ],
+        },
+      ],
+    });
+    mockGetIngredientProjection.mockResolvedValue({
+      recipeId: id,
+      supperDate: '2026-10-14',
+      context: 'proposed',
+      baseServings: 2,
+      targetServings: 4,
+      factor: 2,
+      version: 'dated-zero-scaled',
+      status: 'scaled',
+      editable: true,
+      lines: [
+        {
+          ingredientLineId: '550e8400-e29b-41d4-a716-446655440334',
+          stepNumbers: [1],
+          originalText: '2 cloves garlic',
+          name: 'garlic',
+          quantity: 4,
+          unitText: 'cloves',
+          status: 'scaled',
+          issues: [],
+        },
+      ],
+      instructionProjection: {
+        validatedUses: 1,
+        uncertainUses: 0,
+        sections: [
+          {
+            sectionId: '550e8400-e29b-41d4-a716-446655440335',
+            name: 'Instructions',
+            steps: [
+              {
+                stepId: '550e8400-e29b-41d4-a716-446655440336',
+                textRevision: 'tr-1',
+                originalText: 'Add 2 cloves garlic and half the oil.',
+                text: 'Add 2 cloves garlic and half the oil.',
+                projectedSpans: [{ start: 24, end: 36, kind: 'unscaled' }],
+                originalSpans: [{ start: 24, end: 36 }],
+                marginalia: null,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    mockGetIngredientPreview.mockResolvedValue({
+      recipeId: id,
+      baseServings: 2,
+      targetServings: 6,
+      factor: 3,
+      version: 'preview-6-spans',
+      status: 'scaled',
+      lines: [
+        {
+          ingredientLineId: '550e8400-e29b-41d4-a716-446655440334',
+          stepNumbers: [1],
+          originalText: '2 cloves garlic',
+          name: 'garlic',
+          quantity: 6,
+          unitText: 'cloves',
+          status: 'scaled',
+          issues: [],
+        },
+      ],
+      instructionProjection: {
+        validatedUses: 2,
+        uncertainUses: 0,
+        sections: [
+          {
+            sectionId: '550e8400-e29b-41d4-a716-446655440335',
+            name: 'Instructions',
+            steps: [
+              {
+                stepId: '550e8400-e29b-41d4-a716-446655440336',
+                textRevision: 'tr-1',
+                originalText: 'Add 2 cloves garlic and half the oil.',
+                text: 'Add 6 cloves garlic and half the oil.',
+                projectedSpans: [
+                  { start: 4, end: 12, kind: 'scaled' },
+                  { start: 24, end: 36, kind: 'unscaled' },
+                ],
+                originalSpans: [
+                  { start: 4, end: 12 },
+                  { start: 24, end: 36 },
+                ],
+                marginalia: '↳ rice vinegar: 60 ml · spice: 24 g',
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    render(
+      <RecipeDetailSheet
+        recipeId={id}
+        ingredientContext={{ context: 'proposed', supperDate: '2026-10-14' }}
+        onClose={vi.fn()}
+        onUseForDay={vi.fn()}
+        planning={{ plannerDayLabel: 'Wednesday, October 14' }}
+      />
+    );
+
+    const instructions = await screen.findByRole('region', { name: 'Instructions' });
+    await waitFor(() =>
+      expect(screen.getByTestId('recipe-instruction-limitation')).toHaveTextContent(
+        'Ingredients are adjusted; step amounts remain original.'
+      )
+    );
+    expect(within(instructions).queryAllByRole('heading', { name: 'Instructions' })).toHaveLength(
+      1
+    );
+    const unscaledOnly = instructions.querySelector('[data-span-kind="unscaled"]');
+    expect(unscaledOnly).toHaveTextContent('half the oil');
+    expect(unscaledOnly).toHaveClass('font-bold', 'text-ink-body');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview 6 portions' }));
+    await waitFor(() =>
+      expect(screen.queryByTestId('recipe-instruction-limitation')).not.toBeInTheDocument()
+    );
+    const scaledSpan = instructions.querySelector('[data-span-kind="scaled"]');
+    expect(scaledSpan).toHaveTextContent('6 cloves');
+    expect(scaledSpan).toHaveClass(
+      'font-bold',
+      'text-hearth-ink',
+      'underline',
+      'decoration-current',
+      'decoration-2',
+      'underline-offset-4'
+    );
+    expect(within(instructions).getByTestId('step-marginalia')).toHaveTextContent(
+      '↳ rice vinegar: 60 ml · spice: 24 g'
+    );
+
+    fireEvent.click(screen.getByTestId('action-gear-menu'));
+    fireEvent.click(screen.getByTestId('action-edit-recipe'));
+    expect(await screen.findByTestId('recipe-edit-step-0')).toHaveValue(
+      'Add 2 cloves garlic and half the oil.'
+    );
   });
 });

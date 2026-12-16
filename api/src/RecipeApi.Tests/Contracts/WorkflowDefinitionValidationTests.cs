@@ -63,6 +63,55 @@ public class WorkflowDefinitionValidationTests
     }
 
     [Fact]
+    public async Task CorpusRebuildWorkflows_ExistAndDeclareExpectedParametersAndDag()
+    {
+        var repoRoot = FindRepoRoot();
+        var workflowsDir = Path.Combine(repoRoot, "api", "src", "RecipeApi", "Workflows");
+        using var db = TestDbContextFactory.Create();
+        var storage = new InMemoryStorageProvider();
+        var repository = new WorkflowRepository(storage);
+        var orchestrator = new WorkflowOrchestrator(new SystemClock(), repository, db);
+        var registeredProcessors = DiscoverRegisteredProcessorNames(db, repoRoot);
+
+        foreach (var workflowId in new[] { "recipe-corpus-rebuild", "recipe-rebuild" })
+        {
+            var path = Path.Combine(workflowsDir, $"{workflowId}.yaml");
+            Assert.True(File.Exists(path), $"Expected workflow YAML at {path}");
+            await storage.SaveAsync("workflows", $"{workflowId}.yaml", await File.ReadAllTextAsync(path));
+        }
+
+        var coordinator = await orchestrator.GetDefinitionAsync("recipe-corpus-rebuild");
+        Assert.Contains("mode?", coordinator.Parameters);
+        Assert.Contains("force?", coordinator.Parameters);
+        Assert.Contains("regenerateHero?", coordinator.Parameters);
+        Assert.Contains("includeSynthesized?", coordinator.Parameters);
+        Assert.Contains("syncToDisk?", coordinator.Parameters);
+        Assert.Contains("cursor?", coordinator.Parameters);
+        Assert.Contains("batchSize?", coordinator.Parameters);
+        Assert.Contains(coordinator.Tasks, static t => t.Processor == "CorpusRebuildCoordinator");
+        Assert.Contains("CorpusRebuildCoordinator", registeredProcessors);
+
+        var rebuild = await orchestrator.GetDefinitionAsync("recipe-rebuild");
+        Assert.Contains("recipeId", rebuild.Parameters);
+        Assert.Contains("rebuildMode", rebuild.Parameters);
+        Assert.Contains("regenerateHero?", rebuild.Parameters);
+        Assert.Equal(
+            [
+                "convert_pdf",
+                "extract_recipe",
+                "upgrade_synthesized",
+                "generate_hero",
+                "sync_recipe",
+                "categorize_ingredients",
+                "categorize_recipe",
+                "classify_vegetarian",
+                "recipe_ready",
+                "queue_search_index",
+            ],
+            rebuild.Tasks.Select(static t => t.Name).ToArray());
+    }
+
+    [Fact]
     public void ValidateWorkflowGraph_RejectsEmptyDuplicateDanglingCyclicAndUnknownProcessorDefinitions()
     {
         var knownProcessors = new HashSet<string>(StringComparer.Ordinal) { "ExtractRecipe", "SyncRecipe" };

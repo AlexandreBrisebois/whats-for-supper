@@ -629,7 +629,6 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
             IsDiscoverable = true,
             SupperSuitable = true,
             MealTypes = ["Supper"],
-            Ingredients = "[\"1 cup lentils\"]",
             AddedBy = firstMember.Id,
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("lentils", "1", "cup")])
         }).ToArray();

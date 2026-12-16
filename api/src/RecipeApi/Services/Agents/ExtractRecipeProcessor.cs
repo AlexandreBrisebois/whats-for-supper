@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.EntityFrameworkCore;
@@ -26,16 +27,20 @@ public sealed class ExtractRecipeProcessor(
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
         var (doc, recipeId, operation) = RecipeAgentSupport.ParseRecipePayload(task);
+        TwoPassTelemetryReceipt? telemetry;
         using (doc)
         {
-            await DoExtractRecipeAsync(
+            telemetry = await DoExtractRecipeInternalAsync(
                 recipeId,
                 ct,
                 RecipeAgentSupport.GetOptionalString(doc, "repairReasons"),
                 RecipeAgentSupport.GetOptionalString(doc, "repairNote"),
-                operation);
+                operation,
+                RecipeAgentSupport.GetOptionalString(doc, "rebuildMode"));
         }
-        return new { Message = RecipeAgentSupport.PublishedMessage(recipeId) };
+        return telemetry is not null
+            ? new { Message = RecipeAgentSupport.PublishedMessage(recipeId), ContentSchemaVersion = 3, TwoPass = telemetry }
+            : new { Message = RecipeAgentSupport.PublishedMessage(recipeId) };
     }
 
     private static string GetRefinementPrompt() => @"
@@ -49,17 +54,32 @@ RULES:
 4. If the previous JSON is already perfect and complete, return exactly ""NO CHANGES"".
 ";
 
-    public async Task DoExtractRecipeAsync(
+    public Task DoExtractRecipeAsync(
         Guid recipeId,
         CancellationToken ct,
         string? repairReasons = null,
         string? repairNote = null,
-        Guid? operationId = null)
+        Guid? operationId = null) =>
+        DoExtractRecipeInternalAsync(recipeId, ct, repairReasons, repairNote, operationId);
+
+    private async Task<TwoPassTelemetryReceipt?> DoExtractRecipeInternalAsync(
+        Guid recipeId,
+        CancellationToken ct,
+        string? repairReasons = null,
+        string? repairNote = null,
+        Guid? operationId = null,
+        string? rebuildMode = null)
     {
+        var isRebuild = rebuildMode is "upgrade-v3" or "force-rebuild";
         if (db is not null)
         {
             var existing = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct);
-            if (existing is { StructuredContent: not null })
+            if (isRebuild && existing?.IsSynthesized == true)
+            {
+                logger.LogInformation("Skipping ExtractRecipe for synthesized recipe {RecipeId} in rebuildMode={RebuildMode}.", recipeId, rebuildMode);
+                return null;
+            }
+            if (!isRebuild && existing is { StructuredContent: not null })
             {
                 var report = await db.RecipeImportReports.AsNoTracking().SingleOrDefaultAsync(x => x.RecipeId == recipeId, ct);
                 var isGuidedRepair = report is { Status: RecipeImportReportStatus.Reimporting }
@@ -67,21 +87,32 @@ RULES:
                 if (!isGuidedRepair)
                 {
                     logger.LogInformation("Skipping ExtractRecipe replay for already-structured recipe {RecipeId}.", recipeId);
-                    return;
+                    return null;
                 }
             }
         }
 
-        var info = await RecipeAgentSupport.ReadInfoRequiredAsync(recipeStore, recipeRepository, recipeId, ct);
+        var info = isRebuild
+            ? await RecipeAgentSupport.ReadInfoOrDefaultAsync(recipeStore, recipeRepository, recipeId, ct) ?? new RecipeInfo { Id = recipeId }
+            : await RecipeAgentSupport.ReadInfoRequiredAsync(recipeStore, recipeRepository, recipeId, ct);
+        if (isRebuild && info.IsSynthesized)
+        {
+            logger.LogInformation("Skipping ExtractRecipe for synthesized recipe.info {RecipeId} in rebuildMode={RebuildMode}.", recipeId, rebuildMode);
+            return null;
+        }
         var contentHtml = recipeRepository is not null
             ? await recipeRepository.GetContentHtmlAsync(recipeId, ct)
             : null;
+        if (string.IsNullOrWhiteSpace(contentHtml))
+        {
+            contentHtml = null;
+        }
         var imageBytesList = await RecipeAgentSupport.ReadOriginalImagesAsync(recipeStore, recipeRepository, recipeId, info.ImageCount, ct);
 
         if (contentHtml == null && imageBytesList.Count == 0)
         {
             logger.LogWarning("No artifacts found for recipe {RecipeId}", recipeId);
-            return;
+            return null;
         }
 
         logger.LogInformation("Extracting recipe {RecipeId} (Images: {ImgCount}, HTML: {HasHtml}).", recipeId, imageBytesList.Count, contentHtml != null);
@@ -109,11 +140,15 @@ RULES:
 
         if (contentHtml != null)
         {
-            var htmlContent = contentHtml.Length > 50000 ? contentHtml[..50000] : contentHtml;
+            var htmlContent = HtmlJsonLdPreExtractor.PrepareForPrompt(contentHtml, 50_000);
             userMessage.Contents.Add(new TextContent($"SOURCE HTML:\n\n{htmlContent}"));
         }
 
+        var pass1Stopwatch = Stopwatch.StartNew();
         var response = await agent.RunAsync(messages: new[] { userMessage }, options: RecipeAgentSupport.GetChatOptions(configuration, expectJson: true), cancellationToken: ct);
+        pass1Stopwatch.Stop();
+        var pass1InputTokens = response.Usage?.InputTokenCount ?? 0;
+        var pass1OutputTokens = response.Usage?.OutputTokenCount ?? 0;
         var messages = response.Messages.ToList();
 
         var extractionJson = response.Text;
@@ -164,46 +199,79 @@ RULES:
         var finalRecipe = finalExtraction.Recipe;
         finalRecipe.Context = "https://schema.org/";
         finalRecipe.Type = "Recipe";
-        if (finalRecipe.AdditionalProperties is not null)
-        {
-            foreach (var key in finalRecipe.AdditionalProperties.Keys
-                .Where(k => string.Equals(k, "rawHtml", StringComparison.OrdinalIgnoreCase))
-                .ToArray())
-            {
-                finalRecipe.AdditionalProperties.Remove(key);
-            }
-        }
-        var normalizedJson = JsonSerializer.Serialize(finalRecipe, new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
 
         var operation = operationId ?? Guid.NewGuid();
         var authority = vocabulary is not null ? await vocabulary.CaptureAuthorityAsync(null, ct) : null;
         var effectiveClock = clock ?? new SystemClock();
 
+        var twoPass = await TwoPassRecipeExtractionCoordinator.BindStepsAndAssembleAsync(
+            chatClient,
+            promptRepository,
+            configuration,
+            logger,
+            recipeId,
+            finalRecipe,
+            info.SourceUrl,
+            ct,
+            pass1Stopwatch.ElapsedMilliseconds,
+            pass1InputTokens,
+            pass1OutputTokens);
+        var normalizedJson = twoPass.NormalizedJson;
+
         if (db is not null)
         {
             var existingSnapshot = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct);
+            if (rebuildMode == "upgrade-v3" && existingSnapshot is { StructuredContent: not null })
+            {
+                await PersistGuidedRepairAsync(
+                    recipeId,
+                    existingSnapshot,
+                    ["ingredients", "steps"],
+                    normalizedJson,
+                    twoPass.Document.TotalTime,
+                    twoPass.Document.InLanguage,
+                    twoPass.Document.PrepTime,
+                    twoPass.Document.CookTime,
+                    authority,
+                    operation,
+                    effectiveClock,
+                    ct);
+                return twoPass.Telemetry;
+            }
             var report = await db.RecipeImportReports.AsNoTracking().SingleOrDefaultAsync(x => x.RecipeId == recipeId, ct);
-            if (existingSnapshot is { StructuredContent: not null }
+            if (rebuildMode != "force-rebuild"
+                && existingSnapshot is { StructuredContent: not null }
                 && report is { Status: RecipeImportReportStatus.Reimporting }
                 && report.Reasons.Any(r => r is "ingredients" or "steps"))
             {
-                await PersistGuidedRepairAsync(recipeId, existingSnapshot, report, normalizedJson, finalRecipe.TotalTime, finalRecipe.Notes, authority, operation, effectiveClock, ct);
-                return;
+                await PersistGuidedRepairAsync(
+                    recipeId,
+                    existingSnapshot,
+                    report.Reasons,
+                    normalizedJson,
+                    twoPass.Document.TotalTime,
+                    twoPass.Document.InLanguage,
+                    twoPass.Document.PrepTime,
+                    twoPass.Document.CookTime,
+                    authority,
+                    operation,
+                    effectiveClock,
+                    ct);
+                return twoPass.Telemetry;
             }
         }
 
-        info.Name = finalRecipe.Name;
-        if (!string.IsNullOrWhiteSpace(finalRecipe.TotalTime))
+        info.Name = twoPass.Document.Name;
+        if (!string.IsNullOrWhiteSpace(twoPass.Document.TotalTime))
         {
-            info.TotalTime = finalRecipe.TotalTime.Trim();
+            info.TotalTime = twoPass.Document.TotalTime.Trim();
         }
-        info.Notes = MergeExtractedNotes(info.Notes, finalRecipe.Notes);
         await RecipeAgentSupport.GenerateCandidateDescriptionAsync(
             chatClient, promptRepository, configuration, logger, recipeId, normalizedJson, info, imageBytesList, rethrowOnError: false, ct);
 
         var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
             recipeId, normalizedJson, info.SourceUrl, authority, operation, origin: "source");
-        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(content, normalizedJson, finalRecipe.Name, info.Description);
+        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(content, normalizedJson, twoPass.Document.Name, info.Description, recipeId: recipeId);
 
         await RecipeAgentSupport.WriteRecipeJsonAsync(recipeStore, recipeRepository, recipeId, schemaOrgJson, ct);
         await RecipeAgentSupport.WriteInfoAsync(recipeStore, recipeRepository, info, ct);
@@ -214,15 +282,17 @@ RULES:
             var entity = await db.Recipes.SingleOrDefaultAsync(x => x.Id == recipeId, ct);
             if (entity is not null)
             {
-                entity.Name = finalRecipe.Name;
+                entity.Name = twoPass.Document.Name;
                 if (!string.IsNullOrWhiteSpace(info.Description)) entity.Description = info.Description;
-                if (!string.IsNullOrWhiteSpace(finalRecipe.TotalTime)) entity.TotalTime = finalRecipe.TotalTime.Trim();
-                entity.Notes = MergeExtractedNotes(entity.Notes, finalRecipe.Notes);
+                if (!string.IsNullOrWhiteSpace(twoPass.Document.TotalTime)) entity.TotalTime = twoPass.Document.TotalTime.Trim();
+                entity.ContentSchemaVersion = content.ContentSchemaVersion;
+                entity.InLanguage = twoPass.Document.InLanguage;
+                entity.PrepTime = twoPass.Document.PrepTime;
+                entity.CookTime = twoPass.Document.CookTime;
                 entity.RawMetadata = schemaOrgJson;
                 entity.StructuredContent = JsonSerializer.Serialize(content, RecipeAgentSupport.WebJson);
                 entity.FoodMappingEvidence = evidence;
                 entity.Servings = content.Servings;
-                entity.Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(StructuredRecipeContentStore.Render), RecipeAgentSupport.WebJson);
                 entity.UpdatedAt = effectiveClock.UtcNow;
                 await db.SaveChangesAsync(ct);
             }
@@ -230,6 +300,7 @@ RULES:
         }
 
         logger.LogInformation("Saved extracted Schema.org recipe for {RecipeId}", recipeId);
+        return twoPass.Telemetry;
     }
 
     private async Task PersistPartialReviewMaterialAsync(Guid recipeId, SchemaOrgRecipe partial, RecipeInfo info, CancellationToken ct)
@@ -251,8 +322,6 @@ RULES:
         {
             if (!string.IsNullOrWhiteSpace(partial.Name)) entity.Name = partial.Name;
             entity.RawMetadata = reviewJson;
-            if (partial.RecipeIngredient is { Count: > 0 })
-                entity.Ingredients = JsonSerializer.Serialize(partial.RecipeIngredient, RecipeAgentSupport.WebJson);
             entity.UpdatedAt = (clock ?? new SystemClock()).UtcNow;
             await db.SaveChangesAsync(ct);
         }
@@ -262,10 +331,12 @@ RULES:
     private async Task PersistGuidedRepairAsync(
         Guid recipeId,
         Recipe existingSnapshot,
-        RecipeImportReport report,
+        string[] reasons,
         string normalizedJson,
         string? extractedTotalTime,
-        string? extractedNotes,
+        string? inLanguage,
+        string? prepTime,
+        string? cookTime,
         FoodVocabularyAuthority? authority,
         Guid operation,
         IClock effectiveClock,
@@ -276,24 +347,23 @@ RULES:
             ?? throw new InvalidDataException("Guided repair requires existing structured content.");
 
         StructuredRecipeExport prepared;
-        if (!report.Reasons.Contains("steps"))
+        if (!reasons.Contains("steps"))
         {
             prepared = StructuredRecipeContentStore.PreparePhotoIngredientRepair(observed, normalizedJson, Guid.NewGuid().ToString("N"));
-            prepared = prepared with { Content = CookingStepRelationshipProducer.Discover(prepared.Content, current) };
         }
         else
         {
             var hasHumanEdits = await db!.StructuredRecipeOperations.AsNoTracking()
                 .AnyAsync(x => x.RecipeId == recipeId && x.OriginalRequest != null && x.OriginalRequest.Contains("\"kind\":\"edit\""), ct);
             prepared = StructuredRecipeContentStore.PrepareContentRepair(
-                observed, normalizedJson, report.Reasons, hasHumanEdits ? null : current, Guid.NewGuid().ToString("N"));
+                observed, normalizedJson, reasons, hasHumanEdits ? null : current, Guid.NewGuid().ToString("N"));
         }
 
         StructuredRecipeContent finalContent;
         string? finalEvidence;
         if (authority is not null)
         {
-            var mapped = report.Reasons.Contains("ingredients")
+            var mapped = reasons.Contains("ingredients")
                 ? FoodMappingQualification.PrepareCapturedPhotoRepair(prepared, authority, operation, current, existingSnapshot.FoodMappingEvidence, existingSnapshot.SourceUrl)
                 : FoodMappingQualification.Prepare(prepared, authority, operation, current, existingSnapshot.FoodMappingEvidence);
             finalContent = mapped.Export.Content;
@@ -305,7 +375,7 @@ RULES:
             finalEvidence = existingSnapshot.FoodMappingEvidence;
         }
 
-        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(finalContent, normalizedJson, existingSnapshot.Name, existingSnapshot.Description);
+        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(finalContent, normalizedJson, existingSnapshot.Name, existingSnapshot.Description, recipeId: recipeId);
         await RecipeAgentSupport.WriteRecipeJsonAsync(recipeStore, recipeRepository, recipeId, schemaOrgJson, ct);
 
         await using var transaction = await RecipeRotation.LockAsync(db!, recipeId, ct, lockSupperInputs: true);
@@ -316,27 +386,19 @@ RULES:
             {
                 entity.TotalTime = extractedTotalTime.Trim();
             }
-            entity.Notes = MergeExtractedNotes(entity.Notes, extractedNotes);
+            entity.ContentSchemaVersion = finalContent.ContentSchemaVersion;
+            if (!string.IsNullOrWhiteSpace(inLanguage)) entity.InLanguage = inLanguage;
+            if (!string.IsNullOrWhiteSpace(prepTime)) entity.PrepTime = prepTime;
+            if (!string.IsNullOrWhiteSpace(cookTime)) entity.CookTime = cookTime;
             entity.RawMetadata = schemaOrgJson;
             entity.StructuredContent = JsonSerializer.Serialize(finalContent, RecipeAgentSupport.WebJson);
             entity.FoodMappingEvidence = finalEvidence;
             entity.Servings = finalContent.Servings;
-            entity.Ingredients = JsonSerializer.Serialize(finalContent.IngredientLines.Select(StructuredRecipeContentStore.Render), RecipeAgentSupport.WebJson);
             entity.UpdatedAt = effectiveClock.UtcNow;
             await db.SaveChangesAsync(ct);
         }
         if (transaction is not null) await transaction.CommitAsync(ct);
         logger.LogInformation("Saved guided repair Schema.org recipe for {RecipeId}", recipeId);
-    }
-
-    private static string? MergeExtractedNotes(string? existingNotes, string? extractedNotes)
-    {
-        if (string.IsNullOrWhiteSpace(extractedNotes)) return existingNotes;
-        var trimmedExtracted = extractedNotes.Trim();
-        if (string.IsNullOrWhiteSpace(existingNotes)) return trimmedExtracted;
-        var trimmedExisting = existingNotes.Trim();
-        if (trimmedExisting.Contains(trimmedExtracted, StringComparison.OrdinalIgnoreCase)) return existingNotes;
-        return $"{trimmedExisting}\n\n{trimmedExtracted}";
     }
 
     private static string BuildUserReportedFocus(string? repairReasons, string? repairNote)

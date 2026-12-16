@@ -162,7 +162,6 @@ public partial class ScheduleIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Assign grocery recipe",
-            Ingredients = "[\"assign carrots\"]",
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("assign carrots", null, null)])
         });
         await _db.SaveChangesAsync();
@@ -191,7 +190,6 @@ public partial class ScheduleIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Remove grocery recipe",
-            Ingredients = "[\"remove onions\"]",
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("remove onions", null, null)])
         });
         _db.CalendarEvents.Add(new CalendarEvent
@@ -229,7 +227,6 @@ public partial class ScheduleIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Same week grocery recipe",
-            Ingredients = "[\"same week peppers\"]",
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("same week peppers", null, null)])
         });
         _db.CalendarEvents.Add(new CalendarEvent
@@ -266,7 +263,6 @@ public partial class ScheduleIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Cross week grocery recipe",
-            Ingredients = "[\"cross week cabbage\"]",
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("cross week cabbage", null, null)])
         });
         _db.CalendarEvents.Add(new CalendarEvent

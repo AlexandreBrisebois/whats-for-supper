@@ -75,7 +75,6 @@ public class RecipeLibraryImportTests
                 Id = recipeId,
                 Name = "Lentil Curry",
                 Description = "Cozy red lentil curry",
-                Ingredients = "[\"1 cup red lentils\",\"1 can coconut milk\"]",
                 RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Lentil Curry","recipeIngredient":["1 cup red lentils","1 can coconut milk"],"recipeInstructions":[{"@type":"HowToStep","text":"Simmer lentils."}]}""",
                 AddedBy = memberId,
                 Notes = null,

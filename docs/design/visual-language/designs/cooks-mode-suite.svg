@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1720" viewBox="0 0 920 1720" role="img" aria-labelledby="title desc">
-<title id="title">Cook's Mode Design Suite (Era 3 · Open Cookbook Spread &amp; P1-B)</title><desc id="desc">Cook's Mode states across iPad/desktop Open Cookbook Spread with dish photo and live ingredients, mobile Prep-first and thumb-zone Ingredients peek sheet, labeled Steps/All toggle, P1-B scaled span highlights, multi-dish handoff, and celebration.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="2280" viewBox="0 0 920 2280" role="img" aria-labelledby="title desc">
+<title id="title">Cook's Mode Design Suite (Schema.org v3 · Adaptive Step Cues &amp; Detail Parity)</title><desc id="desc">Cook's Mode states across iPad/desktop Open Cookbook Spread with dish guide and flat step-grouped alphabetical ingredients, Gate-3 adaptive inline and marginalia step cues, 320px EN/FR 200% zoom and mid-scroll pin, 7-8 row flat ingredients peek sheet, 0ms Original toggle, High Contrast AAA, untouched originalText edit, RecipeDetailSheet parity, and multi-dish handoff.</desc>
 <defs>
   <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="124%">
     <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#28231F" flood-opacity="0.10"/>
@@ -9,264 +9,378 @@
   </filter>
 </defs>
 <style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
-<rect x="0" y="0" width="920" height="1720" fill="#FDFCF0"/>
+<rect x="0" y="0" width="920" height="2280" fill="#FDFCF0"/>
 <rect x="0" y="0" width="920" height="136" fill="#FDFCF0"/>
-<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Cook’s Mode (Open Cookbook Spread · P1-B)</text>
+<text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Cook’s Mode &amp; Detail Step Cues (Schema.org v3)</text>
 <rect x="650" y="26" width="238" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <text x="769" y="42.2" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Standard AA · High Contrast AAA</text>
-<text x="32" y="82" font-size="30" fill="#28231F" font-weight="700" class="heading">Cook’s Mode: Cookbook Spread, Peek &amp; Scaled Cues</text>
-<text x="32" y="110" font-size="15" fill="#6E645B" font-weight="400">iPad/desktop spread with dish guide + ingredients, mobile bottom-sheet peek, and honest P1-B scaled spans.</text>
+<text x="32" y="82" font-size="27" fill="#28231F" font-weight="700" class="heading">Cook’s Mode: Adaptive Step Cues, 7–8 Row Peek &amp; AAA Contrast</text>
+<text x="32" y="110" font-size="13.5" fill="#6E645B" font-weight="400">Gate-3 inline &amp; ↳ marginalia cues, 320px 7–8 row flat step-grouped alphabetical list, 0ms ⇄ Original, and RecipeDetailSheet parity.</text>
 <line x1="32" y1="128" x2="888" y2="128" stroke="#E5DFD7" stroke-width="1"/>
 
 <!-- Panel 1: Full-width iPad / Desktop Open Cookbook Spread (md+) -->
-<text x="32" y="162" font-size="18" fill="#28231F" font-weight="700" class="heading">1 · iPad &amp; Desktop Open Cookbook Spread (md+ · Dish Photo + Ingredients | Steps)</text>
-<rect x="32" y="178" width="856" height="456" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="32" y="156" font-size="17" fill="#28231F" font-weight="700" class="heading">1 · iPad &amp; Desktop Open Cookbook Spread (md+ · Step-Grouped Ingredients | Adaptive Cues)</text>
+<rect x="32" y="170" width="856" height="510" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
 
 <!-- Left page background (Cookbook dish guide + live scrollable Ingredients) -->
-<path d="M 56 178 H 352 V 634 H 56 A 24 24 0 0 1 32 610 V 202 A 24 24 0 0 1 56 178 Z" fill="#FDFCF0"/>
-<line x1="352" y1="178" x2="352" y2="634" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M 56 170 H 352 V 680 H 56 A 24 24 0 0 1 32 656 V 194 A 24 24 0 0 1 56 170 Z" fill="#FDFCF0"/>
+<line x1="352" y1="170" x2="352" y2="680" stroke="#E5DFD7" stroke-width="1"/>
 
 <!-- Dish photo card at top of left page -->
-<rect x="48" y="194" width="288" height="148" rx="18" fill="#3D3630"/>
-<rect x="60" y="204" width="132" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="126" y="233" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">View Original</text>
-<text x="64" y="294" font-size="12" fill="#E5DFD7" font-weight="600">Finished dish guide</text>
-<text x="64" y="324" font-size="20" fill="#FFFFFF" font-weight="700" class="heading">Roasted Garlic Chicken</text>
+<rect x="48" y="186" width="288" height="144" rx="18" fill="#3D3630"/>
+<rect x="60" y="196" width="132" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="126" y="225" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">View Original</text>
+<text x="64" y="282" font-size="12" fill="#E5DFD7" font-weight="600">Finished dish guide</text>
+<text x="64" y="312" font-size="20" fill="#FFFFFF" font-weight="700" class="heading">Roasted Garlic Chicken</text>
 
-<!-- Left page Ingredients header + compact toggle pill -->
-<text x="48" y="372" font-size="17" fill="#28231F" font-weight="700" class="heading">Ingredients</text>
-<text x="148" y="372" font-size="17" fill="#6E645B" font-weight="600" class="heading">· 4p</text>
-<rect x="236" y="350" width="100" height="32" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="286" y="370" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="middle">⇄ Original</text>
-<text x="48" y="398" font-size="12.5" fill="#4E6E52" font-weight="700">✓ 2 of 6 ready · saved</text>
+<!-- Left page Ingredients header + compact toggle pill inside 48px hit area -->
+<text x="48" y="362" font-size="17" fill="#28231F" font-weight="700" class="heading">Ingredients</text>
+<text x="148" y="362" font-size="17" fill="#6E645B" font-weight="600" class="heading">· 4p</text>
+<rect x="236" y="340" width="100" height="32" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="286" y="360" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="middle">⇄ Original</text>
 
-<!-- Left page checkable ingredients -->
-<rect x="48" y="410" width="288" height="48" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-<circle cx="72" cy="434" r="10" fill="#4E6E52"/>
-<path d="M20 6 9 17l-5-5" transform="translate(65.5 427.5) scale(0.54)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="92" y="439" font-size="14" fill="#6E645B" font-weight="600" text-decoration="line-through">500 g chicken thighs</text>
+<!-- Left page flat step-grouped alphabetical ingredients (white/cream surface, red CookSectionHeading, no row buttons, no strikethrough) -->
+<text x="48" y="418" font-size="12.5" fill="#A44A37" font-weight="700">1</text>
+<line x1="62" y1="408" x2="62" y2="420" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="70" y="418" font-size="12.5" fill="#A44A37" font-weight="700">Sear chicken</text>
+<circle cx="64" cy="445" r="9.5" fill="#4E6E52"/>
+<path d="M20 6 9 17l-5-5" transform="translate(57.5 438.5) scale(0.54)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="86" y="450" font-size="13.5" fill="#28231F" font-weight="600">500 g chicken thighs</text>
+<line x1="48" y1="468" x2="336" y2="468" stroke="#E5DFD7" stroke-width="1"/>
 
-<rect x="48" y="466" width="288" height="48" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-<circle cx="72" cy="490" r="10" fill="#4E6E52"/>
-<path d="M20 6 9 17l-5-5" transform="translate(65.5 483.5) scale(0.54)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="92" y="495" font-size="14" fill="#6E645B" font-weight="600" text-decoration="line-through">4 cloves garlic, minced</text>
+<circle cx="64" cy="489" r="9.5" fill="#4E6E52"/>
+<path d="M20 6 9 17l-5-5" transform="translate(57.5 482.5) scale(0.54)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="86" y="494" font-size="13.5" fill="#28231F" font-weight="600">1 tsp kosher salt</text>
+<line x1="48" y1="512" x2="336" y2="512" stroke="#E5DFD7" stroke-width="1"/>
 
-<rect x="48" y="522" width="288" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#smShadow)"/>
-<circle cx="72" cy="546" r="10" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
-<text x="92" y="551" font-size="14" fill="#28231F" font-weight="700">4 tbsp olive oil</text>
+<text x="48" y="534" font-size="12.5" fill="#A44A37" font-weight="700">2</text>
+<line x1="62" y1="524" x2="62" y2="536" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="70" y="534" font-size="12.5" fill="#A44A37" font-weight="700">Roast with garlic</text>
+<circle cx="64" cy="561" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="86" y="566" font-size="13.5" fill="#28231F" font-weight="600">2 cups chicken broth</text>
+<line x1="48" y1="584" x2="336" y2="584" stroke="#E5DFD7" stroke-width="1"/>
 
-<rect x="48" y="578" width="288" height="44" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<circle cx="72" cy="600" r="10" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
-<text x="92" y="605" font-size="14" fill="#28231F" font-weight="700">2 cups chicken broth</text>
+<circle cx="64" cy="605" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="86" y="610" font-size="13.5" fill="#28231F" font-weight="600">4 cloves garlic · minced</text>
+<line x1="48" y1="628" x2="336" y2="628" stroke="#E5DFD7" stroke-width="1"/>
+
+<circle cx="64" cy="649" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="86" y="654" font-size="13.5" fill="#28231F" font-weight="600">4 tbsp olive oil</text>
+<line x1="48" y1="670" x2="336" y2="670" stroke="#E5DFD7" stroke-width="1"/>
 
 <!-- Right page top controls bar -->
-<rect x="372" y="194" width="112" height="48" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="401" y="223" font-size="12.5" fill="#6E645B" font-weight="600" text-anchor="middle">Steps</text>
-<rect x="430" y="198" width="50" height="40" rx="18" fill="#F1F3EB"/>
-<text x="455" y="223" font-size="12.5" fill="#4E6E52" font-weight="700" text-anchor="middle">All</text>
+<rect x="372" y="186" width="112" height="48" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="401" y="215" font-size="12.5" fill="#6E645B" font-weight="600" text-anchor="middle">Steps</text>
+<rect x="430" y="190" width="50" height="40" rx="18" fill="#F1F3EB"/>
+<text x="455" y="215" font-size="12.5" fill="#4E6E52" font-weight="700" text-anchor="middle">All</text>
 
-<rect x="646" y="194" width="106" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="699" y="223" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">Dishes · 2</text>
+<rect x="646" y="186" width="106" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="699" y="215" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">Dishes · 2</text>
 
-<rect x="764" y="194" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" transform="translate(778 208) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="764" y="186" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" transform="translate(778 200) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-<rect x="820" y="194" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<path d="M18 6 6 18M6 6l12 12" transform="translate(834 208) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="820" y="186" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M18 6 6 18M6 6l12 12" transform="translate(834 200) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
 <!-- Progress bar on right page -->
-<rect x="372" y="256" width="160" height="6" rx="3" fill="#B85542"/>
-<rect x="538" y="256" width="160" height="6" rx="3" fill="#B85542"/>
-<rect x="704" y="256" width="164" height="6" rx="3" fill="#F3EFEA"/>
+<rect x="372" y="246" width="160" height="6" rx="3" fill="#B85542"/>
+<rect x="538" y="246" width="160" height="6" rx="3" fill="#B85542"/>
+<rect x="704" y="246" width="164" height="6" rx="3" fill="#F3EFEA"/>
 
-<!-- Right page steps (All steps default + P1-B scaled span highlights) -->
-<text x="372" y="290" font-size="13" fill="#A44A37" font-weight="700">Prepare &amp; sear</text>
+<!-- Red CookSectionHeading (lifted hierarchy above large kitchen step body) -->
+<text x="372" y="276" font-size="15" fill="#A44A37" font-weight="700">1</text>
+<line x1="388" y1="263" x2="388" y2="278" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="398" y="276" font-size="15" fill="#A44A37" font-weight="700">Prepare &amp; sear</text>
 
-<text x="372" y="318" font-size="16" fill="#28231F" font-weight="700">1. Sear chicken</text>
-<text x="372" y="342" font-size="14.5" fill="#6E645B" font-weight="400">Pat thighs dry and sear skin-side down for 6 minutes</text>
-<text x="372" y="362" font-size="14.5" fill="#6E645B" font-weight="400">until crisp and golden.</text>
-<rect x="820" y="302" width="48" height="48" rx="24" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<text x="844" y="331" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Edit</text>
-<line x1="372" y1="382" x2="868" y2="382" stroke="#E5DFD7" stroke-width="1"/>
+<!-- Step 1: Bulleted list step rendered as semantic list (not a flat string) + pencil icon edit -->
+<text x="372" y="302" font-size="16" fill="#28231F" font-weight="700" class="heading">Season &amp; sear chicken</text>
+<circle cx="380" cy="321" r="2.5" fill="#6E645B"/>
+<text x="392" y="326" font-size="14.5" fill="#28231F" font-weight="400">Pat thighs dry and rub with <tspan fill="#A44A37" font-weight="700">1 tsp</tspan> kosher salt.</text>
+<line x1="567" y1="331" x2="601" y2="331" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<circle cx="380" cy="344" r="2.5" fill="#6E645B"/>
+<text x="392" y="349" font-size="14.5" fill="#28231F" font-weight="400">Sear skin-side down for 6 min until crisp.</text>
+<rect x="820" y="280" width="48" height="48" rx="12" fill="#FFFFFF"/>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" transform="translate(835 295) scale(0.75)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="372" y1="364" x2="868" y2="364" stroke="#E5DFD7" stroke-width="1"/>
 
-<text x="372" y="410" font-size="16" fill="#28231F" font-weight="700">2. Roast with garlic</text>
-<text x="372" y="438" font-size="14.5" fill="#28231F" font-weight="400">Add <tspan fill="#A44A37" font-weight="700">4 cloves</tspan> garlic and <tspan font-weight="700">half the oil</tspan>; roast at 400°F</text>
-<line x1="404" y1="443" x2="462" y2="443" stroke="#E6B3A9" stroke-width="2" stroke-linecap="round"/>
-<text x="372" y="464" font-size="14.5" fill="#28231F" font-weight="400">for 25 min, then pour <tspan fill="#A44A37" font-weight="700">2 cups</tspan> broth around thighs.</text>
-<line x1="509" y1="469" x2="556" y2="469" stroke="#E6B3A9" stroke-width="2" stroke-linecap="round"/>
-<rect x="820" y="396" width="48" height="48" rx="24" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<text x="844" y="425" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Edit</text>
+<!-- Step 2: Gate-3 normal 1-3 noun cues = inline parentheticals + dual-tier collapse -->
+<text x="372" y="390" font-size="15" fill="#A44A37" font-weight="700">2</text>
+<line x1="388" y1="377" x2="388" y2="392" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="398" y="390" font-size="15" fill="#A44A37" font-weight="700">Roast with garlic</text>
+<text x="372" y="416" font-size="14.5" fill="#28231F" font-weight="400">Add <tspan fill="#A44A37" font-weight="700">4 cloves</tspan> garlic and <tspan font-weight="700">half the oil</tspan> <tspan fill="#A44A37" font-weight="700">(2 tbsp)</tspan>; roast at 400°F</text>
+<line x1="402" y1="421" x2="460" y2="421" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<line x1="608" y1="421" x2="664" y2="421" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<text x="372" y="440" font-size="14.5" fill="#28231F" font-weight="400">for 25 min, then pour <tspan fill="#A44A37" font-weight="700">2 cups</tspan> broth around thighs.</text>
+<line x1="510" y1="445" x2="558" y2="445" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<rect x="820" y="372" width="48" height="48" rx="12" fill="#FFFFFF"/>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" transform="translate(835 387) scale(0.75)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="372" y1="458" x2="868" y2="458" stroke="#E5DFD7" stroke-width="1"/>
 
-<!-- Legend strip for P1-B highlight -->
-<rect x="372" y="492" width="496" height="44" rx="12" fill="#FAF8F5" stroke="#E6B3A9" stroke-width="1"/>
-<text x="388" y="518" font-size="12.5" fill="#28231F" font-weight="500"><tspan fill="#A44A37" font-weight="700">Hearth + underline</tspan> = scaled · <tspan font-weight="700">Bold ink</tspan> = unscaled bound / Original.</text>
+<!-- Step 3: Gate-3 dense >=4 noun cues or (-collision = 1-line calm marginalia subline -->
+<text x="372" y="484" font-size="15" fill="#A44A37" font-weight="700">3</text>
+<line x1="388" y1="471" x2="388" y2="486" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="398" y="484" font-size="15" fill="#A44A37" font-weight="700">Whisk glaze</text>
+<text x="372" y="510" font-size="14.5" fill="#28231F" font-weight="400">Whisk <tspan fill="#A44A37" font-weight="700">3 tbsp</tspan> sesame oil with vinegar, spice blend, remaining</text>
+<line x1="418" y1="515" x2="462" y2="515" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<text x="372" y="532" font-size="14.5" fill="#28231F" font-weight="400">garlic (optional), and cabbage.</text>
+<rect x="820" y="466" width="48" height="48" rx="12" fill="#FFFFFF"/>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" transform="translate(835 481) scale(0.75)" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+<rect x="372" y="548" width="496" height="28" rx="8" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="382" y="566.5" font-size="12" fill="#28231F" font-weight="400">↳ <tspan fill="#A44A37" font-weight="700">rice vinegar: 60 ml</tspan> · <tspan fill="#A44A37" font-weight="700">spice: 24 g</tspan> · <tspan fill="#A44A37" font-weight="700">garlic: 1 1/2</tspan> · <tspan fill="#A44A37" font-weight="700">cabbage: 450 g</tspan></text>
 
 <!-- Right page footer -->
-<line x1="352" y1="556" x2="888" y2="556" stroke="#E5DFD7" stroke-width="1"/>
-<text x="372" y="600" font-size="12.5" fill="#6E645B" font-weight="500">No Prep wall on md+ · both panes scroll independently</text>
-<rect x="692" y="570" width="176" height="48" rx="14" fill="#B85542"/>
-<text x="780" y="599" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">✓ Cooked</text>
+<line x1="352" y1="600" x2="888" y2="600" stroke="#E5DFD7" stroke-width="1"/>
+<text x="372" y="634" font-size="12" fill="#6E645B" font-weight="500">Grouped by step · alphabetical per group</text>
+<text x="372" y="654" font-size="12" fill="#6E645B" font-weight="500">0ms ⇄ Original toggles both panes</text>
+<rect x="692" y="616" width="176" height="48" rx="14" fill="#B85542"/>
+<text x="780" y="645" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">✓ Cooked</text>
 
-<!-- Panel 2: Mobile Active Steps & Thumb-Zone Footer (< md) -->
-<text x="32" y="672" font-size="17" fill="#28231F" font-weight="700" class="heading">2 · Mobile Steps &amp; Peek Trigger (&lt; md)</text>
-<rect x="32" y="688" width="416" height="512" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<!-- Panel 2: Mobile 320px EN/FR (200% Zoom) & Mid-Scroll Pin -->
+<text x="32" y="714" font-size="16" fill="#28231F" font-weight="700" class="heading">2 · Mobile 320px EN/FR &amp; Mid-Scroll Pin</text>
+<rect x="32" y="730" width="416" height="658" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
 
-<!-- Slim mobile hero photo (~148px) -->
-<rect x="48" y="704" width="384" height="108" rx="18" fill="#3D3630"/>
-<rect x="60" y="712" width="132" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="126" y="741" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">View Original</text>
-<text x="64" y="798" font-size="20" fill="#FFFFFF" font-weight="700" class="heading">Roasted Garlic Chicken</text>
-<rect x="320" y="712" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" transform="translate(334 726) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="374" y="712" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<path d="M18 6 6 18M6 6l12 12" transform="translate(388 726) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Slim mobile hero photo -->
+<rect x="48" y="746" width="384" height="82" rx="16" fill="#3D3630"/>
+<rect x="60" y="754" width="132" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="126" y="783" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">View Original</text>
+<rect x="320" y="754" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" transform="translate(334 768) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="374" y="754" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M18 6 6 18M6 6l12 12" transform="translate(388 768) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60" y="820" font-size="16" fill="#FFFFFF" font-weight="700" class="heading">Roasted Garlic Chicken</text>
 
-<!-- Mobile labeled toggle + Dishes + optional step pill -->
-<rect x="48" y="824" width="112" height="48" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="77" y="853" font-size="12.5" fill="#6E645B" font-weight="600" text-anchor="middle">Steps</text>
-<rect x="106" y="828" width="50" height="40" rx="18" fill="#F1F3EB"/>
-<text x="131" y="853" font-size="12.5" fill="#4E6E52" font-weight="700" text-anchor="middle">All</text>
+<!-- Mobile toolbar: Steps | All, ⇄ Original, Dishes · 2, Edit -->
+<rect x="48" y="838" width="106" height="48" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="75" y="867" font-size="12" fill="#6E645B" font-weight="600" text-anchor="middle">Steps</text>
+<rect x="102" y="842" width="48" height="40" rx="18" fill="#F1F3EB"/>
+<text x="126" y="867" font-size="12" fill="#4E6E52" font-weight="700" text-anchor="middle">All</text>
 
-<rect x="218" y="832" width="96" height="32" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="266" y="852" font-size="12" fill="#A44A37" font-weight="600" text-anchor="middle">⇄ Original</text>
+<rect x="162" y="846" width="92" height="32" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="208" y="866" font-size="12" fill="#A44A37" font-weight="600" text-anchor="middle">⇄ Original</text>
 
-<rect x="326" y="824" width="106" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="379" y="853" font-size="12.5" fill="#28231F" font-weight="600" text-anchor="middle">Dishes · 2</text>
+<rect x="262" y="838" width="114" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="319" y="867" font-size="12" fill="#28231F" font-weight="600" text-anchor="middle">Dishes · 2</text>
+
+<rect x="384" y="838" width="48" height="48" rx="24" fill="#FFFFFF"/>
+<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" transform="translate(398 852) scale(0.8333)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
 <!-- Progress bar -->
-<rect x="48" y="886" width="124" height="6" rx="3" fill="#B85542"/>
-<rect x="178" y="886" width="124" height="6" rx="3" fill="#B85542"/>
-<rect x="308" y="886" width="124" height="6" rx="3" fill="#F3EFEA"/>
+<rect x="48" y="892" width="124" height="6" rx="3" fill="#B85542"/>
+<rect x="178" y="892" width="124" height="6" rx="3" fill="#B85542"/>
+<rect x="308" y="892" width="124" height="6" rx="3" fill="#F3EFEA"/>
 
-<!-- Unscaled-steps notice (on steps only, never on Prep; no Cooked chip) -->
-<rect x="48" y="904" width="384" height="34" rx="10" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<text x="62" y="925" font-size="12" fill="#6E645B" font-weight="500">Steps only (if 0 scaled spans): step amounts remain original.</text>
+<!-- Mid-scroll SSE update pin bar -->
+<rect x="48" y="906" width="384" height="48" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="64" y="935" font-size="12.5" fill="#28231F" font-weight="600">Updated quantities available</text>
+<text x="416" y="935" font-size="13" fill="#A44A37" font-weight="700" text-anchor="end">Refresh</text>
 
-<!-- Mobile step with P1-B inline Hearth underline + bold unscaled -->
-<text x="48" y="966" font-size="15.5" fill="#28231F" font-weight="700">2. Roast with garlic</text>
-<text x="48" y="994" font-size="14.5" fill="#28231F" font-weight="400">Add <tspan fill="#A44A37" font-weight="700">4 cloves</tspan> garlic and <tspan font-weight="700">half the oil</tspan>; roast</text>
-<line x1="80" y1="999" x2="138" y2="999" stroke="#E6B3A9" stroke-width="2" stroke-linecap="round"/>
-<text x="48" y="1018" font-size="14.5" fill="#28231F" font-weight="400">at 400°F for 25 minutes until tender.</text>
+<!-- Focused Step-by-step (lifted red section heading + bold title above large kitchen body) -->
+<text x="48" y="974" font-size="14" fill="#A44A37" font-weight="700">2</text>
+<line x1="62" y1="962" x2="62" y2="976" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="72" y="974" font-size="14" fill="#A44A37" font-weight="700">Roast with garlic</text>
+<text x="48" y="998" font-size="16.5" fill="#28231F" font-weight="700" class="heading">Roast chicken &amp; broth</text>
+<text x="48" y="1022" font-size="14.5" fill="#28231F" font-weight="400">Add <tspan fill="#A44A37" font-weight="700">4 cloves</tspan> garlic and <tspan font-weight="700">half the oil</tspan> <tspan fill="#A44A37" font-weight="700">(2 tbsp)</tspan>;</text>
+<line x1="78" y1="1027" x2="136" y2="1027" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<line x1="283" y1="1027" x2="334" y2="1027" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<text x="48" y="1044" font-size="14.5" fill="#28231F" font-weight="400">roast at 400°F for 25 min until tender.</text>
 
-<!-- Mobile Footer: All steps -->
-<line x1="32" y1="1044" x2="448" y2="1044" stroke="#E5DFD7" stroke-width="1"/>
-<text x="48" y="1064" font-size="12" fill="#6E645B" font-weight="600">All steps footer (opens Ingredients peek sheet):</text>
-<rect x="48" y="1074" width="184" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<path d="M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" transform="translate(76 1088) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="150" y="1103" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">Ingredients</text>
-<rect x="244" y="1074" width="188" height="48" rx="14" fill="#B85542"/>
-<text x="338" y="1103" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">✓ Cooked</text>
+<!-- 320px French 200%-zoom reflow inset -->
+<rect x="48" y="1050" width="384" height="106" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="62" y="1072" font-size="12" fill="#6E645B" font-weight="600">320px FR (200% zoom): Étapes | Tout</text>
+<rect x="326" y="1056" width="94" height="24" rx="12" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="373" y="1072" font-size="12" fill="#A44A37" font-weight="600" text-anchor="middle">⇄ D’origine</text>
+<text x="62" y="1096" font-size="12.5" fill="#28231F" font-weight="400">Étape 2 · Ajouter <tspan fill="#A44A37" font-weight="700">187,5 ml (3/4 tasse)</tspan> de lait et</text>
+<text x="62" y="1116" font-size="12.5" fill="#28231F" font-weight="400">le vinaigre (<tspan fill="#A44A37" font-weight="700">60 ml</tspan>) sans débordement.</text>
+<text x="62" y="1142" font-size="12" fill="#6E645B" font-weight="600">‹ Retour · [Ingredients] · Suivant ›</text>
 
-<!-- Mobile Footer: Step-by-Step 320px FR-safe -->
-<text x="48" y="1142" font-size="12" fill="#6E645B" font-weight="600">Step-by-step footer (320px EN/FR safe):</text>
-<rect x="48" y="1148" width="160" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="128" y="1177" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">‹ Back</text>
-<rect x="216" y="1148" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<path d="M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" transform="translate(230 1162) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="272" y="1148" width="160" height="48" rx="14" fill="#B85542"/>
-<text x="352" y="1177" font-size="14.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Next ›</text>
+<!-- Mobile EN footers -->
+<line x1="32" y1="1174" x2="448" y2="1174" stroke="#E5DFD7" stroke-width="1"/>
+<text x="48" y="1198" font-size="12" fill="#6E645B" font-weight="600">All steps footer (opens Ingredients peek sheet):</text>
+<rect x="48" y="1210" width="184" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" transform="translate(76 1224) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="150" y="1239" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">Ingredients</text>
+<rect x="244" y="1210" width="188" height="48" rx="14" fill="#B85542"/>
+<text x="338" y="1239" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle">✓ Cooked</text>
 
-<!-- Panel 3: Mobile Peekable Ingredients Bottom Sheet (< md) -->
-<text x="472" y="672" font-size="17" fill="#28231F" font-weight="700" class="heading">3 · Mobile Ingredients Peek Sheet</text>
-<rect x="472" y="688" width="416" height="512" rx="24" fill="#3D3630" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="48" y="1288" font-size="12" fill="#6E645B" font-weight="600">Step-by-step footer (320px EN/FR safe):</text>
+<rect x="48" y="1302" width="160" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="128" y="1331" font-size="14" fill="#28231F" font-weight="600" text-anchor="middle">‹ Back</text>
+<rect x="216" y="1302" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" transform="translate(230 1316) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="272" y="1302" width="160" height="48" rx="14" fill="#B85542"/>
+<text x="352" y="1331" font-size="14.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Next ›</text>
 
-<!-- Dimmed step peeking behind sheet -->
-<text x="494" y="724" font-size="13" fill="#E5DFD7" font-weight="600">Dimmed active step stays anchored behind scrim</text>
-<text x="494" y="752" font-size="16" fill="#FAF8F5" font-weight="700" opacity="0.65">2. Roast with garlic — Add 4 cloves garlic…</text>
+<!-- Panel 3: 320px White Ingredients Peek Sheet (7-8 Rows · Red Section Headers) -->
+<text x="472" y="714" font-size="16" fill="#28231F" font-weight="700" class="heading">3 · 320px White Ingredients Sheet (7–8 Rows)</text>
+<rect x="472" y="730" width="416" height="658" rx="24" fill="#3D3630" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+
+<!-- Dimmed step peeking behind scrim -->
+<text x="494" y="760" font-size="12.5" fill="#E5DFD7" font-weight="600">Dimmed active step stays anchored behind scrim</text>
+<text x="494" y="786" font-size="15.5" fill="#FAF8F5" font-weight="700" opacity="0.65">2. Roast with garlic — Add 4 cloves garlic…</text>
 
 <!-- Bottom sheet container -->
-<rect x="472" y="778" width="416" height="422" rx="24" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1"/>
-<rect x="656" y="790" width="48" height="5" rx="2.5" fill="#CFC6BC"/>
+<rect x="472" y="810" width="416" height="578" rx="24" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1"/>
+<rect x="656" y="820" width="48" height="5" rx="2.5" fill="#CFC6BC"/>
 
-<!-- Sheet header: Ingredients + portions + toggle pill + Close -->
-<text x="492" y="832" font-size="19" fill="#28231F" font-weight="700" class="heading">Ingredients</text>
-<text x="598" y="832" font-size="19" fill="#6E645B" font-weight="600" class="heading">· 4p</text>
-<rect x="710" y="810" width="98" height="32" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="759" y="830" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="middle">⇄ Original</text>
-<rect x="820" y="802" width="48" height="48" rx="24" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<path d="M18 6 6 18M6 6l12 12" transform="translate(834 816) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Sheet header -->
+<text x="492" y="854" font-size="18" fill="#28231F" font-weight="700" class="heading">Ingredients</text>
+<text x="594" y="854" font-size="18" fill="#6E645B" font-weight="600" class="heading">· 4p</text>
+<rect x="710" y="832" width="98" height="32" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="759" y="852" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="middle">⇄ Original</text>
+<rect x="820" y="824" width="48" height="48" rx="24" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M18 6 6 18M6 6l12 12" transform="translate(834 838) scale(0.8333)" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 
-<text x="492" y="862" font-size="13" fill="#4E6E52" font-weight="700">✓ 2 of 6 ready · persisted across exits</text>
+<!-- Flat step-grouped alphabetical rows on white sheet (red CookSectionHeading, no strikethrough) -->
+<text x="492" y="908" font-size="12.5" fill="#A44A37" font-weight="700">1</text>
+<line x1="506" y1="898" x2="506" y2="910" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="514" y="908" font-size="12.5" fill="#A44A37" font-weight="700">Sear chicken</text>
+<circle cx="512" cy="934" r="9.5" fill="#4E6E52"/>
+<path d="M20 6 9 17l-5-5" transform="translate(505.5 927.5) scale(0.54)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="534" y="939" font-size="14" fill="#28231F" font-weight="600">500 g chicken thighs</text>
+<line x1="492" y1="956" x2="868" y2="956" stroke="#E5DFD7" stroke-width="1"/>
 
-<!-- Checkable rows in sheet -->
-<rect x="492" y="876" width="376" height="52" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-<circle cx="520" cy="902" r="11" fill="#4E6E52"/>
-<path d="M20 6 9 17l-5-5" transform="translate(512.5 894.5) scale(0.62)" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="544" y="907" font-size="15" fill="#6E645B" font-weight="600" text-decoration="line-through">500 g chicken thighs</text>
+<circle cx="512" cy="976" r="9.5" fill="#4E6E52"/>
+<path d="M20 6 9 17l-5-5" transform="translate(505.5 969.5) scale(0.54)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="534" y="981" font-size="14" fill="#28231F" font-weight="600">1 tsp kosher salt</text>
+<line x1="492" y1="998" x2="868" y2="998" stroke="#E5DFD7" stroke-width="1"/>
 
-<rect x="492" y="936" width="376" height="52" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-<circle cx="520" cy="962" r="11" fill="#4E6E52"/>
-<path d="M20 6 9 17l-5-5" transform="translate(512.5 954.5) scale(0.62)" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="544" y="967" font-size="15" fill="#6E645B" font-weight="600" text-decoration="line-through">4 cloves garlic, minced</text>
+<text x="492" y="1020" font-size="12.5" fill="#A44A37" font-weight="700">2</text>
+<line x1="506" y1="1010" x2="506" y2="1022" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="514" y="1020" font-size="12.5" fill="#A44A37" font-weight="700">Roast with garlic</text>
+<circle cx="512" cy="1046" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="534" y="1051" font-size="14" fill="#28231F" font-weight="600">2 cups chicken broth</text>
+<line x1="492" y1="1068" x2="868" y2="1068" stroke="#E5DFD7" stroke-width="1"/>
 
-<rect x="492" y="996" width="376" height="52" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#smShadow)"/>
-<circle cx="520" cy="1022" r="11" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
-<text x="544" y="1027" font-size="15" fill="#28231F" font-weight="700">4 tbsp olive oil</text>
+<circle cx="512" cy="1088" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="534" y="1093" font-size="14" fill="#28231F" font-weight="600">4 cloves garlic · minced</text>
+<line x1="492" y1="1110" x2="868" y2="1110" stroke="#E5DFD7" stroke-width="1"/>
 
-<rect x="492" y="1056" width="376" height="52" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#smShadow)"/>
-<circle cx="520" cy="1082" r="11" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
-<text x="544" y="1087" font-size="15" fill="#28231F" font-weight="700">2 cups chicken broth</text>
+<circle cx="512" cy="1130" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="534" y="1135" font-size="14" fill="#28231F" font-weight="600">4 tbsp olive oil</text>
+<line x1="492" y1="1152" x2="868" y2="1152" stroke="#E5DFD7" stroke-width="1"/>
 
-<!-- Sheet footer note & dismiss -->
-<line x1="472" y1="1124" x2="888" y2="1124" stroke="#E5DFD7" stroke-width="1"/>
-<text x="492" y="1152" font-size="12.5" fill="#6E645B" font-weight="500">Keeps exact step &amp; scroll position (never resets cookProgress)</text>
-<text x="492" y="1174" font-size="12.5" fill="#4E6E52" font-weight="600">Tap scrim, Esc, or X to return · works on Step-by-Step</text>
+<circle cx="512" cy="1172" r="9.5" fill="#4E6E52"/>
+<path d="M20 6 9 17l-5-5" transform="translate(505.5 1165.5) scale(0.54)" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="534" y="1177" font-size="14" fill="#28231F" font-weight="600">3 sprigs fresh thyme</text>
+<line x1="492" y1="1194" x2="868" y2="1194" stroke="#E5DFD7" stroke-width="1"/>
 
-<!-- Panel 4: Mobile Prep-First Entry, P1-B Toggle & Inline Step Edit -->
-<text x="32" y="1240" font-size="17" fill="#28231F" font-weight="700" class="heading">4 · Mobile Prep, P1-B Toggle &amp; Step Edit</text>
-<rect x="32" y="1256" width="416" height="394" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<text x="492" y="1216" font-size="12.5" fill="#A44A37" font-weight="700">3</text>
+<line x1="506" y1="1206" x2="506" y2="1218" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="514" y="1216" font-size="12.5" fill="#A44A37" font-weight="700">Whisk glaze</text>
+<circle cx="512" cy="1242" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="534" y="1247" font-size="14" fill="#28231F" font-weight="600">1 lemon · zested &amp; juiced</text>
+<line x1="492" y1="1264" x2="868" y2="1264" stroke="#E5DFD7" stroke-width="1"/>
 
-<!-- Prep-first entry summary -->
-<text x="52" y="1288" font-size="15" fill="#28231F" font-weight="700">Mobile Entry: Prep-First Ingredients → Let’s Cook ›</text>
-<rect x="52" y="1302" width="376" height="56" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="68" y="1326" font-size="13" fill="#28231F" font-weight="700">Pending projection: Loading scaled amounts…</text>
-<text x="68" y="1346" font-size="12" fill="#4E6E52" font-weight="600">No unscaled flash · Let’s Cook › stays unblocked.</text>
+<circle cx="512" cy="1284" r="9.5" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1.5"/>
+<text x="534" y="1289" font-size="14" fill="#28231F" font-weight="600">2 tbsp unsalted butter</text>
+<line x1="492" y1="1306" x2="868" y2="1306" stroke="#E5DFD7" stroke-width="1"/>
 
-<!-- P1-B Planned vs Original comparison -->
-<text x="52" y="1386" font-size="14" fill="#28231F" font-weight="700">P1-B Scaled Span Contrast (Planned ↔ Original)</text>
-<rect x="52" y="1398" width="376" height="44" rx="12" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<text x="66" y="1425" font-size="13" fill="#6E645B" font-weight="600">Planned (4p):</text>
-<text x="158" y="1425" font-size="13.5" fill="#28231F" font-weight="400">Add <tspan fill="#A44A37" font-weight="700">4 cloves</tspan> garlic, <tspan font-weight="700">half the oil</tspan>.</text>
-<line x1="188" y1="1430" x2="243" y2="1430" stroke="#E6B3A9" stroke-width="2" stroke-linecap="round"/>
+<!-- Sheet footer -->
+<line x1="472" y1="1338" x2="888" y2="1338" stroke="#E5DFD7" stroke-width="1"/>
+<text x="492" y="1364" font-size="12" fill="#4E6E52" font-weight="600">Grouped by step · alphabetical · check off without strikethrough</text>
 
-<rect x="52" y="1450" width="376" height="44" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
-<text x="66" y="1477" font-size="13" fill="#A44A37" font-weight="700">Original (2p):</text>
-<text x="158" y="1477" font-size="13.5" fill="#28231F" font-weight="400">Add <tspan font-weight="700">2 cloves</tspan> garlic, <tspan font-weight="700">half the oil</tspan>.</text>
+<!-- Panel 4: 0ms ⇄ Original, High Contrast AAA & Edit Original Text -->
+<text x="32" y="1422" font-size="15.5" fill="#28231F" font-weight="700" class="heading">4 · 0ms ⇄ Original, AAA &amp; Edit Original Text</text>
+<rect x="32" y="1438" width="416" height="392" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
 
-<!-- Inline step edit + error alert -->
-<rect x="52" y="1508" width="376" height="122" rx="16" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1.5"/>
-<text x="68" y="1534" font-size="13.5" fill="#28231F" font-weight="700">Inline Step Edit &amp; Recovery</text>
-<text x="68" y="1556" font-size="12" fill="#6E645B" font-weight="400">Phones hide header/footer while editing; failure keeps draft:</text>
-<rect x="68" y="1568" width="108" height="48" rx="14" fill="#B85542"/>
-<text x="122" y="1597" font-size="14" fill="#FFFFFF" font-weight="600" text-anchor="middle">Save</text>
-<rect x="188" y="1568" width="108" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="242" y="1597" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Cancel</text>
-<text x="310" y="1597" font-size="12.5" fill="#A44A37" font-weight="600">Try again</text>
+<!-- Strip 1: Standard AA Planned (4p) -->
+<rect x="48" y="1454" width="384" height="52" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="62" y="1474" font-size="12" fill="#6E645B" font-weight="600">Standard AA · Planned (4p):</text>
+<text x="62" y="1496" font-size="13.5" fill="#28231F" font-weight="400">Add <tspan fill="#A44A37" font-weight="700">4 cloves</tspan> garlic, <tspan font-weight="700">half the oil</tspan>.</text>
+<line x1="90" y1="1501" x2="143" y2="1501" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
 
-<!-- Panel 5: Multi-Dish Post-Dish Dialog, Celebration & Invariants -->
-<text x="472" y="1240" font-size="17" fill="#28231F" font-weight="700" class="heading">5 · Multi-Dish Handoff &amp; Invariants</text>
-<rect x="472" y="1256" width="416" height="394" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+<!-- Strip 2: Toggled ⇄ Original (2p · 0ms) -->
+<rect x="48" y="1516" width="384" height="66" rx="12" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="62" y="1536" font-size="12" fill="#6E645B" font-weight="600">Toggled Original (2p · 0ms):</text>
+<rect x="330" y="1522" width="90" height="24" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="375" y="1538" font-size="12" fill="#A44A37" font-weight="700" text-anchor="middle">⇄ Planned</text>
+<text x="62" y="1558" font-size="13" fill="#28231F" font-weight="400">Add <tspan font-weight="700">2 cloves garlic (4 cloves for 4p)</tspan>, <tspan font-weight="700">half the oil</tspan>.</text>
+<text x="62" y="1576" font-size="12" fill="#4E6E52" font-weight="600">↳ marginalia hidden in 0ms · checkmarks preserved</text>
 
-<!-- Multi-dish card -->
-<rect x="492" y="1274" width="376" height="142" rx="18" fill="#FDFCF0" stroke="#CFC6BC" stroke-width="1"/>
-<text x="510" y="1302" font-size="16" fill="#28231F" font-weight="700" class="heading">Roasted Garlic Chicken is done</text>
-<text x="510" y="1324" font-size="12.5" fill="#6E645B" font-weight="400">What’s left for this supper:</text>
-<rect x="510" y="1336" width="208" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="526" y="1365" font-size="13.5" fill="#28231F" font-weight="700">Garlic Bread</text>
-<text x="688" y="1365" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="end">Cook ›</text>
-<rect x="728" y="1336" width="124" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="790" y="1365" font-size="13" fill="#A44A37" font-weight="600" text-anchor="middle">Leave for now</text>
-<text x="510" y="1404" font-size="12" fill="#4E6E52" font-weight="600">When all dishes done → Supper’s done! (600ms → Home)</text>
+<!-- Strip 3: High Contrast AAA -->
+<rect x="48" y="1592" width="384" height="52" rx="12" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+<text x="62" y="1612" font-size="12" fill="#191512" font-weight="700">High Contrast AAA (data-contrast="high"):</text>
+<text x="62" y="1634" font-size="13.5" fill="#191512" font-weight="400">Add <tspan fill="#7B3829" font-weight="700">4 cloves</tspan> garlic, <tspan font-weight="700">half the oil</tspan>.</text>
+<line x1="90" y1="1639" x2="143" y2="1639" stroke="#7B3829" stroke-width="2" stroke-linecap="round"/>
 
-<!-- Invariants list -->
-<text x="492" y="1446" font-size="14.5" fill="#28231F" font-weight="700">Open Cookbook Spread &amp; P1-B Contract Invariants</text>
-<text x="492" y="1474" font-size="12.5" fill="#6E645B" font-weight="400">• md+: Dish photo + scrollable Ingredients left, Steps right.</text>
-<text x="492" y="1498" font-size="12.5" fill="#6E645B" font-weight="400">• &lt; md: Prep-first entry; footer peek sheet on All &amp; Step-by-step.</text>
-<text x="492" y="1522" font-size="12.5" fill="#6E645B" font-weight="400">• Labeled Steps / All toggle (default All); Wake Lock active.</text>
-<text x="492" y="1546" font-size="12.5" fill="#6E645B" font-weight="400">• P1-B: Scaled = Hearth+underline; unscaled = bold ink.</text>
-<text x="492" y="1570" font-size="12.5" fill="#6E645B" font-weight="400">• Both cookProgress &amp; gathered persist in plannerStore.</text>
-<text x="492" y="1594" font-size="12.5" fill="#6E645B" font-weight="400">• View Original unchanged (Photos modal / external URL tab).</text>
-<text x="492" y="1618" font-size="12.5" fill="#6E645B" font-weight="400">• All interactive targets &gt;= 48×48 CSS px; 320px EN/FR safe.</text>
+<!-- Box 4: Edit Always Mutates Untouched originalText -->
+<rect x="48" y="1654" width="384" height="160" rx="14" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="62" y="1678" font-size="13.5" fill="#28231F" font-weight="700">Edit Always Mutates Untouched originalText</text>
+<rect x="62" y="1690" width="356" height="44" rx="10" fill="#FFFFFF" stroke="#CFC6BC" stroke-width="1"/>
+<text x="74" y="1717" font-size="12.5" fill="#28231F" font-weight="400">Add 1 tbsp (2 tbsp) oil and 2 cloves garlic…</text>
+<rect x="62" y="1748" width="108" height="48" rx="14" fill="#B85542"/>
+<text x="116" y="1777" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">Save</text>
+<rect x="182" y="1748" width="108" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="236" y="1777" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Cancel</text>
+<text x="306" y="1777" font-size="12.5" fill="#A44A37" font-weight="600">Try again</text>
 
-<text x="32" y="1690" font-size="13" fill="#6E645B" font-weight="400">Companion journey board: cooks-mode-journeys.svg · Code owner: pwa/src/components/planner/CooksMode.tsx</text>
+<!-- Panel 5: RecipeDetailSheet Parity & !hasScaledStepSpans Honesty -->
+<text x="472" y="1422" font-size="15.5" fill="#28231F" font-weight="700" class="heading">5 · RecipeDetailSheet Parity &amp; Unscaled Honesty</text>
+<rect x="472" y="1438" width="416" height="392" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+
+<!-- Portion preview header -->
+<text x="492" y="1482" font-size="16" fill="#28231F" font-weight="700" class="heading">Instructions</text>
+<rect x="706" y="1454" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="730" y="1483" font-size="13.5" fill="#6E645B" font-weight="600" text-anchor="middle">2</text>
+<rect x="762" y="1454" width="48" height="48" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="786" y="1483" font-size="13.5" fill="#A44A37" font-weight="700" text-anchor="middle">4</text>
+<rect x="818" y="1454" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="842" y="1483" font-size="13.5" fill="#6E645B" font-weight="600" text-anchor="middle">6</text>
+
+<!-- Case A: verified scaled spans — Cook's Mode All Steps parity (red CookSectionHeading, no green circles, subtle dividers) -->
+<text x="492" y="1526" font-size="14" fill="#A44A37" font-weight="700">1</text>
+<line x1="506" y1="1514" x2="506" y2="1528" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="516" y="1526" font-size="14" fill="#A44A37" font-weight="700">Roast with garlic</text>
+<text x="492" y="1552" font-size="13.5" fill="#28231F" font-weight="400">Add <tspan fill="#A44A37" font-weight="700">4 cloves</tspan> garlic and <tspan fill="#A44A37" font-weight="700">(2 tbsp)</tspan> oil.</text>
+<line x1="519" y1="1557" x2="572" y2="1557" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<line x1="640" y1="1557" x2="689" y2="1557" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<line x1="492" y1="1568" x2="868" y2="1568" stroke="#E5DFD7" stroke-width="1"/>
+
+<text x="492" y="1590" font-size="14" fill="#A44A37" font-weight="700">2</text>
+<line x1="506" y1="1578" x2="506" y2="1592" stroke="#E6B3A9" stroke-width="1.5"/>
+<text x="516" y="1590" font-size="14" fill="#A44A37" font-weight="700">Whisk glaze</text>
+<text x="492" y="1614" font-size="13.5" fill="#28231F" font-weight="400">Whisk <tspan fill="#A44A37" font-weight="700">3 tbsp</tspan> sesame oil with vinegar and spice.</text>
+<line x1="535" y1="1619" x2="574" y2="1619" stroke="#A44A37" stroke-width="2" stroke-linecap="round"/>
+<rect x="492" y="1626" width="376" height="24" rx="8" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="502" y="1642" font-size="12" fill="#28231F" font-weight="400">↳ <tspan fill="#A44A37" font-weight="700">rice vinegar: 60 ml</tspan> · <tspan fill="#A44A37" font-weight="700">spice: 24 g</tspan></text>
+
+<!-- Case B: !hasScaledStepSpans honest notice -->
+<line x1="492" y1="1654" x2="868" y2="1654" stroke="#E5DFD7" stroke-width="1"/>
+<text x="492" y="1676" font-size="12" fill="#6E645B" font-weight="600">When !hasScaledStepSpans (preview &amp; dated detail):</text>
+<rect x="492" y="1688" width="376" height="52" rx="12" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="508" y="1718" font-size="12.5" fill="#28231F" font-weight="600">Ingredients are adjusted; step amounts remain original.</text>
+<text x="492" y="1766" font-size="13" fill="#6E645B" font-weight="400">Add 2 cloves garlic and 1 tbsp oil (verbatim originalText).</text>
+<text x="492" y="1798" font-size="12" fill="#4E6E52" font-weight="600">Zero-trust honesty: never guess unmapped spans.</text>
+
+<!-- Panel 6: Multi-Dish Post-Dish Handoff & v3 Visual Contract Invariants -->
+<text x="32" y="1864" font-size="17" fill="#28231F" font-weight="700" class="heading">6 · Multi-Dish Post-Dish Handoff &amp; v3 Visual Contract Invariants</text>
+<rect x="32" y="1880" width="856" height="340" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
+
+<!-- Left side: Multi-dish completion card -->
+<rect x="52" y="1902" width="392" height="294" rx="18" fill="#FDFCF0" stroke="#CFC6BC" stroke-width="1"/>
+<text x="72" y="1936" font-size="17" fill="#28231F" font-weight="700" class="heading">Roasted Garlic Chicken is done</text>
+<text x="72" y="1962" font-size="13" fill="#6E645B" font-weight="400">What’s left for this supper:</text>
+<rect x="72" y="1982" width="208" height="48" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="88" y="2011" font-size="13.5" fill="#28231F" font-weight="700">Garlic Bread</text>
+<text x="264" y="2011" font-size="12.5" fill="#A44A37" font-weight="600" text-anchor="end">Cook ›</text>
+<rect x="292" y="1982" width="136" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+<text x="360" y="2011" font-size="13" fill="#A44A37" font-weight="600" text-anchor="middle">Leave for now</text>
+<text x="72" y="2066" font-size="12.5" fill="#4E6E52" font-weight="600">When all dishes done → Supper’s done! (600ms → Home)</text>
+<text x="72" y="2094" font-size="12" fill="#6E645B" font-weight="400">Handles already-cooked &amp; removed sibling dishes cleanly.</text>
+<text x="72" y="2122" font-size="12" fill="#6E645B" font-weight="400">Both cookProgress &amp; cookGathered persist in plannerStore.</text>
+<text x="72" y="2150" font-size="12" fill="#6E645B" font-weight="400">View Original unchanged (Photos modal / external URL tab).</text>
+
+<!-- Right side: v3 invariants -->
+<text x="472" y="1926" font-size="15.5" fill="#28231F" font-weight="700" class="heading">Schema.org v3 &amp; Accessibility Contract Invariants</text>
+<text x="472" y="1960" font-size="12.5" fill="#28231F" font-weight="400">• <tspan font-weight="700">text-ink-body</tspan> + <tspan fill="#A44A37" font-weight="700">text-hearth-ink underline</tspan> (AA &amp; AAA).</text>
+<text x="472" y="1992" font-size="12.5" fill="#28231F" font-weight="400">• White ingredients sheet + red <tspan fill="#A44A37" font-weight="700">1 | Section</tspan> headers; 7–8 rows at 320px.</text>
+<text x="472" y="2024" font-size="12.5" fill="#28231F" font-weight="400">• Large kitchen step body under lifted headers; dotted steps render as lists.</text>
+<text x="472" y="2056" font-size="12.5" fill="#28231F" font-weight="400">• Recipe Detail parity: red <tspan fill="#A44A37" font-weight="700">1 | Section</tspan> headers + dividers, no circles.</text>
+<text x="472" y="2088" font-size="12.5" fill="#28231F" font-weight="400">• Mid-scroll SSE pin guard prevents layout jumps while reading.</text>
+<text x="472" y="2120" font-size="12.5" fill="#28231F" font-weight="400">• Edit always loads untouched originalText; Save revalidates bindings.</text>
+<text x="472" y="2152" font-size="12.5" fill="#28231F" font-weight="400">• All interactive targets &gt;= 48×48 CSS px; 320px EN/FR 200% zoom safe.</text>
+
+<text x="32" y="2252" font-size="13" fill="#6E645B" font-weight="400">Companion journey board: cooks-mode-journeys.svg · Code owner: pwa/src/components/planner/CooksMode.tsx</text>
 </svg>

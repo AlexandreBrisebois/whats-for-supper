@@ -562,6 +562,50 @@ describe('createRecipeBundleFile / privacy scrubbing', () => {
     expect(file.name).toBe('tarte-flambee.txt');
     expect(file.type).toBe('text/plain');
   });
+
+  it('serializes and parses wfs-share 2.0 .txt bundle with recipeJson, searchIndex, and ingredientCategories', async () => {
+    const bundle = builders.recipeShareBundle({
+      ingredientCategories: [
+        { normalizedKey: 'pasta', grocerySection: 'Pantry', confidence: 0.98 },
+      ],
+    });
+    const file = createRecipeBundleFile('V3 Share', bundle);
+    expect(file.name).toBe('v3-share.txt');
+    expect(file.type).toBe('text/plain');
+
+    const parsed = await parseRecipeBundleFile(file);
+    expect(parsed.version).toBe('2.0');
+    expect(parsed.recipeJson).toBe(bundle.recipeJson);
+    expect(parsed.searchIndex?.embeddingStatus).toBe('ready');
+    expect(parsed.searchIndex?.embedding).toEqual([0.1, 0.2, 0.3]);
+    expect(parsed.ingredientCategories).toEqual([
+      { normalizedKey: 'pasta', grocerySection: 'Pantry', confidence: 0.98 },
+    ]);
+  });
+
+  it('rejects malformed recipeJson in a wfs-share 2.0 file', async () => {
+    const badFile = new File(
+      [
+        JSON.stringify({
+          version: '2.0',
+          recipe: {
+            name: 'Broken',
+            ingredients: ['1 cup flour'],
+            instructions: [{ name: 'Steps', itemListElement: [{ text: 'Mix.' }] }],
+            isSynthesized: false,
+          },
+          recipeJson: '{"@context":"https://example.org/","@type":"Recipe"}',
+          info: { exportedAtUtc: '2026-05-14T16:00:00Z', bundleSource: 'wfs-share' },
+          hero: null,
+          originals: [],
+        }),
+      ],
+      'broken.txt',
+      { type: 'text/plain' }
+    );
+
+    await expect(parseRecipeBundleFile(badFile)).rejects.toThrow('This recipe file is not valid.');
+  });
 });
 
 describe('recipe servings detail mapping', () => {

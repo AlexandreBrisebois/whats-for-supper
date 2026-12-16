@@ -48,7 +48,7 @@ public class StructuredIngredientInputTests
         await using var factory = await TestWebApplicationFactory.CreateAsync();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Original", Ingredients = "[\"1 cup pasta\"]", Servings = 4 };
+        var recipe = new Recipe { Name = "Original", RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"1 cup pasta\"]}", Servings = 4 };
         db.Recipes.Add(recipe); await db.SaveChangesAsync();
         using var client = factory.CreateClient();
         var response = await client.PatchAsJsonAsync($"/api/recipes/{recipe.Id}", new
@@ -83,7 +83,7 @@ public class StructuredIngredientInputTests
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         db.ChangeTracker.Clear();
         Assert.Null((await db.Recipes.FindAsync(recipe.Id))!.Servings);
-        Assert.Null((await db.Recipes.FindAsync(recipe.Id))!.Ingredients);
+        Assert.Null((await db.Recipes.FindAsync(recipe.Id))!.StructuredContent);
     }
 
     private static Dictionary<string, object?> Line() => new()

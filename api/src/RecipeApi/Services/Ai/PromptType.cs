@@ -6,5 +6,6 @@ public enum PromptType
     DescriptionGeneration,
     RecipeSynthesis,
     WebContextExtraction,
-    WebRecipeExtraction
+    WebRecipeExtraction,
+    RecipeStepBinding
 }

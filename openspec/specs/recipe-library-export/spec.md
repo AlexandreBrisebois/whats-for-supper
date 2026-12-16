@@ -27,13 +27,13 @@ An authenticated `POST /api/management/recipes/export` request SHALL enqueue a `
 
 ### Requirement: Write a clean disconnected recipe export folder
 
-The `recipes-export` workflow SHALL write a self-contained directory under `DATA_ROOT/exports/<exportId>/` containing `manifest.json`, `ingredient-categories.csv`, and `recipes/<recipeId>/` folders for ready, non-deleted recipes only. It SHALL omit soft-deleted recipes, unfinished recipes, and household files (`family-members.json`, plans, calendar events, grocery extras, import reports, and household interest).
+The `recipes-export` workflow SHALL write a self-contained `schemaVersion: 2` Zero-AI archive under `DATA_ROOT/exports/<exportId>/` containing `manifest.json`, `ingredient-categories.csv`, and `recipes/<recipeId>/` folders for ready, non-deleted recipes only, encapsulating strict Schema.org v3 `recipe.json` (with `HowToDirection` bindings), food-vocabulary links, classifications, `hero.webp`, and `original/*` while omitting soft-deleted/unfinished recipes and household files.
 
 #### Scenario: Ready recipes exported cleanly
 
 - **WHEN** `recipes-export` runs against a household containing ready recipes, soft-deleted recipes, and weekly plans
-- **THEN** `DATA_ROOT/exports/<exportId>/recipes/` contains only the ready, non-deleted recipes with their `recipe.info`, top-level `https://schema.org/Recipe` `recipe.json`, and retained media (hero, originals, PDFs)
-- **AND** `DATA_ROOT/exports/<exportId>/` contains `manifest.json` and `ingredient-categories.csv` without any household planning or member files
+- **THEN** `DATA_ROOT/exports/<exportId>/recipes/` contains only the ready, non-deleted recipes with their scrubbed `recipe.info`, strict `https://schema.org/Recipe` v3 `recipe.json` (with `HowToDirection` bindings), food-vocabulary/classification facts, and retained media (`hero.webp`, `original/*`)
+- **AND** `DATA_ROOT/exports/<exportId>/` contains `manifest.json` (`schemaVersion: 2`) and `ingredient-categories.csv` without household planning or member files
 
 #### Scenario: Live recipe store untouched
 
@@ -89,12 +89,12 @@ An authenticated `POST /api/management/recipes/import` request SHALL validate `e
 
 ### Requirement: Hydrate recipes from a disconnected export without ghost members
 
-The `recipes-import` workflow SHALL validate `manifest.json` in `DATA_ROOT/exports/<exportId>/`, copy each recipe's files and media into `DATA_ROOT/recipes/<recipeId>/` according to `conflictPolicy`, merge `ingredient-categories.csv`, and upsert ready `recipes` rows with zero LLM extraction, image generation, or categorization calls. When `attributedMemberId` is omitted, `AddedBy` SHALL remain `null` and no placeholder family members SHALL be created.
+`recipes-import` SHALL validate `manifest.json` (`schemaVersion: 2`), copy v3 `recipe.json`, scrubbed metadata, `hero.webp`, `original/*`, and `search.index.json` into `DATA_ROOT/recipes/<recipeId>/` per `conflictPolicy`, merge `ingredient-categories.csv`, and upsert ready `recipes` with deterministic UUIDv5 keys and zero AI calls. When `attributedMemberId` is omitted, `AddedBy` SHALL stay `null` with zero ghost members.
 
 #### Scenario: Clean household import without family members
 
 - **WHEN** `recipes-import` runs against a clean database with no family members and `attributedMemberId` omitted
-- **THEN** all exported recipes and their media and ingredient categories are hydrated as ready with `AddedBy` set to `null` and zero family members created
+- **THEN** all exported recipes, step bindings, food-vocabulary links, classifications, embeddings, media, and ingredient categories are hydrated as ready with `AddedBy` set to `null`, zero Gemini chat/embedding calls, and zero family members created
 
 #### Scenario: Conflict policy skip preserves existing recipe
 

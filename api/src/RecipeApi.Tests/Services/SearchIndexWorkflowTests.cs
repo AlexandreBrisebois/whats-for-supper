@@ -35,7 +35,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         Name = name,
         Description = "Fast dinner",
         Notes = "Kids love it",
-        Ingredients = """["chicken","broccoli"]""",
+        RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["chicken","broccoli"]}""",
         Rating = RecipeRating.Like,
         IsDiscoverable = true,
         MealTypes = ["Supper"],
@@ -148,7 +148,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
             Name = "Lemon Pasta",
             Description = "Bright citrus pasta",
             Notes = "Great for summer",
-            Ingredients = """["pasta","lemon","parmesan"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["pasta","lemon","parmesan"]}""",
             MealTypes = ["Supper"],
             TotalTime = "20 min",
             Rating = RecipeRating.Love,
@@ -227,7 +227,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         Assert.Null(doc.EmbeddingFingerprint);
 
         recipe.Name = "Spaghetti";
-        recipe.Ingredients = """["pasta","tomatoes"]""";
+        recipe.RawMetadata = """{"recipeIngredient":["pasta","tomatoes"]}""";
         recipe.IsReady = true;
         recipe.IsDiscoverable = true;
         await _db.SaveChangesAsync();

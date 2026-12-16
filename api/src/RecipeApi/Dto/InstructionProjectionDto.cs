@@ -12,4 +12,5 @@ public sealed record InstructionProjectionStepDto(
     string OriginalText,
     string Text,
     IReadOnlyList<InstructionProjectionSpanDto>? ProjectedSpans = null,
-    IReadOnlyList<InstructionProjectionOriginalSpanDto>? OriginalSpans = null);
+    IReadOnlyList<InstructionProjectionOriginalSpanDto>? OriginalSpans = null,
+    string? Marginalia = null);

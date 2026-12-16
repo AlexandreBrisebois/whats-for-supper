@@ -348,15 +348,6 @@ BEGIN
         DROP VIEW IF EXISTS public.vw_discovery_recipes;
         DROP INDEX IF EXISTS public.idx_recipes_discovery_lookup;
         ALTER TABLE public.recipes DROP COLUMN IF EXISTS category;
-
-        IF to_regclass('public.recipe_votes') IS NOT NULL THEN
-            CREATE OR REPLACE VIEW public.vw_discovery_recipes AS
-            SELECT r.id, r.name, r.cuisine_type, r.meal_types, r.description, r.ingredients, r.image_count, r.total_time, r.is_vegetarian, r.last_cooked_date, r.created_at, r.finished_dish_index,
-            COALESCE(v.vote_count, 0) AS vote_count, r.supper_suitable, r.servings
-            FROM public.recipes r
-            LEFT JOIN (SELECT recipe_id, count(recipe_id) AS vote_count FROM public.recipe_votes WHERE vote = 1 GROUP BY recipe_id) v ON r.id = v.recipe_id
-            WHERE r.is_discoverable = true AND r.is_ready = true AND r.deleted_at IS NULL;
-        END IF;
     END IF;
 END
 $$;
@@ -373,61 +364,10 @@ ALTER TABLE IF EXISTS calendar_events ADD COLUMN IF NOT EXISTS preparation_servi
 DO $$
 BEGIN
     IF to_regclass('public.recipes') IS NOT NULL THEN
-        DROP TRIGGER IF EXISTS canonical_recipe_content_guard ON recipes;
         DROP TRIGGER IF EXISTS structured_recipe_content_guard ON recipes;
-        DROP FUNCTION IF EXISTS guard_canonical_recipe_content();
-
-        IF EXISTS (
-            SELECT 1 FROM information_schema.columns
-            WHERE table_schema = 'public' AND table_name = 'recipes' AND column_name = 'canonical_content'
-        ) AND NOT EXISTS (
-            SELECT 1 FROM information_schema.columns
-            WHERE table_schema = 'public' AND table_name = 'recipes' AND column_name = 'structured_content'
-        ) THEN
-            ALTER TABLE recipes RENAME COLUMN canonical_content TO structured_content;
-        END IF;
 
         ALTER TABLE recipes ADD COLUMN IF NOT EXISTS structured_content jsonb;
         ALTER TABLE recipes ADD COLUMN IF NOT EXISTS food_mapping_evidence jsonb;
-
-        IF to_regclass('public.canonical_recipe_operations') IS NOT NULL
-           AND to_regclass('public.structured_recipe_operations') IS NULL THEN
-            ALTER TABLE canonical_recipe_operations RENAME TO structured_recipe_operations;
-        END IF;
-
-        IF to_regclass('public.structured_recipe_operations') IS NOT NULL THEN
-            IF EXISTS (
-                SELECT 1 FROM pg_constraint c
-                JOIN pg_class t ON t.oid = c.conrelid
-                JOIN pg_namespace n ON n.oid = t.relnamespace
-                WHERE n.nspname = 'public' AND t.relname = 'structured_recipe_operations'
-                  AND c.conname = 'canonical_recipe_operations_pkey'
-            ) AND NOT EXISTS (
-                SELECT 1 FROM pg_constraint c
-                JOIN pg_class t ON t.oid = c.conrelid
-                JOIN pg_namespace n ON n.oid = t.relnamespace
-                WHERE n.nspname = 'public' AND t.relname = 'structured_recipe_operations'
-                  AND c.conname = 'structured_recipe_operations_pkey'
-            ) THEN
-                ALTER TABLE structured_recipe_operations RENAME CONSTRAINT canonical_recipe_operations_pkey TO structured_recipe_operations_pkey;
-            END IF;
-
-            IF EXISTS (
-                SELECT 1 FROM pg_constraint c
-                JOIN pg_class t ON t.oid = c.conrelid
-                JOIN pg_namespace n ON n.oid = t.relnamespace
-                WHERE n.nspname = 'public' AND t.relname = 'structured_recipe_operations'
-                  AND c.conname = 'canonical_recipe_operations_recipe_id_fkey'
-            ) AND NOT EXISTS (
-                SELECT 1 FROM pg_constraint c
-                JOIN pg_class t ON t.oid = c.conrelid
-                JOIN pg_namespace n ON n.oid = t.relnamespace
-                WHERE n.nspname = 'public' AND t.relname = 'structured_recipe_operations'
-                  AND c.conname = 'structured_recipe_operations_recipe_id_fkey'
-            ) THEN
-                ALTER TABLE structured_recipe_operations RENAME CONSTRAINT canonical_recipe_operations_recipe_id_fkey TO structured_recipe_operations_recipe_id_fkey;
-            END IF;
-        END IF;
 
         CREATE TABLE IF NOT EXISTS structured_recipe_operations (
             recipe_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
@@ -451,15 +391,12 @@ BEGIN
     END IF;
 END $$;
 
-DROP FUNCTION IF EXISTS guard_canonical_recipe_content();
-
 CREATE OR REPLACE FUNCTION guard_structured_recipe_content() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.structured_content IS NOT NULL AND (
         NEW.structured_content IS NULL OR
         ((NEW.source_url IS DISTINCT FROM OLD.source_url OR
           NEW.raw_metadata IS DISTINCT FROM OLD.raw_metadata OR
-          NEW.ingredients IS DISTINCT FROM OLD.ingredients OR
           NEW.servings IS DISTINCT FROM OLD.servings OR
           NEW.structured_content IS DISTINCT FROM OLD.structured_content) AND
          NEW.structured_content->>'contentRevision' IS NOT DISTINCT FROM OLD.structured_content->>'contentRevision')
@@ -767,3 +704,38 @@ BEGIN
     END IF;
 END
 $$;
+
+DO $$
+BEGIN
+    IF to_regclass('public.recipes') IS NOT NULL THEN
+        ALTER TABLE recipes
+            ADD COLUMN IF NOT EXISTS content_schema_version integer NOT NULL DEFAULT 2,
+            ADD COLUMN IF NOT EXISTS in_language text,
+            ADD COLUMN IF NOT EXISTS prep_time text,
+            ADD COLUMN IF NOT EXISTS cook_time text;
+
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint c
+            JOIN pg_class t ON t.oid = c.conrelid
+            JOIN pg_namespace n ON n.oid = t.relnamespace
+            WHERE n.nspname = 'public' AND t.relname = 'recipes'
+              AND c.conname = 'recipes_content_schema_version_check'
+        ) THEN
+            ALTER TABLE recipes
+                ADD CONSTRAINT recipes_content_schema_version_check
+                CHECK (content_schema_version IN (2, 3));
+        END IF;
+
+        DROP VIEW IF EXISTS public.vw_discovery_recipes;
+        ALTER TABLE public.recipes DROP COLUMN IF EXISTS ingredients;
+
+        IF to_regclass('public.recipe_votes') IS NOT NULL THEN
+            CREATE OR REPLACE VIEW public.vw_discovery_recipes AS
+            SELECT r.id, r.name, r.cuisine_type, r.meal_types, r.description, r.structured_content, r.raw_metadata, r.image_count, r.total_time, r.is_vegetarian, r.last_cooked_date, r.created_at, r.finished_dish_index,
+            COALESCE(v.vote_count, 0) AS vote_count, r.supper_suitable, r.servings
+            FROM public.recipes r
+            LEFT JOIN (SELECT recipe_id, count(recipe_id) AS vote_count FROM public.recipe_votes WHERE vote = 1 GROUP BY recipe_id) v ON r.id = v.recipe_id
+            WHERE r.is_discoverable = true AND r.is_ready = true AND r.deleted_at IS NULL;
+        END IF;
+    END IF;
+END $$;

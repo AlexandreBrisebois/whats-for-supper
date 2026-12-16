@@ -48,7 +48,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
         var content = new StructuredRecipeContent(
             2, Guid.NewGuid().ToString("N"), "source", basis, mapped, sections);
         return JsonSerializer.Serialize(
-            sections.Count > 0 ? CookingStepRelationshipProducer.Discover(content, existing) : content,
+            existing is not null && sections.Count > 0 ? CookingStepProjection.Revalidate(existing, content) : content,
             CanonicalJson);
     }
 
@@ -67,10 +67,10 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             {
                 using var scope = factory.Services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var recipe = new Recipe { Name = "Pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) };
+                var recipe = new Recipe { Name = "Pasta", Servings = 2, RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) };
                 recipeId = recipe.Id;
                 db.Recipes.Add(recipe);
-                var unrelated = new Recipe { Name = "Unrelated lunch", Ingredients = "[\"1 g salt\"]", RawMetadata = "{\"recipeIngredient\":[\"1 g salt\"],\"supply\":[{\"name\":\"salt\",\"quantity\":1,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("salt", "1", "g")], null) };
+                var unrelated = new Recipe { Name = "Unrelated lunch", RawMetadata = "{\"recipeIngredient\":[\"1 g salt\"],\"supply\":[{\"name\":\"salt\",\"quantity\":1,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("salt", "1", "g")], null) };
                 db.Recipes.Add(unrelated); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, MealSlot = 1, Dishes = SupperDishTestHelpers.SingleDish(unrelated.Id) });
                 db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 2 }) });
                 db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned, VoteCount = 7 });
@@ -118,7 +118,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             Assert.NotEqual(JsonValueKind.Null, current.GetProperty("groceryRefresh").GetProperty("resetSummaryVersion").ValueKind);
             stored.ChangeTracker.Clear();
             var original = await stored.Recipes.SingleAsync(x => x.Id == recipeId);
-            Assert.Equal(2, original.Servings); Assert.Equal("[\"200 g pasta\"]", original.Ingredients);
+            Assert.Equal(2, original.Servings); Assert.Equal(["200 g pasta"], RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(original));
             var occurrence = await stored.CalendarEvents.SingleAsync(x => x.MealSlot == 0);
             Assert.Equal(Wednesday, occurrence.Date); Assert.Equal(7, occurrence.VoteCount);
             await GroceryTestRows.CheckAsync(reader, new(2026, 10, 12));

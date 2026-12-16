@@ -21,7 +21,7 @@ public partial class DemoShowcaseLoopPostgresTests
         using var scope = app.Services.CreateScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Legacy boundary", Ingredients = "[\"salt\"]", AddedBy = app.DefaultFamilyMemberId };
+        var recipe = new Recipe { Name = "Legacy boundary", AddedBy = app.DefaultFamilyMemberId };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         if (owner == "override")

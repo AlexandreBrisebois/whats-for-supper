@@ -11,7 +11,7 @@ export function createProjectionHandlers(store: ServingsStore) {
 
   const knownLines = (target: number | null) => {
     const structured = store.options.readRecipe?.(known!.id);
-    if (structured?.contentSchemaVersion === 2)
+    if (structured?.contentSchemaVersion === 2 || structured?.contentSchemaVersion === 3)
       return structuredIngredientLines(structured, target);
     const supplies =
       known?.source?.supplies ??
@@ -40,6 +40,8 @@ export function createProjectionHandlers(store: ServingsStore) {
         : undefined;
       const unquantified = !bound && /to taste|for frying|au goût|pour frire/i.test(text);
       return {
+        ingredientLineId: null,
+        stepNumbers: [],
         originalText: text,
         name: bound ? bound.name : text,
         quantity: bound ? bound.quantity * ((target ?? known!.basis) / known!.basis) : null,
@@ -62,7 +64,7 @@ export function createProjectionHandlers(store: ServingsStore) {
     id === known?.id ? known.basis : (recipeSource(id).servings ?? null);
 
   const linesFor = (id: string, target: number | null) =>
-    recipeSource(id).contentSchemaVersion === 2
+    recipeSource(id).contentSchemaVersion === 2 || recipeSource(id).contentSchemaVersion === 3
       ? structuredIngredientLines(recipeSource(id), target)
       : id === known?.id
         ? knownLines(target)
@@ -70,6 +72,8 @@ export function createProjectionHandlers(store: ServingsStore) {
             const unquantified =
               /to taste|for frying|au goût|au gout|pour la friture|pour frire/i.test(text);
             return {
+              ingredientLineId: null,
+              stepNumbers: [],
               originalText: text,
               name: text,
               quantity: null,

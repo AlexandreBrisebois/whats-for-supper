@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
@@ -20,7 +21,7 @@ public sealed class ClassifyRecipeVegetarianProcessor(
         var recipe = await db.Recipes.FindAsync([recipeId], ct);
         if (recipe is null) return new { recipeId, outcome = "not-found" };
 
-        var ingredients = ReadIngredients(recipe.Ingredients).ToArray();
+        var ingredients = RecipeMapper.GetUnscaledIngredientLines(recipe).ToArray();
         if (ingredients.Length == 0) return new { recipeId, outcome = "unknown-no-ingredients" };
 
         try
@@ -85,22 +86,6 @@ public sealed class ClassifyRecipeVegetarianProcessor(
         if (contentStart < 0 || contentEnd <= contentStart) return trimmed;
 
         return trimmed[(contentStart + 1)..contentEnd].Trim();
-    }
-
-    private static IEnumerable<string> ReadIngredients(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) yield break;
-        JsonDocument document;
-        try { document = JsonDocument.Parse(value); } catch (JsonException) { yield break; }
-        using (document)
-        {
-            if (document.RootElement.ValueKind != JsonValueKind.Array) yield break;
-            foreach (var item in document.RootElement.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString())) yield return item.GetString()!;
-                else if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(name.GetString())) yield return name.GetString()!;
-            }
-        }
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]

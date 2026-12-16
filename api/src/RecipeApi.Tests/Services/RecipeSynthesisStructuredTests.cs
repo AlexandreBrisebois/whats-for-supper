@@ -55,6 +55,8 @@ public sealed partial class RecipeSynthesisStructuredTests
             .ReturnsAsync((IEnumerable<ChatMessage> messages, ChatOptions _, CancellationToken _) =>
             {
                 calls++;
+                if (messages.Any(x => x.Text != null && x.Text.Contains("Bind consuming ingredient occurrences", StringComparison.Ordinal)))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"steps\":[]}"));
                 var result = messages.Any(x => x.Text.StartsWith("Description: ", StringComparison.Ordinal))
                     ? mode == "valid" ? source : mode == "malformed" ? "not valid JSON" : "{}"
                     : "A generated pasta dish.";
@@ -236,6 +238,8 @@ public sealed partial class RecipeSynthesisStructuredTests
         chat.Setup(x => x.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IEnumerable<ChatMessage> messages, ChatOptions _, CancellationToken _) =>
             {
+                if (messages.Any(x => x.Text != null && x.Text.Contains("Bind consuming ingredient occurrences", StringComparison.Ordinal)))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"steps\":[]}"));
                 var text = messages.Any(x => x.Text.StartsWith("Description: ", StringComparison.Ordinal))
                     ? tolerantSchemaOrg
                     : """{"cuisineType":"Canadian","mealTypes":["Supper"],"primaryMealType":"Supper","isVegetarian":false}""";
@@ -371,6 +375,8 @@ public sealed partial class RecipeSynthesisStructuredTests
             .ReturnsAsync((IEnumerable<ChatMessage> messages, ChatOptions options, CancellationToken _) =>
             {
                 recordedOptions.Add(options);
+                if (messages.Any(x => x.Text != null && x.Text.Contains("Bind consuming ingredient occurrences", StringComparison.Ordinal)))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"steps\":[]}"));
                 var text = messages.Any(x => x.Text.StartsWith("Description: ", StringComparison.Ordinal))
                     ? tolerantAiPayload
                     : "A creamy butter chicken supper.";
@@ -382,11 +388,13 @@ public sealed partial class RecipeSynthesisStructuredTests
         var agent = ActivatorUtilities.CreateInstance<SynthesizeRecipeProcessor>(services, chat.Object, prompts.Object);
         await agent.ExecuteAsync(synthTask, default);
 
-        Assert.Equal(2, recordedOptions.Count);
+        Assert.Equal(3, recordedOptions.Count);
         Assert.Equal(ChatResponseFormat.Json, recordedOptions[0]?.ResponseFormat);
         Assert.Equal(16384, recordedOptions[0]?.MaxOutputTokens);
-        Assert.Null(recordedOptions[1]?.ResponseFormat);
+        Assert.Equal(ChatResponseFormat.Json, recordedOptions[1]?.ResponseFormat);
         Assert.Equal(16384, recordedOptions[1]?.MaxOutputTokens);
+        Assert.Null(recordedOptions[2]?.ResponseFormat);
+        Assert.Equal(16384, recordedOptions[2]?.MaxOutputTokens);
 
         db.ChangeTracker.Clear();
         var saved = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
@@ -445,6 +453,8 @@ public sealed partial class RecipeSynthesisStructuredTests
         chat.Setup(x => x.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IEnumerable<ChatMessage> messages, ChatOptions _, CancellationToken _) =>
             {
+                if (messages.Any(x => x.Text != null && x.Text.Contains("Bind consuming ingredient occurrences", StringComparison.Ordinal)))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"steps\":[]}"));
                 if (messages.Any(x => x.Text.StartsWith("Description: ", StringComparison.Ordinal)))
                 {
                     synthesisCalls++;

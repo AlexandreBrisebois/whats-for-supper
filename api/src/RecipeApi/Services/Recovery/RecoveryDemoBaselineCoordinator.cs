@@ -163,17 +163,28 @@ internal static class RecoveryDemoBaselineCoordinator
         if (table == "recipes")
             foreach (var row in values)
             {
-                row!["last_cooked_date"] = null;
-                if (row["cooked_suppressed"]!.GetValue<bool>())
+                var obj = row!.AsObject();
+                obj["last_cooked_date"] = null;
+                foreach (var retiredKey in new[]
+                {
+                    "is_healthy_choice", "dietary_profile", "fop_flags", "fop_classification",
+                    "health_profile", "health_event", "balance_summary",
+                    "isHealthyChoice", "dietaryProfile", "fopFlags", "fopClassification",
+                    "healthProfile", "healthEvent", "balanceSummary"
+                })
+                {
+                    obj.Remove(retiredKey);
+                }
+                if (obj["cooked_suppressed"]!.GetValue<bool>())
                 {
                     var recipe = new Recipe
                     {
-                        SupperSuitable = row["supper_suitable"]?.GetValue<bool>(),
-                        MealTypes = row["meal_types"]?.Deserialize<string[]>(),
-                        RotationHumanOff = row["rotation_human_off"]!.GetValue<bool>()
+                        SupperSuitable = obj["supper_suitable"]?.GetValue<bool>(),
+                        MealTypes = obj["meal_types"]?.Deserialize<string[]>(),
+                        RotationHumanOff = obj["rotation_human_off"]!.GetValue<bool>()
                     };
-                    row["cooked_suppressed"] = false;
-                    row["is_discoverable"] = row["is_ready"]!.GetValue<bool>() && RecipeRotation.Suitable(recipe) && !recipe.RotationHumanOff;
+                    obj["cooked_suppressed"] = false;
+                    obj["is_discoverable"] = obj["is_ready"]!.GetValue<bool>() && RecipeRotation.Suitable(recipe) && !recipe.RotationHumanOff;
                 }
             }
         if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey or SettingsService.AisleOrderKey or SettingsService.QuickVotesKey)

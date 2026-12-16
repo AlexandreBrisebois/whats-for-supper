@@ -19,6 +19,37 @@ export interface UseProjectionInvalidationProbeOptions {
   setQuantityNotice: Dispatch<SetStateAction<QuantityNoticeState | null>>;
 }
 
+function readDocumentScrollTop(): number {
+  if (typeof window !== 'undefined' && window.scrollY > 0) return window.scrollY;
+  if (typeof document !== 'undefined') {
+    return Math.max(
+      document.scrollingElement?.scrollTop ?? 0,
+      document.documentElement?.scrollTop ?? 0,
+      document.body?.scrollTop ?? 0
+    );
+  }
+  return 0;
+}
+
+function isAnyCookingSurfaceScrolled(
+  instructionScrollElement: HTMLDivElement | null,
+  baselineDocumentScrollTop: number
+): boolean {
+  if ((instructionScrollElement?.scrollTop ?? 0) > 0) return true;
+  if (Math.abs(readDocumentScrollTop() - baselineDocumentScrollTop) > 0) return true;
+  if (typeof document !== 'undefined') {
+    const spreadIngredients = document.querySelector<HTMLElement>(
+      '[data-testid="cooks-mode-spread-ingredients"]'
+    );
+    if ((spreadIngredients?.scrollTop ?? 0) > 0) return true;
+    const sheetScroll = document.querySelector<HTMLElement>(
+      '[data-testid="cooks-mode-ingredients-sheet"] [data-testid="cooks-mode-ingredients-sheet-scroll"]'
+    );
+    if ((sheetScroll?.scrollTop ?? 0) > 0) return true;
+  }
+  return false;
+}
+
 export function useProjectionInvalidationProbe(
   instructionScrollRef: RefObject<HTMLDivElement | null>,
   {
@@ -54,6 +85,7 @@ export function useProjectionInvalidationProbe(
     }
     let active = true;
     let probeRequest = 0;
+    const baselineDocumentScrollTop = readDocumentScrollTop();
     const [id, context] = JSON.parse(contextKey) as [string, IngredientContext];
     const probe = async () => {
       if (!appliedProjection.current || quantityRefreshInFlight.current) {
@@ -61,6 +93,10 @@ export function useProjectionInvalidationProbe(
         return;
       }
       quantityInvalidated.current = false;
+      const wasScrolledAtStart = isAnyCookingSurfaceScrolled(
+        instructionScrollRef.current,
+        baselineDocumentScrollTop
+      );
       const generation = quantityRequest.current;
       const probeGeneration = ++probeRequest;
       try {
@@ -71,7 +107,8 @@ export function useProjectionInvalidationProbe(
           Object.values(gatheredRef.current).some(Boolean) ||
           currentStepRef.current > 0 ||
           isEditingRef.current ||
-          (instructionScrollRef.current?.scrollTop ?? 0) > 0;
+          wasScrolledAtStart ||
+          isAnyCookingSurfaceScrolled(instructionScrollRef.current, baselineDocumentScrollTop);
         const changed =
           current.version !== appliedProjection.current!.version ||
           current.contentRevision !== appliedProjection.current!.contentRevision;

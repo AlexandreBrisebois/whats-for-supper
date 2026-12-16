@@ -303,7 +303,6 @@ describe('CooksMode', () => {
       fireEvent.click(screen.getByTestId('cooks-mode-step-prev'));
       expect(screen.getByText('500 g pasta')).toBeVisible();
       expect(screen.getByTestId('ingredient-toggle')).toHaveAttribute('aria-checked', 'false');
-      expect(screen.getByText(/0 of 1 ready/)).toBeVisible();
       expect(getIngredientProjectionMock).toHaveBeenLastCalledWith(recipe.id, context);
       expect(cookingMocks.markCooked).not.toHaveBeenCalled();
     }
@@ -401,7 +400,6 @@ describe('CooksMode', () => {
         .getAllByTestId('ingredient-toggle')
         .find((row) => row.textContent?.includes('Salt to taste'))!;
       expect(salt).toHaveAttribute('aria-checked', 'true');
-      expect(screen.getByText(/1 of 2 ready/)).toBeVisible();
       expect(getRecipeMock).toHaveBeenLastCalledWith(recipe.id);
       expect(getIngredientProjectionMock).not.toHaveBeenCalled();
       expect(cookingMocks.markCooked).not.toHaveBeenCalled();

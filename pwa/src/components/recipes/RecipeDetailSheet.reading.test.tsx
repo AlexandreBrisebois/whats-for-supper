@@ -429,7 +429,7 @@ describe('complete recipe reading', () => {
           within(steps)
             .getAllByRole('heading')
             .map((x) => x.textContent)
-        ).toEqual(['Instructions', 'Cook the pasta', 'Finish the sauce']);
+        ).toEqual(['Instructions', '1Cook the pasta', '2Finish the sauce']);
       }
       expect(mockUpdateRecipe).not.toHaveBeenCalled();
       expect(props.onUseForDay).not.toHaveBeenCalled();

@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "recipe": {
     "name": "Shared Lasagna",
     "description": "Layered comfort food from another device.",
@@ -19,13 +19,15 @@
         ]
       }
     ],
+    "inLanguage": "en",
     "totalTimeMinutes": 60,
+    "totalTime": "PT60M",
     "servings": 6,
     "sourceUrl": "https://example.com/shared-lasagna",
     "sourceName": "Example Kitchen",
-    "category": "Dinner",
     "isSynthesized": true
   },
+  "recipeJson": "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Shared Lasagna\",\"description\":\"Layered comfort food from another device.\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"Example Kitchen\"},\"isBasedOn\":\"https://example.com/shared-lasagna\",\"recipeYield\":\"6 portions\",\"totalTime\":\"PT60M\",\"recipeIngredient\":[\"Pasta sheets\",\"Tomato sauce\",\"Cheese\"],\"supply\":[{\"@type\":\"HowToSupply\",\"identifier\":\"supply-01-pasta-sheets\",\"name\":\"Pasta sheets\",\"description\":\"Pasta sheets\"},{\"@type\":\"HowToSupply\",\"identifier\":\"supply-02-tomato-sauce\",\"name\":\"Tomato sauce\",\"description\":\"Tomato sauce\"},{\"@type\":\"HowToSupply\",\"identifier\":\"supply-03-cheese\",\"name\":\"Cheese\",\"description\":\"Cheese\"}],\"tool\":[],\"recipeInstructions\":[{\"@type\":\"HowToSection\",\"identifier\":\"section-01\",\"position\":1,\"name\":\"Assemble\",\"itemListElement\":[{\"@type\":\"HowToStep\",\"identifier\":\"step-01-01\",\"position\":1,\"text\":\"Layer pasta sheets and tomato sauce.\",\"itemListElement\":[{\"@type\":\"HowToDirection\",\"identifier\":\"dir-01-01-01\",\"position\":1,\"text\":\"Layer pasta sheets and tomato sauce.\"}]},{\"@type\":\"HowToStep\",\"identifier\":\"step-01-02\",\"position\":2,\"text\":\"Top with cheese.\",\"itemListElement\":[{\"@type\":\"HowToDirection\",\"identifier\":\"dir-01-02-01\",\"position\":1,\"text\":\"Top with cheese.\"}]}]},{\"@type\":\"HowToSection\",\"identifier\":\"section-02\",\"position\":2,\"name\":\"Bake\",\"itemListElement\":[{\"@type\":\"HowToStep\",\"identifier\":\"step-02-01\",\"position\":1,\"text\":\"Bake at 180°C for 40 minutes.\",\"itemListElement\":[{\"@type\":\"HowToDirection\",\"identifier\":\"dir-02-01-01\",\"position\":1,\"text\":\"Bake at 180°C for 40 minutes.\"}]}]}]}",
   "info": {
     "exportedAtUtc": "2026-05-14T16:00:00Z",
     "bundleSource": "wfs-share",

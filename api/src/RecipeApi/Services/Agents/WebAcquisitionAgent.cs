@@ -89,7 +89,7 @@ public class WebAcquisitionAgent(
         var prompt = promptRepository.GetPrompt(PromptType.WebContextExtraction);
         var agent = chatClient.AsAIAgent(name: "WebExtractor", instructions: prompt);
 
-        var contentToAnalyze = html?.Length > 50000 ? html[..50000] : html ?? string.Empty;
+        var contentToAnalyze = HtmlJsonLdPreExtractor.PrepareForPrompt(html, 50_000);
         var response = await agent.RunAsync(
             messages: new[] { new ChatMessage(ChatRole.User, $"Extract from this HTML:\n\n{contentToAnalyze}") },
             cancellationToken: ct);

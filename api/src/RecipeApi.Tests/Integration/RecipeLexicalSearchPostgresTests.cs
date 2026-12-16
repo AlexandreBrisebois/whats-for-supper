@@ -499,7 +499,7 @@ public partial class RecipeLexicalSearchPostgresTests : IAsyncLifetime, IDisposa
             Id = Guid.NewGuid(),
             Name = name,
             Description = name,
-            Ingredients = ingredients,
+            RawMetadata = (string.IsNullOrWhiteSpace(ingredients) ? ingredients : "{\"recipeIngredient\":" + ingredients + "}"),
             Notes = notes,
             IsReady = ready,
             IsDiscoverable = true,

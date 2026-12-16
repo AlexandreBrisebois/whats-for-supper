@@ -16,7 +16,7 @@ public class SearchFingerprintServiceTests
         Notes = "Kids love it",
         MealTypes = ["Supper"],
         TotalTime = "30 min",
-        Ingredients = """["chicken","broccoli"]""",
+        RawMetadata = """{"recipeIngredient":["chicken","broccoli"]}""",
         Rating = RecipeRating.Like,
         IsDiscoverable = true,
         CreatedAt = DateTimeOffset.UtcNow,
@@ -113,7 +113,7 @@ public class SearchFingerprintServiceTests
         var recipe = BuildCanonicalRecipe();
         var original = SearchFingerprintService.ComputeSourceFingerprint(recipe);
 
-        recipe.Ingredients = """["chicken","broccoli","garlic"]""";
+        recipe.RawMetadata = """{"recipeIngredient":["chicken","broccoli","garlic"]}""";
         var changed = SearchFingerprintService.ComputeSourceFingerprint(recipe);
 
         Assert.NotEqual(original, changed);

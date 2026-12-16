@@ -194,7 +194,8 @@ public sealed class RecipeMutationService(
                 recipe.Name,
                 recipe.Description,
                 syncTotalTime: dto.HasTotalTime,
-                totalTime: recipe.TotalTime);
+                totalTime: recipe.TotalTime,
+                recipeId: id);
             await recipeStore.WriteRecipeJsonAsync(id, schemaOrgJson);
         }
 

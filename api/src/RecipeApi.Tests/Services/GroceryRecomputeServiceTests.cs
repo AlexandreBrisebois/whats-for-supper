@@ -91,7 +91,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     {
         var id = await SeedRecipeWithSupplyAsync(TestMonday, [("eggs", 2, "piece")]);
         var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
-        recipe.Servings = 2; recipe.Ingredients = "[\"2 eggs\"]";
+        recipe.Servings = 2;
         recipe.RawMetadata = "{\"recipeIngredient\":[\"2 eggs\"],\"supply\":[{\"name\":\"eggs\",\"quantity\":2,\"unitText\":\"piece\"}]}";
         recipe.StructuredContent = BuildStructuredContent([("eggs", "2", "piece")], 2, recipe.StructuredContent);
         _db.CalendarEvents.AddRange(new CalendarEvent { Date = TestMonday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(id) }, new CalendarEvent { Date = TestMonday.AddDays(2), Status = CalendarEventStatus.Skipped });
@@ -106,7 +106,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             Assert.Empty(await _db.SupperServings.ToListAsync());
             Assert.False(await _db.FamilySettings.AnyAsync(x => x.Key == SupperServingsService.DefaultKey));
             var original = await _db.Recipes.SingleAsync(x => x.Id == id);
-            Assert.Equal(2, original.Servings); Assert.Equal("[\"2 eggs\"]", original.Ingredients);
+            Assert.Equal(2, original.Servings); Assert.Equal(["2 piece eggs"], RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(original));
         }
     }
 
@@ -117,7 +117,6 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     {
         var id = await SeedRecipeWithSupplyAsync(TestMonday, []);
         var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);
-        recipe.Ingredients = "[\"200 g pasta\"]";
         recipe.RawMetadata = source == "structured"
             ? "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}"
             : "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"   \",\"quantity\":999,\"unitText\":\"kg\"}]}";
@@ -229,7 +228,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task EmptyIngredientsWithoutBasis_DatedProjectionDoesNotClaimScaled()
     {
-        var recipe = new Recipe { Name = "Incomplete", Ingredients = "[]" };
+        var recipe = new Recipe { Name = "Incomplete" };
         _db.Recipes.Add(recipe);
         _db.FamilySettings.Add(new FamilySetting { Key = "supper_servings_default", Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });
         await _db.SaveChangesAsync();

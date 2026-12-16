@@ -47,7 +47,6 @@ public class HostingBackupIntegrationTests
             Id = Guid.NewGuid(),
             Name = name,
             Description = $"{name} description",
-            Ingredients = $"[\"{ingredient}\"]",
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([(ingredient, "1", null)], 4),
             IsSynthesized = true,
             IsReady = true,

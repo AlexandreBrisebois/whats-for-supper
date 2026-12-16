@@ -82,7 +82,6 @@ public sealed class RecipeProtectedReimportPostgresTests(ITestOutputHelper outpu
                 StructuredContent = JsonSerializer.Serialize(protectedContent, WebJson),
                 FoodMappingEvidence = initialEvidence,
                 Servings = protectedContent.Servings,
-                Ingredients = JsonSerializer.Serialize(protectedContent.IngredientLines.Select(StructuredRecipeContentStore.Render), WebJson),
                 CreatedAt = clock.UtcNow,
                 UpdatedAt = clock.UtcNow
             });

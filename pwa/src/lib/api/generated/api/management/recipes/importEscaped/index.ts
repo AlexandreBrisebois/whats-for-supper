@@ -60,8 +60,8 @@ export function deserializeIntoManagementTaskAcceptedResponse400Error(
  */
 export interface ImportRequestBuilder extends BaseRequestBuilder<ImportRequestBuilder> {
   /**
-   * Trigger an asynchronous import from a disconnected recipe export
-   * @param body The request body
+   * Hydrates a schemaVersion 2 portable archive into the household database using deterministic UUIDv5 identities and Zero-AI hydration without creating ghost family members.
+   * @param body Triggers a Zero-AI deterministic UUIDv5 import from a schemaVersion 2 disconnected recipe library archive without creating ghost family members.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<ManagementTaskAcceptedResponse>}
    * @throws {ManagementTaskAcceptedResponse400Error} error when the service returns a 400 status code
@@ -73,8 +73,8 @@ export interface ImportRequestBuilder extends BaseRequestBuilder<ImportRequestBu
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<ManagementTaskAcceptedResponse | undefined>;
   /**
-   * Trigger an asynchronous import from a disconnected recipe export
-   * @param body The request body
+   * Hydrates a schemaVersion 2 portable archive into the household database using deterministic UUIDv5 identities and Zero-AI hydration without creating ghost family members.
+   * @param body Triggers a Zero-AI deterministic UUIDv5 import from a schemaVersion 2 disconnected recipe library archive without creating ghost family members.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */

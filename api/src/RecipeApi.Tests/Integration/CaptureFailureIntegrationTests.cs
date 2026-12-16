@@ -308,7 +308,7 @@ public class CaptureFailureIntegrationTests : IAsyncLifetime
             db.RecipeImportReports.Add(new RecipeImportReport { RecipeId = recipeId, Reasons = ["steps"], Note = "My existing feedback", ReportedBy = _factory.DefaultFamilyMemberId });
             await db.SaveChangesAsync();
             var draft = await db.Recipes.SingleAsync(x => x.Id == recipeId);
-            draft.Ingredients = """["Salt as I prefer"]""";
+            draft.RawMetadata = """{"recipeIngredient":["Salt as I prefer"]}""";
             await db.SaveChangesAsync();
         }
         var response = await _client.DeleteAsync($"/api/captures/failures/{instanceId}");

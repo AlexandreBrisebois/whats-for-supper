@@ -41,8 +41,14 @@ public class RecipeAgentPromptSelectionTests
                 It.IsAny<ChatOptions?>(),
                 It.IsAny<CancellationToken>()))
             .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>((msgs, opts, ct) => capturedMessages.Add(msgs.ToList()))
-            .ReturnsAsync(() =>
+            .ReturnsAsync((IEnumerable<ChatMessage> msgs, ChatOptions? _, CancellationToken _) =>
             {
+                var combined = string.Join("\n", msgs.Select(m => m.Text));
+                if (combined.Contains("Bind consuming ingredient occurrences", StringComparison.Ordinal))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"steps\":[]}"));
+                if (combined.Contains("Recipe Data (JSON)", StringComparison.Ordinal))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, aiDescriptionResponse));
+
                 callCount++;
                 var text = callCount switch
                 {
@@ -143,7 +149,7 @@ public class RecipeAgentPromptSelectionTests
         var section = Assert.Single(instructions.EnumerateArray());
         Assert.Equal(JsonValueKind.Null, section.GetProperty("name").ValueKind);
         Assert.Equal("Préchauffer le BBQ à 250 °F.", section.GetProperty("itemListElement")[0].GetProperty("text").GetString());
-        Assert.Equal(2, capturedMessages.Count);
+        Assert.Equal(3, capturedMessages.Count);
     }
 
     [Fact]
@@ -178,7 +184,7 @@ public class RecipeAgentPromptSelectionTests
         using var recipe = JsonDocument.Parse(recipeJson!);
         Assert.Equal("Mix the flour.", recipe.RootElement.GetProperty("recipeInstructions")[0]
             .GetProperty("itemListElement")[0].GetProperty("text").GetString());
-        Assert.Equal(3, capturedMessages.Count);
+        Assert.Equal(4, capturedMessages.Count);
     }
 
     [Fact]

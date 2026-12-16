@@ -35,6 +35,7 @@
 
     ManagementRecipesExportRequest:
       type: object
+      description: Triggers a Boundary 3 Zero-PII / Zero-AI library archive export (manifest schemaVersion 2) containing strict Schema.org v3 recipe.json with HowToDirection bindings, PII-scrubbed recipe.info, search.index.json embeddings, ingredient-categories.csv, hero.webp, and original/*.
       properties:
         exportId: { type: [string, 'null'] }
         includeEmbeddings:
@@ -46,6 +47,7 @@
 
     ManagementRecipesExportAcceptedResponse:
       type: object
+      description: Accepted response for a schemaVersion 2 Zero-PII / Zero-AI recipe library archive export.
       required: [message, taskId, exportId]
       properties:
         message: { type: string }
@@ -54,6 +56,7 @@
 
     ManagementRecipesImportRequest:
       type: object
+      description: Triggers a Zero-AI deterministic UUIDv5 import from a schemaVersion 2 disconnected recipe library archive without creating ghost family members.
       required: [exportId]
       properties:
         exportId: { type: string }
@@ -104,3 +107,55 @@
       properties:
         message: { type: string }
         queued: { type: boolean }
+
+    CorpusRebuildRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [upgrade, rebuild]
+          default: upgrade
+        force:
+          type: boolean
+          default: false
+        regenerateHero:
+          type: boolean
+          default: false
+        includeSynthesized:
+          type: boolean
+          default: true
+        syncToDisk:
+          type: boolean
+          default: false
+        batchSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 15
+
+    CorpusRebuildAcceptedResponse:
+      type: object
+      required: [message, taskId]
+      properties:
+        message: { type: string }
+        taskId: { type: string, format: uuid }
+
+    CorpusRebuildFailureItem:
+      type: object
+      required: [recipeId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        error: { type: [string, 'null'] }
+
+    CorpusRebuildStatusResponse:
+      type: object
+      required: [total, v3Count, v2Remaining, inProgress, failed, failedRecipeIds]
+      properties:
+        total: { type: integer }
+        v3Count: { type: integer }
+        v2Remaining: { type: integer }
+        inProgress: { type: integer }
+        failed: { type: integer }
+        failedRecipeIds:
+          type: array
+          items: { $ref: '#/components/schemas/CorpusRebuildFailureItem' }

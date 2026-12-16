@@ -742,4 +742,440 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
       await page.getByTestId('close-cooks-mode').click();
     }
   });
+
+  test('renders v3 step cues, Gate-3 marginalia, 320px 7-8 row step-grouped alphabetical ingredients, Detail parity, mid-scroll pin, AA/AAA contrast, and 320px EN/FR 200% zoom reflow', async ({
+    page,
+  }) => {
+    const lineIds = [
+      MOCK_IDS.GROCERY_ROW_01,
+      MOCK_IDS.GROCERY_ROW_02,
+      MOCK_IDS.GROCERY_ROW_03,
+      MOCK_IDS.GROCERY_ROW_04,
+      MOCK_IDS.GROCERY_ROW_05,
+      MOCK_IDS.GROCERY_ROW_06,
+      MOCK_IDS.GROCERY_ROW_07,
+      MOCK_IDS.GROCERY_ROW_08,
+    ] as const;
+    const makeLine = (
+      id: string,
+      amountText: string,
+      n: string,
+      unit: string | null,
+      description: string,
+      shoppingName: string
+    ) => ({
+      id,
+      description,
+      amount: { kind: 'scalar', value: { n, d: '1' } },
+      amountText,
+      unit: unit ? { text: unit, definitionId: null } : null,
+      scaling: 'proportional',
+      package: null,
+      shopping: { name: shoppingName, foodId: null, mappingRevision: null },
+      provenance: { origin: 'source', sourceRef: null, protectedFields: [] },
+    });
+
+    const step1Text = 'Pat chicken dry and season with kosher salt.';
+    const step2Text = 'Add 2 cloves garlic, half the oil, chicken broth, and fresh thyme.';
+    const step3Text = 'Whisk rice vinegar, spice blend, remaining garlic, and cabbage.';
+
+    const v3Recipe: any = builders.recipe({
+      id: MOCK_IDS.RECIPE_CHICKEN,
+      name: 'Roasted Garlic Chicken',
+      contentSchemaVersion: 3,
+      contentRevision: 'v3-rev-1',
+      servings: 2,
+      ingredients: [
+        '1 tsp kosher salt',
+        '250 g chicken thighs',
+        '2 tbsp olive oil',
+        '1 cup chicken broth',
+        '2 cloves garlic',
+        '2 sprigs fresh thyme',
+        '30 ml rice vinegar',
+        '12 g spice blend',
+      ],
+      ingredientLines: [
+        makeLine(lineIds[0], '1', '1', 'tsp', 'kosher salt', 'kosher salt'),
+        makeLine(lineIds[1], '250', '250', 'g', 'chicken thighs', 'chicken thighs'),
+        makeLine(lineIds[2], '2', '2', 'tbsp', 'olive oil', 'olive oil'),
+        makeLine(lineIds[3], '1', '1', 'cup', 'chicken broth', 'chicken broth'),
+        makeLine(lineIds[4], '2', '2', 'cloves', 'garlic', 'garlic'),
+        makeLine(lineIds[5], '2', '2', 'sprigs', 'fresh thyme', 'thyme'),
+        makeLine(lineIds[6], '30', '30', 'ml', 'rice vinegar', 'rice vinegar'),
+        makeLine(lineIds[7], '12', '12', 'g', 'spice blend', 'spice blend'),
+      ],
+      instructionSections: [
+        {
+          id: MOCK_IDS.GROCERY_ROW_09,
+          name: 'Instructions',
+          steps: [
+            {
+              id: MOCK_IDS.GROCERY_ROW_10,
+              text: step1Text,
+              textRevision: 's1-rev',
+              bindings: [
+                {
+                  id: MOCK_IDS.GROCERY_ROW_11,
+                  ingredientLineId: lineIds[1],
+                  stepId: MOCK_IDS.GROCERY_ROW_10,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's1-rev',
+                  span: { start: 4, end: 11, expectedText: 'chicken' },
+                  role: 'mention',
+                  payload: {},
+                  status: 'validated',
+                },
+                {
+                  id: MOCK_IDS.GROCERY_ROW_12,
+                  ingredientLineId: lineIds[0],
+                  stepId: MOCK_IDS.GROCERY_ROW_10,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's1-rev',
+                  span: { start: 32, end: 43, expectedText: 'kosher salt' },
+                  role: 'omitted_amount',
+                  payload: { shareNumerator: 1, shareDenominator: 1 },
+                  status: 'validated',
+                },
+              ],
+            },
+            {
+              id: MOCK_IDS.GROCERY_ROW_13,
+              text: step2Text,
+              textRevision: 's2-rev',
+              bindings: [
+                {
+                  id: MOCK_IDS.GROCERY_ROW_14,
+                  ingredientLineId: lineIds[4],
+                  stepId: MOCK_IDS.GROCERY_ROW_13,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's2-rev',
+                  span: { start: 4, end: 12, expectedText: '2 cloves' },
+                  role: 'inline_quantity',
+                  payload: { numerator: 2, denominator: 1, proseUnit: 'cloves' },
+                  status: 'validated',
+                },
+                {
+                  id: MOCK_IDS.GROCERY_ROW_15,
+                  ingredientLineId: lineIds[2],
+                  stepId: MOCK_IDS.GROCERY_ROW_13,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's2-rev',
+                  span: { start: 21, end: 33, expectedText: 'half the oil' },
+                  role: 'mention',
+                  payload: {},
+                  status: 'validated',
+                },
+                {
+                  id: MOCK_IDS.GROCERY_ROW_16,
+                  ingredientLineId: lineIds[3],
+                  stepId: MOCK_IDS.GROCERY_ROW_13,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's2-rev',
+                  span: { start: 35, end: 48, expectedText: 'chicken broth' },
+                  role: 'omitted_amount',
+                  payload: { shareNumerator: 1, shareDenominator: 1 },
+                  status: 'validated',
+                },
+                {
+                  id: MOCK_IDS.GROCERY_ROW_17,
+                  ingredientLineId: lineIds[5],
+                  stepId: MOCK_IDS.GROCERY_ROW_13,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's2-rev',
+                  span: { start: 54, end: 65, expectedText: 'fresh thyme' },
+                  role: 'omitted_amount',
+                  payload: { shareNumerator: 1, shareDenominator: 1 },
+                  status: 'validated',
+                },
+              ],
+            },
+            {
+              id: MOCK_IDS.GROCERY_ROW_18,
+              text: step3Text,
+              textRevision: 's3-rev',
+              bindings: [
+                {
+                  id: MOCK_IDS.GROCERY_ROW_19,
+                  ingredientLineId: lineIds[6],
+                  stepId: MOCK_IDS.GROCERY_ROW_18,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's3-rev',
+                  span: { start: 6, end: 18, expectedText: 'rice vinegar' },
+                  role: 'omitted_amount',
+                  payload: { shareNumerator: 1, shareDenominator: 1 },
+                  status: 'validated',
+                },
+                {
+                  id: MOCK_IDS.GROCERY_ROW_20,
+                  ingredientLineId: lineIds[7],
+                  stepId: MOCK_IDS.GROCERY_ROW_18,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's3-rev',
+                  span: { start: 20, end: 31, expectedText: 'spice blend' },
+                  role: 'omitted_amount',
+                  payload: { shareNumerator: 1, shareDenominator: 1 },
+                  status: 'validated',
+                },
+                {
+                  id: MOCK_IDS.GROCERY_ROW_21,
+                  ingredientLineId: lineIds[4],
+                  stepId: MOCK_IDS.GROCERY_ROW_18,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's3-rev',
+                  span: { start: 33, end: 49, expectedText: 'remaining garlic' },
+                  role: 'remainder',
+                  payload: { shareNumerator: 1, shareDenominator: 2 },
+                  status: 'validated',
+                },
+                {
+                  id: MOCK_IDS.GROCERY_ROW_22,
+                  ingredientLineId: lineIds[0],
+                  stepId: MOCK_IDS.GROCERY_ROW_18,
+                  validatedContentRevision: 'v3-rev-1',
+                  validatedTextRevision: 's3-rev',
+                  span: { start: 55, end: 62, expectedText: 'cabbage' },
+                  role: 'omitted_amount',
+                  payload: { shareNumerator: 1, shareDenominator: 2 },
+                  status: 'validated',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      recipeInstructions: [
+        {
+          '@type': 'HowToSection',
+          name: 'Instructions',
+          itemListElement: [
+            { '@type': 'HowToStep', name: 'Sear chicken', text: step1Text },
+            { '@type': 'HowToStep', name: 'Roast with garlic', text: step2Text },
+            { '@type': 'HowToStep', name: 'Whisk glaze', text: step3Text },
+          ],
+        },
+      ],
+    } as any);
+
+    await setupCommonRoutes(page, undefined, {
+      structuredEditor: v3Recipe,
+      supperServings: {
+        knownRecipe: {
+          id: v3Recipe.id,
+          basis: 2,
+          quantity: 250,
+          ingredient: 'chicken thighs',
+          unit: 'g',
+        },
+      },
+    });
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto(`/recipes?open=${v3Recipe.id}`);
+    await page.evaluate(async (id) => {
+      await fetch('/api/schedule/assign?referenceWeekStartDate=2026-05-04', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weekOffset: 0, dayIndex: 0, recipeId: id }),
+      });
+      const state = (await (await fetch('/api/schedule/servings?weekOffset=0')).json()).data;
+      await fetch('/api/schedule/servings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          weekOffset: 0,
+          referenceWeekStartDate: '2026-05-04',
+          expectedVersion: state.version,
+          defaultServings: 4,
+          days: [],
+        }),
+      });
+    }, v3Recipe.id);
+
+    await page.goto('/planner');
+    await page.getByTestId('day-card-0').getByTestId('edit-recipe-button').click();
+    await collapseDevelopmentBadge(page);
+
+    const detailSheet = page.getByTestId('recipe-detail-sheet');
+    await expect(detailSheet).toBeVisible();
+    const detailInstructions = detailSheet.getByRole('region', { name: 'Instructions' });
+    await expect(detailInstructions.locator('[data-span-kind="scaled"]').first()).toBeVisible();
+    await expect(detailInstructions.getByTestId('step-marginalia')).toContainText(
+      '↳ rice vinegar: 60 ml'
+    );
+    await expect(detailSheet.getByTestId('recipe-instruction-limitation')).toHaveCount(0);
+
+    await detailSheet.getByRole('button', { name: 'Preview 6 portions', exact: true }).click();
+    await expect(detailInstructions.getByTestId('step-marginalia')).toContainText(
+      '↳ rice vinegar: 90 ml'
+    );
+
+    await detailSheet.getByTestId('action-cooks-mode').click();
+    await collapseDevelopmentBadge(page);
+
+    const spreadGroups = page
+      .getByTestId('cooks-mode-spread-ingredients')
+      .getByTestId('ingredient-step-group-header');
+    await expect(spreadGroups).toHaveText(['1Sear chicken', '2Roast with garlic', '3Whisk glaze']);
+    const spreadItems = page
+      .getByTestId('cooks-mode-spread-ingredients')
+      .getByTestId('ingredient-toggle');
+    await expect(spreadItems).toHaveText([
+      '500 g chicken thighs',
+      '2 tsp kosher salt',
+      '2 cup chicken broth',
+      '4 cloves garlic',
+      '4 tbsp olive oil',
+      '4 sprigs thyme',
+      '60 ml rice vinegar',
+      '24 g spice blend',
+    ]);
+
+    await spreadItems.first().click();
+    const checkedDecoration = await spreadItems
+      .first()
+      .locator('span')
+      .evaluate((el) => window.getComputedStyle(el).textDecorationLine);
+    expect(checkedDecoration).not.toContain('line-through');
+
+    const cooksOverlay = page.getByTestId('cooks-mode-overlay');
+    await expect(
+      cooksOverlay.getByTestId('all-steps-recipe-list').getByText('Instructions')
+    ).toHaveCount(0);
+    await expect(cooksOverlay.getByTestId('step-marginalia')).toContainText(
+      '↳ rice vinegar: 60 ml'
+    );
+
+    await cooksOverlay.getByTestId('cooks-mode-amounts-toggle').click();
+    await expect(cooksOverlay.getByTestId('step-marginalia')).toHaveCount(0);
+    await cooksOverlay.getByTestId('cooks-mode-amounts-toggle').click();
+    await expect(cooksOverlay.getByTestId('step-marginalia')).toBeVisible();
+
+    const spreadScroll = cooksOverlay.getByTestId('cooks-mode-spread-ingredients');
+    await spreadScroll.evaluate((el) => {
+      el.scrollTop = 20;
+    });
+    await page.evaluate(async () => {
+      const state = (await (await fetch('/api/schedule/servings?weekOffset=0')).json()).data;
+      await fetch('/api/schedule/servings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          weekOffset: 0,
+          referenceWeekStartDate: '2026-05-04',
+          expectedVersion: state.version,
+          defaultServings: 6,
+          days: [],
+        }),
+      });
+      const schedule = (
+        await (await fetch('/api/schedule?weekOffset=0&referenceWeekStartDate=2026-05-04')).json()
+      ).data;
+      (window as any).__sseSource?.dispatchEvent(
+        new MessageEvent('week_updated', {
+          data: JSON.stringify({ type: 'week_updated', schedule }),
+        })
+      );
+    });
+    await expect(cooksOverlay.getByTestId('cooking-quantities-available')).toBeVisible();
+    await expect(cooksOverlay.getByTestId('step-marginalia')).toContainText(
+      '↳ rice vinegar: 60 ml'
+    );
+    await cooksOverlay.getByRole('button', { name: 'Refresh quantities' }).click();
+    await expect(cooksOverlay.getByTestId('step-marginalia')).toContainText(
+      '↳ rice vinegar: 90 ml'
+    );
+
+    await cooksOverlay.getByTestId('cooking-view-step-by-step').click();
+    await expect(cooksOverlay.getByTestId('cooks-mode-step-text')).toHaveClass(/text-ink-body/);
+    await cooksOverlay.getByTestId('cooks-mode-edit-step').click();
+    await expect(cooksOverlay.getByRole('textbox')).toHaveValue(step1Text);
+    await cooksOverlay.getByTestId('cooks-mode-cancel-edit').click();
+    await cooksOverlay.getByTestId('close-cooks-mode').click();
+    await page.getByTestId('action-close-sheet').click();
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const locale of ['en', 'fr'] as const) {
+      await page.evaluate((loc) => window.localStorage.setItem('wfs-locale', loc), locale);
+      await page.reload();
+      await page.getByTestId('day-card-0').getByTestId('edit-recipe-button').click();
+      await page.getByTestId('action-cooks-mode').click();
+      await collapseDevelopmentBadge(page);
+      await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+
+      const stepToggle = page.getByTestId('cooking-view-step-by-step');
+      if ((await stepToggle.getAttribute('aria-pressed')) !== 'true') {
+        await stepToggle.click();
+      }
+      if (await page.getByTestId('ingredient-toggle').first().isVisible()) {
+        await page.getByTestId('cooks-mode-step-next').click();
+      }
+      await page.getByTestId('cooks-mode-step-next').click();
+
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="cooks-mode-overlay"]',
+        contrastLevel: 'aa',
+      });
+      await page.evaluate(() => {
+        document.documentElement.dataset.contrast = 'high';
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="cooks-mode-overlay"]',
+        contrastLevel: 'aaa',
+      });
+      await page.evaluate(() => {
+        delete document.documentElement.dataset.contrast;
+      });
+
+      await page.getByTestId('cooks-mode-ingredients-peek').click();
+      const sheet = page.getByTestId('cooks-mode-ingredients-sheet');
+      await expect(sheet).toBeVisible();
+
+      const visibleRowCount = await sheet.evaluate((sheetEl) => {
+        const sheetRect = sheetEl.getBoundingClientRect();
+        const rows = Array.from(sheetEl.querySelectorAll('[data-testid="ingredient-toggle"]'));
+        return rows.filter((row) => {
+          const r = row.getBoundingClientRect();
+          return r.top >= sheetRect.top && r.bottom <= sheetRect.bottom + 2;
+        }).length;
+      });
+      expect(visibleRowCount).toBeGreaterThanOrEqual(7);
+
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="cooks-mode-ingredients-sheet"]',
+        contrastLevel: 'aa',
+      });
+      await page.evaluate(() => {
+        document.documentElement.dataset.contrast = 'high';
+      });
+      await assertCookbookVisualA11y(page, {
+        rootSelector: '[data-testid="cooks-mode-ingredients-sheet"]',
+        contrastLevel: 'aaa',
+      });
+      await page.evaluate(() => {
+        delete document.documentElement.dataset.contrast;
+      });
+
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      const sheetOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+      );
+      expect(sheetOverflow).toBe(false);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toHaveCount(0);
+
+      const overlayOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+      );
+      expect(overlayOverflow).toBe(false);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '';
+      });
+
+      await page.getByTestId('close-cooks-mode').click();
+      await page.getByTestId('action-close-sheet').click();
+    }
+  });
 });

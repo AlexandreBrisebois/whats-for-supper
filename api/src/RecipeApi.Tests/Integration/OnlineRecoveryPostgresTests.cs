@@ -224,7 +224,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "PDF soup", ImageCount = 1, Notes = "Keep notes", RawMetadata = "{\"name\":\"Soup\"}", Ingredients = "[\"water\"]", DeletedAt = DateTimeOffset.UtcNow };
+        var recipe = new Recipe { Name = "PDF soup", ImageCount = 1, Notes = "Keep notes", RawMetadata = "{\"name\":\"Soup\"}", DeletedAt = DateTimeOffset.UtcNow };
         db.Recipes.Add(recipe);
         db.WeeklyHouseholdInterests.Add(new WeeklyHouseholdInterest { RecipeId = recipe.Id, WeekStartDate = new(2026, 5, 4), PositiveCount = 3, CapturedAt = DateTimeOffset.UtcNow, CloseId = Guid.NewGuid() });
         await db.SaveChangesAsync();
@@ -261,7 +261,6 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
             Assert.Equal(recipe.Id, restored.Id);
             Assert.Equal(recipe.Notes, restored.Notes);
             Assert.Equal(recipe.RawMetadata, restored.RawMetadata!.Replace(": ", ":"));
-            Assert.Equal(recipe.Ingredients, restored.Ingredients);
             Assert.Equal(3, (await restoredDb.WeeklyHouseholdInterests.SingleAsync()).PositiveCount);
             Assert.Empty(await restoredDb.WeeklyPlans.ToListAsync());
             var rootPath = targetScope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Root;
@@ -435,7 +434,6 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
             IsReady = true,
             CuisineType = "French",
             Notes = "Family note",
-            Ingredients = "[\"water\"]",
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("water", null, null)])
         };
         var oldRound = Guid.NewGuid();

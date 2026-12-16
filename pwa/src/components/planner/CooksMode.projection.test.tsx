@@ -301,7 +301,7 @@ describe('CooksMode projection', () => {
     fireEvent.click(checkboxes[0]!);
     expect(checkboxes[0]).toHaveAttribute('aria-checked', 'true');
     expect(checkboxes[1]).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByText('1 of 2 ready')).toBeVisible();
+    expect(screen.queryByText(/of \d+ ready/i)).not.toBeInTheDocument();
   });
 
   it('pins View Original inside hero, hides VEGGIE, and omits chip toggle when no extra notices exist', async () => {
@@ -614,17 +614,30 @@ describe('CooksMode projection', () => {
     expect(scaledSpan).toHaveTextContent('4 cloves');
     expect(scaledSpan).toHaveClass(
       'text-hearth-ink',
-      'font-semibold',
+      'font-bold',
       'underline',
-      'decoration-hearth-line'
+      'decoration-current',
+      'decoration-2',
+      'underline-offset-4'
     );
     expect(unscaledSpan).toHaveTextContent('half the oil');
-    expect(unscaledSpan).toHaveClass('font-semibold', 'text-ink-body');
+    expect(unscaledSpan).toHaveClass('font-bold', 'text-ink-body');
     expect(unscaledSpan).not.toHaveClass('text-hearth-ink');
 
     fireEvent.click(screen.getByTestId('cooking-view-step-by-step'));
     const focusedBody = await screen.findByTestId('cooks-mode-step-text');
-    expect(focusedBody.querySelector('[data-span-kind="scaled"]')).toHaveTextContent('4 cloves');
+    expect(focusedBody).toHaveClass('text-ink-body', 'font-normal');
+    expect(focusedBody).not.toHaveClass('text-ink-muted');
+    const focusedScaled = focusedBody.querySelector('[data-span-kind="scaled"]');
+    expect(focusedScaled).toHaveTextContent('4 cloves');
+    expect(focusedScaled).toHaveClass(
+      'font-bold',
+      'text-hearth-ink',
+      'underline',
+      'decoration-current',
+      'decoration-2',
+      'underline-offset-4'
+    );
     expect(focusedBody.querySelector('[data-span-kind="unscaled"]')).toHaveTextContent(
       'half the oil'
     );
@@ -757,5 +770,205 @@ describe('CooksMode projection', () => {
     expect(allBtn).toHaveTextContent('All');
     expect(stepsBtn).toHaveClass('min-h-[48px]', 'min-w-[48px]');
     expect(allBtn).toHaveClass('min-h-[48px]', 'min-w-[48px]');
+  });
+
+  it('groups ingredients by plain step name headers sorted alphabetically, checks off without line-through, toggles marginalia in 0ms, and edits untouched originalText on v3 recipes', async () => {
+    setCookingView('all-steps');
+    getRecipeMock.mockResolvedValue({
+      id: 'v3-grouped-recipe',
+      contentSchemaVersion: 3,
+      contentRevision: 'rev-v3',
+      ingredients: [
+        '1 tsp kosher salt',
+        '500 g chicken thighs',
+        '4 tbsp olive oil',
+        '2 cups chicken broth',
+        '4 cloves garlic',
+        '1 lemon',
+      ],
+      instructionSections: [
+        {
+          id: 'sec-1',
+          name: 'Instructions',
+          steps: [
+            { id: 'step-1', text: 'Pat thighs dry and sear.', textRevision: 'r1', bindings: [] },
+            {
+              id: 'step-2',
+              text: 'Add 2 cloves garlic and broth.',
+              textRevision: 'r2',
+              bindings: [],
+            },
+          ],
+        },
+      ],
+      recipeInstructions: [
+        {
+          '@type': 'HowToSection',
+          name: 'Instructions',
+          itemListElement: [
+            { '@type': 'HowToStep', name: 'Sear chicken', text: 'Pat thighs dry and sear.' },
+            {
+              '@type': 'HowToStep',
+              name: 'Roast with garlic',
+              text: 'Add 2 cloves garlic and broth.',
+            },
+          ],
+        },
+      ],
+    });
+    getIngredientProjectionMock.mockResolvedValue({
+      recipeId: 'v3-grouped-recipe',
+      contentRevision: 'rev-v3',
+      factor: 2,
+      baseServings: 2,
+      targetServings: 4,
+      version: 'v-grouped',
+      status: 'scaled',
+      lines: [
+        {
+          ingredientLineId: 'id-salt',
+          stepNumbers: [1, 2],
+          originalText: '1/2 tsp kosher salt',
+          displayText: '1 tsp kosher salt',
+          name: 'kosher salt',
+          quantity: 1,
+          unitText: 'tsp',
+          status: 'scaled',
+          issues: [],
+        },
+        {
+          ingredientLineId: 'id-chicken',
+          stepNumbers: [1],
+          originalText: '250 g chicken thighs',
+          displayText: '500 g chicken thighs',
+          name: 'chicken thighs',
+          quantity: 500,
+          unitText: 'g',
+          status: 'scaled',
+          issues: [],
+        },
+        {
+          ingredientLineId: 'id-oil',
+          stepNumbers: [2],
+          originalText: '2 tbsp olive oil',
+          displayText: '4 tbsp olive oil',
+          name: 'olive oil',
+          quantity: 4,
+          unitText: 'tbsp',
+          status: 'scaled',
+          issues: [],
+        },
+        {
+          ingredientLineId: 'id-broth',
+          stepNumbers: [2],
+          originalText: '1 cup chicken broth',
+          displayText: '2 cups chicken broth',
+          name: 'chicken broth',
+          quantity: 2,
+          unitText: 'cups',
+          status: 'scaled',
+          issues: [],
+        },
+        {
+          ingredientLineId: 'id-garlic',
+          stepNumbers: [2],
+          originalText: '2 cloves garlic',
+          displayText: '4 cloves garlic',
+          name: 'garlic',
+          quantity: 4,
+          unitText: 'cloves',
+          status: 'scaled',
+          issues: [],
+        },
+        {
+          ingredientLineId: 'id-lemon',
+          stepNumbers: [],
+          originalText: '1/2 lemon',
+          displayText: '1 lemon',
+          name: 'lemon',
+          quantity: 1,
+          unitText: null,
+          status: 'scaled',
+          issues: [],
+        },
+      ],
+      instructionProjection: {
+        validatedUses: 4,
+        uncertainUses: 0,
+        sections: [
+          {
+            sectionId: 'sec-1',
+            name: 'Instructions',
+            steps: [
+              {
+                stepId: 'step-1',
+                textRevision: 'r1',
+                originalText: 'Pat thighs dry and sear.',
+                text: 'Pat thighs dry and sear.',
+                projectedSpans: [],
+                originalSpans: [],
+                marginalia: null,
+              },
+              {
+                stepId: 'step-2',
+                textRevision: 'r2',
+                originalText: 'Add 2 cloves garlic and broth.',
+                text: 'Add 4 cloves garlic and broth.',
+                projectedSpans: [{ start: 4, end: 12, kind: 'scaled' }],
+                originalSpans: [{ start: 4, end: 12 }],
+                marginalia: '↳ rice vinegar: 60 ml · spice: 24 g · garlic: 4 · cabbage: 450 g',
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'v3-grouped-recipe', name: 'Roasted Garlic Chicken', image: '' }}
+        ingredientContext={{ supperDate: '2026-10-16', context: 'proposed' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const groupHeaders = await screen.findAllByTestId('ingredient-step-group-header');
+    expect(groupHeaders.map((el) => el.textContent)).toEqual([
+      '1Sear chicken',
+      '2Roast with garlic',
+      'Other',
+    ]);
+
+    const checkboxes = screen.getAllByTestId('ingredient-toggle');
+    expect(checkboxes.map((el) => el.textContent)).toEqual([
+      '500 g chicken thighs',
+      '1 tsp kosher salt',
+      '2 cups chicken broth',
+      '4 cloves garlic',
+      '4 tbsp olive oil',
+      '1 lemon',
+    ]);
+
+    fireEvent.click(checkboxes[0]!);
+    expect(checkboxes[0]).toHaveAttribute('aria-checked', 'true');
+    expect(checkboxes[0]?.querySelector('span')).not.toHaveClass('line-through');
+    expect(checkboxes[0]?.querySelector('span')).toHaveClass('text-ink-body');
+
+    fireEvent.click(screen.getByTestId('cooks-mode-step-next'));
+    expect(screen.queryByText('Instructions')).not.toBeInTheDocument();
+    expect(screen.getByTestId('step-marginalia')).toHaveTextContent(
+      '↳ rice vinegar: 60 ml · spice: 24 g · garlic: 4 · cabbage: 450 g'
+    );
+
+    fireEvent.click(screen.getByTestId('cooks-mode-amounts-toggle'));
+    expect(screen.queryByTestId('step-marginalia')).not.toBeInTheDocument();
+    expect(screen.getByTestId('single-page-step-body-2')).toHaveTextContent(
+      'Add 2 cloves garlic and broth.'
+    );
+    fireEvent.click(screen.getByTestId('cooks-mode-amounts-toggle'));
+    expect(screen.getByTestId('step-marginalia')).toBeVisible();
+
+    fireEvent.click(screen.getByTestId('single-page-edit-step-2'));
+    expect(screen.getByRole('textbox')).toHaveValue('Add 2 cloves garlic and broth.');
   });
 });

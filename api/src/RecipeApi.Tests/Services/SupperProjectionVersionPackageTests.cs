@@ -21,7 +21,6 @@ public sealed class SupperProjectionVersionPackageTests
             Id = Guid.NewGuid(),
             Name = "Tomatoes",
             Servings = 4,
-            Ingredients = "[\"2 cans tomatoes\"]",
             RawMetadata = "{\"recipeIngredient\":[\"2 cans tomatoes\"],\"supply\":[{\"name\":\"tomatoes\",\"quantity\":2,\"unitText\":\"cans\"}]}"
         };
         var row = new RecipeIngredientLineDto

@@ -68,7 +68,6 @@ public class PlanLaterPostgresTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Carrot supper",
-            Ingredients = "[\"carrots\"]",
             IsReady = true,
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("carrots", null, null)])
         };
@@ -76,7 +75,6 @@ public class PlanLaterPostgresTests : IAsyncLifetime, IDisposable
         {
             Id = Guid.NewGuid(),
             Name = "Onion supper",
-            Ingredients = "[\"onions\"]",
             IsReady = true,
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("onions", null, null)])
         };

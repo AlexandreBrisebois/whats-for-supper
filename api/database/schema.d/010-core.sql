@@ -50,7 +50,6 @@ CREATE TABLE recipes (
     raw_metadata jsonb,
     structured_content jsonb,
     food_mapping_evidence jsonb,
-    ingredients jsonb,
     cuisine_type text,
     meal_types text[],
     created_at timestamptz DEFAULT now() NOT NULL,
@@ -62,8 +61,13 @@ CREATE TABLE recipes (
     delete_note text DEFAULT NULL,
     is_ready boolean DEFAULT false NOT NULL,
     servings integer,
+    content_schema_version integer DEFAULT 2 NOT NULL,
+    in_language text,
+    prep_time text,
+    cook_time text,
     CONSTRAINT recipes_servings_check CHECK (servings IS NULL OR servings > 0),
-    CONSTRAINT recipes_rating_check CHECK (rating >= 0 AND rating <= 3)
+    CONSTRAINT recipes_rating_check CHECK (rating >= 0 AND rating <= 3),
+    CONSTRAINT recipes_content_schema_version_check CHECK (content_schema_version IN (2, 3))
 );
 
 COMMENT ON COLUMN recipes.is_vegetarian IS 'wfs-vegetarian-classification-nullable-v1';

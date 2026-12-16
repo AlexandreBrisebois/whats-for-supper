@@ -39,7 +39,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Name = name,
         Description = "Fast dinner",
         Notes = "Kids love it",
-        Ingredients = """["chicken","broccoli"]""",
+        RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["chicken","broccoli"]}""",
         Rating = RecipeRating.Like,
         IsDiscoverable = true,
         MealTypes = ["Supper"],

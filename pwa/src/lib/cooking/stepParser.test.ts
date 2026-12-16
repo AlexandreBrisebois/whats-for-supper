@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { parseRecipeSteps } from './stepParser';
+import { parseRecipeSteps, projectedCookingSteps } from './stepParser';
 import { builders } from '../../testing/builders';
 
 describe('Step Parser Logic', () => {
@@ -151,5 +151,62 @@ describe('Step Parser — Preservation Properties', () => {
   it('empty array and undefined always return []', () => {
     expect(parseRecipeSteps([])).toEqual([]);
     expect(parseRecipeSteps(undefined)).toEqual([]);
+  });
+
+  it('filters generic EN/FR section names in projectedCookingSteps while preserving named sections and marginalia', () => {
+    const genericNames = [
+      'Instructions',
+      '  steps  ',
+      'DIRECTIONS',
+      'Method',
+      'Preparation',
+      'Préparation',
+      'Étapes',
+    ];
+    for (const genericName of genericNames) {
+      const projected = projectedCookingSteps({
+        instructionProjection: {
+          validatedUses: 1,
+          uncertainUses: 0,
+          sections: [
+            {
+              sectionId: '550e8400-e29b-41d4-a716-446655440001',
+              name: genericName,
+              steps: [
+                {
+                  stepId: '550e8400-e29b-41d4-a716-446655440002',
+                  textRevision: 'r1',
+                  originalText: 'Add 2 cloves garlic.',
+                  text: 'Add 4 cloves garlic.',
+                  projectedSpans: [{ start: 4, end: 12, kind: 'scaled' }],
+                  originalSpans: [{ start: 4, end: 12 }],
+                  marginalia: '↳ vinegar: 60 ml · spice: 24 g',
+                },
+              ],
+            },
+            {
+              sectionId: '550e8400-e29b-41d4-a716-446655440003',
+              name: 'Prepare & sear',
+              steps: [
+                {
+                  stepId: '550e8400-e29b-41d4-a716-446655440004',
+                  textRevision: 'r2',
+                  originalText: 'Sear chicken.',
+                  text: 'Sear chicken.',
+                  projectedSpans: [],
+                  originalSpans: [],
+                  marginalia: null,
+                },
+              ],
+            },
+          ],
+        },
+      });
+      expect(projected).not.toBeNull();
+      expect(projected?.[0]?.sectionTitle).toBeUndefined();
+      expect(projected?.[0]?.marginalia).toBe('↳ vinegar: 60 ml · spice: 24 g');
+      expect(projected?.[1]?.sectionTitle).toBe('Prepare & sear');
+      expect(projected?.[1]?.marginalia).toBeUndefined();
+    }
   });
 });

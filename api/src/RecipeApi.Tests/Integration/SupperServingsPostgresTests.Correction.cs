@@ -381,5 +381,5 @@ public partial class SupperServingsPostgresTests
         });
     }
 
-    private static Recipe CorrectionRecipe() => new() { Name = "Pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) };
+    private static Recipe CorrectionRecipe() => new() { Name = "Pasta", Servings = 2, RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) };
 }

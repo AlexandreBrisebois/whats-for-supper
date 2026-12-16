@@ -178,7 +178,7 @@ public class WorkflowWorkerFailureTests : WorkflowWorkerTestBase
             Id = recipeId,
             Name = "Spaghetti Bolognese",
             ImageCount = 0,
-            Ingredients = contentReview ? "[\"Salt\"]" : null,
+            RawMetadata = contentReview ? "{\"recipeIngredient\":[\"Salt\"]}" : null,
             CreatedAt = now,
             UpdatedAt = now
         };

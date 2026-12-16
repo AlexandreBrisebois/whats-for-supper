@@ -3,6 +3,7 @@ import {
   formatMixedRational,
   isMetricUnit,
 } from '../../../src/lib/ingredient-unit-format';
+import { correlateIngredientSteps } from './projection';
 
 export function amountText(amount: any, numerator: number, denominator: number) {
   const scalar = (q: any) => {
@@ -126,6 +127,8 @@ export function structuredIngredientLines(
   recipe: any,
   target: number | null
 ): Array<{
+  ingredientLineId: string | null;
+  stepNumbers: number[];
   originalText: string;
   displayText?: string | null;
   name: string;
@@ -134,6 +137,7 @@ export function structuredIngredientLines(
   status: string;
   issues: string[];
 }> {
+  const stepMap = correlateIngredientSteps(recipe);
   return recipe.ingredientLines.map((row: any, index: number) => {
     const exact = packageProjectedQuantity(row, target, recipe.servings);
     const projectionIssues =
@@ -145,6 +149,8 @@ export function structuredIngredientLines(
           ]
         : [];
     return {
+      ingredientLineId: row.id ?? null,
+      stepNumbers: stepMap.get(row.id) ?? [],
       originalText: row.package ? structuredIngredientText(row) : recipe.ingredients[index],
       ...(row.package
         ? {

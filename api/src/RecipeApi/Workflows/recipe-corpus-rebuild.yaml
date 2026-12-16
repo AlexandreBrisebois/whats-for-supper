@@ -1,0 +1,20 @@
+name: recipe-corpus-rebuild
+parameters:
+    - mode?
+    - force?
+    - regenerateHero?
+    - includeSynthesized?
+    - syncToDisk?
+    - cursor?
+    - batchSize?
+tasks:
+    - name: rebuild_batch
+      processor: CorpusRebuildCoordinator
+      payload:
+          mode: "{{ mode }}"
+          force: "{{ force }}"
+          regenerateHero: "{{ regenerateHero }}"
+          includeSynthesized: "{{ includeSynthesized }}"
+          syncToDisk: "{{ syncToDisk }}"
+          cursor: "{{ cursor }}"
+          batchSize: "{{ batchSize }}"

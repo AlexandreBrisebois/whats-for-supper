@@ -35,22 +35,27 @@ On successful recomputation, grocery needs SHALL include the canonical current i
 
 ### Requirement: Prefer usable structured supply over ingredient text
 
-Grocery derivation SHALL use each canonical current ingredient once, with its saved amount and description or original-text fallback with honest quantity completeness. Retained metadata SHALL NOT supply a competing live list. Legacy structured/text precedence SHALL apply only at ingestion or conversion boundaries. Incomplete contributions SHALL retain the established subtotal, source and prior-check behavior without claiming complete scaled quantities.
+Grocery derivation SHALL use each structured current ingredient once, preferring clean `HowToSupply.name` with its saved amount and `HowToSupply.description` or original-text fallback with honest quantity completeness. Retained metadata SHALL NOT supply a competing live list. Incomplete contributions SHALL retain established subtotal, source, and prior-check behavior without claiming complete scaled quantities.
 
 #### Scenario: Structured supply exists
 
-- **WHEN** a canonical flour line has coherent trusted structured facts and original ingredient text
-- **THEN** the canonical flour contributes once without additionally appending its ingredient text
+- **WHEN** a structured flour line has coherent trusted structured facts and original ingredient text
+- **THEN** the structured flour contributes once without additionally appending its ingredient text
+
+#### Scenario: Clean grocery noun excludes prep and blend clutter
+
+- **WHEN** a v3 `HowToSupply` separates `name: "Épices Ail et origan fringants"` from `description: "sel, paprika, ail, ..."` or `name: "Saucisses italiennes"` from `description: "douces ou fortes, la chair seulement"`
+- **THEN** grocery derivation aggregates using the clean grocery `name` without duplicating parenthetical prep/blend text in the shopping item title
 
 #### Scenario: No named structured entry
 
-- **WHEN** a legacy input has absent, empty or blank-name supply and ingredient strings exist
-- **THEN** ingestion or conversion retains each string as a canonical text line with unknown numeric facts, and grocery derivation reads those lines without parsing quantities
+- **WHEN** an input has absent, empty or blank-name supply and ingredient strings exist
+- **THEN** ingestion or conversion retains each string as a structured text line with unknown numeric facts, and grocery derivation reads those lines without parsing quantities
 
 #### Scenario: Metadata disagrees after canonical cutover
 
-- **WHEN** retained metadata supply differs from a current canonical correction
-- **THEN** groceries use the current canonical facts and do not merge in or prefer the retained metadata supply
+- **WHEN** retained metadata supply differs from a current structured correction
+- **THEN** groceries use the current structured facts and do not merge in or prefer the retained metadata supply
 
 ### Requirement: Read supported structured quantity representations
 

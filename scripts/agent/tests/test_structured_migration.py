@@ -52,15 +52,15 @@ class StructuredMigrationTests(unittest.TestCase):
         migrate()
         recipe_id = '00000000-0000-4000-8000-000000000001'
         sql(f"""INSERT INTO recipes (id, rating, is_discoverable, structured_content,
-            source_url, ingredients, raw_metadata, servings) VALUES
+            source_url, raw_metadata, servings) VALUES
             ('{recipe_id}', 0, false, '{{"contentRevision":"revision-1"}}',
-            'https://example.test/original', '[]', '{{}}', 2)""")
+            'https://example.test/original', '{{}}', 2)""")
 
         def assert_guard():
             before = sql(f"SELECT row_to_json(r) FROM recipes r WHERE id = '{recipe_id}'").stdout
             for assignment in [
                 'structured_content = NULL', "source_url = 'https://example.test/changed'",
-                "raw_metadata = '{\"changed\":true}'", "ingredients = '[\"changed\"]'",
+                "raw_metadata = '{\"changed\":true}'",
                 'servings = 4',
                 "structured_content = '{\"contentRevision\":\"revision-1\",\"changed\":true}'",
             ]:

@@ -32,7 +32,6 @@ public class DeploymentCalendarStreamTests
             {
                 Id = recipeId,
                 Name = "Carrot supper",
-                Ingredients = "[\"Carrot\"]",
                 StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)])
             });
             db.WeeklyPlans.Add(new WeeklyPlan

@@ -185,12 +185,12 @@ An authenticated POST /api/management/demo-capture with demo mode disabled SHALL
 
 ### Requirement: Capture the core demo data set
 
-A successful demo capture SHALL publish a complete versioned prepared household baseline with explicit membership, including empty collections, for every baseline-owned state category. Operational identities SHALL NOT be replayable.
+A successful demo capture SHALL publish a complete versioned prepared household baseline with explicit v3 schema dispositions and membership, including empty collections, for every baseline-owned state category without `canonical_*` keys or retired fields. Operational identities SHALL NOT be replayable.
 
 #### Scenario: Core snapshot
 
 - **WHEN** an operator captures the prepared household
-- **THEN** the baseline includes its complete declared membership and relationships, not only members, recipes and search documents
+- **THEN** the baseline includes its complete declared v3 membership and relationships, not only members, recipes and search documents
 
 #### Scenario: Activity omitted
 
@@ -205,7 +205,7 @@ A successful demo capture SHALL publish a complete versioned prepared household 
 #### Scenario: Prepared facts and reset dispositions
 
 - **WHEN** a successful capture publishes the baseline
-- **THEN** it SHALL include members, active and soft-deleted recipes, prepared search, settings, member overrides and categories
+- **THEN** it SHALL include members, active and soft-deleted v3 recipes, prepared search, settings, member overrides and categories
 - **AND** it SHALL explicitly declare clearing calendar events, meal plans and their grocery state, grocery extras, votes, import reports and aggregate voting history rather than replaying that captured activity
 - **AND** recipe LastCookedDate SHALL be cleared during reset
 
@@ -914,3 +914,17 @@ Demo baseline capture and restore SHALL preserve `browse_sort_mode` on `family_m
 
 - **WHEN** a snapshot omitting `browse_sort_mode` is restored or mapped via member recovery
 - **THEN** `browse_sort_mode` defaults to `'alphabetical'` without failing restore
+
+### Requirement: Block corpus rebuild endpoints and processors in Demo Mode
+
+The system SHALL reject corpus rebuild triggers and coordinator execution in Demo Mode before mutating state or calling outgoing AI clients, while preserving the existing five `DemoBypassProcessorNames` and `ManagementProcessorNames` sets.
+
+#### Scenario: Reject management rebuild trigger in Demo Mode
+
+- **WHEN** an operator sends `POST /api/management/recipes/rebuild` while `DEMO_MODE=true`
+- **THEN** the endpoint returns `403 Forbidden` with the Demo Mode management/AI unavailability error without queueing workflows or calling Gemini
+
+#### Scenario: Enforce Demo Mode in the corpus rebuild coordinator processor
+
+- **WHEN** `CorpusRebuildCoordinator` executes while `DEMO_MODE=true`
+- **THEN** it fails immediately via `DemoModeOptions.EnsureManagementAvailable()` without scanning, enqueueing per-recipe rebuilds, or calling Gemini

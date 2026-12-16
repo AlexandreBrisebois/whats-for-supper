@@ -22,7 +22,20 @@ export function valid(recipe: any, step: any, binding: any) {
     binding.payload != null &&
     typeof binding.payload === 'object' &&
     !Array.isArray(binding.payload) &&
-    ['whole', 'absolute', 'fraction', 'remainder', 'perItem', 'fixed'].includes(binding.role) &&
+    [
+      'whole',
+      'absolute',
+      'fraction',
+      'remainder',
+      'perItem',
+      'fixed',
+      'mention',
+      'omitted_amount',
+      'inline_quantity',
+      'pantry_dose',
+      'dual_tier',
+      'equivalence',
+    ].includes(binding.role) &&
     (binding.role !== 'fixed' || fixedValid(recipe, binding)) &&
     annotationValid(step, binding) &&
     span &&

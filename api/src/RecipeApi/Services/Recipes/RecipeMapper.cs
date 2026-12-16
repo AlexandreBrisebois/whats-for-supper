@@ -54,49 +54,41 @@ public static class RecipeMapper
     {
         var content = preloaded ?? StructuredRecipeContentStore.Read(recipe);
         return content is null
-            ? DeserializeIngredients(recipe.Ingredients)
+            ? ExtractRecipeIngredients(recipe.RawMetadata)
             : content.IngredientLines.Select(StructuredRecipeContentStore.Render).ToList();
     }
 
     public static bool CanReimport(Recipe recipe) =>
         !string.IsNullOrEmpty(recipe.SourceUrl) || recipe.ImageCount > 0;
 
-    public static List<string> DeserializeIngredients(string? json)
+    private static List<string> ExtractRecipeIngredients(string? rawMetadataJson)
     {
-        if (string.IsNullOrWhiteSpace(json)) return [];
-
-        var trimmed = json.Trim();
-        if (!trimmed.StartsWith('[') || !trimmed.EndsWith(']'))
-        {
-            return string.IsNullOrEmpty(trimmed) ? [] : [trimmed];
-        }
+        if (string.IsNullOrWhiteSpace(rawMetadataJson)) return [];
 
         try
         {
-            return JsonSerializer.Deserialize<List<string>>(json) ?? [];
+            using var doc = JsonDocument.Parse(rawMetadataJson);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return [];
+
+            if ((doc.RootElement.TryGetProperty("recipeIngredient", out var raw) ||
+                 doc.RootElement.TryGetProperty("ingredients", out raw)) &&
+                raw.ValueKind == JsonValueKind.Array)
+            {
+                return raw.EnumerateArray()
+                    .Select(e => e.ValueKind == JsonValueKind.String
+                        ? e.GetString() ?? ""
+                        : e.ValueKind == JsonValueKind.Object && e.TryGetProperty("name", out var nameProp)
+                            ? nameProp.GetString() ?? e.GetRawText()
+                            : e.GetRawText())
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .ToList();
+            }
         }
-        catch (JsonException)
+        catch
         {
-            try
-            {
-                var elements = JsonSerializer.Deserialize<List<JsonElement>>(json) ?? [];
-                return elements.Select(e =>
-                {
-                    if (e.ValueKind == JsonValueKind.String) return e.GetString() ?? "";
-                    if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty("name", out var nameProp))
-                    {
-                        return nameProp.GetString() ?? e.GetRawText();
-                    }
-                    return e.GetRawText();
-                })
-                .Where(s => !string.IsNullOrEmpty(s))
-                .ToList();
-            }
-            catch
-            {
-                return [json];
-            }
         }
+
+        return [];
     }
 
     internal static async Task<RecipeDto> MapDetailDtoAsync(RecipeDbContext db, Recipe recipe)

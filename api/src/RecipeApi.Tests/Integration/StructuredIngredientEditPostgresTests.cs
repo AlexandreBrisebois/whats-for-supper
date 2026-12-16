@@ -1,4 +1,3 @@
-using RecipeApi.Services.Recipes;
 using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +40,6 @@ public sealed partial class StructuredIngredientEditPostgresTests(ITestOutputHel
                 {
                     r.SourceUrl = sourceUrl ?? r.SourceUrl;
                     r.Servings = 4;
-                    r.Ingredients = "[\"200 g pasta\",\"100 ml sauce\"]";
                     r.RawMetadata = """{"recipeIngredient":["200 g pasta","100 ml sauce"],"supply":[{"name":"pasta","quantity":200,"unitText":"g"},{"name":"sauce","quantity":100,"unitText":"ml"}],"recipeInstructions":[{"@type":"HowToStep","text":"Mix pasta and sauce."}]}""";
                 });
                 var recipe = await db.Recipes.SingleAsync(x => x.Id == Id);
@@ -52,7 +50,7 @@ public sealed partial class StructuredIngredientEditPostgresTests(ITestOutputHel
                     authority: null,
                     origin: "unknown",
                     explicitServings: recipe.Servings,
-                    overrideIngredientTexts: RecipeMapper.DeserializeIngredients(recipe.Ingredients));
+                    overrideIngredientTexts: ["200 g pasta", "100 ml sauce"]);
                 recipe.StructuredContent = JsonSerializer.Serialize(content, Json);
                 await db.SaveChangesAsync();
             }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Portability;
 
 namespace RecipeApi.Services.Management;
 
@@ -93,9 +94,17 @@ internal sealed class RecipeLibraryImportService(
                     info.AddedBy = attributedMemberId;
                     info.DeletedAt = null;
                     info.LastCookedDate = null;
+                    info.Language = recipe.InLanguage;
                     await File.WriteAllTextAsync(
                         Path.Combine(destRecipeDir, "recipe.info"),
                         JsonSerializer.Serialize(info, JsonDefaults.CamelCase),
+                        ct);
+                }
+                if (!string.IsNullOrWhiteSpace(recipe.RawMetadata))
+                {
+                    await File.WriteAllTextAsync(
+                        Path.Combine(destRecipeDir, "recipe.json"),
+                        recipe.RawMetadata,
                         ct);
                 }
 
@@ -257,6 +266,7 @@ internal sealed class RecipeLibraryImportService(
             SupperSuitable = info is not null && info.RotationVersion == 1 ? info.SupperSuitable : null,
             IsVegetarian = info?.IsVegetarian,
             TotalTime = info?.TotalTime,
+            InLanguage = info?.Language,
             LastCookedDate = null,
             DeletedAt = null,
             SourceUrl = info?.SourceUrl,
@@ -266,26 +276,13 @@ internal sealed class RecipeLibraryImportService(
         if (File.Exists(jsonPath))
         {
             var rawJson = await File.ReadAllTextAsync(jsonPath, ct);
-            var currentJson = ManagementSharedHelpers.RemoveRetiredRecipeFields(rawJson);
-            using var doc = JsonDocument.Parse(currentJson);
-            var rootElement = doc.RootElement;
-            StructuredRecipeContentStore.RejectRetiredRecipeWrapper(rootElement);
-
-            recipe.RawMetadata = currentJson;
-            recipe.Servings = RecipeServings.FromMetadata(recipe.RawMetadata);
-
-            if (rootElement.TryGetProperty("recipeIngredient", out var ingProp) && ingProp.ValueKind == JsonValueKind.Array)
-                recipe.Ingredients = ingProp.GetRawText().Contains('\n') ? JsonSerializer.Serialize(ingProp) : ingProp.GetRawText();
-
-            var (derived, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
-                recipeId, recipe.RawMetadata, recipe.SourceUrl, vocabularyAuthority, Guid.NewGuid(), "source");
-            if (recipe.Servings is > 0 && derived.Servings is null)
-                derived = derived with { Servings = recipe.Servings };
-            recipe.StructuredContent = JsonSerializer.Serialize(derived, webJson);
-            recipe.FoodMappingEvidence = evidence;
-            recipe.Servings = derived.Servings;
-            if (string.IsNullOrWhiteSpace(recipe.Ingredients) && derived.IngredientLines.Count > 0)
-                recipe.Ingredients = JsonSerializer.Serialize(derived.IngredientLines.Select(StructuredRecipeContentStore.Render), webJson);
+            PortableRecipeEnvelopeReader.HydrateRecipeFromBoundary1Json(
+                recipe,
+                rawJson,
+                vocabularyAuthority,
+                explicitServings: null,
+                webJson,
+                requireStrictBoundary1: true);
         }
 
         if (string.IsNullOrWhiteSpace(recipe.Name))
@@ -313,12 +310,15 @@ internal sealed class RecipeLibraryImportService(
         existing.SupperSuitable = recipe.SupperSuitable;
         existing.IsVegetarian = recipe.IsVegetarian;
         existing.TotalTime = recipe.TotalTime;
+        existing.InLanguage = recipe.InLanguage;
+        existing.PrepTime = recipe.PrepTime;
+        existing.CookTime = recipe.CookTime;
+        existing.ContentSchemaVersion = recipe.ContentSchemaVersion;
         existing.SourceUrl = recipe.SourceUrl;
         existing.RawMetadata = recipe.RawMetadata;
         existing.StructuredContent = recipe.StructuredContent;
         existing.FoodMappingEvidence = recipe.FoodMappingEvidence;
         existing.Servings = recipe.Servings;
-        existing.Ingredients = recipe.Ingredients;
         existing.IsReady = true;
         existing.DeletedAt = null;
         existing.UpdatedAt = now;
@@ -340,47 +340,15 @@ internal sealed class RecipeLibraryImportService(
         RecipeSearchDocumentBuilder builder,
         CancellationToken ct)
     {
-        var content = builder.Build(recipe);
-        var sourceFingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
         var existing = await db.RecipeSearchDocuments.FindAsync([recipe.Id], ct);
+        Dto.PortableSearchSidecarDto? sidecar = null;
 
         if (!recomputeEmbeddings && File.Exists(sidecarPath))
         {
             try
             {
-                using var sidecarDoc = JsonDocument.Parse(await File.ReadAllTextAsync(sidecarPath, ct));
-                var root = sidecarDoc.RootElement;
-                var schemaVersion = root.TryGetProperty("schemaVersion", out var sv) ? sv.GetInt32() : 0;
-                var embeddingModel = root.TryGetProperty("embeddingModel", out var em) ? em.GetString() : null;
-                var embeddingVersion = root.TryGetProperty("embeddingVersion", out var ev) ? ev.GetString() : null;
-                var embeddingFingerprint = root.TryGetProperty("embeddingFingerprint", out var ef) ? ef.GetString() : null;
-                var embeddingStatus = root.TryGetProperty("embeddingStatus", out var es) ? es.GetString() : "pending";
-                string? embeddingJson = null;
-                if (root.TryGetProperty("embedding", out var embProp) && embProp.ValueKind == JsonValueKind.Array)
-                    embeddingJson = embProp.GetRawText();
-
-                if (schemaVersion == RecipeSearchDocumentBuilder.CurrentSchemaVersion)
-                {
-                    var canReuse = embeddingModel == configuredModel
-                        && embeddingFingerprint == sourceFingerprint
-                        && embeddingStatus == "ready"
-                        && embeddingJson is not null;
-
-                    UpsertSearchDoc(
-                        existing,
-                        recipe.Id,
-                        content,
-                        sourceFingerprint,
-                        indexStatus: "ready",
-                        embeddingStatus: canReuse ? "ready" : "pending",
-                        embeddingModel: embeddingModel ?? configuredModel,
-                        embeddingVersion: embeddingVersion,
-                        embeddingFingerprint: canReuse ? embeddingFingerprint : null,
-                        embeddingJson: canReuse ? embeddingJson : null);
-
-                    await db.SaveChangesAsync(ct);
-                    return canReuse;
-                }
+                sidecar = PortableRecipeEnvelopeReader.ParseSearchSidecarJson(
+                    await File.ReadAllTextAsync(sidecarPath, ct));
             }
             catch (Exception ex)
             {
@@ -388,66 +356,20 @@ internal sealed class RecipeLibraryImportService(
             }
         }
 
-        UpsertSearchDoc(
+        var (doc, reused) = PortableRecipeEnvelopeReader.HydrateSearchDocument(
+            recipe,
             existing,
-            recipe.Id,
-            content,
-            sourceFingerprint,
-            indexStatus: "ready",
-            embeddingStatus: "pending",
-            embeddingModel: configuredModel,
-            embeddingVersion: null,
-            embeddingFingerprint: null,
-            embeddingJson: null);
+            sidecar,
+            recomputeEmbeddings,
+            configuredModel,
+            builder,
+            clock.UtcNow);
+
+        if (existing is null)
+            db.RecipeSearchDocuments.Add(doc);
 
         await db.SaveChangesAsync(ct);
-        return false;
-    }
-
-    private void UpsertSearchDoc(
-        RecipeSearchDocument? existing,
-        Guid recipeId,
-        RecipeSearchContent content,
-        string sourceFingerprint,
-        string indexStatus,
-        string embeddingStatus,
-        string embeddingModel,
-        string? embeddingVersion,
-        string? embeddingFingerprint,
-        string? embeddingJson)
-    {
-        if (existing is null)
-        {
-            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
-            {
-                RecipeId = recipeId,
-                DocumentText = content.DocumentText,
-                SearchMetadata = content.SearchMetadata,
-                IndexStatus = indexStatus,
-                EmbeddingStatus = embeddingStatus,
-                EmbeddingModel = embeddingModel,
-                EmbeddingVersion = embeddingVersion,
-                EmbeddingFingerprint = embeddingFingerprint,
-                EmbeddingJson = embeddingJson,
-                SourceFingerprint = sourceFingerprint,
-                LastIndexedAt = clock.UtcNow,
-                SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion
-            });
-        }
-        else
-        {
-            existing.DocumentText = content.DocumentText;
-            existing.SearchMetadata = content.SearchMetadata;
-            existing.IndexStatus = indexStatus;
-            existing.EmbeddingStatus = embeddingStatus;
-            existing.EmbeddingModel = embeddingModel;
-            existing.EmbeddingVersion = embeddingVersion;
-            existing.EmbeddingFingerprint = embeddingFingerprint;
-            existing.EmbeddingJson = embeddingJson;
-            existing.SourceFingerprint = sourceFingerprint;
-            existing.LastIndexedAt = clock.UtcNow;
-            existing.SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion;
-        }
+        return reused;
     }
 
     private static void CopyRecipeDirectory(string sourceDir, string destDir, bool omitSearchSidecar)

@@ -91,22 +91,36 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         await AcceptLaunchAsync(_db);
 
         var allExecuted = ExpectExecutionsAsync(5);
-        using var cts1 = new CancellationTokenSource();
-        using var cts2 = new CancellationTokenSource();
+        var loggerFactory = _serviceProvider.GetRequiredService<ILoggerFactory>();
+        var scopeFactory = _serviceProvider.GetRequiredService<IServiceScopeFactory>();
+        using var worker2 = new WorkflowWorker(
+            _clock,
+            scopeFactory,
+            loggerFactory.CreateLogger<WorkflowWorker>(),
+            new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object),
+            Options.Create(new WorkflowRetryOptions
+            {
+                RetryScheduleMinutes = [1, 5, 20, 60, 300],
+                MaxRetries = 10,
+                QuietWindowStartHour = 1,
+                QuietWindowEndHour = 5
+            }));
 
-        var worker1Task = _worker.StartAsync(cts1.Token);
-        var worker2Task = _worker.StartAsync(cts2.Token);
+        try
+        {
+            await _worker.StartAsync(CancellationToken.None);
+            await worker2.StartAsync(CancellationToken.None);
 
-        await allExecuted.WaitAsync(TimeSpan.FromSeconds(20));
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (DateTime.UtcNow < deadline && await _db.WorkflowTasks.CountAsync(t => t.Status == TaskStatus.Completed) < 5)
-            await Task.Yield();
-        cts1.Cancel();
-        cts2.Cancel();
-
-        try { await worker1Task; } catch (OperationCanceledException) { }
-        try { await worker2Task; } catch (OperationCanceledException) { }
-        await _worker.StopAsync(CancellationToken.None);
+            await allExecuted.WaitAsync(TimeSpan.FromSeconds(30));
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (DateTime.UtcNow < deadline && await _db.WorkflowTasks.CountAsync(t => t.Status == TaskStatus.Completed) < 5)
+                await Task.Yield();
+        }
+        finally
+        {
+            await _worker.StopAsync(CancellationToken.None);
+            await worker2.StopAsync(CancellationToken.None);
+        }
 
         var processedTasks = await _db.WorkflowTasks
             .Where(t => t.Status == TaskStatus.Completed)

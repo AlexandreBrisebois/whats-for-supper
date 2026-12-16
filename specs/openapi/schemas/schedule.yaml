@@ -438,6 +438,30 @@
           type: array
           items: { $ref: '#/components/schemas/HowToStepDto' }
 
+    PortableSearchSidecarDto:
+      type: object
+      required: [schemaVersion, documentText, searchMetadata, embeddingStatus, sourceFingerprint]
+      properties:
+        schemaVersion: { type: integer }
+        documentText: { type: string }
+        searchMetadata: { type: string }
+        embeddingModel: { type: [string, 'null'] }
+        embeddingVersion: { type: [string, 'null'] }
+        embeddingStatus: { type: string, enum: [ready, pending] }
+        embeddingFingerprint: { type: [string, 'null'] }
+        sourceFingerprint: { type: string }
+        embedding:
+          type: [array, 'null']
+          items: { type: number }
+
+    PortableIngredientCategoryDto:
+      type: object
+      required: [normalizedKey, grocerySection, confidence]
+      properties:
+        normalizedKey: { type: string }
+        grocerySection: { type: string }
+        confidence: { type: number }
+
     ImportedRecipeDto:
       type: object
       required: [name, ingredients, instructions, isSynthesized]
@@ -460,6 +484,13 @@
           type: [string, 'null']
           deprecated: true
           description: Legacy import-only fallback; omitted from new share exports and mapped to mealTypes when mealTypes is absent or empty.
+        inLanguage: { type: [string, 'null'] }
+        prepTime: { type: [string, 'null'] }
+        cookTime: { type: [string, 'null'] }
+        totalTime: { type: [string, 'null'] }
+        isVegetarian: { type: [boolean, 'null'] }
+        supperSuitable: { type: [boolean, 'null'] }
+        finishedDishIndex: { type: [integer, 'null'] }
         isSynthesized: { type: boolean }
         cuisineType: { type: [string, 'null'] }
         mealTypes:
@@ -488,8 +519,18 @@
       type: object
       required: [version, recipe, info, originals]
       properties:
-        version: { type: string, example: '1.0' }
+        version: { type: string, example: '2.0', description: 'Portable wfs-share envelope version ("2.0"). Delivered as .txt (text/plain) for Android native SMS/Messenger share targets.' }
         recipe: { $ref: '#/components/schemas/ImportedRecipeDto' }
+        recipeJson:
+          type: [string, 'null']
+          description: Strict Boundary 1 https://schema.org/Recipe v3 JSON-LD document encapsulating clean HowToSupply separation, HowToTool[], and validated HowToSection -> HowToStep -> HowToDirection bindings.
+        searchIndex:
+          oneOf:
+            - { $ref: '#/components/schemas/PortableSearchSidecarDto' }
+            - { type: 'null' }
+        ingredientCategories:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/PortableIngredientCategoryDto' }
         info: { $ref: '#/components/schemas/RecipeShareInfoDto' }
         hero:
           oneOf:

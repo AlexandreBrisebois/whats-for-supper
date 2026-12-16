@@ -54,8 +54,9 @@ public sealed class StructuredRecipeContentStore(
         string? description = null,
         string? sourceName = null,
         bool syncTotalTime = false,
-        string? totalTime = null) =>
-        SchemaOrgRecipeMapper.ToSchemaOrgJson(content, existingRawMetadata, name, description, sourceName, syncTotalTime, totalTime);
+        string? totalTime = null,
+        Guid? recipeId = null) =>
+        SchemaOrgRecipeMapper.ToSchemaOrgJson(content, existingRawMetadata, name, description, sourceName, syncTotalTime, totalTime, recipeId);
 
     internal static RecipeIngredientLineDto ParseTolerantIngredientLine(
         string rawText,
@@ -89,12 +90,6 @@ public sealed class StructuredRecipeContentStore(
 
     internal static StructuredRecipeExport PrepareFreshSource(Guid id, string normalizedJson, string? sourceUrl) =>
         StructuredRecipeSourceConversion.PrepareFreshSource(id, normalizedJson, sourceUrl);
-
-    internal static StructuredRecipeExport PrepareReviewedSource(RecipePublicationFields saved) =>
-        StructuredRecipeSourceConversion.PrepareReviewedSource(saved);
-
-    internal static StructuredRecipeExport PrepareSharedSource(Guid id, string rawMetadata, string? sourceUrl) =>
-        StructuredRecipeSourceConversion.PrepareSharedSource(id, rawMetadata, sourceUrl);
 
     internal static StructuredRecipeExport PrepareSynthesizedSource(Guid id, string normalizedJson) =>
         StructuredRecipeSourceConversion.PrepareSynthesizedSource(id, normalizedJson);
@@ -143,7 +138,6 @@ public sealed class StructuredRecipeContentStore(
         RecipeMutationService.ApplyEditableDetailFields(recipe, input, validation);
         recipe.FoodMappingEvidence = mapped.Evidence;
         recipe.StructuredContent = JsonSerializer.Serialize(content, Json);
-        recipe.Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(Render));
         recipe.Servings = content.Servings;
         recipe.UpdatedAt = clock.UtcNow;
         db.StructuredRecipeOperations.Add(StructuredRecipeVocabularyHistory.CreateV2(

@@ -13,6 +13,15 @@ public class RecipeShareBundleDto
     [JsonPropertyName("recipe")]
     public required ImportedRecipeDto Recipe { get; set; }
 
+    [JsonPropertyName("recipeJson")]
+    public string? RecipeJson { get; set; }
+
+    [JsonPropertyName("searchIndex")]
+    public PortableSearchSidecarDto? SearchIndex { get; set; }
+
+    [JsonPropertyName("ingredientCategories")]
+    public List<PortableIngredientCategoryDto>? IngredientCategories { get; set; }
+
     [Required]
     [JsonPropertyName("info")]
     public required RecipeShareInfoDto Info { get; set; }

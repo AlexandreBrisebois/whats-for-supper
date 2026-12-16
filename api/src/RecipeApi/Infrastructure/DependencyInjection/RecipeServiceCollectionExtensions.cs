@@ -41,7 +41,6 @@ public static class RecipeServiceCollectionExtensions
         services.AddScoped<RecipeImportBulkService>();
         services.AddScoped<FoodVocabularyStore>();
         services.AddScoped<FoodVocabularySeeder>();
-        services.AddScoped<RecipeFormatMigrator>();
         services.AddScoped<HouseholdFoodOverrideStore>();
         services.AddScoped<FamilyService>();
         services.AddScoped<BootstrapService>();

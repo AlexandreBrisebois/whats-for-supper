@@ -31,7 +31,6 @@ public class HostingSlice2Tests
             Id = Guid.NewGuid(),
             Name = name,
             Description = $"{name} description",
-            Ingredients = $"[\"{ing}\"]",
             StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([(ing, "1", null)], 4),
             IsReady = true,
             IsDiscoverable = true,

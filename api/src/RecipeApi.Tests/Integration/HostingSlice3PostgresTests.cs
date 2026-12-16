@@ -96,7 +96,6 @@ public sealed class HostingSlice3PostgresTests(ITestOutputHelper output)
         Servings = 2,
         MealTypes = mealTypes,
         IsReady = true,
-        Ingredients = $"[\"{amount} {unit} {ingredient}\"]",
         StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([(ingredient, amount, unit)], 2),
     };
 

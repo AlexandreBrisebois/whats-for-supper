@@ -6,6 +6,7 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Management;
+using RecipeApi.Services.Recipes;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -74,7 +75,6 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
             RotationSource = "Human",
             CookedSuppressed = true,
             LastCookedDate = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero),
-            Ingredients = "[\"1 lb beef\",\"1 can beans\"]",
             RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"name\":\"Grandma Chili\",\"recipeIngredient\":[\"1 lb beef\",\"1 can beans\"]}",
         };
         _db.Recipes.Add(recipe);
@@ -119,10 +119,15 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
         var manifestPath = Path.Combine(exportResult.ExportPath, "manifest.json");
         var manifest = await ManagementSharedHelpers.ReadJsonAsync<RecipeLibraryExportManifest>(manifestPath, CancellationToken.None);
         Assert.NotNull(manifest);
-        Assert.Equal(RecipeLibraryExportService.CurrentManifestSchemaVersion, manifest.SchemaVersion);
+        Assert.Equal(2, RecipeLibraryExportService.CurrentManifestSchemaVersion);
+        Assert.Equal(2, manifest.SchemaVersion);
         Assert.Equal(1, manifest.RecipeCount);
         Assert.False(manifest.IncludeNotes);
         Assert.True(manifest.IncludeEmbeddings);
+
+        var exportedRecipeJson = await File.ReadAllTextAsync(Path.Combine(exportResult.ExportPath, "recipes", recipeId.ToString(), "recipe.json"));
+        SchemaOrgRecipeDocumentReader.ParseStrict(exportedRecipeJson);
+        Assert.DoesNotContain("Private household note", exportedRecipeJson, StringComparison.Ordinal);
 
         var exportedInfo = JsonSerializer.Deserialize<RecipeInfo>(
             await File.ReadAllTextAsync(Path.Combine(exportResult.ExportPath, "recipes", recipeId.ToString(), "recipe.info")),
@@ -153,7 +158,6 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
             IsReady = true,
             IsDiscoverable = true,
             RotationSource = "AI",
-            Ingredients = "[\"2 carrots\"]",
             RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"name\":\"Exported Soup\",\"recipeIngredient\":[\"2 carrots\"]}",
         };
         _db.Recipes.Add(recipe);
@@ -226,6 +230,16 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             _importService.ImportAsync("bad-schema", ct: CancellationToken.None));
+
+        var legacyDir = RecipeLibraryExportService.ResolveExportDirectory(_dataRoot, "legacy-schema-v1");
+        Directory.CreateDirectory(Path.Combine(legacyDir, "recipes"));
+        await ManagementSharedHelpers.WriteJsonAsync(
+            Path.Combine(legacyDir, "manifest.json"),
+            new RecipeLibraryExportManifest(1, "legacy-schema-v1", DateTimeOffset.UtcNow, 0, false, "m", false, false),
+            CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            _importService.ImportAsync("legacy-schema-v1", ct: CancellationToken.None));
 
         var validDir = RecipeLibraryExportService.ResolveExportDirectory(_dataRoot, "valid-empty");
         Directory.CreateDirectory(Path.Combine(validDir, "recipes"));
