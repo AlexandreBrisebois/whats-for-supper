@@ -11,8 +11,8 @@ The repository separates specifications, contracts, and documentation by role:
   - [`architecture.md`](architecture.md), [`feature-flags.md`](feature-flags.md), [`dependency-versions.md`](dependency-versions.md) — system architecture, feature-flag lifecycle, and dependency compatibility.
   - [`generated/`](generated/feature-map.md) — generated [`feature-map.md`](generated/feature-map.md) and [`route-map.md`](generated/route-map.md) cross-references.
   - [`design/`](design/visual-language-reference.md) — North Star creative direction, designer identity, visual language reference, SVG boards, and design suites.
-  - [`design/plans/`](design/plans/ux-quality-ratchet-plan.md) — prioritized UX & quality work plan (post–quality ratchet).
-    - [`ci-velocity-plan.md`](design/plans/ci-velocity-plan.md) — CI trust and release velocity work plan.
+  - [`design/plans/`](design/plans/retired-format-removal-plan.md) — active prioritized design & engineering work plans:
+    - [`gemini-batch-and-capture-pace-plan.md`](design/plans/gemini-batch-and-capture-pace-plan.md) — Gemini Batch API & Flex Tier migration, batched hero regeneration, and `/designer`-led rapid-scan / capture pace work plan.
     - [`retired-format-removal-plan.md`](design/plans/retired-format-removal-plan.md) — removal of the recipe format migration and remaining retired-format cleanup.
   - [`archive/`](archive/visual-language-session-history.md) — historical visual-language session history, archived SVG boards, early inspiration mockups (`archive/mockups/`), and completed implementation plans:
     - [`schema-org-recipe-v3-plan.md`](archive/schema-org-recipe-v3-plan.md) — completed end-to-end Schema.org Recipe v3 disk/Postgres/portability architecture, zero-trust step cues, 282-recipe upgrade, and dead-code purge plan.
