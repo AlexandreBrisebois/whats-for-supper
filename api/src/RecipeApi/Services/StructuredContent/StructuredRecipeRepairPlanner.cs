@@ -107,6 +107,7 @@ internal static class StructuredRecipeRepairPlanner
 
         var merged = current with
         {
+            ContentSchemaVersion = Math.Max(current.ContentSchemaVersion, generated.Content.ContentSchemaVersion),
             ContentRevision = revision,
             SourceRevision = generated.Content.SourceRevision,
             Servings = hasProtectedLines ? current.Servings : generated.Content.Servings,
@@ -125,6 +126,13 @@ internal static class StructuredRecipeRepairPlanner
         var content = prepared.Content;
         if (reasons.Contains("steps") && originalSteps is not null && SameOriginalSteps(current, originalSteps))
         {
+            using var rawDoc = JsonDocument.Parse(raw);
+            if (Recipes.SchemaOrgRecipeDocumentReader.IsV3Document(rawDoc.RootElement))
+            {
+                var v3Repaired = StructuredRecipeV3RepairBindings.ApplyV3StepRepair(captured, current, content, raw, recorded);
+                return prepared with { Content = v3Repaired };
+            }
+
             var sections = new Queue<Guid>(recorded?.InstructionSections.Select(x => x.Id) ?? []);
             var stepIds = new Queue<Guid>(recorded?.InstructionSections.SelectMany(x => x.Steps).Select(x => x.Id) ?? []);
             var revisions = new Queue<string>(recorded?.InstructionSections.SelectMany(x => x.Steps).Select(x => x.TextRevision) ?? []);
@@ -154,8 +162,6 @@ internal static class StructuredRecipeRepairPlanner
                 throw new InvalidDataException("Recorded instruction identities differ from selected source steps.");
         }
         content = CookingStepProjection.Revalidate(current, content);
-        content = recorded is null ? CookingStepRelationshipProducer.Discover(content, current)
-            : CookingStepRelationshipProducer.DiscoverRecorded(content, current, recorded);
         return prepared with { Content = content };
     }
 

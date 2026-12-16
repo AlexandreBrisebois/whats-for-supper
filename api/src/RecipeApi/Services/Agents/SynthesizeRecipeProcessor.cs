@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.EntityFrameworkCore;
@@ -26,14 +27,28 @@ public sealed class SynthesizeRecipeProcessor(
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
         var (doc, recipeId, operation) = RecipeAgentSupport.ParseRecipePayload(task);
+        TwoPassTelemetryReceipt? telemetry;
         using (doc)
         {
-            await DoSynthesizeRecipeAsync(recipeId, RecipeAgentSupport.GetDescription(doc), ct, operation);
+            var rebuildMode = RecipeAgentSupport.GetOptionalString(doc, "rebuildMode");
+            if (rebuildMode is "upgrade-v3" or "force-rebuild")
+            {
+                telemetry = await UpgradeExistingToV3Async(recipeId, rebuildMode, operation, ct);
+            }
+            else
+            {
+                telemetry = await DoSynthesizeRecipeInternalAsync(recipeId, RecipeAgentSupport.GetDescription(doc), ct, operation);
+            }
         }
-        return new { Message = RecipeAgentSupport.PublishedMessage(recipeId) };
+        return telemetry is not null
+            ? new { Message = RecipeAgentSupport.PublishedMessage(recipeId), ContentSchemaVersion = 3, TwoPass = telemetry }
+            : new { Message = RecipeAgentSupport.PublishedMessage(recipeId) };
     }
 
-    public async Task DoSynthesizeRecipeAsync(Guid recipeId, string description, CancellationToken ct, Guid? operationId = null)
+    public Task DoSynthesizeRecipeAsync(Guid recipeId, string description, CancellationToken ct, Guid? operationId = null) =>
+        DoSynthesizeRecipeInternalAsync(recipeId, description, ct, operationId);
+
+    private async Task<TwoPassTelemetryReceipt?> DoSynthesizeRecipeInternalAsync(Guid recipeId, string description, CancellationToken ct, Guid? operationId = null)
     {
         string? requestedName = null;
         if (db is not null)
@@ -42,7 +57,7 @@ public sealed class SynthesizeRecipeProcessor(
             if (existing is { IsSynthesized: true, StructuredContent: not null })
             {
                 logger.LogInformation("Synthesized recipe {RecipeId} already persisted; skipping replay.", recipeId);
-                return;
+                return null;
             }
             requestedName = existing?.Name;
         }
@@ -70,7 +85,11 @@ public sealed class SynthesizeRecipeProcessor(
         }
         var userMessage = new ChatMessage(ChatRole.User, userPrompt);
 
+        var pass1Stopwatch = Stopwatch.StartNew();
         var response = await agent.RunAsync(messages: new[] { userMessage }, options: RecipeAgentSupport.GetChatOptions(configuration, expectJson: true), cancellationToken: ct);
+        pass1Stopwatch.Stop();
+        var pass1InputTokens = response.Usage?.InputTokenCount ?? 0;
+        var pass1OutputTokens = response.Usage?.OutputTokenCount ?? 0;
         var initialResult = TryParseSynthesis(response.Text, requestedName, recipeId);
 
         SchemaOrgRecipe? recipe;
@@ -109,7 +128,19 @@ public sealed class SynthesizeRecipeProcessor(
 
         recipe.Context = "https://schema.org/";
         recipe.Type = "Recipe";
-        var normalizedJson = JsonSerializer.Serialize(recipe, new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
+        var twoPass = await TwoPassRecipeExtractionCoordinator.BindStepsAndAssembleAsync(
+            chatClient,
+            promptRepository,
+            configuration,
+            logger,
+            recipeId,
+            recipe,
+            null,
+            ct,
+            pass1Stopwatch.ElapsedMilliseconds,
+            pass1InputTokens,
+            pass1OutputTokens);
+        var normalizedJson = twoPass.NormalizedJson;
 
         var generatedDescription = recipe.Description;
         if (string.IsNullOrWhiteSpace(generatedDescription))
@@ -139,7 +170,7 @@ public sealed class SynthesizeRecipeProcessor(
         var operation = operationId ?? Guid.NewGuid();
         var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
             recipeId, normalizedJson, sourceUrl: null, authority: authority, operationId: operation, origin: "source");
-        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(content, normalizedJson, recipe.Name, generatedDescription);
+        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(content, normalizedJson, recipe.Name, generatedDescription, recipeId: recipeId);
 
         var effectiveClock = clock ?? new SystemClock();
         if (db is not null)
@@ -150,18 +181,21 @@ public sealed class SynthesizeRecipeProcessor(
             if (entity.IsSynthesized && entity.StructuredContent is not null)
             {
                 if (transaction is not null) await transaction.CommitAsync(ct);
-                return;
+                return null;
             }
 
             entity.Name = recipe.Name;
             if (!string.IsNullOrWhiteSpace(generatedDescription)) entity.Description = generatedDescription;
             if (!string.IsNullOrWhiteSpace(recipe.TotalTime)) entity.TotalTime = recipe.TotalTime;
+            entity.ContentSchemaVersion = content.ContentSchemaVersion;
+            entity.InLanguage = twoPass.Document.InLanguage;
+            entity.PrepTime = twoPass.Document.PrepTime;
+            entity.CookTime = twoPass.Document.CookTime;
             entity.IsSynthesized = true;
             entity.RawMetadata = schemaOrgJson;
             entity.StructuredContent = JsonSerializer.Serialize(content, RecipeAgentSupport.WebJson);
             entity.FoodMappingEvidence = evidence;
             entity.Servings = content.Servings;
-            entity.Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(StructuredRecipeContentStore.Render), RecipeAgentSupport.WebJson);
             entity.UpdatedAt = effectiveClock.UtcNow;
             await db.SaveChangesAsync(ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
@@ -176,6 +210,159 @@ public sealed class SynthesizeRecipeProcessor(
         await RecipeAgentSupport.WriteInfoAsync(recipeStore, recipeRepository, info, ct);
 
         logger.LogInformation("Saved synthesized Schema.org recipe for {RecipeId}", recipeId);
+        return twoPass.Telemetry;
+    }
+
+    private async Task<TwoPassTelemetryReceipt?> UpgradeExistingToV3Async(
+        Guid recipeId,
+        string rebuildMode,
+        Guid? operationId,
+        CancellationToken ct)
+    {
+        var existing = db is not null
+            ? await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct)
+            : null;
+        if (rebuildMode == "upgrade-v3" && existing is { ContentSchemaVersion: >= 3, StructuredContent: not null })
+        {
+            return null;
+        }
+
+        var info = await RecipeAgentSupport.ReadInfoOrDefaultAsync(recipeStore, recipeRepository, recipeId, ct);
+        var isSynthesized = existing?.IsSynthesized ?? info?.IsSynthesized ?? false;
+        var hasUsableOriginal = !isSynthesized && await HasUsableOriginalArtifactsAsync(recipeId, info?.ImageCount ?? existing?.ImageCount ?? 0, ct);
+        if (hasUsableOriginal)
+        {
+            return null;
+        }
+
+        var existingJson = await ReadExistingRecipeJsonAsync(recipeId, existing?.RawMetadata, ct);
+        if (string.IsNullOrWhiteSpace(existingJson))
+        {
+            var fallbackDescription = existing?.Description ?? existing?.Name ?? info?.Description ?? info?.Name;
+            if (isSynthesized && !string.IsNullOrWhiteSpace(fallbackDescription))
+            {
+                return await DoSynthesizeRecipeInternalAsync(recipeId, fallbackDescription, ct, operationId);
+            }
+            return null;
+        }
+
+        var parsed = TryParseSynthesis(existingJson, existing?.Name ?? info?.Name, recipeId);
+        if (parsed?.Recipe is null)
+        {
+            return null;
+        }
+
+        var recipe = parsed.Recipe;
+        recipe.Context = "https://schema.org/";
+        recipe.Type = "Recipe";
+        var twoPass = await TwoPassRecipeExtractionCoordinator.BindStepsAndAssembleAsync(
+            chatClient,
+            promptRepository,
+            configuration,
+            logger,
+            recipeId,
+            recipe,
+            existing?.SourceUrl ?? info?.SourceUrl,
+            ct,
+            0,
+            0,
+            0);
+        var normalizedJson = twoPass.NormalizedJson;
+
+        var authority = vocabulary is not null ? await vocabulary.CaptureAuthorityAsync(existing?.FoodMappingEvidence, ct) : null;
+        var operation = operationId ?? Guid.NewGuid();
+        var effectiveClock = clock ?? new SystemClock();
+
+        StructuredRecipeContent finalContent;
+        string? finalEvidence;
+        if (rebuildMode == "upgrade-v3" && existing is { StructuredContent: not null })
+        {
+            var observed = StructuredRecipeContentStore.Observe(existing);
+            var current = StructuredRecipeContentStore.Read(existing)
+                ?? throw new InvalidDataException("Upgrade requires existing structured content.");
+            var hasHumanEdits = db is not null && await db.StructuredRecipeOperations.AsNoTracking()
+                .AnyAsync(x => x.RecipeId == recipeId && x.OriginalRequest != null && x.OriginalRequest.Contains("\"kind\":\"edit\""), ct);
+            var prepared = StructuredRecipeContentStore.PrepareContentRepair(
+                observed, normalizedJson, ["ingredients", "steps"], hasHumanEdits ? null : current, Guid.NewGuid().ToString("N"));
+            if (authority is not null)
+            {
+                var mapped = FoodMappingQualification.PrepareCapturedPhotoRepair(
+                    prepared, authority, operation, current, existing.FoodMappingEvidence, existing.SourceUrl);
+                finalContent = mapped.Export.Content;
+                finalEvidence = mapped.Evidence;
+            }
+            else
+            {
+                finalContent = prepared.Content;
+                finalEvidence = existing.FoodMappingEvidence;
+            }
+        }
+        else
+        {
+            (finalContent, finalEvidence) = StructuredRecipeContentStore.FromSchemaOrg(
+                recipeId, normalizedJson, existing?.SourceUrl ?? info?.SourceUrl, authority: authority, operationId: operation, origin: "source");
+        }
+
+        var recipeName = existing?.Name ?? twoPass.Document.Name;
+        var recipeDescription = existing?.Description ?? info?.Description ?? twoPass.Document.Description;
+        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(finalContent, normalizedJson, recipeName, recipeDescription, recipeId: recipeId);
+        await RecipeAgentSupport.WriteRecipeJsonAsync(recipeStore, recipeRepository, recipeId, schemaOrgJson, ct);
+
+        if (db is not null)
+        {
+            await using var transaction = await RecipeRotation.LockAsync(db, recipeId, ct, lockSupperInputs: true);
+            var entity = await db.Recipes.SingleOrDefaultAsync(x => x.Id == recipeId, ct);
+            if (entity is not null)
+            {
+                entity.ContentSchemaVersion = finalContent.ContentSchemaVersion;
+                if (!string.IsNullOrWhiteSpace(twoPass.Document.InLanguage)) entity.InLanguage = twoPass.Document.InLanguage;
+                if (!string.IsNullOrWhiteSpace(twoPass.Document.PrepTime)) entity.PrepTime = twoPass.Document.PrepTime;
+                if (!string.IsNullOrWhiteSpace(twoPass.Document.CookTime)) entity.CookTime = twoPass.Document.CookTime;
+                entity.RawMetadata = schemaOrgJson;
+                entity.StructuredContent = JsonSerializer.Serialize(finalContent, RecipeAgentSupport.WebJson);
+                entity.FoodMappingEvidence = finalEvidence;
+                entity.Servings = finalContent.Servings;
+                entity.UpdatedAt = effectiveClock.UtcNow;
+                await db.SaveChangesAsync(ct);
+            }
+            if (transaction is not null) await transaction.CommitAsync(ct);
+        }
+
+        return twoPass.Telemetry;
+    }
+
+    private async Task<bool> HasUsableOriginalArtifactsAsync(Guid recipeId, int imageCount, CancellationToken ct)
+    {
+        if (imageCount > 0)
+        {
+            var images = await RecipeAgentSupport.ReadOriginalImagesAsync(recipeStore, recipeRepository, recipeId, imageCount, ct);
+            if (images.Count > 0) return true;
+        }
+        if (recipeRepository is not null)
+        {
+            var html = await recipeRepository.GetContentHtmlAsync(recipeId, ct);
+            if (!string.IsNullOrWhiteSpace(html)) return true;
+        }
+        return false;
+    }
+
+    private async Task<string?> ReadExistingRecipeJsonAsync(Guid recipeId, string? rawMetadata, CancellationToken ct)
+    {
+        if (recipeStore is not null && await recipeStore.RecipeJsonExistsAsync(recipeId, ct))
+        {
+            return await recipeStore.ReadRecipeJsonAsync(recipeId, ct);
+        }
+        if (recipeRepository is not null)
+        {
+            try
+            {
+                return await recipeRepository.GetRecipeJsonAsync(recipeId, ct);
+            }
+            catch (FileNotFoundException)
+            {
+            }
+        }
+        return rawMetadata;
     }
 
     private RecipeExtractionParseResult? TryParseSynthesis(string? rawText, string? requestedName, Guid recipeId)

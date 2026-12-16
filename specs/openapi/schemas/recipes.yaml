@@ -231,6 +231,9 @@
                         properties:
                           start: { type: integer, minimum: 0 }
                           end: { type: integer, minimum: 0 }
+                    marginalia:
+                      type: [string, 'null']
+                      description: Optional Gate-3 calm 1-line dose subline when >= 4 noun annotations or pre-parenthetical collision.
     RecipeInstructionSection:
       type: object
       required: [id, name, steps]
@@ -311,7 +314,7 @@
           type: [integer, 'null']
           minimum: 1
           description: Number of servings made by the stored ingredient quantities; null when unknown.
-        contentSchemaVersion: { type: [integer, 'null'], minimum: 2, maximum: 2, description: 'Null for legacy ownership; GET never initializes saved identities.' }
+        contentSchemaVersion: { type: [integer, 'null'], minimum: 2, maximum: 3, description: 'Null for legacy ownership; GET never initializes saved identities.' }
         contentRevision: { type: [string, 'null'], description: 'Opaque original-content guard. Clients never order tokens lexically.' }
         ingredientLines:
           type: [array, 'null']
@@ -369,8 +372,12 @@
 
     IngredientProjectionLine:
       type: object
-      required: [originalText, name, quantity, unitText, status, issues]
+      required: [stepNumbers, originalText, name, quantity, unitText, status, issues]
       properties:
+        ingredientLineId: { type: [string, 'null'], format: uuid }
+        stepNumbers:
+          type: array
+          items: { type: integer }
         originalText: { type: string }
         displayText:
           type: [string, 'null']

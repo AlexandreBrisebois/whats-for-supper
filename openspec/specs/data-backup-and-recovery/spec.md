@@ -132,22 +132,22 @@ For non-deleted recipes, export SHALL write metadata when a retained source PDF 
 
 ### Requirement: Refresh metadata while retaining existing recipe content
 
-For an included recipe, export SHALL refresh `recipe.info` and write `recipe.json` as a top-level `https://schema.org/Recipe` JSON document (`@context: "https://schema.org/"`, `@type: "Recipe"`) from current supported database content, including cleared content, omitting retired health, dietary and balance fields. Actual original, PDF/page and hero media SHALL remain untouched.
+For an included recipe, export SHALL refresh `recipe.info` and write `recipe.json` as strict `https://schema.org/Recipe` v3 JSON-LD (`@context: "https://schema.org/"`, `@type: "Recipe"`) from current supported database content, omitting retired health, dietary, balance, and legacy fields. Actual `original/*`, PDF/page, and hero media SHALL remain untouched.
 
 #### Scenario: Existing recipe content
 
 - **WHEN** an included recipe already has `recipe.json`
-- **THEN** export replaces stale content with a current `https://schema.org/Recipe` document
+- **THEN** export replaces stale content with a current strict `https://schema.org/Recipe` v3 document
 
 #### Scenario: New recipe content
 
 - **WHEN** `recipe.json` is absent and ingredients are present
-- **THEN** export creates a serialized `https://schema.org/Recipe` document
+- **THEN** export creates a serialized strict `https://schema.org/Recipe` v3 document
 
 #### Scenario: Metadata refresh
 
 - **WHEN** an included recipe has changed notes or rating
-- **THEN** export updates those fields in `recipe.info`
+- **THEN** export updates those fields in `recipe.info` without leaking personal notes into `recipe.json`
 
 #### Scenario: Cleared content
 
@@ -156,8 +156,8 @@ For an included recipe, export SHALL refresh `recipe.info` and write `recipe.jso
 
 #### Scenario: Repeated current-content round trip
 
-- **WHEN** a `https://schema.org/Recipe` export is restored and exported repeatedly
-- **THEN** supported recipe content remains unchanged as top-level `https://schema.org/Recipe` JSON without wrapping or nesting envelopes
+- **WHEN** a `https://schema.org/Recipe` v3 export is restored and exported repeatedly
+- **THEN** supported recipe content remains unchanged as strict Schema.org v3 JSON-LD without wrapping, `canonical_*` tokens, or random GUID drift
 
 ### Requirement: Write nonempty plan and calendar exports
 
@@ -213,12 +213,12 @@ Restore SHALL add member IDs absent from the database and update existing member
 
 ### Requirement: Reconstruct recipes from retained metadata and content
 
-Restore SHALL scan retained recipe IDs and skip IDs with neither recipe.info nor recipe.json. Valid recipe.info SHALL provide the primary recipe metadata; recipe.json SHALL provide raw metadata and supported content fallback fields.
+Restore (`task seed` / `POST /api/management/sync/from-disk`) SHALL scan retained recipe IDs, skip IDs with neither `recipe.info` nor `recipe.json`, derive deterministic UUIDv5 `(recipeId, identifier)` keys from `recipe.json` with zero AI calls, and apply `recipe.info` as the primary household metadata.
 
 #### Scenario: Metadata and content
 
-- **WHEN** valid recipe.info and recipe.json exist for a recipe ID
-- **THEN** restore uses info metadata and reads supported ingredient content from recipe.json
+- **WHEN** valid `recipe.info` and strict Schema.org v3 `recipe.json` exist for a recipe ID
+- **THEN** restore uses `recipe.info` metadata, reads structured supplies/tools/steps/bindings from `recipe.json`, and projects deterministic UUIDv5 keys into PostgreSQL in `0 ms` with zero AI calls
 
 #### Scenario: No metadata files
 
@@ -253,25 +253,6 @@ Restore SHALL add absent recipes or update supported metadata, content, and port
 
 - **WHEN** an existing database recipe already has persisted classification or rotation state and its loaded `recipe.info` has `rotationVersion` 0 with all-null `cuisineType`, `mealTypes`, and `isVegetarian` (and no legacy `category` fallback)
 - **THEN** restore preserves the existing database classification, vegetarian flag, and rotation state rather than overwriting them with null or default `Unknown` values
-
-### Requirement: Read supported legacy recipe content
-
-Restore SHALL accept ingredient arrays from recipeIngredient or ingredients, and JSON-array strings from ingredients. It SHALL remove the named retired health, dietary and balance fields from loaded recipe JSON and normalize undefined recipe.info ratings to Unknown.
-
-#### Scenario: Legacy ingredient array
-
-- **WHEN** recipe.json contains an ingredients array without recipeIngredient
-- **THEN** restore stores the array as ingredient JSON
-
-#### Scenario: Serialized ingredient array
-
-- **WHEN** recipe.json contains ingredients as a string holding a JSON array
-- **THEN** restore stores that array string
-
-#### Scenario: Retired content
-
-- **WHEN** recipe JSON includes a named retired dietaryProfile or balanceSummary field
-- **THEN** restore excludes that field from loaded raw metadata
 
 ### Requirement: Retain unfinished PDF readiness on reconstruction
 
@@ -545,19 +526,19 @@ Current recipe exports, merge restore, and disk synchronization SHALL accept top
 
 ### Requirement: Online independent exact recovery
 
-The system SHALL provide explicit exact snapshot and restore operations distinct from merge/import, with operator-configured independent storage outside live roots. Snapshot version 1 SHALL contain authoritative supported row membership, explicit empty collections, complete version-1 history and verified media bytes. Soft-deleted recipes SHALL retain history dependencies; permanently purged recipes and history SHALL be absent.
+The system SHALL provide explicit exact snapshot and restore operations distinct from merge/import, with operator-configured independent storage outside live roots. Snapshots SHALL use `structured_*` and v3 schema dispositions without `canonical_*` keys, containing authoritative row membership, explicit empty collections, complete history, and verified media bytes. Soft-deleted recipes SHALL retain history dependencies; permanently purged recipes and history SHALL be absent.
 
 #### Scenario: Concurrent online snapshot
 
 - **WHEN** an authenticated operator captures a snapshot while requests and workers operate
-- **THEN** cooperating writes drain and coordinate for a bounded interval, reads remain available, and the published independent set contains mutually consistent database facts and media
+- **THEN** cooperating writes drain and coordinate for a bounded interval, reads remain available, and the published independent set contains mutually consistent v3 database facts and media
 - **AND** timeout or missing media fails capture without replacing a prior complete snapshot
 
 #### Scenario: Online exact restore with preflight
 
 - **WHEN** an operator selects a complete snapshot
-- **THEN** all format, schema, membership, relationships and media integrity are validated in staging before any live change
-- **AND** exact publication replaces supported destination facts, invalidates stale rounds/continuations/work and rebuilds derived state
+- **THEN** all format, v3 schema, membership, relationships, and media integrity are validated in staging before any live change
+- **AND** exact publication replaces supported destination facts, invalidates stale rounds/continuations/work, and rebuilds derived state
 - **AND** health and recovery status remain available while final publication briefly coordinates household requests
 
 #### Scenario: Interrupted cross-store publication
@@ -746,3 +727,59 @@ Calendar exports and supported restore modes SHALL retain occurrence identity, a
 
 - **WHEN** an older export has Cooked status without actual preparation metadata
 - **THEN** restore preserves that status without claiming an observed preparation date
+
+### Requirement: Accept corpus rebuild requests and project live status
+
+The system SHALL accept authenticated operator requests to start a recipe corpus rebuild and SHALL expose live corpus upgrade and failure progress separately from request acceptance.
+
+#### Scenario: Enqueue corpus rebuild with default upgrade options
+- **WHEN** an authenticated operator sends `POST /api/management/recipes/rebuild` with `{ "mode": "upgrade" }`
+- **THEN** the system persists a `recipe-corpus-rebuild` workflow instance and returns `202 Accepted` with the `taskId` without blocking on per-recipe processing
+
+#### Scenario: Inspect corpus rebuild progress
+- **WHEN** an authenticated operator sends `GET /api/management/recipes/rebuild/status`
+- **THEN** the system returns `200 OK` with `total`, `v3Count`, `v2Remaining`, `inProgress`, `failed`, and `failedRecipeIds`
+
+### Requirement: Upgrade active v2 recipes in place while preserving edits and history
+
+When `mode` is `"upgrade"`, the system SHALL upgrade active recipes with `content_schema_version < 3` (or all active recipes when `force` is `true`) to Schema.org Recipe v3 without mutating `recipes.id`, household history, `original/*` assets, or protected manual edits.
+
+#### Scenario: Preserve protected user edits and relational history during upgrade
+- **WHEN** an active v2 recipe has protected ingredient edits, a manually set `servings` count, or manually edited steps and is upgraded with `mode: "upgrade"`
+- **THEN** the upgraded v3 recipe preserves `recipes.id`, household metadata and relational history (`notes`, `rating`, `added_by`, `last_cooked_date`, `finished_dish_index`, `rotation_*`, `calendar_events`, `supper_dishes`, `recipe_votes`, `weekly_household_interest`), protected ingredient lines, manual `servings`, and edited step text
+
+#### Scenario: Retain existing hero artwork unless regeneration is requested
+- **WHEN** an active v2 recipe already has `hero.webp` on disk and is upgraded with `regenerateHero: false`
+- **THEN** the existing `hero.webp` file is preserved and hero generation is skipped
+
+#### Scenario: Resume idempotently after partial failure
+- **WHEN** a prior `mode: "upgrade"` run leaves some recipes at `content_schema_version = 2` and the operator re-triggers `mode: "upgrade"` with `force: false`
+- **THEN** already-upgraded `content_schema_version = 3` recipes are skipped and only remaining `v2` or unready recipes are enqueued
+
+### Requirement: Rebuild database state from raw disk artifacts for disaster recovery
+
+When `mode` is `"rebuild"`, the system SHALL discover recipe directories by GUID under the recipe root, ignore non-GUID directories, reconstruct missing database rows from `recipe.info` or `original/*`, and bring all discovered recipes to v3 state.
+
+#### Scenario: Zero-AI fast path for valid v3 disk recipes
+- **WHEN** `mode` is `"rebuild"` with `force: false` and a GUID directory contains `recipe.info` and a valid Schema.org v3 `recipe.json`
+- **THEN** the system hydrates the database row deterministically without invoking AI extraction or hero regeneration
+
+#### Scenario: Reconstruct stub when recipe.info is missing
+- **WHEN** `mode` is `"rebuild"` and a GUID directory contains `original/*` source files (`source.pdf`, `*.jpg`, or `content.html`) without `recipe.info`
+- **THEN** the system creates a recipe record using the directory's GUID with `is_synthesized = false`, `is_discoverable = true`, and `image_count` inferred from `original/*.jpg`, then runs full v3 extraction and regenerates missing `hero.webp`
+
+#### Scenario: Upgrade synthesized and empty-source fallback recipes from existing recipe text
+- **WHEN** a recipe is marked `is_synthesized = true` or has no usable `original/*` content (such as an empty `content.html`) and has existing `recipe.json` text
+- **THEN** the system upgrades the recipe in-place to v3 from its existing `recipe.json` text rather than inventing a new dish from a short description
+
+#### Scenario: Ignore non-GUID directories
+- **WHEN** `mode` is `"rebuild"` and the recipe root contains system directories such as `.recovery-generations`
+- **THEN** non-GUID directories are skipped without error or database insertion
+
+### Requirement: Optionally synchronize disk artifacts after corpus rebuild completion
+
+When `syncToDisk` is `true`, the system SHALL enqueue `sync-to-disk` after the final coordinator batch finishes so on-disk `recipe.json`, `recipe.info`, and household exports reflect the rebuilt v3 state.
+
+#### Scenario: Trigger post-rebuild disk synchronization
+- **WHEN** the final batch of `recipe-corpus-rebuild` completes with `syncToDisk: true`
+- **THEN** the coordinator enqueues a `sync-to-disk` workflow instance while leaving `original/*` files untouched

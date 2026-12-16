@@ -83,11 +83,7 @@ public class ExtractRecipeProcessorTests : IDisposable
               ]
             }
             """;
-        _chatClientMock.Setup(c => c.GetResponseAsync(
-            It.IsAny<IEnumerable<ChatMessage>>(),
-            It.IsAny<ChatOptions>(),
-            It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, jsonResponse)));
+        SetupTwoPassChat(jsonResponse);
 
         await _agent.ExecuteAsync(task, CancellationToken.None);
 
@@ -140,24 +136,33 @@ public class ExtractRecipeProcessorTests : IDisposable
                   "itemListElement": [{ "@type": "HowToStep", "text": "Cook chicken for 4-6 min." }]
                 }
               ],
-              "notes": "Swap suggestion: Substitute chicken thighs (270 g) or organic chicken breasts (2)."
+              "comment": [
+                {
+                  "@type": "Comment",
+                  "name": "Swap suggestion",
+                  "text": "Substitute chicken thighs (270 g) or organic chicken breasts (2)."
+                }
+              ]
             }
             """;
-        _chatClientMock.Setup(c => c.GetResponseAsync(
-            It.IsAny<IEnumerable<ChatMessage>>(),
-            It.IsAny<ChatOptions>(),
-            It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, jsonResponse)));
+        SetupTwoPassChat(jsonResponse);
 
         await _agent.ExecuteAsync(new WorkflowTask { Payload = $"{{\"recipeId\": \"{_recipeId}\"}}" }, CancellationToken.None);
 
         var updatedRecipe = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == _recipeId);
         Assert.Equal("PT35M", updatedRecipe.TotalTime);
-        Assert.Equal("Kids loved this.\n\nSwap suggestion: Substitute chicken thighs (270 g) or organic chicken breasts (2).", updatedRecipe.Notes);
+        Assert.Equal("Kids loved this.", updatedRecipe.Notes);
 
         var updatedInfo = await _recipeRepository.GetInfoAsync(_recipeId, CancellationToken.None);
         Assert.Equal("PT35M", updatedInfo.TotalTime);
-        Assert.Equal("Kids loved this.\n\nSwap suggestion: Substitute chicken thighs (270 g) or organic chicken breasts (2).", updatedInfo.Notes);
+        Assert.Equal("Kids loved this.", updatedInfo.Notes);
+
+        var savedJson = System.Text.Encoding.UTF8.GetString((await _storage.LoadAsync("recipes", $"{_recipeId}/recipe.json"))!);
+        using var savedDoc = System.Text.Json.JsonDocument.Parse(savedJson);
+        Assert.False(savedDoc.RootElement.TryGetProperty("notes", out _));
+        Assert.Equal(
+            "Substitute chicken thighs (270 g) or organic chicken breasts (2).",
+            savedDoc.RootElement.GetProperty("comment")[0].GetProperty("text").GetString());
     }
 
     [Fact]
@@ -215,21 +220,27 @@ public class ExtractRecipeProcessorTests : IDisposable
                   "itemListElement": [{ "@type": "HowToStep", "text": "Chop spinach." }]
                 }
               ],
-              "notes": "Optional add-on: Add shrimp (285 g); drain, rinse, pat dry, season with salt and pepper, cook in 1/2 tbsp oil for 2-3 min, and top bowls with shrimp."
+              "comment": [
+                {
+                  "@type": "Comment",
+                  "name": "Optional add-on",
+                  "text": "Add shrimp (285 g); drain, rinse, pat dry, season with salt and pepper, cook in 1/2 tbsp oil for 2-3 min, and top bowls with shrimp."
+                }
+              ]
             }
             """;
-        _chatClientMock.Setup(c => c.GetResponseAsync(
-            It.IsAny<IEnumerable<ChatMessage>>(),
-            It.IsAny<ChatOptions>(),
-            It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, repairedJsonResponse)));
+        SetupTwoPassChat(repairedJsonResponse);
 
         await _agent.ExecuteAsync(new WorkflowTask { Payload = $"{{\"recipeId\": \"{_recipeId}\"}}" }, CancellationToken.None);
 
         var updatedRecipe = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == _recipeId);
+        Assert.Equal("Family favorite.", updatedRecipe.Notes);
+        var savedJson = System.Text.Encoding.UTF8.GetString((await _storage.LoadAsync("recipes", $"{_recipeId}/recipe.json"))!);
+        using var savedDoc = System.Text.Json.JsonDocument.Parse(savedJson);
+        Assert.False(savedDoc.RootElement.TryGetProperty("notes", out _));
         Assert.Equal(
-            "Family favorite.\n\nOptional add-on: Add shrimp (285 g); drain, rinse, pat dry, season with salt and pepper, cook in 1/2 tbsp oil for 2-3 min, and top bowls with shrimp.",
-            updatedRecipe.Notes);
+            "Add shrimp (285 g); drain, rinse, pat dry, season with salt and pepper, cook in 1/2 tbsp oil for 2-3 min, and top bowls with shrimp.",
+            savedDoc.RootElement.GetProperty("comment")[0].GetProperty("text").GetString());
     }
 
     [Fact]
@@ -287,14 +298,16 @@ public class ExtractRecipeProcessorTests : IDisposable
                   "itemListElement": [{ "@type": "HowToStep", "text": "Cook chicken in 1/2 tbsp oil." }]
                 }
               ],
-              "notes": "Swap suggestion: Substitute chicken thighs (270 g) for chicken breasts."
+              "comment": [
+                {
+                  "@type": "Comment",
+                  "name": "Swap suggestion",
+                  "text": "Substitute chicken thighs (270 g) for chicken breasts."
+                }
+              ]
             }
             """;
-        _chatClientMock.Setup(c => c.GetResponseAsync(
-            It.IsAny<IEnumerable<ChatMessage>>(),
-            It.IsAny<ChatOptions>(),
-            It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, repairedJsonResponse)));
+        SetupTwoPassChat(repairedJsonResponse);
 
         await _agent.ExecuteAsync(new WorkflowTask
         {
@@ -316,5 +329,174 @@ public class ExtractRecipeProcessorTests : IDisposable
         var savedJson = System.Text.Encoding.UTF8.GetString(savedJsonBytes);
         Assert.Contains("Chicken Breasts", savedJson);
         Assert.DoesNotContain("Chicken Thighs", savedJson);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_UpgradeV3RebuildMode_UpgradesToV3AndPreservesProtectedEditsAndNotesWithoutImportReport()
+    {
+        var info = new RecipeInfo { Id = _recipeId, ImageCount = 1, Notes = "Family favorite" };
+        await _storage.SaveAsync("recipes", $"{_recipeId}/recipe.info", System.Text.Json.JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
+        await _storage.SaveAsync("recipes", $"{_recipeId}/original/0.jpg", "front image");
+
+        var initialSchemaOrg = """
+            {
+              "@context": "https://schema.org/",
+              "@type": "Recipe",
+              "name": "Weeknight Pasta",
+              "recipeYield": "4 portions",
+              "recipeIngredient": ["200 g pasta", "2 tbsp olive oil"],
+              "recipeInstructions": [
+                {
+                  "@type": "HowToSection",
+                  "name": "Cook",
+                  "itemListElement": [{ "@type": "HowToStep", "text": "Boil 200 g pasta." }]
+                }
+              ]
+            }
+            """;
+        var (v2Content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
+            _recipeId, initialSchemaOrg, null, null, Guid.NewGuid(), "source");
+        var protectedLine = v2Content.IngredientLines[0] with
+        {
+            Description = "250 g whole wheat pasta",
+            Provenance = v2Content.IngredientLines[0].Provenance with { Origin = "human", ProtectedFields = ["description"] }
+        };
+        var editedContent = v2Content with
+        {
+            ContentSchemaVersion = 2,
+            Servings = 6,
+            IngredientLines = [protectedLine, v2Content.IngredientLines[1]]
+        };
+
+        var existingRecipe = await _db.Recipes.SingleAsync(x => x.Id == _recipeId);
+        existingRecipe.Name = "Weeknight Pasta";
+        existingRecipe.Notes = "Family favorite";
+        existingRecipe.Rating = RecipeRating.Love;
+        existingRecipe.ContentSchemaVersion = 2;
+        existingRecipe.RawMetadata = initialSchemaOrg;
+        existingRecipe.StructuredContent = System.Text.Json.JsonSerializer.Serialize(editedContent, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        existingRecipe.FoodMappingEvidence = evidence;
+        existingRecipe.Servings = 6;
+        await _db.SaveChangesAsync();
+
+        var freshExtractionJson = """
+            {
+              "name": "Weeknight Pasta",
+              "recipeYield": "4 portions",
+              "recipeIngredient": ["200 g pasta", "2 tbsp olive oil"],
+              "recipeInstructions": [
+                {
+                  "@type": "HowToSection",
+                  "name": "Cook",
+                  "itemListElement": [{ "@type": "HowToStep", "text": "Boil 200 g pasta." }]
+                }
+              ]
+            }
+            """;
+        SetupTwoPassChat(freshExtractionJson);
+
+        await _agent.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            Payload = $"{{\"recipeId\": \"{_recipeId}\", \"rebuildMode\": \"upgrade-v3\"}}"
+        }, CancellationToken.None);
+
+        var updated = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == _recipeId);
+        Assert.Equal(3, updated.ContentSchemaVersion);
+        Assert.Equal("Family favorite", updated.Notes);
+        Assert.Equal(RecipeRating.Love, updated.Rating);
+        Assert.Equal(6, updated.Servings);
+        var updatedContent = StructuredRecipeContentStore.Read(updated)!;
+        Assert.Equal(3, updatedContent.ContentSchemaVersion);
+        Assert.Contains(updatedContent.IngredientLines, l => l.Description == "250 g whole wheat pasta");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ForceRebuildMode_PerformsCleanV3ExtractionWithoutImportReport()
+    {
+        var info = new RecipeInfo { Id = _recipeId, ImageCount = 1 };
+        await _storage.SaveAsync("recipes", $"{_recipeId}/recipe.info", System.Text.Json.JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
+        await _storage.SaveAsync("recipes", $"{_recipeId}/original/0.jpg", "front image");
+
+        var initialSchemaOrg = """
+            {
+              "@context": "https://schema.org/",
+              "@type": "Recipe",
+              "name": "Old Pasta",
+              "recipeYield": "4 portions",
+              "recipeIngredient": ["200 g pasta"],
+              "recipeInstructions": [{ "@type": "HowToSection", "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Boil pasta." }] }]
+            }
+            """;
+        var (v2Content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
+            _recipeId, initialSchemaOrg, null, null, Guid.NewGuid(), "source");
+        var existingRecipe = await _db.Recipes.SingleAsync(x => x.Id == _recipeId);
+        existingRecipe.Name = "Old Pasta";
+        existingRecipe.ContentSchemaVersion = 2;
+        existingRecipe.Servings = 6;
+        existingRecipe.RawMetadata = initialSchemaOrg;
+        existingRecipe.StructuredContent = System.Text.Json.JsonSerializer.Serialize(v2Content with { ContentSchemaVersion = 2 }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        existingRecipe.FoodMappingEvidence = evidence;
+        await _db.SaveChangesAsync();
+
+        var freshExtractionJson = """
+            {
+              "name": "Rebuilt Pasta",
+              "recipeYield": "4 portions",
+              "recipeIngredient": ["250 g rigatoni"],
+              "recipeInstructions": [{ "@type": "HowToSection", "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Boil 250 g rigatoni." }] }]
+            }
+            """;
+        SetupTwoPassChat(freshExtractionJson);
+
+        await _agent.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            Payload = $"{{\"recipeId\": \"{_recipeId}\", \"rebuildMode\": \"force-rebuild\"}}"
+        }, CancellationToken.None);
+
+        var updated = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == _recipeId);
+        Assert.Equal(3, updated.ContentSchemaVersion);
+        Assert.Equal("Rebuilt Pasta", updated.Name);
+        Assert.Equal(4, updated.Servings);
+        var updatedContent = StructuredRecipeContentStore.Read(updated)!;
+        Assert.Contains(updatedContent.IngredientLines, l => l.Description == "rigatoni");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_RebuildMode_SkipsSynthesizedOrEmptyOriginalWithoutCallingChatClient()
+    {
+        var info = new RecipeInfo { Id = _recipeId, ImageCount = 0, IsSynthesized = true };
+        await _storage.SaveAsync("recipes", $"{_recipeId}/recipe.info", System.Text.Json.JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
+        var existing = await _db.Recipes.SingleAsync(x => x.Id == _recipeId);
+        existing.IsSynthesized = true;
+        await _db.SaveChangesAsync();
+
+        await _agent.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            Payload = $"{{\"recipeId\": \"{_recipeId}\", \"rebuildMode\": \"upgrade-v3\"}}"
+        }, CancellationToken.None);
+
+        _chatClientMock.Verify(
+            c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    private void SetupTwoPassChat(string pass1Json)
+    {
+        _chatClientMock.Setup(c => c.GetResponseAsync(
+            It.IsAny<IEnumerable<ChatMessage>>(),
+            It.IsAny<ChatOptions>(),
+            It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IEnumerable<ChatMessage> msgs, ChatOptions _, CancellationToken _) =>
+            {
+                var combined = string.Join("\n", msgs.Select(m => m.Text));
+                if (combined.Contains("Bind consuming ingredient occurrences", StringComparison.Ordinal))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"steps\":[]}"));
+                if (combined.Contains("Recipe Data (JSON)", StringComparison.Ordinal))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "A tasty dish."));
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, pass1Json));
+            });
     }
 }

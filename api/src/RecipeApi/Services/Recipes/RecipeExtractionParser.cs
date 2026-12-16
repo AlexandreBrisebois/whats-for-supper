@@ -26,7 +26,7 @@ public static class RecipeExtractionParser
                 var optionalString = new OptionalStringJsonConverter();
                 info.Properties.Single(p => p.Name == "recipeYield").CustomConverter = optionalString;
                 info.Properties.Single(p => p.Name == "totalTime").CustomConverter = optionalString;
-                info.Properties.Single(p => p.Name == "notes").CustomConverter = optionalString;
+                info.Properties.Single(p => p.Name == "inLanguage").CustomConverter = optionalString;
             }
         });
         var options = new JsonSerializerOptions(JsonDefaults.CaseInsensitive) { TypeInfoResolver = resolver };

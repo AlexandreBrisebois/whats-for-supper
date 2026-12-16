@@ -55,11 +55,11 @@ The application now supports only the current recipe content format and backups 
 
 ## Prioritized Roadmap Summary
 
-- [ ] **Slice 0 · P0 Run and confirm the migration (`R0`)** — operator step on every install
-- [ ] **Slice 1A · P1 Delete the migration (`R1`)** — after Slice 0 and `D1`
+- [x] **Slice 0 · P0 Run and confirm the migration (`R0`)** — superseded by `schema-org-recipe-v3` Slice 4A (`282/282` ID-preserving v3 upgrade + fresh v3 snapshot/demo baseline)
+- [x] **Slice 1A · P1 Delete the migration (`R1`)** — absorbed and completed in `schema-org-recipe-v3` Slice 4B
 - [ ] **Slice 1B · P2 Finished-dish repair (`R2`)** — after Slice 0 and `D3`
 - [ ] **Slice 2A · P1 Make the E2E mock reject retired edit fields (`R3`)** — can run now
-- [ ] **Slice 2B · P1 Bring OpenSpec in line (`R4`)** — can run now, needs your approval
+- [x] **Slice 2B · P1 Bring OpenSpec in line (`R4`)** — completed via `schema-org-recipe-v3` delta spec sync & archive (`data-backup-and-recovery` legacy reader requirement removed)
 
 ---
 
@@ -89,7 +89,7 @@ The application now supports only the current recipe content format and backups 
 
 ## Ready-to-Execute Brief: Slice 0 — Run and confirm the migration
 
-> **Why this matters (Human context):** Until a recipe is converted, nobody can edit it or plan and scale its ingredients. See [the operator guide](../../operations/recipe-format-migration.md).
+> **Why this matters (Human context):** Until a recipe is converted, nobody can edit it or plan and scale its ingredients. (Operator guide `docs/operations/recipe-format-migration.md` was removed in `R1`.)
 
 ### Scope
 

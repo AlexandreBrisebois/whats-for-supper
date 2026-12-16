@@ -297,7 +297,6 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
             {
                 Id = SelectedId,
                 Name = "Sunday Chicken",
-                Ingredients = "[\"Carrot\"]",
                 IsReady = true,
                 IsDiscoverable = true,
                 StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Carrot", null, null)])
@@ -306,7 +305,6 @@ public class DeploymentCalendarPostgresTests(ITestOutputHelper output)
             {
                 Id = SentinelId,
                 Name = "Next Sunday Lasagna",
-                Ingredients = "[\"Potato\"]",
                 IsReady = true,
                 IsDiscoverable = true,
                 StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("Potato", null, null)])

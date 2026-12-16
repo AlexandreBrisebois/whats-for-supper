@@ -94,10 +94,43 @@ public class StructuredIngredientConversionPostgresTests(ITestOutputHelper outpu
             {
                 var services = scope.ServiceProvider;
                 var db = services.GetRequiredService<RecipeDbContext>();
-                await TomorrowPushPostgresTests.ResetToLegacyAsync(db, id, _ => { });
-                await services.GetRequiredService<RecipeFormatMigrator>().MigrateAsync();
-                var recipe = await db.Recipes.AsNoTracking().SingleAsync(x => x.Id == id);
-                converted = StructuredRecipeContentStore.Read(recipe)!;
+                var recipe = await db.Recipes.SingleAsync(x => x.Id == id);
+                const string v3Raw = """
+                    {
+                      "@context": "https://schema.org/",
+                      "@type": "Recipe",
+                      "inLanguage": "en",
+                      "name": "Sunday Chicken",
+                      "recipeYield": "4 portions",
+                      "recipeIngredient": ["1 Carrot"],
+                      "supply": [{ "@type": "HowToSupply", "identifier": "supply-01-carrot", "name": "Carrot", "description": "1 Carrot" }],
+                      "tool": [],
+                      "recipeInstructions": [
+                        {
+                          "@type": "HowToSection",
+                          "identifier": "section-01",
+                          "position": 1,
+                          "name": "Prep",
+                          "itemListElement": [
+                            {
+                              "@type": "HowToStep",
+                              "identifier": "step-01-01",
+                              "position": 1,
+                              "text": "Chop carrot.",
+                              "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Chop carrot." }]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                    """;
+                (converted, _) = StructuredRecipeContentStore.FromSchemaOrg(
+                    id, v3Raw, recipe.SourceUrl, authority: null, origin: "source");
+                recipe.ContentSchemaVersion = 3;
+                recipe.RawMetadata = v3Raw;
+                recipe.StructuredContent = JsonSerializer.Serialize(converted, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                recipe.Servings = converted.Servings;
+                await db.SaveChangesAsync();
             }
             using var client = factory.CreateAuthenticatedClient();
             var old = Assert.Single(converted.IngredientLines);

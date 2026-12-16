@@ -25,7 +25,7 @@ public class ClassifyRecipeVegetarianProcessorTests
     public async Task ExecuteAsync_AcceptsExplicitClassificationForIngredientCases(string ingredients, bool expected)
     {
         await using var db = TestDbContextFactory.Create();
-        var recipe = new Recipe { Id = Guid.NewGuid(), Ingredients = ingredients };
+        var recipe = new Recipe { Id = Guid.NewGuid(), RawMetadata = (string.IsNullOrWhiteSpace(ingredients) ? ingredients : "{\"recipeIngredient\":" + ingredients + "}") };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var chat = ResponseChat(expected);
@@ -40,7 +40,7 @@ public class ClassifyRecipeVegetarianProcessorTests
     public async Task ExecuteAsync_ClassifiesFromIngredientsAndDoesNotRequireRecipeTitle()
     {
         await using var db = TestDbContextFactory.Create();
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Chicken named but bean recipe", Ingredients = "[\"white beans\", \"eggs\"]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Chicken named but bean recipe", RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"white beans\", \"eggs\"]}" };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var chat = ResponseChat(true);
@@ -59,7 +59,7 @@ public class ClassifyRecipeVegetarianProcessorTests
     public async Task ExecuteAsync_AcceptsMarkdownFencedClassificationJson(string responseText, bool expected)
     {
         await using var db = TestDbContextFactory.Create();
-        var recipe = new Recipe { Id = Guid.NewGuid(), Ingredients = "[\"lentils\"]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"lentils\"]}" };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var chat = new Mock<IChatClient>();
@@ -77,7 +77,7 @@ public class ClassifyRecipeVegetarianProcessorTests
     public async Task ExecuteAsync_MalformedResponsePreservesConfirmedFact()
     {
         await using var db = TestDbContextFactory.Create();
-        var recipe = new Recipe { Id = Guid.NewGuid(), Ingredients = "[\"lentils\"]", IsVegetarian = true };
+        var recipe = new Recipe { Id = Guid.NewGuid(), RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"lentils\"]}", IsVegetarian = true };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var chat = new Mock<IChatClient>();

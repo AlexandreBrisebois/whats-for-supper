@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
@@ -28,7 +29,7 @@ public sealed class DuplicateRecipeDetector
         var targetUrl = NormalizeUrl(target.SourceUrl);
         var targetTitle = RecipeSearchDocumentBuilder.Normalize(target.Name);
         var targetTitleTokens = Tokenize(targetTitle);
-        var targetIngredients = NormalizeIngredients(target.Ingredients);
+        var targetIngredients = NormalizeIngredients(RecipeMapper.GetUnscaledIngredientLines(target));
 
         if (targetUrl is null && targetTitle is null)
             return null;
@@ -40,7 +41,8 @@ public sealed class DuplicateRecipeDetector
                 r.Id,
                 r.Name,
                 r.SourceUrl,
-                r.Ingredients,
+                r.StructuredContent,
+                r.RawMetadata,
                 r.CreatedAt
             })
             .ToListAsync(ct);
@@ -50,11 +52,17 @@ public sealed class DuplicateRecipeDetector
 
         foreach (var candidate in candidates)
         {
+            var candidateIngredientLines = RecipeMapper.GetUnscaledIngredientLines(new Recipe
+            {
+                Id = candidate.Id,
+                StructuredContent = candidate.StructuredContent,
+                RawMetadata = candidate.RawMetadata
+            });
             var match = EvaluateCandidate(
                 candidate.Id,
                 candidate.SourceUrl,
                 candidate.Name,
-                candidate.Ingredients,
+                candidateIngredientLines,
                 targetUrl,
                 targetTitle,
                 targetTitleTokens,
@@ -80,7 +88,7 @@ public sealed class DuplicateRecipeDetector
         Guid candidateId,
         string? candidateSourceUrl,
         string? candidateName,
-        string? candidateIngredientsJson,
+        IEnumerable<string> candidateIngredientLines,
         string? targetUrl,
         string? targetTitle,
         HashSet<string> targetTitleTokens,
@@ -105,7 +113,7 @@ public sealed class DuplicateRecipeDetector
                 var titleJaccard = Jaccard(targetTitleTokens, candidateTitleTokens);
                 if (titleJaccard >= MinTitleJaccard)
                 {
-                    var candidateIngredients = NormalizeIngredients(candidateIngredientsJson);
+                    var candidateIngredients = NormalizeIngredients(candidateIngredientLines);
                     var ingredientJaccard = Jaccard(targetIngredients, candidateIngredients);
                     var combined = 0.5 * titleJaccard + 0.5 * ingredientJaccard;
                     if (ingredientJaccard >= MinIngredientJaccard && combined >= MinCombinedOverlapScore)
@@ -175,10 +183,10 @@ public sealed class DuplicateRecipeDetector
         return tokens;
     }
 
-    private static HashSet<string> NormalizeIngredients(string? ingredientsJson)
+    private static HashSet<string> NormalizeIngredients(IEnumerable<string> ingredientLines)
     {
         var set = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var item in RecipeSearchDocumentBuilder.ReadIngredients(ingredientsJson))
+        foreach (var item in ingredientLines)
         {
             var normalized = RecipeSearchDocumentBuilder.Normalize(item);
             if (normalized is not null)

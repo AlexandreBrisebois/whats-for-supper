@@ -169,7 +169,7 @@ public sealed class BackfillRecipeCategorizationProcessorTests
             Id = recipeId,
             Name = "Pâtes au pesto de roquette",
             Description = preservedDescription,
-            Ingredients = """["spaghetti","arugula","walnuts"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["spaghetti","arugula","walnuts"]}""",
             IsReady = true,
             IsDiscoverable = false,
             RotationSource = "Unknown",

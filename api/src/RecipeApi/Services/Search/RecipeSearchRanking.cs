@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
@@ -148,7 +149,10 @@ public static class RecipeSearchRanking
         return candidates
             .Select(candidate =>
             {
-                var overlap = IngredientOverlapScorer.Score(query, candidate.Recipe.Name, candidate.Recipe.Ingredients);
+                var overlap = IngredientOverlapScorer.Score(
+                    query,
+                    candidate.Recipe.Name,
+                    RecipeMapper.GetUnscaledIngredientLines(candidate.Recipe));
                 return candidate with
                 {
                     Score = candidate.Score + overlap.Boost,

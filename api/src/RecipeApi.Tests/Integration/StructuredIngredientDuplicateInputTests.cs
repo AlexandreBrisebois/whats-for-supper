@@ -45,7 +45,6 @@ public sealed class StructuredIngredientDuplicateInputTests
             Name = "Original",
             Notes = "Retained note",
             Servings = 4,
-            Ingredients = "[\"200 g tomatoes\"]",
             RawMetadata = rawMetadata,
             StructuredContent = JsonSerializer.Serialize(convertedContent, new JsonSerializerOptions(JsonSerializerDefaults.Web))
         };

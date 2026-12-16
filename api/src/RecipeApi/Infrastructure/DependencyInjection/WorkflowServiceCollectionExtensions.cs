@@ -79,8 +79,8 @@ public static class WorkflowServiceCollectionExtensions
         services.AddScoped<IWorkflowProcessor, ClassifyRecipeVegetarianProcessor>();
         services.AddScoped<IWorkflowProcessor, BackfillVegetarianClassificationProcessor>();
         services.AddScoped<IWorkflowProcessor, BackfillRecipeCategorizationProcessor>();
-        services.AddScoped<IWorkflowProcessor, MigrateRecipeFormatProcessor>();
         services.AddScoped<IWorkflowProcessor, VegetarianClassificationStatusProcessor>();
+        services.AddScoped<IWorkflowProcessor, CorpusRebuildCoordinatorProcessor>();
         services.AddScoped<IWorkflowProcessor, RecipeReadyProcessor>();
         services.AddScoped<IWorkflowProcessor, FinalizeOverdueMealsProcessor>();
         services.AddScoped<IWorkflowProcessor, CloseExpiredVotingProcessor>();

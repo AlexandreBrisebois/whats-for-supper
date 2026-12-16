@@ -1,3 +1,5 @@
+import { formatCookingInstruction } from './instructionPresentation';
+
 export type StepSpanKind = 'scaled' | 'unscaled';
 
 export interface StepHighlightSpan {
@@ -76,25 +78,16 @@ export function sliceStepParagraphsWithSpans(
   spans?: readonly StepHighlightSpan[]
 ): StepParagraphWithSpans[] {
   const cleanSpans = sanitizeSpans(instruction.length, spans);
+  const rawParagraphs = formatCookingInstruction(instruction);
   const paragraphs: StepParagraphWithSpans[] = [];
   let start = 0;
 
-  for (const match of instruction.matchAll(/\r?\n[\t ]*\r?\n(?:[\t ]*\r?\n)*/g)) {
-    const end = match.index + match[0].length;
-    const text = instruction.slice(start, end);
+  for (const text of rawParagraphs) {
     paragraphs.push({
       text,
       segments: sliceRangeSegments(text, start, cleanSpans),
     });
-    start = end;
-  }
-
-  if (start < instruction.length || paragraphs.length === 0) {
-    const text = instruction.slice(start);
-    paragraphs.push({
-      text,
-      segments: sliceRangeSegments(text, start, cleanSpans),
-    });
+    start += text.length;
   }
 
   return paragraphs;

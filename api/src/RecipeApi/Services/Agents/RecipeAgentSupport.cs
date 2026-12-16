@@ -258,4 +258,79 @@ internal static class RecipeAgentSupport
             if (rethrowOnError) throw;
         }
     }
+
+    internal static Guid ValidateExtractionOrSynthesisHistory(string? payload, string? returnedResult)
+    {
+        var recipeId = ValidateOriginalHistory(payload);
+        if (string.IsNullOrWhiteSpace(returnedResult))
+            return recipeId;
+
+        using var doc = JsonDocument.Parse(returnedResult);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Extraction receipt must be a JSON object.");
+
+        if (ContainsForbiddenReceiptProperty(doc.RootElement))
+            throw new InvalidDataException("Extraction receipt must not contain private notes or repairNote.");
+
+        if (doc.RootElement.TryGetProperty("contentSchemaVersion", out var csv))
+        {
+            if (csv.ValueKind != JsonValueKind.Number || !csv.TryGetInt32(out var version) || version is not (2 or 3))
+                throw new InvalidDataException("Extraction receipt contentSchemaVersion must be 2 or 3.");
+        }
+
+        if (doc.RootElement.TryGetProperty("twoPass", out var twoPass))
+        {
+            if (twoPass.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("Extraction receipt twoPass telemetry must be an object.");
+
+            foreach (var intField in new[]
+            {
+                "pass1LatencyMs", "pass2LatencyMs",
+                "pass1InputTokens", "pass1OutputTokens",
+                "pass2InputTokens", "pass2OutputTokens",
+                "completenessRetries", "acceptedBindings"
+            })
+            {
+                if (!twoPass.TryGetProperty(intField, out var numProp)
+                    || numProp.ValueKind != JsonValueKind.Number
+                    || !numProp.TryGetInt64(out var val)
+                    || val < 0)
+                {
+                    throw new InvalidDataException($"Extraction receipt twoPass.{intField} must be a non-negative integer.");
+                }
+            }
+
+            if (!twoPass.TryGetProperty("rejectedReasons", out var reasonsProp)
+                || reasonsProp.ValueKind != JsonValueKind.Array
+                || reasonsProp.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
+            {
+                throw new InvalidDataException("Extraction receipt twoPass.rejectedReasons must be a string array.");
+            }
+        }
+
+        return recipeId;
+    }
+
+    private static bool ContainsForbiddenReceiptProperty(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in element.EnumerateObject())
+            {
+                if (prop.NameEquals("notes") || prop.NameEquals("repairNote"))
+                    return true;
+                if (ContainsForbiddenReceiptProperty(prop.Value))
+                    return true;
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                if (ContainsForbiddenReceiptProperty(item))
+                    return true;
+            }
+        }
+        return false;
+    }
 }

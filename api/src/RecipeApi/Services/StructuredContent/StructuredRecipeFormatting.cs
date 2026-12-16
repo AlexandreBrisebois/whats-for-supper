@@ -12,8 +12,8 @@ internal static class StructuredRecipeFormatting
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     internal static readonly string[] ProtectedFacts = ["description", "amount", "amountText", "unit", "scaling", "package", "shopping"];
 
-    internal static string InspectContentRevision(Recipe recipe) =>
-        Read(recipe)?.ContentRevision ?? RecipeContentRevision.Legacy(recipe);
+    internal static string InspectContentRevision(Recipe recipe, string? legacyIngredients = null) =>
+        Read(recipe)?.ContentRevision ?? RecipeContentRevision.Legacy(recipe, legacyIngredients);
 
     internal static string InspectSourceRevision(Recipe recipe) =>
         Read(recipe)?.SourceRevision ?? "source." + Hash(new { recipe.SourceUrl, Source = NormalizeJson(recipe.RawMetadata) });

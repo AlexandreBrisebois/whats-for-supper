@@ -283,22 +283,23 @@ test.describe('Cost-safe demo exploration', () => {
       name: 'synthetic.txt',
       mimeType: 'text/plain',
       buffer: Buffer.from(
-        JSON.stringify({
-          version: '1.0',
-          recipe: {
-            name: 'Synthetic lentil soup',
-            ingredients: ['lentils'],
-            instructions: [{ name: 'Steps', itemListElement: [{ text: 'Simmer.' }] }],
-            isSynthesized: true,
-          },
-          info: {
-            exportedAtUtc: '2026-05-04T12:00:00Z',
-            bundleSource: 'wfs-share',
-            appVersion: 'test',
-          },
-          hero: null,
-          originals: [],
-        })
+        JSON.stringify(
+          builders.recipeShareBundle({
+            recipe: {
+              name: 'Synthetic lentil soup',
+              ingredients: ['lentils'],
+              instructions: [{ name: 'Steps', itemListElement: [{ text: 'Simmer.' }] }],
+              isSynthesized: true,
+            },
+            info: {
+              exportedAtUtc: new Date('2026-05-04T12:00:00Z'),
+              bundleSource: 'wfs-share' as any,
+              appVersion: 'test',
+            },
+            hero: null,
+            originals: [],
+          })
+        )
       ),
     });
     await expect(page.getByTestId('bundle-preview-card')).toBeVisible();
@@ -381,22 +382,23 @@ test.describe('Cost-safe demo exploration', () => {
         name: 'synthetic.txt',
         mimeType: 'text/plain',
         buffer: Buffer.from(
-          JSON.stringify({
-            version: '1.0',
-            recipe: {
-              name: 'Synthetic draft',
-              ingredients: ['lentils'],
-              instructions: [{ name: 'Steps', itemListElement: [{ text: 'Simmer.' }] }],
-              isSynthesized: true,
-            },
-            info: {
-              exportedAtUtc: '2026-05-04T12:00:00Z',
-              bundleSource: 'wfs-share',
-              appVersion: 'test',
-            },
-            hero: null,
-            originals: [],
-          })
+          JSON.stringify(
+            builders.recipeShareBundle({
+              recipe: {
+                name: 'Synthetic draft',
+                ingredients: ['lentils'],
+                instructions: [{ name: 'Steps', itemListElement: [{ text: 'Simmer.' }] }],
+                isSynthesized: true,
+              },
+              info: {
+                exportedAtUtc: new Date('2026-05-04T12:00:00Z'),
+                bundleSource: 'wfs-share' as any,
+                appVersion: 'test',
+              },
+              hero: null,
+              originals: [],
+            })
+          )
         ),
       });
       await expect(page.getByTestId('bundle-preview-card')).toBeVisible();

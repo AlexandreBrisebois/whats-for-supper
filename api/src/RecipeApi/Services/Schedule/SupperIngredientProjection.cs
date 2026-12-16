@@ -10,17 +10,18 @@ public static class SupperIngredientProjection
     {
         if (StructuredRecipeContentStore.Read(recipe) is { } structured)
         {
-            if (structured.ContentSchemaVersion != 2)
+            if (structured.ContentSchemaVersion is not (2 or 3))
                 throw new InvalidDataException("Unsupported structured recipe content schema version.");
             return ReadStructured(structured, target);
         }
-        if (RecipeMapper.DeserializeIngredients(recipe.Ingredients).Count == 0 && string.IsNullOrWhiteSpace(recipe.RawMetadata))
+        if (RecipeMapper.GetUnscaledIngredientLines(recipe).Count == 0 && string.IsNullOrWhiteSpace(recipe.RawMetadata))
             return [];
         throw new InvalidDataException("Recipe requires structured v2 content.");
     }
 
     private static List<IngredientProjectionLineDto> ReadStructured(StructuredRecipeContent content, int? target)
     {
+        var stepNumbersByLine = CookingStepProjection.CorrelateIngredientSteps(content);
         return content.IngredientLines.Select(row =>
         {
             var quantity = target is null || row.Scaling == "fixed" ? row.Amount
@@ -32,6 +33,7 @@ public static class SupperIngredientProjection
             return new IngredientProjectionLineDto
             {
                 SavedIngredientLineId = row.Id,
+                StepNumbers = stepNumbersByLine.GetValueOrDefault(row.Id, []),
                 GroceryPurchaseIdentity = GroceryDemandEvidence.Fingerprint(new
                 {
                     row.Shopping.FoodId,

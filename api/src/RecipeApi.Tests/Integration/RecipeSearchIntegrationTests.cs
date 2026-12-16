@@ -199,7 +199,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             Name = name,
             Description = description,
             TotalTime = totalTime,
-            Ingredients = JsonSerializer.Serialize(new[] { "chicken", "garlic", "spinach" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken", "garlic", "spinach" } }),
             Notes = description,
             ImageCount = 1,
             CreatedAt = DateTimeOffset.UtcNow,

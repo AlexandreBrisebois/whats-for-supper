@@ -340,12 +340,12 @@ describe('CooksMode', () => {
 
     const pill = screen.getByTestId('cooks-mode-amounts-toggle');
     expect(pill).toHaveAttribute('aria-pressed', 'false');
-    expect(pill).toHaveTextContent('Original');
+    expect(pill).toHaveTextContent('Planned');
     expect(pill.querySelector('span')).toHaveClass('bg-white', 'border-hearth-line');
 
     fireEvent.click(pill);
     expect(pill).toHaveAttribute('aria-pressed', 'true');
-    expect(pill).toHaveTextContent('Planned');
+    expect(pill).toHaveTextContent('Original');
     expect(pill.querySelector('span')).toHaveClass('bg-terracotta-50', 'border-hearth-line');
     expect(screen.getByText('1 pound boneless, skinless chicken breasts')).toBeVisible();
     expect(portionContext).toHaveTextContent('2 portions');
@@ -362,12 +362,12 @@ describe('CooksMode', () => {
       'cooks-mode-amounts-toggle'
     );
     expect(stepPill).toHaveAttribute('aria-pressed', 'true');
-    expect(stepPill).toHaveTextContent('Planned');
+    expect(stepPill).toHaveTextContent('Original');
 
     fireEvent.click(stepPill);
     expect(await screen.findByText('Cook 2 pounds chicken.')).toBeVisible();
     expect(stepPill).toHaveAttribute('aria-pressed', 'false');
-    expect(stepPill).toHaveTextContent('Original');
+    expect(stepPill).toHaveTextContent('Planned');
     expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('4 portions');
   });
 

@@ -284,4 +284,26 @@ public sealed class StructuredRecipeContentStoreRepairTests
         Assert.Contains(qualified.Export.Content.IngredientLines, l => l.Description == "Chicken Breasts");
         Assert.Contains(qualified.Export.Content.IngredientLines, l => l.Description == "oil");
     }
+
+    [Fact]
+    public void RecipeApiAssembly_DoesNotExposeOfflineMigrationOperatorOrRetiredMigrator()
+    {
+        var assembly = typeof(StructuredRecipeContentStore).Assembly;
+        const BindingFlags AnyMember = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+
+        Assert.Null(assembly.GetType("RecipeApi.Services.CanonicalRecipeMigrationOperator", throwOnError: false));
+        Assert.Null(assembly.GetType("RecipeApi.Services.StructuredRecipeMigrationManifest", throwOnError: false));
+        Assert.Null(assembly.GetType("RecipeApi.Services.StructuredRecipeMigrationReceipt", throwOnError: false));
+        Assert.Null(assembly.GetType("RecipeApi.Services.RecipeFormatMigrator", throwOnError: false));
+        Assert.Null(assembly.GetType("RecipeApi.Services.Processors.MigrateRecipeFormatProcessor", throwOnError: false));
+        Assert.DoesNotContain(
+            typeof(StructuredRecipeContentStore).GetMethods(AnyMember),
+            method => method.Name is "CaptureMigrationManifestAsync"
+                or "ExecuteMigrationAsync"
+                or "ConvertAsync"
+                or "ConvertCoreAsync"
+                or "PrepareMigrationConversionAsync"
+                or "Record"
+                or "CaptureOriginal");
+    }
 }

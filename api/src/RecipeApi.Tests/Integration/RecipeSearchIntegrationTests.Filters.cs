@@ -131,7 +131,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
 
         var wrongText = CreateRecipe("Healthy Discoverable Pasta", "Pasta dinner", "30 min");
         wrongText.IsDiscoverable = true;
-        wrongText.Ingredients = JsonSerializer.Serialize(new[] { "pasta", "tomato" });
+        wrongText.RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "pasta", "tomato" } });
         wrongText.Notes = "Pasta dinner";
 
         foreach (var recipe in new[] { match, unhealthy, hidden, wrongText })

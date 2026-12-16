@@ -195,7 +195,8 @@
 
   /api/management/recipes/export:
     post:
-      summary: Trigger an asynchronous disconnected recipe export
+      summary: Trigger an asynchronous schemaVersion 2 Zero-PII / Zero-AI recipe export
+      description: Exports active recipes into a schemaVersion 2 portable archive with strict Boundary 1 Schema.org v3 recipe.json, PII-scrubbed recipe.info (includeNotes defaults to false), search.index.json embeddings, ingredient-categories.csv, hero.webp, and original/*.
       requestBody:
         required: false
         content:
@@ -224,7 +225,8 @@
 
   /api/management/recipes/import:
     post:
-      summary: Trigger an asynchronous import from a disconnected recipe export
+      summary: Trigger an asynchronous Zero-AI import from a schemaVersion 2 recipe export
+      description: Hydrates a schemaVersion 2 portable archive into the household database using deterministic UUIDv5 identities and Zero-AI hydration without creating ghost family members.
       requestBody:
         required: true
         content:
@@ -387,3 +389,44 @@
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementTaskStatusResponse' }
+
+  /api/management/recipes/rebuild:
+    post:
+      summary: Trigger an in-place v3 corpus upgrade or bare-metal disaster-recovery rebuild
+      operationId: rebuildRecipeCorpus
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorpusRebuildRequest' }
+      responses:
+        '400':
+          description: Invalid rebuild mode or batch size
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '403':
+          description: Corpus rebuild is unavailable in Demo Mode
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorpusRebuildAcceptedResponse' }
+
+  /api/management/recipes/rebuild/status:
+    get:
+      summary: Get live recipe corpus rebuild and v3 upgrade progress
+      operationId: getRecipeCorpusRebuildStatus
+      responses:
+        '200':
+          description: Live corpus rebuild status counts and failed recipe details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorpusRebuildStatusResponse' }

@@ -54,7 +54,6 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
             Name = "Coquilles farcies au bœuf",
             IsReady = true,
             Servings = 4,
-            Ingredients = JsonSerializer.Serialize(lines),
             RawMetadata = JsonSerializer.Serialize(new
             {
                 recipeIngredient = lines,

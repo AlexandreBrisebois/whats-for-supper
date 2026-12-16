@@ -123,7 +123,7 @@ public static class SupperPlan
         recipe.Name,
         $"/api/recipes/{recipe.Id}/hero",
         voteCount,
-        RecipeMapper.DeserializeIngredients(recipe.Ingredients),
+        RecipeMapper.GetUnscaledIngredientLines(recipe),
         recipe.Description,
         recipe.TotalTime);
 

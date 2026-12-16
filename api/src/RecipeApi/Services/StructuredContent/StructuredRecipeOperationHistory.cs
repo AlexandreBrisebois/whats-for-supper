@@ -33,7 +33,7 @@ internal static class StructuredRecipeOperationHistory
     {
         static string? JsonValue(string? value) => value is null ? null : StructuredRecipeFormatting.NormalizeJson(value);
         return new(recipe.Id, recipe.Name, recipe.Description, recipe.Notes, recipe.Rating, recipe.AddedBy,
-            recipe.SourceUrl, JsonValue(recipe.Ingredients), JsonValue(recipe.RawMetadata), JsonValue(recipe.StructuredContent),
+            recipe.SourceUrl, null, JsonValue(recipe.RawMetadata), JsonValue(recipe.StructuredContent),
             recipe.Servings, null, recipe.CuisineType, recipe.MealTypes?.ToArray(), recipe.TotalTime,
             recipe.ImageCount, recipe.FinishedDishIndex, recipe.IsSynthesized, recipe.IsReady, recipe.IsDiscoverable,
             recipe.RotationHumanOff, recipe.RotationSource, recipe.CookedSuppressed, recipe.SupperSuitable,
@@ -49,7 +49,6 @@ internal static class StructuredRecipeOperationHistory
         Rating = value.Rating,
         AddedBy = value.AddedBy,
         SourceUrl = value.SourceUrl,
-        Ingredients = value.Ingredients,
         RawMetadata = value.RawMetadata,
         StructuredContent = value.StructuredContent,
         Servings = value.Servings,
@@ -85,9 +84,9 @@ internal static class StructuredRecipeOperationHistory
                 && request.OperationId != Guid.Empty && request.Baseline is not null
                 && request.Baseline.Id == request.RecipeId && request.BaselineHash == StructuredRecipeFormatting.Hash(request.Baseline));
             var recipe = RestoreObservation(request.Baseline);
-            foreach (var raw in new[] { recipe.Ingredients, recipe.RawMetadata, recipe.StructuredContent })
+            foreach (var raw in new[] { request.Baseline.Ingredients, recipe.RawMetadata, recipe.StructuredContent })
                 if (raw is not null) ReadOriginal<JsonElement>(raw);
-            RequireOriginal(StructuredRecipeFormatting.InspectContentRevision(recipe) == request.ExpectedContentRevision
+            RequireOriginal(StructuredRecipeFormatting.InspectContentRevision(recipe, request.Baseline.Ingredients) == request.ExpectedContentRevision
                 && StructuredRecipeFormatting.InspectSourceRevision(recipe) == request.ExpectedSourceRevision);
             var result = ReadOriginal<StructuredRecipeWriteResult>(operation.Result);
             RequireOriginal(result.Content is not null && result.CreatedIds is not null);
@@ -111,7 +110,7 @@ internal static class StructuredRecipeOperationHistory
                     var stepIds = new Queue<Guid>(steps.Select(x => x.Id));
                     var revisions = new Queue<string>(steps.Select(x => x.TextRevision));
                     expected = new(new(2, result.Content.ContentRevision, expectedSourceRevision, recipe.Servings,
-                        StructuredRecipeSourceConversion.ConvertLines(recipe, () => lineIds.Dequeue()),
+                        StructuredRecipeSourceConversion.ConvertLines(recipe, () => lineIds.Dequeue(), request.Baseline.Ingredients),
                         StructuredRecipeSourceConversion.ConvertInstructions(recipe.RawMetadata, () => sectionIds.Dequeue(), () => stepIds.Dequeue(), () => revisions.Dequeue())),
                         new Dictionary<string, Guid>());
                     RequireOriginal(lineIds.Count == 0 && sectionIds.Count == 0 && stepIds.Count == 0 && revisions.Count == 0);

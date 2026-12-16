@@ -174,7 +174,7 @@ public sealed class SchemaOrgRecipeMapperTests
     [InlineData(""""{"image": "https://example.com/photo.jpg", "nutrition": {"@type": "NutritionInformation", "calories": "250 kcal"}}"""")]
     [InlineData(""""{"image": {"@type": "ImageObject", "url": "https://example.com/photo.jpg"}, "nutrition": {"@type": "NutritionInformation", "proteinContent": "12g"}}"""")]
     [InlineData(""""{"image": ["https://example.com/1.jpg", "https://example.com/2.jpg"]}"""")]
-    public void ToSchemaOrgJson_PreservesNutritionAndImageVariants(string existingMetadata)
+    public void ToSchemaOrgJson_PreservesNutritionAndMapsSourceNameToPublisher(string existingMetadata)
     {
         var (content, _) = SchemaOrgRecipeMapper.FromSchemaOrg(
             Guid.NewGuid(),
@@ -193,10 +193,12 @@ public sealed class SchemaOrgRecipeMapperTests
         var root = doc.RootElement;
         Assert.Equal("Oatmeal", root.GetProperty("name").GetString());
         Assert.Equal("Warm oats", root.GetProperty("description").GetString());
-        Assert.Equal("Kitchen", root.GetProperty("sourceName").GetString());
+        Assert.False(root.TryGetProperty("sourceName", out _));
+        Assert.False(root.TryGetProperty("image", out _));
+        Assert.Equal("Organization", root.GetProperty("publisher").GetProperty("@type").GetString());
+        Assert.Equal("Kitchen", root.GetProperty("publisher").GetProperty("name").GetString());
         Assert.Equal("PT10M", root.GetProperty("totalTime").GetString());
         Assert.Equal("2 portions", root.GetProperty("recipeYield").GetString());
-        Assert.True(root.TryGetProperty("image", out _));
         if (existingMetadata.Contains("nutrition", StringComparison.Ordinal))
             Assert.True(root.TryGetProperty("nutrition", out _));
     }

@@ -20,7 +20,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
                 AddedBy = _factory.DefaultFamilyMemberId,
                 Name = $"Chicken Dinner {index}",
                 Description = "Chicken dinner",
-                Ingredients = JsonSerializer.Serialize(new[] { "chicken", "garlic" }),
+                RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken", "garlic" } }),
                 Notes = "Weeknight staple.",
                 CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-index),
                 UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(-index)
@@ -43,7 +43,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
                 AddedBy = _factory.DefaultFamilyMemberId,
                 Name = $"Chicken continuation {index}",
                 Description = "Chicken dinner",
-                Ingredients = JsonSerializer.Serialize(new[] { "chicken" }),
+                RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken" } }),
                 ImageCount = 1,
                 CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-index),
                 UpdatedAt = DateTimeOffset.UtcNow
@@ -76,7 +76,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
                 AddedBy = _factory.DefaultFamilyMemberId,
                 Name = $"Browse recipe {index}",
                 Description = "Library recipe",
-                Ingredients = JsonSerializer.Serialize(new[] { "pantry" }),
+                RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "pantry" } }),
                 ImageCount = 1,
                 CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-index),
                 UpdatedAt = DateTimeOffset.UtcNow

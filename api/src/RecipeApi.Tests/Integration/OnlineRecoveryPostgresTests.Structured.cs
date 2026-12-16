@@ -24,7 +24,6 @@ public partial class OnlineRecoveryPostgresTests
             Id = Guid.NewGuid(),
             Name = "Exact original",
             Servings = null,
-            Ingredients = """["⅓ cup flour"]""",
             RawMetadata = """{"recipeIngredient":["⅓ cup flour"],"supply":[{"name":"flour","unitText":"cup","quantity":0.33}]}"""
         };
         var (initialContent, _) = StructuredRecipeContentStore.FromSchemaOrg(
@@ -56,7 +55,7 @@ public partial class OnlineRecoveryPostgresTests
     }
 
     [Fact]
-    public async Task SnapshotReaderAndStager_AcceptLegacyCanonicalKeysAsFallback_WhileWritingStructuredNames()
+    public async Task SnapshotReaderAndStager_RequireStructuredKeysAndRejectLegacyCanonicalKeys()
     {
         Assert.Contains("structured_recipe_operations", RecoverySnapshotService.Tables);
         Assert.DoesNotContain("canonical_recipe_operations", RecoverySnapshotService.Tables);
@@ -72,23 +71,23 @@ public partial class OnlineRecoveryPostgresTests
             overrideIngredientTexts: ["200 g pasta"]);
         var structuredJson = JsonSerializer.Serialize(content, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-        var legacyRow = JsonSerializer.SerializeToElement(new
+        var structuredRow = JsonSerializer.SerializeToElement(new
         {
             id = recipeId,
-            name = "Legacy Fallback Pasta",
-            canonical_content = structuredJson,
+            name = "Structured Pasta",
+            structured_content = structuredJson,
             servings = 2,
             created_at = DateTimeOffset.UtcNow
         });
 
-        var tempDir = Path.Combine(Path.GetTempPath(), "wfs-legacy-fallback-" + Guid.NewGuid().ToString("N"));
+        var tempDir = Path.Combine(Path.GetTempPath(), "wfs-structured-stage-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
         try
         {
-            await RecoverySnapshotStager.WriteRecipeMetadataAsync(legacyRow, tempDir, CancellationToken.None);
+            await RecoverySnapshotStager.WriteRecipeMetadataAsync(structuredRow, tempDir, CancellationToken.None);
             var stagedJson = await File.ReadAllTextAsync(Path.Combine(tempDir, "recipe.json"));
             using var doc = JsonDocument.Parse(stagedJson);
-            Assert.Equal("Legacy Fallback Pasta", doc.RootElement.GetProperty("name").GetString());
+            Assert.Equal("Structured Pasta", doc.RootElement.GetProperty("name").GetString());
             Assert.Equal("200 g pasta", Assert.Single(doc.RootElement.GetProperty("recipeIngredient").EnumerateArray()).GetString());
         }
         finally
@@ -96,7 +95,34 @@ public partial class OnlineRecoveryPostgresTests
             Directory.Delete(tempDir, recursive: true);
         }
 
-        var tables = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        var facts = new FoodVocabularyInventoryFacts(
+            new FoodVocabularyMembershipObservation(null),
+            [new FoodVocabularyRecipeObservation(recipeId, structuredJson, null)],
+            [],
+            [],
+            new FoodVocabularyHistoryFacts([], [], [], [], [], [], [], [], [], [], []),
+            new FoodVocabularyOverrideFeed(FoodVocabularyOverrideCoverage.CapturedV1, []));
+
+        var structuredTables = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        {
+            ["family_settings"] = JsonSerializer.SerializeToElement(Array.Empty<object>()),
+            ["recipes"] = JsonSerializer.SerializeToElement(new[]
+            {
+                new
+                {
+                    id = recipeId,
+                    structured_content = (object?)JsonSerializer.Deserialize<JsonElement>(structuredJson),
+                    food_mapping_evidence = (object?)null
+                }
+            }),
+            ["structured_recipe_operations"] = JsonSerializer.SerializeToElement(Array.Empty<object>()),
+            ["recipe_file_publications"] = JsonSerializer.SerializeToElement(Array.Empty<object>()),
+            ["household_food_overrides"] = JsonSerializer.SerializeToElement(Array.Empty<object>()),
+            ["recipe_repair_intents"] = JsonSerializer.SerializeToElement(Array.Empty<object>())
+        };
+        RecoverySnapshotReader.ValidateSnapshotVocabularyRows(structuredTables, facts, demo: false);
+
+        var legacyTables = new Dictionary<string, JsonElement>(StringComparer.Ordinal)
         {
             ["family_settings"] = JsonSerializer.SerializeToElement(Array.Empty<object>()),
             ["recipes"] = JsonSerializer.SerializeToElement(new[]
@@ -113,14 +139,6 @@ public partial class OnlineRecoveryPostgresTests
             ["household_food_overrides"] = JsonSerializer.SerializeToElement(Array.Empty<object>()),
             ["recipe_repair_intents"] = JsonSerializer.SerializeToElement(Array.Empty<object>())
         };
-        var facts = new FoodVocabularyInventoryFacts(
-            new FoodVocabularyMembershipObservation(null),
-            [new FoodVocabularyRecipeObservation(recipeId, structuredJson, null)],
-            [],
-            [],
-            new FoodVocabularyHistoryFacts([], [], [], [], [], [], [], [], [], [], []),
-            new FoodVocabularyOverrideFeed(FoodVocabularyOverrideCoverage.CapturedV1, []));
-
-        RecoverySnapshotReader.ValidateSnapshotVocabularyRows(tables, facts, demo: false);
+        Assert.Throws<KeyNotFoundException>(() => RecoverySnapshotReader.ValidateSnapshotVocabularyRows(legacyTables, facts, demo: false));
     }
 }

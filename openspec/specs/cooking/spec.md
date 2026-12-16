@@ -65,12 +65,13 @@ Once recipe detail loads, Check & Prep (`Let's Cook`) and instruction reading (`
 
 ### Requirement: Prepare ingredients before starting an unbookmarked recipe
 
-On stacked phones without a held position, cooking SHALL begin at the ingredients preparation view (`Ingredients · N portions`, ready count, toggleable rows) and `Let's Cook` SHALL enter Step 1 without requiring all checks. On tablet and desktop (`md+`), cooking SHALL open directly in the Open Cookbook Spread with dish photo, checkable ingredients, and steps visible together without a separate Prep gate.
+On stacked phones without a held position, cooking SHALL begin at the ingredients view (`Ingredients · N portions`, toggleable flat step-grouped rows) and `Let's Cook` SHALL enter Step 1 without requiring all checks. On tablet and desktop (`md+`), cooking SHALL open directly in the Open Cookbook Spread with dish photo, checkable ingredients, and steps visible together. Checking an ingredient SHALL toggle its checkmark without applying strikethrough or dimmed text.
 
 #### Scenario: Toggle an ingredient
 
-- **WHEN** a person activates an unchecked ingredient control and then activates it again
-- **THEN** its checked indication changes to true then false and the ready count follows
+- **WHEN** a cook activates an unchecked ingredient control and then activates it again
+- **THEN** its checked circle toggles between checked and unchecked without a separate ready-count summary line
+- **AND** checked ingredient text remains readable without `line-through` strikethrough or dimmed text
 
 #### Scenario: Start without all checks
 
@@ -80,7 +81,7 @@ On stacked phones without a held position, cooking SHALL begin at the ingredient
 #### Scenario: Compact above-the-fold ingredients header
 
 - **WHEN** cooking opens on a phone for a dated supper with four planned portions
-- **THEN** the mobile hero photo uses a slim banner height, no separate supper-date or portion banner row appears above the ingredients, and `Ingredients · 4 portions` renders on one heading row directly above the ready count and ingredient list
+- **THEN** the mobile hero photo uses a slim banner height, no separate supper-date or portion banner row appears above the ingredients, and `Ingredients · 4 portions` renders on one heading row directly above the ingredient list
 
 #### Scenario: Tablet and desktop entry opens directly in the cookbook spread
 
@@ -160,7 +161,7 @@ Cooking SHALL read a string-array recipe as ordered nonblank trimmed instruction
 
 ### Requirement: Read supported section instructions in source order
 
-For supported section arrays, cooking SHALL flatten nonblank child text or name in section order with consecutive step numbering. Non-generic section names SHALL supply reading context; generic preparation/instruction section names SHALL not prefix focused instruction text.
+For supported section arrays, cooking SHALL flatten nonblank child text or name in section order with consecutive step numbering. Non-generic section names SHALL supply reading context; generic preparation/instruction section names SHALL not prefix focused instruction text in either unprojected or projected cooking steps.
 
 #### Scenario: Named sections
 
@@ -171,6 +172,11 @@ For supported section arrays, cooking SHALL flatten nonblank child text or name 
 
 - **WHEN** a section is named Preparation or Préparation
 - **THEN** focused instructions omit that generic section prefix
+
+#### Scenario: Projected generic section headers
+
+- **WHEN** projected instruction data includes a section named `Instructions`, `Steps`, `Directions`, `Method`, `Préparation`, or `Étapes`
+- **THEN** `projectedCookingSteps` suppresses that generic section header identically to `parseRecipeSteps` so no redundant subheader renders
 
 ### Requirement: Offer a remembered cooking presentation
 
@@ -314,6 +320,13 @@ On phones (`< md`), cooking steps in both `All steps` and `Step by step` SHALL o
 
 - **WHEN** a single-page or focused step editor is active on a phone
 - **THEN** the `Ingredients` peek trigger is hidden or disabled until editing ends
+
+#### Scenario: Compact 320px flat step-grouped alphabetical ingredients list
+
+- **WHEN** a cook views ingredients in the `320px` peek sheet or `md+` Open Cookbook Spread
+- **THEN** `7–8` ingredient rows fit on a `320px` viewport without stagger animation lag as a calm flat hairline list (`>= 48px` tap rows, `>= 12px` typography, no red/green row card fills, no per-row step pill buttons)
+- **AND** ingredients are grouped under plain step name headers (`1. Sear chicken`, `2. Roast with garlic`, multi-step items placed under their first consuming step, unbound items in a trailing `Other` group) and sorted alphabetically within each group
+- **AND** checking off an ingredient as you cook toggles only the checkmark indicator without striking through (`line-through`) or dimming the text
 
 ### Requirement: Expose cooking reading and control semantics
 
@@ -651,7 +664,7 @@ Phone cooking SHALL pin `View Original` (top-left) and `Flag` / `Close` (top-rig
 
 ### Requirement: Arrange cooking in the approved tablet composition
 
-Tablet and desktop (`md+`) cooking SHALL render the Open Cookbook Spread: a left column (`~38–40%`, warm cream) showing the finished dish photo card (with pinned `View Original` and recipe title) above independently scrollable checkable ingredients (`Ingredients · N portions`, `⇄ Original` pill, ready count), and a right column holding labeled `Steps | All`, `Dishes · N`, `Flag`, `Close`, progressbar, scrolling steps, and completion footer.
+Tablet and desktop (`md+`) cooking SHALL render the Open Cookbook Spread: a left column (`~38–40%`, warm cream) showing the finished dish photo card (with pinned `View Original` and recipe title) above independently scrollable checkable ingredients (`Ingredients · N portions`, `⇄ Original` pill), and a right column holding labeled `Steps | All`, `Dishes · N`, `Flag`, `Close`, progressbar, scrolling steps, and completion footer.
 
 #### Scenario: Use the approved iPad composition
 
@@ -899,12 +912,17 @@ Cook's Mode SHALL omit the supper date, separate passive portion banner row, and
 
 ### Requirement: Preserve cooking work when serving context changes remotely
 
-Before the cook checks ingredients, advances instructions, or edits steps, remote serving or recipe revisions SHALL apply automatically without interrupting cooking. Once cooking work is underway, Cook's Mode SHALL preserve checks, position, and drafts, and unify updated-quantities and preparation review into a single Era 3 bar with one pull-forward `<Button>`.
+Before the cook checks ingredients, advances instructions, edits steps, or scrolls into the instructions, remote serving or recipe revisions SHALL apply automatically without interrupting cooking. Once cooking work is underway or the viewport is scrolled, Cook's Mode SHALL pin the active projection, preserve checks, position, and drafts, and unify updated-quantities and preparation review into a single Era 3 bar with one pull-forward `<Button>`.
 
 #### Scenario: Remote update before cooking progress applies automatically
 
-- **WHEN** another household member changes dated servings or recipe content before the cook has checked any ingredient, navigated away from the initial step, or started editing a step
+- **WHEN** another household member changes dated servings or recipe content before the cook has checked any ingredient, navigated away from the initial step, scrolled the instructions, or started editing a step
 - **THEN** Cook's Mode updates to the latest coherent projection automatically without displaying a manual `Refresh quantities` prompt
+
+#### Scenario: Remote update arrives while cook is scrolled
+
+- **WHEN** the cook has scrolled the instruction container or document viewport and a remote projection invalidation arrives
+- **THEN** Cook's Mode pins the displayed projection behind the explicit refresh banner instead of shifting instruction layout mid-read
 
 #### Scenario: Portions increase while cooking is open
 
@@ -1144,29 +1162,44 @@ When a dated supper has scaled ingredients or validated scaled step spans, Cook'
 
 ### Requirement: Distinguish scaled and unscaled bound step spans honestly
 
-Projected cooking steps SHALL expose exact `projectedSpans` (`start`, `end`, `kind`) and `originalSpans` (`start`, `end`) for validated bindings. Scaled spans SHALL render in bold Hearth ink with a soft Hearth underline; unscaled bound and `Original`-mode spans SHALL render in bold body ink without color change. When a scaled recipe has zero scaled step spans, Cook's Mode SHALL show the unscaled-steps notice on active instruction views and omit the step amounts pill.
+Projected steps SHALL expose UTF-16 `projectedSpans`, `originalSpans`, and optional `marginalia`. Step prose SHALL use `text-ink-body`; scaled spans SHALL use `font-bold text-hearth-ink underline decoration-current decoration-2 underline-offset-4` and unscaled spans `font-bold text-ink-body`. Cook's Mode and `RecipeDetailSheet` SHALL show the unscaled-steps notice whenever `factor !== 1`, ingredients scaled, and zero scaled step spans exist.
 
 #### Scenario: Scaled and unscaled bound spans render side by side
 
 - **WHEN** a doubled dated recipe step contains a validated scaled quantity (`4 cloves`) and a validated unscaled/fixed or unannotated relative binding (`half the oil`)
 - **THEN** `instructionProjection` returns exact UTF-16 `projectedSpans` marking `4 cloves` as `kind: "scaled"` and `half the oil` as `kind: "unscaled"`
-- **AND** Cook's Mode renders `4 cloves` in bold Hearth ink (`text-hearth-ink`) with a soft `2 px` Hearth underline (`decoration-hearth-line`), and `half the oil` in bold body ink (`text-ink-body`) with no color change or underline
+- **AND** Cook's Mode and `RecipeDetailSheet` render step prose in `text-ink-body`, `4 cloves` in `font-bold text-hearth-ink underline decoration-current decoration-2 underline-offset-4`, and `half the oil` in `font-bold text-ink-body` without color change or underline
+
+#### Scenario: Standard AA and High Contrast AAA step-cue contrast
+
+- **WHEN** Cook's Mode Step-by-step renders projected steps in Standard `aa` or High Contrast `aaa` mode
+- **THEN** step prose avoids `text-ink-muted` `1.01:1` grayscale contrast and `scaled` spans pass WCAG 1.4.1 and High Contrast AAA contrast and underline checks
+
+#### Scenario: Gate-3 adaptive marginalia subline for dense or colliding steps
+
+- **WHEN** a projected step has `>= 4` noun annotations or an inline parenthetical annotation would collide immediately before an existing author parenthetical
+- **THEN** inline numeric collapses remain in prose and noun annotations promote to a single calm `marginalia` subline (`↳ ...`) beneath the step
 
 #### Scenario: Toggling to Original removes Hearth scaling cues while keeping ingredients scannable
 
 - **WHEN** the cook activates `⇄ Original` on a recipe with validated step spans
-- **THEN** step text switches to `originalText` and `originalSpans` render in bold body ink (`text-ink-body`) without Hearth ink or underline
+- **THEN** step text switches to `originalText` in `0 ms` and `originalSpans` render in bold body ink (`text-ink-body`) without Hearth ink or underline
 - **AND** switching back to `⇄ Planned` restores scaled text and Hearth-underlined scaled spans
 
 #### Scenario: Scaled recipe with zero validated scaled step spans stays honest
 
-- **WHEN** a dated supper is scaled from 2 to 4 portions (`factor !== 1` with scaled ingredient lines) and `instructionProjection` contains zero `kind: "scaled"` spans (`validatedUses === 0` or only unscaled bindings)
-- **THEN** Cook's Mode displays the quiet unscaled-steps notice (`Ingredients are adjusted; step amounts remain original.`) and omits the `⇄ Original` pill on the mobile step header
+- **WHEN** a dated supper or `RecipeDetailSheet` preview is scaled (`factor !== 1` with scaled ingredient lines) and `instructionProjection` contains zero `kind: "scaled"` spans (`!hasScaledStepSpans`, even when `projectedSteps` is non-null)
+- **THEN** Cook's Mode and `RecipeDetailSheet` display the quiet unscaled-steps notice (`Ingredients are adjusted; step amounts remain original.`) and Cook's Mode omits the `⇄ Original` pill on the mobile step header
+
+#### Scenario: RecipeDetailSheet dated and 2/4/6 preview parity
+
+- **WHEN** a user views `RecipeDetailSheet` in dated mode or switches between `2 / 4 / 6` portion previews
+- **THEN** `RecipeInstructionsSection` renders `sliceStepParagraphsWithSpans` with the same `scaled`/`unscaled` spans and `marginalia` as Cook's Mode, and `Edit` always mutates untouched `originalText`
 
 #### Scenario: Unbound prose text is never guessed on the client
 
 - **WHEN** a step contains prose without validated bindings
-- **THEN** Cook's Mode renders that prose cleanly without heuristic client-side regex highlighting
+- **THEN** Cook's Mode and `RecipeDetailSheet` render that prose cleanly without heuristic client-side regex highlighting
 
 ### Requirement: Keep the screen awake while Cook's Mode is open
 

@@ -67,6 +67,43 @@ public sealed class RecipeShareBundleServiceTests
             MealTypes = mealTypes ?? ["dinner"],
             IsSynthesized = false
         },
+        RecipeJson = """
+            {
+              "@context": "https://schema.org/",
+              "@type": "Recipe",
+              "inLanguage": "en",
+              "name": "Garlic Butter Pasta",
+              "description": "Quick weeknight pasta",
+              "publisher": { "@type": "Organization", "name": "Example Kitchen" },
+              "isBasedOn": "https://example.test/garlic-pasta",
+              "recipeYield": "2 portions",
+              "totalTime": "PT20M",
+              "recipeCuisine": "Italian",
+              "recipeIngredient": ["200 g spaghetti", "2 tbsp butter"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-spaghetti", "name": "spaghetti", "description": "200 g spaghetti" },
+                { "@type": "HowToSupply", "identifier": "supply-02-butter", "name": "butter", "description": "2 tbsp butter" }
+              ],
+              "tool": [],
+              "recipeInstructions": [
+                {
+                  "@type": "HowToSection",
+                  "identifier": "section-01",
+                  "position": 1,
+                  "name": "Cook",
+                  "itemListElement": [
+                    {
+                      "@type": "HowToStep",
+                      "identifier": "step-01-01",
+                      "position": 1,
+                      "text": "Boil pasta and toss with butter.",
+                      "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Boil pasta and toss with butter." }]
+                    }
+                  ]
+                }
+              ]
+            }
+            """,
         Info = new RecipeShareInfoDto
         {
             ExportedAtUtc = FixedNow.AddHours(-1),
@@ -117,7 +154,6 @@ public sealed class RecipeShareBundleServiceTests
             Rating = RecipeRating.Love,
             RawMetadata = rawMetadata,
             StructuredContent = JsonSerializer.Serialize(content, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
-            Ingredients = JsonSerializer.Serialize(new[] { "1 cup broth" }),
             CreatedAt = FixedNow.AddDays(-1),
             UpdatedAt = FixedNow.AddDays(-1)
         });
@@ -131,7 +167,9 @@ public sealed class RecipeShareBundleServiceTests
         var service = CreateService(db, store);
         var bundle = await service.ExportRecipeShareBundle(recipeId);
 
-        Assert.Equal("1.0", bundle.Version);
+        Assert.Equal("2.0", bundle.Version);
+        Assert.NotNull(bundle.RecipeJson);
+        SchemaOrgRecipeDocumentReader.ParseStrict(bundle.RecipeJson!);
         Assert.Equal("wfs-share", bundle.Info.BundleSource);
         Assert.Equal(recipeId, bundle.Info.RecipeId);
         Assert.Equal(FixedNow, bundle.Info.ExportedAtUtc);
@@ -181,35 +219,6 @@ public sealed class RecipeShareBundleServiceTests
     }
 
     [Fact]
-    public void MapInstructionsToHowToSections_HandlesMixedStringsStepsAndSections()
-    {
-        const string rawMetadata = """
-            {
-              "recipeInstructions": [
-                "Preheat oven.",
-                { "@type": "HowToStep", "text": "Mix dry ingredients." },
-                {
-                  "@type": "HowToSection",
-                  "name": "Bake",
-                  "itemListElement": [{ "@type": "HowToStep", "text": "Bake 25 minutes." }]
-                },
-                { "name": "Cool on rack." }
-              ]
-            }
-            """;
-
-        var sections = RecipeShareBundleSerializer.MapInstructionsToHowToSections(rawMetadata);
-
-        Assert.Equal(3, sections.Count);
-        Assert.Equal("Instructions", sections[0].Name);
-        Assert.Equal(["Preheat oven.", "Mix dry ingredients."], sections[0].ItemListElement.Select(s => s.Text));
-        Assert.Equal("Bake", sections[1].Name);
-        Assert.Equal(["Bake 25 minutes."], sections[1].ItemListElement.Select(s => s.Text));
-        Assert.Equal("Additional Steps", sections[2].Name);
-        Assert.Equal(["Cool on rack."], sections[2].ItemListElement.Select(s => s.Text));
-    }
-
-    [Fact]
     public async Task ImportRecipeShareBundle_RejectsInvalidVersionSourceServingsAndImages()
     {
         await using var db = CreateDb();
@@ -218,7 +227,7 @@ public sealed class RecipeShareBundleServiceTests
         var memberId = Guid.NewGuid();
 
         var badVersion = CreateValidBundle();
-        badVersion.Version = "2.0";
+        badVersion.Version = "1.0";
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.ImportRecipeShareBundle(badVersion, memberId));
 
         var badSource = CreateValidBundle();
@@ -255,7 +264,7 @@ public sealed class RecipeShareBundleServiceTests
             Name = "Garlic Butter Pasta",
             SourceUrl = "https://example.test/garlic-pasta",
             IsReady = true,
-            Ingredients = JsonSerializer.Serialize(new[] { "200 g spaghetti", "2 tbsp butter" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "200 g spaghetti", "2 tbsp butter" } }),
             CreatedAt = FixedNow.AddDays(-2),
             UpdatedAt = FixedNow.AddDays(-2)
         });
@@ -273,14 +282,11 @@ public sealed class RecipeShareBundleServiceTests
     }
 
     [Fact]
-    public async Task ImportRecipeShareBundle_TriggersCategorizationOnlyWhenMealTypesEmpty()
+    public async Task ImportRecipeShareBundle_ZeroAi_NeverTriggersCategorizationEvenWhenMealTypesEmpty()
     {
         await using var db = CreateDb();
         var store = new InMemoryRecipeStore();
-        var orchestrator = new Mock<IWorkflowOrchestrator>();
-        orchestrator
-            .Setup(o => o.TriggerAsync("categorize-recipe", It.IsAny<Dictionary<string, string>>()))
-            .ReturnsAsync(new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "categorize-recipe" });
+        var orchestrator = new Mock<IWorkflowOrchestrator>(MockBehavior.Strict);
 
         var service = CreateService(db, store, orchestrator.Object);
         var memberId = Guid.NewGuid();
@@ -289,17 +295,10 @@ public sealed class RecipeShareBundleServiceTests
 
         var withMealTypes = CreateValidBundle(mealTypes: ["dinner"]);
         await service.ImportRecipeShareBundle(withMealTypes, memberId);
-        orchestrator.Verify(
-            o => o.TriggerAsync("categorize-recipe", It.IsAny<Dictionary<string, string>>()),
-            Times.Never);
 
         var withoutMealTypes = CreateValidBundle(mealTypes: []);
-        var imported = await service.ImportRecipeShareBundle(withoutMealTypes, memberId);
-        orchestrator.Verify(
-            o => o.TriggerAsync(
-                "categorize-recipe",
-                It.Is<Dictionary<string, string>>(p => p["recipeId"] == imported.Id.ToString())),
-            Times.Once);
+        await service.ImportRecipeShareBundle(withoutMealTypes, memberId);
+        orchestrator.VerifyNoOtherCalls();
     }
 
     private sealed class FixedClock(DateTimeOffset utcNow) : IClock

@@ -67,10 +67,10 @@ public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
         await using var app = await TestWebApplicationFactory.CreateWithAuthAsync(new TestClock(),
             new() { ["Tests:PostgresConnectionString"] = connection });
         using var client = app.CreateAuthenticatedClient();
-        var cooked = new Recipe { Id = Guid.NewGuid(), Name = "Recorded supper", Ingredients = "[]", LastCookedDate = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero) };
-        var planned = new Recipe { Id = Guid.NewGuid(), Name = "Future supper", Ingredients = "[]" };
-        var skipped = new Recipe { Id = Guid.NewGuid(), Name = "Legacy skipped", Ingredients = "[]" };
-        var removed = new Recipe { Id = Guid.NewGuid(), Name = "Free the slot", Ingredients = "[]" };
+        var cooked = new Recipe { Id = Guid.NewGuid(), Name = "Recorded supper", LastCookedDate = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero) };
+        var planned = new Recipe { Id = Guid.NewGuid(), Name = "Future supper" };
+        var skipped = new Recipe { Id = Guid.NewGuid(), Name = "Legacy skipped" };
+        var removed = new Recipe { Id = Guid.NewGuid(), Name = "Free the slot" };
         db.Recipes.AddRange(cooked, planned, skipped, removed);
         var cookedEvtId = Guid.NewGuid();
         var plannedEvtId = Guid.NewGuid();
@@ -120,8 +120,8 @@ public class MealOutcomePostgresTests : IAsyncLifetime, IDisposable
         await using var app = await TestWebApplicationFactory.CreateWithAuthAsync(new TestClock(),
             new() { ["Tests:PostgresConnectionString"] = connection });
         using var client = app.CreateAuthenticatedClient();
-        var original = new Recipe { Id = Guid.NewGuid(), Name = "Wrong recorded meal", Ingredients = "[]", LastCookedDate = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero) };
-        var replacement = new Recipe { Id = Guid.NewGuid(), Name = "Actual meal", Ingredients = "[]" };
+        var original = new Recipe { Id = Guid.NewGuid(), Name = "Wrong recorded meal", LastCookedDate = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero) };
+        var replacement = new Recipe { Id = Guid.NewGuid(), Name = "Actual meal" };
         db.Recipes.AddRange(original, replacement);
         if (earlierExists) db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 5), Dishes = SupperDishTestHelpers.SingleDish(original.Id), Status = CalendarEventStatus.Cooked });
         db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 12), Dishes = SupperDishTestHelpers.SingleDish(original.Id), Status = CalendarEventStatus.Cooked });

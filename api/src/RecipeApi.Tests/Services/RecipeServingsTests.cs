@@ -30,14 +30,14 @@ public class RecipeServingsTests
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Radiatore", Servings = initial, Ingredients = "[\"510 g beef\",\"340 g pasta\"]", RawMetadata = "{\"recipeYield\":\"4 portions\"}" };
+        var recipe = new Recipe { Name = "Radiatore", Servings = initial, RawMetadata = "{\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"]}" };
         db.Recipes.Add(recipe); await db.SaveChangesAsync();
         using var client = factory.CreateAuthenticatedClient();
         using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
         using var response = await client.PatchAsync($"/api/recipes/{recipe.Id}", content);
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         db.ChangeTracker.Clear(); var saved = await db.Recipes.FindAsync(recipe.Id);
-        Assert.Equal(expected, saved!.Servings); DatabaseSeeds.AssertSameJson(recipe.RawMetadata, saved.RawMetadata); DatabaseSeeds.AssertSameJson(recipe.Ingredients, saved.Ingredients);
+        Assert.Equal(expected, saved!.Servings); DatabaseSeeds.AssertSameJson(recipe.RawMetadata, saved.RawMetadata);
         using var detailDoc = JsonDocument.Parse(await client.GetStringAsync($"/api/recipes/{recipe.Id}"));
         var detail = detailDoc.RootElement.GetProperty("recipe");
         Assert.Equal(expected, detail.GetProperty("servings").ValueKind == JsonValueKind.Null ? (int?)null : detail.GetProperty("servings").GetInt32());
@@ -130,11 +130,18 @@ public class RecipeServingsTests
         await storage.SaveAsync("recipes", $"{id}/recipe.info", JsonSerializer.Serialize(new RecipeInfo { Id = id, ImageCount = 1 }, JsonDefaults.CamelCase));
         await storage.SaveAsync("recipes", $"{id}/original/0.jpg", "synthetic provider-boundary image");
         var chat = new Mock<IChatClient>();
-        chat.SetupSequence(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, """
-                {"name":"Radiatore","recipeYield":"4 portions","recipeIngredient":["510 g beef","340 g pasta"],"recipeInstructions":["Cook the pasta and beef."]}
-                """)))
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Radiatore with beef and pasta.")));
+        chat.Setup(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IEnumerable<ChatMessage> msgs, ChatOptions _, CancellationToken _) =>
+            {
+                var combined = string.Join("\n", msgs.Select(m => m.Text));
+                if (combined.Contains("Bind consuming ingredient occurrences", StringComparison.Ordinal))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "{\"steps\":[]}"));
+                if (combined.Contains("Recipe Data (JSON)", StringComparison.Ordinal))
+                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Radiatore with beef and pasta."));
+                return new ChatResponse(new ChatMessage(ChatRole.Assistant, """
+                    {"name":"Radiatore","recipeYield":"4 portions","recipeIngredient":["510 g beef","340 g pasta"],"recipeInstructions":["Cook the pasta and beef."]}
+                    """));
+            });
         var prompts = new Mock<IPromptRepository>();
         prompts.Setup(p => p.GetPrompt(It.IsAny<PromptType>())).Returns("Extract the supplied recipe.");
         var agent = new ExtractRecipeProcessor(chat.Object, prompts.Object, new ConfigurationBuilder().Build(), NullLogger<ExtractRecipeProcessor>.Instance,
@@ -149,13 +156,13 @@ public class RecipeServingsTests
         var dto = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto(recipe));
         Assert.True(dto.TryGetProperty("servings", out var servings), "Recipe DTO must expose the stored ingredient serving basis.");
         Assert.Equal(4, servings.GetInt32());
-        Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeMapper.DeserializeIngredients(recipe.Ingredients));
+        Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeMapper.GetUnscaledIngredientLines(recipe));
         using var rawDoc = JsonDocument.Parse(recipe.RawMetadata!);
         Assert.Equal("4 portions", rawDoc.RootElement.GetProperty("recipeYield").GetString());
         using var info = JsonDocument.Parse((await storage.LoadAsync("recipes", $"{id}/recipe.info"))!);
         Assert.False(info.RootElement.TryGetProperty("servings", out _));
         Assert.False(info.RootElement.TryGetProperty("recipeYield", out _));
-        chat.Verify(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+        chat.Verify(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Exactly(3));
         return id;
     }
 

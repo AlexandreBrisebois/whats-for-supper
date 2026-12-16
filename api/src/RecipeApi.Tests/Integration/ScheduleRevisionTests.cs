@@ -57,7 +57,6 @@ public sealed class ScheduleRevisionTests
             {
                 Id = recipeId,
                 Name = "Revision Soup",
-                Ingredients = "[\"2 carrots\",\"1 onion\"]",
                 StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("carrots", "2", null), ("onion", "1", null)], 4),
                 IsReady = true,
                 Servings = 4,

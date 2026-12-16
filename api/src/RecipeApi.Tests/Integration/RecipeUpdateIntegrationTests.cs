@@ -114,7 +114,6 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             RawMetadata = initialRaw,
             StructuredContent = JsonSerializer.Serialize(content, webJson),
             FoodMappingEvidence = evidence,
-            Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(RecipeApi.Services.StructuredRecipeContentStore.Render), webJson),
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -174,7 +173,7 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
         Assert.Equal("rigatoni pasta", doc.RootElement.GetProperty("supply")[0].GetProperty("name").GetString());
         Assert.Equal("Boil & Bake", doc.RootElement.GetProperty("recipeInstructions")[0].GetProperty("name").GetString());
         Assert.Equal("420 calories", doc.RootElement.GetProperty("nutrition").GetProperty("calories").GetString());
-        Assert.Equal("Crisp green salad", doc.RootElement.GetProperty("suggestedPairing").GetString());
+        Assert.False(doc.RootElement.TryGetProperty("suggestedPairing", out _));
     }
 
     [Fact]
@@ -205,7 +204,6 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             RawMetadata = initialRaw,
             StructuredContent = JsonSerializer.Serialize(content, webJson),
             FoodMappingEvidence = evidence,
-            Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(RecipeApi.Services.StructuredRecipeContentStore.Render), webJson),
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -313,7 +311,6 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             RawMetadata = initialRaw,
             StructuredContent = JsonSerializer.Serialize(content, webJson),
             FoodMappingEvidence = evidence,
-            Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(RecipeApi.Services.StructuredRecipeContentStore.Render), webJson),
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow

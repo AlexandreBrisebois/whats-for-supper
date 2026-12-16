@@ -5,6 +5,8 @@ using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services.ImportReports;
+using RecipeApi.Services.Portability;
+using RecipeApi.Utils;
 
 namespace RecipeApi.Services.Recipes;
 
@@ -15,7 +17,6 @@ public sealed class RecipeShareBundleService
     private readonly ImageService _images;
     private readonly IRecipeStore _recipeStore;
     private readonly FoodVocabularyStore? _vocabulary;
-    private readonly IWorkflowOrchestrator? _orchestrator;
     private readonly ILogger<RecipeShareBundleService>? _logger;
 
     public RecipeShareBundleService(
@@ -41,7 +42,7 @@ public sealed class RecipeShareBundleService
         _images = images;
         _recipeStore = recipeStore;
         _vocabulary = vocabulary;
-        _orchestrator = orchestrator;
+        _ = orchestrator;
         _logger = logger;
     }
 
@@ -56,12 +57,30 @@ public sealed class RecipeShareBundleService
         var hero = await RecipeMediaService.ReadHeroImageAsync(_images, id)
             ?? throw new InvalidOperationException("Recipe must have a hero image before it can be shared.");
         var originals = await RecipeMediaService.ReadOriginalImagesAsync(_images, id, recipe.ImageCount);
+        var searchDoc = await _db.RecipeSearchDocuments
+            .AsNoTracking()
+            .SingleOrDefaultAsync(d => d.RecipeId == id && d.IndexStatus == "ready");
+
+        var categoryKeys = (content?.IngredientLines ?? [])
+            .Select(line => IngredientNormalizer.Normalize(line.Shopping.Name))
+            .Where(key => !string.IsNullOrWhiteSpace(key))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var categories = categoryKeys.Count > 0
+            ? await _db.IngredientCategories
+                .AsNoTracking()
+                .Where(c => categoryKeys.Contains(c.NormalizedKey))
+                .OrderBy(c => c.NormalizedKey)
+                .ToListAsync()
+            : [];
 
         var result = RecipeShareBundleSerializer.BuildExportBundle(
             recipe,
             content,
             hero,
             originals,
+            searchDoc,
+            categories,
             _clock.UtcNow);
         if (transaction is not null) await transaction.CommitAsync();
         return result;
@@ -69,14 +88,14 @@ public sealed class RecipeShareBundleService
 
     public async Task<RecipeDto> ImportRecipeShareBundle(RecipeShareBundleDto bundle, Guid familyMemberId)
     {
-        RecipeShareBundleSerializer.ValidateBundle(bundle);
+        PortableRecipeEnvelopeReader.ValidateShareBundle(bundle);
         if (!await _db.FamilyMembers.AnyAsync(member => member.Id == familyMemberId))
             throw new InvalidOperationException("The selected family member no longer exists.");
 
         var now = _clock.UtcNow;
         var recipeId = bundle.Info.RecipeId ?? Guid.NewGuid();
 
-        if (await _db.Recipes.AnyAsync(r => r.Id == recipeId))
+        if (await _db.Recipes.IgnoreQueryFilters().AnyAsync(r => r.Id == recipeId))
         {
             recipeId = Guid.NewGuid();
         }
@@ -84,24 +103,13 @@ public sealed class RecipeShareBundleService
         var originals = bundle.Originals ?? [];
         var originalCount = Math.Min(originals.Count, RecipeShareBundleSerializer.MaxOriginalImages);
         var resolvedMealTypes = MealTypeMapping.ResolveWithLegacyCategoryFallback(bundle.Recipe.MealTypes, bundle.Recipe.Category);
+        var resolvedFinishedDishIndex = bundle.Recipe.FinishedDishIndex is >= 0 && bundle.Recipe.FinishedDishIndex < originalCount
+            ? bundle.Recipe.FinishedDishIndex.Value
+            : -1;
+        var resolvedTotalTime = !string.IsNullOrWhiteSpace(bundle.Recipe.TotalTime)
+            ? bundle.Recipe.TotalTime.Trim()
+            : RecipeShareBundleSerializer.FormatTotalTime(bundle.Recipe.TotalTimeMinutes);
 
-        var info = new RecipeInfo
-        {
-            Id = recipeId,
-            Name = bundle.Recipe.Name,
-            Description = bundle.Recipe.Description,
-            ImageCount = originalCount,
-            AddedBy = familyMemberId,
-            SourceUrl = bundle.Recipe.SourceUrl,
-            CuisineType = bundle.Recipe.CuisineType,
-            MealTypes = resolvedMealTypes,
-            TotalTime = RecipeShareBundleSerializer.FormatTotalTime(bundle.Recipe.TotalTimeMinutes),
-            IsSynthesized = bundle.Recipe.IsSynthesized,
-            IsReady = true,
-            CreatedAt = now,
-            Notes = bundle.Recipe.Notes,
-            Rating = (RecipeRating)(bundle.Recipe.Rating ?? 0)
-        };
         if (bundle.Hero is not null)
         {
             using var heroStream = new MemoryStream(Convert.FromBase64String(bundle.Hero.Base64));
@@ -114,65 +122,116 @@ public sealed class RecipeShareBundleService
             await _recipeStore.SaveOriginalImageAsync(recipeId, index, original.MimeType, origStream);
         }
 
-        var operation = Guid.NewGuid();
-        var rawMetadata = RecipeShareBundleSerializer.BuildImportedRawMetadata(bundle.Recipe);
         var authority = _vocabulary is not null ? await _vocabulary.CaptureAuthorityAsync(null) : null;
-        var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
-            recipeId, rawMetadata, info.SourceUrl, authority, operation, origin: "source");
-        if (bundle.Recipe.Servings is > 0 && content.Servings is null)
-        {
-            content = content with { Servings = bundle.Recipe.Servings };
-        }
-        var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(content, rawMetadata, info.Name, info.Description);
-
-        await _recipeStore.WriteRecipeJsonAsync(recipeId, schemaOrgJson);
-        await _recipeStore.WriteInfoAsync(info);
-
         var webJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         var entity = new Recipe
         {
             Id = recipeId,
-            Name = info.Name,
-            Description = info.Description,
-            SourceUrl = info.SourceUrl,
-            CuisineType = info.CuisineType,
-            MealTypes = info.MealTypes,
-            IsVegetarian = info.IsVegetarian,
-            TotalTime = info.TotalTime,
-            FinishedDishIndex = info.FinishedDishImageIndex,
-            ImageCount = info.ImageCount,
-            IsSynthesized = info.IsSynthesized,
-            IsReady = info.IsReady ?? true,
-            AddedBy = info.AddedBy,
-            Notes = info.Notes,
-            Rating = info.Rating,
-            RawMetadata = schemaOrgJson,
-            StructuredContent = JsonSerializer.Serialize(content, webJson),
-            FoodMappingEvidence = evidence,
-            Servings = content.Servings,
-            Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(StructuredRecipeContentStore.Render), webJson),
+            Name = bundle.Recipe.Name,
+            Description = bundle.Recipe.Description,
+            SourceUrl = bundle.Recipe.SourceUrl,
+            CuisineType = bundle.Recipe.CuisineType,
+            MealTypes = resolvedMealTypes,
+            IsVegetarian = bundle.Recipe.IsVegetarian,
+            SupperSuitable = bundle.Recipe.SupperSuitable,
+            InLanguage = bundle.Recipe.InLanguage,
+            PrepTime = bundle.Recipe.PrepTime,
+            CookTime = bundle.Recipe.CookTime,
+            TotalTime = resolvedTotalTime,
+            FinishedDishIndex = resolvedFinishedDishIndex,
+            ImageCount = originalCount,
+            IsSynthesized = bundle.Recipe.IsSynthesized,
+            IsReady = true,
+            AddedBy = familyMemberId,
+            Notes = bundle.Recipe.Notes,
+            Rating = (RecipeRating)(bundle.Recipe.Rating ?? 0),
             CreatedAt = now,
             UpdatedAt = now
         };
-        _db.Recipes.Add(entity);
-        _db.RecipeSearchDocuments.Add(new RecipeSearchDocument { RecipeId = recipeId });
-        await _db.SaveChangesAsync();
 
-        if (_orchestrator is not null &&
-            (entity.MealTypes is null || entity.MealTypes.Length == 0))
+        PortableRecipeEnvelopeReader.HydrateRecipeFromBoundary1Json(
+            entity,
+            bundle.RecipeJson!,
+            authority,
+            bundle.Recipe.Servings,
+            webJson,
+            requireStrictBoundary1: true);
+
+        if (entity.SupperSuitable is null && resolvedMealTypes is { Length: > 0 })
+            entity.SupperSuitable = RecipeRotation.Suitable(entity);
+
+        var info = new RecipeInfo
         {
-            try
+            Id = recipeId,
+            Name = entity.Name,
+            Description = entity.Description,
+            ImageCount = originalCount,
+            FinishedDishImageIndex = resolvedFinishedDishIndex,
+            AddedBy = familyMemberId,
+            SourceUrl = entity.SourceUrl,
+            CuisineType = entity.CuisineType,
+            MealTypes = entity.MealTypes,
+            SupperSuitable = entity.SupperSuitable,
+            IsVegetarian = entity.IsVegetarian,
+            Language = entity.InLanguage,
+            TotalTime = entity.TotalTime,
+            IsSynthesized = entity.IsSynthesized,
+            IsReady = true,
+            CreatedAt = now,
+            Notes = entity.Notes,
+            Rating = entity.Rating
+        };
+
+        await _recipeStore.WriteRecipeJsonAsync(recipeId, entity.RawMetadata!);
+        await _recipeStore.WriteInfoAsync(info);
+
+        var (searchDoc, _) = PortableRecipeEnvelopeReader.HydrateSearchDocument(
+            entity,
+            existing: null,
+            bundle.SearchIndex,
+            recomputeEmbeddings: false,
+            GeminiEmbeddingProvider.ResolveModelId(),
+            new RecipeSearchDocumentBuilder(),
+            now);
+
+        _db.Recipes.Add(entity);
+        _db.RecipeSearchDocuments.Add(searchDoc);
+
+        if (bundle.IngredientCategories is { Count: > 0 })
+        {
+            var incomingKeys = bundle.IngredientCategories
+                .Select(c => IngredientNormalizer.Normalize(c.NormalizedKey))
+                .Where(k => !string.IsNullOrWhiteSpace(k))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (incomingKeys.Count > 0)
             {
-                await _orchestrator.TriggerAsync("categorize-recipe", new Dictionary<string, string>
+                var existingKeys = await _db.IngredientCategories
+                    .AsNoTracking()
+                    .Where(c => incomingKeys.Contains(c.NormalizedKey))
+                    .Select(c => c.NormalizedKey)
+                    .ToHashSetAsync(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var cat in bundle.IngredientCategories)
                 {
-                    ["recipeId"] = recipeId.ToString()
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogWarning(ex, "Failed to enqueue categorize-recipe for imported share bundle {RecipeId}", recipeId);
+                    var key = IngredientNormalizer.Normalize(cat.NormalizedKey);
+                    if (string.IsNullOrWhiteSpace(key) || !existingKeys.Add(key))
+                        continue;
+
+                    _db.IngredientCategories.Add(new IngredientCategory
+                    {
+                        NormalizedKey = key,
+                        GrocerySection = cat.GrocerySection,
+                        Confidence = cat.Confidence,
+                        Source = "manual",
+                        CreatedAt = now
+                    });
+                }
             }
         }
+
+        await _db.SaveChangesAsync();
+        _logger?.LogInformation("Imported wfs-share 2.0 recipe {RecipeId} with zero AI calls.", recipeId);
 
         await new SuspectedDuplicateReportService(_clock, _db).FlagSuspectedDuplicateIfNoneAsync(recipeId);
         return await RecipeMapper.MapDetailDtoAsync(_db, entity);

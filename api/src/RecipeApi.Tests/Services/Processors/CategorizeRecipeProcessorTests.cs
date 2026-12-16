@@ -35,7 +35,7 @@ public sealed class CategorizeRecipeProcessorTests
             Id = Guid.NewGuid(),
             Name = name,
             Description = description,
-            Ingredients = """["olive oil","herbs"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["olive oil","herbs"]}""",
         };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
@@ -84,7 +84,7 @@ public sealed class CategorizeRecipeProcessorTests
             Id = Guid.NewGuid(),
             Name = name,
             Description = description,
-            Ingredients = """["tomato","salt"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["tomato","salt"]}""",
         };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
@@ -141,7 +141,7 @@ public sealed class CategorizeRecipeProcessorTests
             Id = recipeId,
             Name = "Pasta al Pesto",
             Description = originalDescription,
-            Ingredients = """["spaghetti","basil","pine nuts"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["spaghetti","basil","pine nuts"]}""",
             IsReady = true,
             IsDiscoverable = false,
             RotationSource = "Unknown",
@@ -211,7 +211,7 @@ public sealed class CategorizeRecipeProcessorTests
             Id = Guid.NewGuid(),
             Name = "Roast Turkey",
             Description = "Festive centerpiece roast.",
-            Ingredients = """["turkey","herbs"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["turkey","herbs"]}""",
         };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
@@ -255,7 +255,7 @@ public sealed class CategorizeRecipeProcessorTests
             Id = Guid.NewGuid(),
             Name = "Classic Lasagna",
             Description = "Layered pasta bake.",
-            Ingredients = """["pasta","tomato sauce","ricotta"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["pasta","tomato sauce","ricotta"]}""",
             CuisineType = "Italian",
             MealTypes = ["Supper"],
             IsVegetarian = true,

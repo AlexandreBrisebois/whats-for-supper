@@ -98,7 +98,9 @@ export function RecipeDetailReadingBody({
       <div className="mb-5 grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <RecipePortionsAndIngredientsSection
           recipe={recipe}
-          isEditing={isEditing && recipe.contentSchemaVersion === 2}
+          isEditing={
+            isEditing && (recipe.contentSchemaVersion === 2 || recipe.contentSchemaVersion === 3)
+          }
           portionsHeadingRef={portionsHeadingRef}
           displayedServings={displayedServings}
           previewTarget={portions.previewTarget}
@@ -116,7 +118,7 @@ export function RecipeDetailReadingBody({
           hasBeginPlanning={hasBeginPlanning}
           onSelectPreviewTarget={portions.selectPreviewTarget}
           onSetOriginalYield={
-            recipe.contentSchemaVersion === 2
+            recipe.contentSchemaVersion === 2 || recipe.contentSchemaVersion === 3
               ? () => {
                   portions.clearPreviewSelection();
                   editor.resetDrafts(recipe);
@@ -142,11 +144,12 @@ export function RecipeDetailReadingBody({
 
         <RecipeInstructionsSection
           recipe={recipe}
-          isEditing={isEditing && recipe.contentSchemaVersion === 2}
+          isEditing={
+            isEditing && (recipe.contentSchemaVersion === 2 || recipe.contentSchemaVersion === 3)
+          }
           isSavingRecipe={editor.isSavingRecipe}
           draftInstructions={editor.draftInstructions}
           setDraftInstructions={editor.setDraftInstructions}
-          previewTarget={portions.previewTarget}
           displayedProjection={portions.displayedProjection}
         />
       </div>

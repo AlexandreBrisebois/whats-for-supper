@@ -550,8 +550,8 @@
         required: true
         schema: { type: string, format: uuid }
     get:
-      summary: Export a privacy-scrubbed portable recipe bundle
-      description: Reads one coherent saved recipe and selected media snapshot. Structured ingredient and instruction text is current; private evidence and local content identities are omitted. A pending file publication must be reconciled before export.
+      summary: Export a Zero-PII / Zero-AI portable recipe bundle (wfs-share 2.0)
+      description: Reads one coherent saved recipe, strict Boundary 1 Schema.org v3 JSON-LD (recipeJson), search index sidecar, ingredient categories, and selected media snapshot. Household PII is scrubbed and delivered as .txt (text/plain) for Android native share targets. A pending file publication must be reconciled before export.
       operationId: exportRecipeShareBundle
       security: [{ FamilyMemberId: [] }]
       responses:
@@ -572,7 +572,7 @@
               schema:
                 $ref: '#/components/schemas/RecipeShareBundleDto'
               example:
-                version: '1.0'
+                version: '2.0'
                 recipe:
                   name: 'Weeknight Tomato Pasta'
                   description: 'Fast tomato pasta with basil and parmesan.'
@@ -584,9 +584,11 @@
                       itemListElement:
                         - text: 'Boil pasta'
                         - text: 'Finish in sauce'
+                  inLanguage: 'en'
                   sourceUrl: 'https://example.com/tomato-pasta'
                   sourceName: Example Kitchen
                   isSynthesized: false
+                recipeJson: '{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Weeknight Tomato Pasta","recipeIngredient":["300g spaghetti","2 cups tomato sauce"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-spaghetti","name":"spaghetti","description":"300g spaghetti"}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"name":"Instructions","itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Boil pasta","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Boil pasta"}]}]}]}'
                 info:
                   exportedAtUtc: '2026-05-14T16:00:00Z'
                   bundleSource: wfs-share
@@ -609,7 +611,8 @@
     post:
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
-      summary: Import a reviewed portable recipe bundle
+      summary: Import a reviewed wfs-share 2.0 portable recipe bundle
+      description: Validates version "2.0" and strict Boundary 1 Schema.org v3 recipeJson, then hydrates deterministic UUIDv5 content, search sidecar, and ingredient categories with zero AI calls.
       operationId: importRecipeShareBundle
       security: [{ FamilyMemberId: [] }]
       requestBody:

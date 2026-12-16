@@ -63,7 +63,6 @@ public sealed class SupperDishesMovesIntegrationTests : IAsyncLifetime
             Servings = 4,
             IsReady = true,
             IsDiscoverable = true,
-            Ingredients = "[]",
         };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();

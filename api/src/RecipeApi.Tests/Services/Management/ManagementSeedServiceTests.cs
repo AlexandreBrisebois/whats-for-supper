@@ -75,7 +75,7 @@ public class ManagementSeedServiceTests : IAsyncLifetime
         Assert.True(loaded.IsReady);
         Assert.Equal("AI", loaded.RotationSource);
         Assert.NotNull(loaded.StructuredContent);
-        Assert.Contains("1 whole chicken", loaded.Ingredients);
+        Assert.Contains("1 whole chicken", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(loaded));
     }
 
     [Fact]

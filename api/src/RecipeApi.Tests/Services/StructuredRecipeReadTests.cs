@@ -45,7 +45,6 @@ public sealed partial class StructuredRecipeReadTests
         {
             Servings = 3,
             StructuredContent = JsonSerializer.Serialize(content),
-            Ingredients = "[]",
             RawMetadata = """{"recipeIngredient":["9 cup stale"],"supply":[{"name":"stale","quantity":9,"unitText":"cup"}]}"""
         };
         var before = JsonSerializer.Serialize(recipe);
@@ -63,16 +62,15 @@ public sealed partial class StructuredRecipeReadTests
     public void Projection_EmptyUnreadyPlaceholderReturnsEmpty_AndPopulatedUnstructuredRecipeFailsClosed()
     {
         Assert.Empty(SupperIngredientProjection.Read(new Recipe { Name = "Pending", IsReady = false }, 4));
-        Assert.Empty(SupperIngredientProjection.Read(new Recipe { Name = "Pending", IsReady = false, Ingredients = "[]" }, 4));
+        Assert.Empty(SupperIngredientProjection.Read(new Recipe { Name = "Pending", IsReady = false }, 4));
 
         Assert.Throws<InvalidDataException>(() => SupperIngredientProjection.Read(
-            new Recipe { Name = "Legacy", Servings = 4, Ingredients = "[\"200 g pasta\"]" }, 4));
+            new Recipe { Name = "Legacy", Servings = 4, RawMetadata = """{"recipeIngredient":["1 cup pasta"]}""" }, 4));
         Assert.Throws<InvalidDataException>(() => SupperIngredientProjection.Read(
             new Recipe
             {
                 Name = "LegacySupply",
                 Servings = 4,
-                Ingredients = "[]",
                 RawMetadata = "{\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}"
             }, 4));
         Assert.Throws<InvalidDataException>(() => SupperIngredientProjection.Read(

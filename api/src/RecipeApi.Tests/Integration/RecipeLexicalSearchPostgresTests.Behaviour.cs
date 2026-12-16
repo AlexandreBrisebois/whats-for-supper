@@ -85,6 +85,7 @@ public partial class RecipeLexicalSearchPostgresTests
         {
             Version = RecipeShareBundleSerializer.RecipeShareBundleVersion,
             Recipe = new ImportedRecipeDto { Name = "Shared Soup", Ingredients = ["leek"], MealTypes = ["Supper"], Instructions = [new HowToSectionDto { Name = "Cook", ItemListElement = [new HowToStepDto { Text = "Simmer." }] }] },
+            RecipeJson = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Shared Soup","recipeIngredient":["leek"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-leek","name":"leek","description":"leek"}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"name":"Cook","itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Simmer.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Simmer."}]}]}]}""",
             Info = new RecipeShareInfoDto { BundleSource = RecipeShareBundleSerializer.BundleSource, ExportedAtUtc = DateTimeOffset.UtcNow },
             Hero = new SharedImageDto { MimeType = "image/png", Base64 = pixel }
         };

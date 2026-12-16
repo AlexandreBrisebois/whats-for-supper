@@ -4,6 +4,9 @@ import { RecipeShareInfoDto_bundleSourceObject } from '../generated/models/index
 import type {
   ImportedRecipeDto,
   ImportedRecipeDto_mealTypes,
+  PortableIngredientCategoryDto,
+  PortableSearchSidecarDto,
+  PortableSearchSidecarDto_embeddingStatus,
   RecipeShareBundleDto,
   RecipeShareInfoDto_bundleSource,
   SharedImageDto,
@@ -129,6 +132,33 @@ export async function parseRecipeBundleFile(file: File): Promise<RecipeShareBund
     })),
   }));
 
+  let normalizedRecipeJson: string | null = null;
+  if (bundle.recipeJson !== undefined && bundle.recipeJson !== null) {
+    let parsedRecipeJson: unknown = bundle.recipeJson;
+    if (typeof bundle.recipeJson === 'string') {
+      try {
+        parsedRecipeJson = JSON.parse(bundle.recipeJson);
+        normalizedRecipeJson = bundle.recipeJson;
+      } catch {
+        throw new Error('This recipe file is not valid.');
+      }
+    } else if (typeof bundle.recipeJson === 'object' && !Array.isArray(bundle.recipeJson)) {
+      normalizedRecipeJson = JSON.stringify(bundle.recipeJson);
+    } else {
+      throw new Error('This recipe file is not valid.');
+    }
+
+    if (
+      !parsedRecipeJson ||
+      typeof parsedRecipeJson !== 'object' ||
+      Array.isArray(parsedRecipeJson) ||
+      (parsedRecipeJson as Record<string, unknown>)['@context'] !== 'https://schema.org/' ||
+      (parsedRecipeJson as Record<string, unknown>)['@type'] !== 'Recipe'
+    ) {
+      throw new Error('This recipe file is not valid.');
+    }
+  }
+
   return {
     version: bundle.version,
     recipe: {
@@ -144,6 +174,14 @@ export async function parseRecipeBundleFile(file: File): Promise<RecipeShareBund
       sourceUrl: typeof recipe.sourceUrl === 'string' ? recipe.sourceUrl : null,
       sourceName: typeof recipe.sourceName === 'string' ? recipe.sourceName : null,
       category: typeof recipe.category === 'string' ? recipe.category : null,
+      inLanguage: typeof recipe.inLanguage === 'string' ? recipe.inLanguage : null,
+      prepTime: typeof recipe.prepTime === 'string' ? recipe.prepTime : null,
+      cookTime: typeof recipe.cookTime === 'string' ? recipe.cookTime : null,
+      totalTime: typeof recipe.totalTime === 'string' ? recipe.totalTime : null,
+      isVegetarian: typeof recipe.isVegetarian === 'boolean' ? recipe.isVegetarian : null,
+      supperSuitable: typeof recipe.supperSuitable === 'boolean' ? recipe.supperSuitable : null,
+      finishedDishIndex:
+        typeof recipe.finishedDishIndex === 'number' ? recipe.finishedDishIndex : null,
       cuisineType: typeof recipe.cuisineType === 'string' ? recipe.cuisineType : null,
       mealTypes: Array.isArray(recipe.mealTypes)
         ? (recipe.mealTypes.filter(
@@ -152,6 +190,9 @@ export async function parseRecipeBundleFile(file: File): Promise<RecipeShareBund
         : null,
       isSynthesized: recipe.isSynthesized,
     } satisfies ImportedRecipeDto,
+    recipeJson: normalizedRecipeJson,
+    searchIndex: parseSearchSidecar(bundle.searchIndex),
+    ingredientCategories: parseIngredientCategories(bundle.ingredientCategories),
     info: {
       exportedAtUtc: new Date(info.exportedAtUtc),
       bundleSource:
@@ -166,7 +207,7 @@ export async function parseRecipeBundleFile(file: File): Promise<RecipeShareBund
 
 export function createRecipeBundleFile(recipeName: string, bundle: RecipeShareBundleDto): File {
   const payload = {
-    version: bundle.version ?? '1.0',
+    version: bundle.version ?? '2.0',
     recipe: {
       name: bundle.recipe?.name ?? '',
       description: bundle.recipe?.description ?? null,
@@ -176,18 +217,29 @@ export function createRecipeBundleFile(recipeName: string, bundle: RecipeShareBu
       servings: bundle.recipe?.servings ?? null,
       sourceUrl: bundle.recipe?.sourceUrl ?? null,
       sourceName: bundle.recipe?.sourceName ?? null,
+      inLanguage: bundle.recipe?.inLanguage ?? null,
+      prepTime: bundle.recipe?.prepTime ?? null,
+      cookTime: bundle.recipe?.cookTime ?? null,
+      totalTime: bundle.recipe?.totalTime ?? null,
+      isVegetarian: bundle.recipe?.isVegetarian ?? null,
+      supperSuitable: bundle.recipe?.supperSuitable ?? null,
+      finishedDishIndex: bundle.recipe?.finishedDishIndex ?? null,
       cuisineType: bundle.recipe?.cuisineType ?? null,
       mealTypes: bundle.recipe?.mealTypes ?? null,
       notes: bundle.recipe?.notes ?? null,
       rating: bundle.recipe?.rating ?? null,
       isSynthesized: bundle.recipe?.isSynthesized ?? false,
     },
+    recipeJson: bundle.recipeJson ?? null,
+    searchIndex: bundle.searchIndex ?? null,
+    ingredientCategories: bundle.ingredientCategories ?? null,
     info: {
       exportedAtUtc: bundle.info?.exportedAtUtc
         ? new Date(bundle.info.exportedAtUtc).toISOString()
         : new Date().toISOString(),
       bundleSource: 'wfs-share',
       appVersion: bundle.info?.appVersion ?? null,
+      ...(bundle.info?.recipeId ? { recipeId: bundle.info.recipeId } : {}),
     },
     hero: bundle.hero ? toPortableSharedImage(bundle.hero as SharedImageDto) : null,
     originals: (bundle.originals ?? []).map((image) => toPortableSharedImage(image)),
@@ -196,6 +248,60 @@ export function createRecipeBundleFile(recipeName: string, bundle: RecipeShareBu
   return new File([JSON.stringify(payload, null, 2)], `${slugifyRecipeName(recipeName)}.txt`, {
     type: 'text/plain',
   });
+}
+
+function parseSearchSidecar(value: unknown): PortableSearchSidecarDto | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+  const sidecar = value as Record<string, unknown>;
+  if (
+    typeof sidecar.schemaVersion !== 'number' ||
+    typeof sidecar.documentText !== 'string' ||
+    typeof sidecar.searchMetadata !== 'string' ||
+    typeof sidecar.embeddingStatus !== 'string' ||
+    typeof sidecar.sourceFingerprint !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    schemaVersion: sidecar.schemaVersion,
+    documentText: sidecar.documentText,
+    searchMetadata: sidecar.searchMetadata,
+    embeddingModel: typeof sidecar.embeddingModel === 'string' ? sidecar.embeddingModel : null,
+    embeddingVersion:
+      typeof sidecar.embeddingVersion === 'string' ? sidecar.embeddingVersion : null,
+    embeddingStatus: sidecar.embeddingStatus as PortableSearchSidecarDto_embeddingStatus,
+    embeddingFingerprint:
+      typeof sidecar.embeddingFingerprint === 'string' ? sidecar.embeddingFingerprint : null,
+    sourceFingerprint: sidecar.sourceFingerprint,
+    embedding: Array.isArray(sidecar.embedding)
+      ? sidecar.embedding.filter((n): n is number => typeof n === 'number')
+      : null,
+  };
+}
+
+function parseIngredientCategories(value: unknown): PortableIngredientCategoryDto[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const result: PortableIngredientCategoryDto[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const entry = item as Record<string, unknown>;
+    if (
+      typeof entry.normalizedKey === 'string' &&
+      typeof entry.grocerySection === 'string' &&
+      typeof entry.confidence === 'number'
+    ) {
+      result.push({
+        normalizedKey: entry.normalizedKey,
+        grocerySection: entry.grocerySection,
+        confidence: entry.confidence,
+      });
+    }
+  }
+  return result;
 }
 
 function toPortableSharedImage(image: SharedImageDto): {

@@ -6,6 +6,7 @@ import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import {
   parseRecipeSteps,
   projectedCookingSteps,
+  projectionHasScaledStepSpans,
   type CookingStep,
 } from '@/lib/cooking/stepParser';
 import type { IngredientProjection } from '@/lib/api/generated/models';
@@ -16,6 +17,40 @@ import type {
   QuantityNoticeState,
 } from './types';
 import { useProjectionInvalidationProbe } from './useProjectionInvalidationProbe';
+
+function correlateUndatedIngredientSteps(recipe: Recipe | null): Map<string, number[]> {
+  const consuming = new Map<string, Set<number>>();
+  const mentions = new Map<string, Set<number>>();
+  if (!recipe?.instructionSections) return new Map();
+
+  let stepNumber = 0;
+  for (const section of recipe.instructionSections) {
+    for (const step of section.steps ?? []) {
+      stepNumber += 1;
+      for (const binding of step.bindings ?? []) {
+        const lineId = binding.ingredientLineId ? String(binding.ingredientLineId) : '';
+        if (!lineId) continue;
+        const target =
+          String(binding.role ?? '').toLowerCase() === 'mention' ? mentions : consuming;
+        let bucket = target.get(lineId);
+        if (!bucket) {
+          bucket = new Set<number>();
+          target.set(lineId, bucket);
+        }
+        bucket.add(stepNumber);
+      }
+    }
+  }
+
+  const result = new Map<string, number[]>();
+  for (const line of recipe.ingredientLines ?? []) {
+    const lineId = line.id ? String(line.id) : '';
+    if (!lineId) continue;
+    const chosen = consuming.get(lineId) ?? mentions.get(lineId);
+    result.set(lineId, chosen ? [...chosen].sort((a, b) => a - b) : []);
+  }
+  return result;
+}
 
 export interface UseCooksModeProjectionOptions {
   recipeId: string;
@@ -131,20 +166,25 @@ export function useCooksModeProjection(
   const quantityRefreshInFlight = useRef(false);
   const appliedProjection = useRef(projection);
 
-  const rawProjectedSteps = projectedCookingSteps(projection);
-  const hasScaledStepSpans = Boolean(
-    projection?.instructionProjection?.sections?.some((section) =>
-      section.steps?.some((step) =>
-        step.projectedSpans
-          ? step.projectedSpans.some((span) => span.kind === 'scaled')
-          : (projection.instructionProjection?.validatedUses == null ||
-              projection.instructionProjection.validatedUses > 0) &&
-            step.text != null &&
-            step.originalText != null &&
-            step.text !== step.originalText
-      )
-    )
-  );
+  const baseProjectedSteps = projectedCookingSteps(projection);
+  const rawProjectedSteps = baseProjectedSteps
+    ? baseProjectedSteps.map((step, index) => {
+        const parsedMatch =
+          parsedSteps.find(
+            (candidate) =>
+              candidate.sourcePath?.[0] === step.sourcePath?.[0] &&
+              candidate.sourcePath?.[1] === step.sourcePath?.[1]
+          ) ?? (parsedSteps.length === baseProjectedSteps.length ? parsedSteps[index] : undefined);
+        const parsedTitle = parsedMatch?.title?.trim();
+        const hasCustomTitle =
+          Boolean(parsedTitle) &&
+          !/^(?:step|étape)\s+\d+$/i.test(parsedTitle!) &&
+          parsedTitle !==
+            (parsedMatch?.editableInstruction ?? parsedMatch?.instruction ?? '').trim();
+        return hasCustomTitle ? { ...step, title: parsedTitle! } : step;
+      })
+    : null;
+  const hasScaledStepSpans = projectionHasScaledStepSpans(projection);
   const scaled = Boolean(
     projection?.factor != null &&
     projection.factor !== 1 &&
@@ -164,6 +204,7 @@ export function useCooksModeProjection(
           ...step,
           instruction: step.editableInstruction ?? step.instruction,
           activeSpans: step.originalSpans,
+          marginalia: undefined,
         }))
       : rawProjectedSteps.map((step) => ({
           ...step,
@@ -252,15 +293,31 @@ export function useCooksModeProjection(
     }
   };
 
+  const undatedStepMap = ingredientContext ? null : correlateUndatedIngredientSteps(recipeDetails);
   const ingredients: CookingIngredientItem[] = ingredientContext
     ? (projection?.lines ?? []).map((line, index) => ({
         key: `${index}:${line.originalText}`,
         text: effectiveShowOriginal ? (line.originalText ?? '') : ingredientProjectionText(line),
+        sortName: (line.name ?? line.originalText ?? '').trim(),
+        ingredientLineId: line.ingredientLineId ? String(line.ingredientLineId) : null,
+        stepNumbers: (line.stepNumbers ?? []).filter(
+          (num): num is number => typeof num === 'number' && Number.isInteger(num) && num > 0
+        ),
       }))
-    : (recipeDetails?.ingredients ?? []).map((text, index) => ({
-        key: `${index}:${text}`,
-        text,
-      }));
+    : (recipeDetails?.ingredients ?? []).map((text, index) => {
+        const structuredLine =
+          recipeDetails?.ingredientLines?.length === recipeDetails?.ingredients?.length
+            ? recipeDetails?.ingredientLines?.[index]
+            : undefined;
+        const lineId = structuredLine?.id ? String(structuredLine.id) : null;
+        return {
+          key: `${index}:${text}`,
+          text,
+          sortName: (structuredLine?.shopping?.name ?? structuredLine?.description ?? text).trim(),
+          ingredientLineId: lineId,
+          stepNumbers: lineId ? (undatedStepMap?.get(lineId) ?? []) : [],
+        };
+      });
 
   const fallbackIngredients: CookingIngredientItem[] = (recipeDetails?.ingredients ?? []).map(
     (text, index) => ({

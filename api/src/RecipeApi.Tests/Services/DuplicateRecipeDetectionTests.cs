@@ -48,7 +48,7 @@ public sealed class DuplicateRecipeDetectionTests
         {
             Id = Guid.NewGuid(),
             Name = "Crispy Lemon Garlic Chicken",
-            Ingredients = """["2 chicken breasts","3 cloves garlic","1 lemon","2 tbsp olive oil"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["2 chicken breasts","3 cloves garlic","1 lemon","2 tbsp olive oil"]}""",
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow.AddDays(-1)
         };
@@ -56,7 +56,7 @@ public sealed class DuplicateRecipeDetectionTests
         {
             Id = Guid.NewGuid(),
             Name = "Lemon Garlic Chicken",
-            Ingredients = """["2 chicken breasts","3 cloves garlic","1 lemon","1 tbsp butter"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["2 chicken breasts","3 cloves garlic","1 lemon","1 tbsp butter"]}""",
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow
         };

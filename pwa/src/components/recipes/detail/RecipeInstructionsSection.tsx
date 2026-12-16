@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import { StepMarginalia, StepParagraphSegments } from '@/components/cooking/StepCues';
 import { Button } from '@/components/ui/button';
 import {
   originalInstructions,
@@ -9,10 +10,14 @@ import {
   addInstructionSection,
   removeInstructionSection,
 } from '@/lib/recipes/instruction-draft';
-import { parseRecipeSteps, projectedCookingSteps } from '@/lib/cooking/stepParser';
-import { formatCookingInstruction } from '@/lib/cooking/instructionPresentation';
+import {
+  parseRecipeSteps,
+  projectedCookingSteps,
+  projectionHasScaledStepSpans,
+} from '@/lib/cooking/stepParser';
+import { sliceStepParagraphsWithSpans } from '@/lib/cooking/stepSpans';
 import { t, tWithVars } from '@/locales';
-import type { PreviewPortions, Recipe } from '@/lib/api/recipes';
+import type { Recipe } from '@/lib/api/recipes';
 import type { IngredientPreview, IngredientProjection } from '@/lib/api/generated/models/index';
 
 export interface RecipeInstructionsSectionProps {
@@ -21,7 +26,6 @@ export interface RecipeInstructionsSectionProps {
   isSavingRecipe: boolean;
   draftInstructions: unknown[] | undefined;
   setDraftInstructions: React.Dispatch<React.SetStateAction<unknown[] | undefined>>;
-  previewTarget: PreviewPortions | null;
   displayedProjection?: IngredientPreview | IngredientProjection;
 }
 
@@ -31,10 +35,10 @@ export function RecipeInstructionsSection({
   isSavingRecipe,
   draftInstructions,
   setDraftInstructions,
-  previewTarget,
   displayedProjection,
 }: RecipeInstructionsSectionProps) {
   const projectedSteps = projectedCookingSteps(displayedProjection);
+  const hasScaledStepSpans = projectionHasScaledStepSpans(displayedProjection);
   const steps = projectedSteps ?? parseRecipeSteps(recipe.recipeInstructions);
 
   return (
@@ -42,8 +46,9 @@ export function RecipeInstructionsSection({
       <h3 id="recipe-instructions-heading" className="mb-4 text-xl font-semibold text-ink-body">
         {t('recipes.instructions', 'Instructions')}
       </h3>
-      {previewTarget &&
-        !projectedSteps &&
+      {!isEditing &&
+        steps.length > 0 &&
+        !hasScaledStepSpans &&
         displayedProjection?.factor != null &&
         displayedProjection.factor !== 1 &&
         displayedProjection.lines?.some((line) => line.status === 'scaled') && (
@@ -236,15 +241,19 @@ export function RecipeInstructionsSection({
                   {step.index}
                 </span>
                 <div className="min-w-0 whitespace-pre-wrap break-words">
-                  {formatCookingInstruction(
+                  {sliceStepParagraphsWithSpans(
                     projectedSteps
                       ? step.instruction
-                      : (step.editableInstruction ?? step.instruction)
+                      : (step.editableInstruction ?? step.instruction),
+                    projectedSteps ? step.projectedSpans : undefined
                   ).map((paragraph, part) => (
                     <p key={part} className={part ? 'mt-3' : undefined}>
-                      {paragraph}
+                      <StepParagraphSegments segments={paragraph.segments} />
                     </p>
                   ))}
+                  {projectedSteps && step.marginalia ? (
+                    <StepMarginalia marginalia={step.marginalia} />
+                  ) : null}
                 </div>
               </div>
             </li>

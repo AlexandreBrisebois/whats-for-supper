@@ -98,7 +98,7 @@ public class PreparedCalendarMergeTests
     internal static async Task RoundTrip(TestWebApplicationFactory app)
     {
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Prepared pasta", IsSynthesized = true, Servings = 2, Ingredients = "[\"200 g pasta\"]", StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe);
+        var recipe = new Recipe { Name = "Prepared pasta", IsSynthesized = true, Servings = 2, StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe);
         var entry = Entry(recipe.Id); recipe.LastCookedDate = entry.PreparedAtUtc; db.CalendarEvents.Add(entry); await db.SaveChangesAsync();
         var service = scope.ServiceProvider.GetRequiredService<ManagementService>(); await service.BackupAsync();
         var path = Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "calendar-events.json");
@@ -109,7 +109,7 @@ public class PreparedCalendarMergeTests
             var result = await service.RestoreAsync(); Assert.Equal(0, result.Errors); db.ChangeTracker.Clear();
             var saved = await db.CalendarEvents.SingleAsync(); Assert.Equal(entry.Id, saved.Id); Assert.Equal(entry.PreparedAtUtc, saved.PreparedAtUtc); Assert.Equal(6, saved.PreparedServings); Assert.Equal(entry.PreparationPlanToken, saved.PreparationPlanToken);
             Assert.Equal(entry.PreparedAtUtc, (await db.Recipes.SingleAsync()).LastCookedDate);
-            Assert.Equal(2, (await db.Recipes.SingleAsync()).Servings); Assert.Contains("200 g", (await db.Recipes.SingleAsync()).Ingredients);
+            Assert.Equal(2, (await db.Recipes.SingleAsync()).Servings); Assert.Contains("200 g pasta", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(await db.Recipes.SingleAsync()));
         }
         var legacy = JsonNode.Parse(wire)!.AsArray();
         foreach (var field in new[] { "preparedOn", "preparedAtUtc", "preparedServings", "preparedOriginalServings", "preparationPlanToken", "preparationServingVersion" }) legacy[0]!.AsObject().Remove(field);

@@ -78,9 +78,6 @@ public class Recipe
     [Column("raw_metadata", TypeName = "jsonb")]
     public string? RawMetadata { get; set; }
 
-    [Column("ingredients", TypeName = "jsonb")]
-    public string? Ingredients { get; set; }
-
     [Column("structured_content", TypeName = "jsonb")]
     public string? StructuredContent { get; set; }
 
@@ -110,6 +107,18 @@ public class Recipe
 
     [Column("finished_dish_index")]
     public int FinishedDishIndex { get; set; } = -1;
+
+    [Column("content_schema_version")]
+    public int ContentSchemaVersion { get; set; } = 2;
+
+    [Column("in_language")]
+    public string? InLanguage { get; set; }
+
+    [Column("prep_time")]
+    public string? PrepTime { get; set; }
+
+    [Column("cook_time")]
+    public string? CookTime { get; set; }
 
     [ForeignKey(nameof(AddedBy))]
     public FamilyMember? AddedByMember { get; set; }

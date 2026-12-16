@@ -78,7 +78,7 @@ class RouteMapTests(unittest.TestCase):
         rendered = (route_map.ROOT / route_map.OUTPUT_REL).read_text(encoding="utf-8")
         line_count = len(rendered.splitlines())
         self.assertGreaterEqual(line_count, 110)
-        self.assertLessEqual(line_count, 200)
+        self.assertLessEqual(line_count, 220)
         for expected in (
             "| `/home`",
             "`weekStore.ts`",

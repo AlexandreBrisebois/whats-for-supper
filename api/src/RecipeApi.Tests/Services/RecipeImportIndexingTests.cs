@@ -68,7 +68,7 @@ public sealed class RecipeImportIndexingTests
     {
         await using var db = TestDbContextFactory.Create();
         var orchestrator = await CreateOrchestratorAsync(db);
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Spaghetti", Ingredients = """["pasta","tomatoes"]""", IsReady = true, IsDiscoverable = true };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Spaghetti", RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["pasta","tomatoes"]}""", IsReady = true, IsDiscoverable = true };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
         var processor = new QueueRecipeSearchIndexProcessor(db, orchestrator);

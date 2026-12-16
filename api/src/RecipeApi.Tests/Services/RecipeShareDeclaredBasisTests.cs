@@ -24,7 +24,7 @@ public sealed class RecipeShareDeclaredBasisTests
         var id = Guid.NewGuid();
         using var response = await client.PostAsJsonAsync("/api/recipes/import-bundle", new
         {
-            version = "1.0",
+            version = "2.0",
             recipe = new
             {
                 name = "Shared declared portions",
@@ -33,6 +33,37 @@ public sealed class RecipeShareDeclaredBasisTests
                 instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook the pasta." } } } },
                 isSynthesized = false
             },
+            recipeJson = """
+                {
+                  "@context": "https://schema.org/",
+                  "@type": "Recipe",
+                  "inLanguage": "en",
+                  "name": "Shared declared portions",
+                  "recipeYield": "4 portions",
+                  "recipeIngredient": ["200 g pasta"],
+                  "supply": [
+                    { "@type": "HowToSupply", "identifier": "supply-01-pasta", "name": "pasta", "description": "200 g pasta", "requiredQuantity": { "@type": "QuantitativeValue", "value": 200, "unitText": "g" } }
+                  ],
+                  "tool": [],
+                  "recipeInstructions": [
+                    {
+                      "@type": "HowToSection",
+                      "identifier": "section-01",
+                      "position": 1,
+                      "name": "Cook",
+                      "itemListElement": [
+                        {
+                          "@type": "HowToStep",
+                          "identifier": "step-01-01",
+                          "position": 1,
+                          "text": "Cook the pasta.",
+                          "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook the pasta." }]
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """,
             info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow },
             originals = Array.Empty<object>()
         });
@@ -67,7 +98,7 @@ public sealed class RecipeShareDeclaredBasisTests
         var id = Guid.NewGuid();
         using var response = await client.PostAsJsonAsync("/api/recipes/import-bundle", new
         {
-            version = "1.0",
+            version = "2.0",
             recipe = new
             {
                 name = "Invalid declared portions",
@@ -76,6 +107,36 @@ public sealed class RecipeShareDeclaredBasisTests
                 instructions = new[] { new { name = "Cook", itemListElement = new[] { new { text = "Cook the pasta." } } } },
                 isSynthesized = false
             },
+            recipeJson = """
+                {
+                  "@context": "https://schema.org/",
+                  "@type": "Recipe",
+                  "inLanguage": "en",
+                  "name": "Invalid declared portions",
+                  "recipeIngredient": ["200 g pasta"],
+                  "supply": [
+                    { "@type": "HowToSupply", "identifier": "supply-01-pasta", "name": "pasta", "description": "200 g pasta" }
+                  ],
+                  "tool": [],
+                  "recipeInstructions": [
+                    {
+                      "@type": "HowToSection",
+                      "identifier": "section-01",
+                      "position": 1,
+                      "name": "Cook",
+                      "itemListElement": [
+                        {
+                          "@type": "HowToStep",
+                          "identifier": "step-01-01",
+                          "position": 1,
+                          "text": "Cook the pasta.",
+                          "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook the pasta." }]
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """,
             info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow },
             originals = Array.Empty<object>()
         });

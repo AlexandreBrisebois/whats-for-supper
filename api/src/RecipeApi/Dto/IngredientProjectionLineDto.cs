@@ -1,16 +1,21 @@
+using System.Text.Json.Serialization;
+
 namespace RecipeApi.Dto;
 
 public record IngredientProjectionLineDto
 {
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public GroceryQuantityObservation GroceryObservation { get; init; } = new(null, "unresolved");
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public Guid? SavedIngredientLineId { get; init; }
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonPropertyName("ingredientLineId")]
+    public Guid? IngredientLineId => SavedIngredientLineId;
+    public int[] StepNumbers { get; set; } = [];
+    [JsonIgnore]
     public string? GroceryPurchaseIdentity { get; init; }
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public RecipePackageDto? GroceryPackage { get; init; }
-    [System.Text.Json.Serialization.JsonIgnore]
+    [JsonIgnore]
     public Guid? GroceryFoodId { get; init; }
     public required string OriginalText { get; set; }
     public string? DisplayText { get; set; }

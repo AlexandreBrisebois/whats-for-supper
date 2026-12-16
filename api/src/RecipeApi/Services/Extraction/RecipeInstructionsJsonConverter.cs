@@ -65,6 +65,12 @@ internal sealed class RecipeInstructionsJsonConverter : JsonConverter<List<HowTo
     {
         var section = new HowToSection
         {
+            Identifier = element.TryGetPropertyIgnoreCase("identifier", out var secId) && secId.ValueKind == JsonValueKind.String
+                ? secId.GetString()
+                : null,
+            Position = element.TryGetPropertyIgnoreCase("position", out var secPos) && secPos.ValueKind == JsonValueKind.Number && secPos.TryGetInt32(out var posVal)
+                ? posVal
+                : null,
             Name = element.TryGetPropertyIgnoreCase("name", out var name) && name.ValueKind == JsonValueKind.String
                 ? name.GetString()
                 : null,
@@ -79,9 +85,19 @@ internal sealed class RecipeInstructionsJsonConverter : JsonConverter<List<HowTo
                 {
                     AddStep(section.ItemListElement, step);
                 }
-                else if (step.ValueKind == JsonValueKind.Object && step.TryGetPropertyIgnoreCase("text", out var text))
+                else if (step.ValueKind == JsonValueKind.Object && step.TryGetPropertyIgnoreCase("text", out var text)
+                    && text.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(text.GetString()))
                 {
-                    AddStep(section.ItemListElement, text);
+                    section.ItemListElement.Add(new HowToStep
+                    {
+                        Identifier = step.TryGetPropertyIgnoreCase("identifier", out var stId) && stId.ValueKind == JsonValueKind.String
+                            ? stId.GetString()
+                            : null,
+                        Position = step.TryGetPropertyIgnoreCase("position", out var stPos) && stPos.ValueKind == JsonValueKind.Number && stPos.TryGetInt32(out var stPosVal)
+                            ? stPosVal
+                            : null,
+                        Text = text.GetString()
+                    });
                 }
             }
         }

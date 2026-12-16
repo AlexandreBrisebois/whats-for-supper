@@ -5,7 +5,7 @@ WHERE vote = 1
 GROUP BY recipe_id;
 
 CREATE OR REPLACE VIEW vw_discovery_recipes AS
-SELECT r.id, r.name, r.cuisine_type, r.meal_types, r.description, r.ingredients, r.image_count, r.total_time, r.is_vegetarian, r.last_cooked_date, r.created_at, r.finished_dish_index,
+SELECT r.id, r.name, r.cuisine_type, r.meal_types, r.description, r.structured_content, r.raw_metadata, r.image_count, r.total_time, r.is_vegetarian, r.last_cooked_date, r.created_at, r.finished_dish_index,
 COALESCE(v.vote_count, 0) AS vote_count, r.supper_suitable, r.servings
 FROM recipes r
 LEFT JOIN (SELECT recipe_id, count(recipe_id) AS vote_count FROM recipe_votes WHERE vote = 1 GROUP BY recipe_id) v ON r.id = v.recipe_id
@@ -23,7 +23,6 @@ BEGIN
         NEW.structured_content IS NULL OR
         ((NEW.source_url IS DISTINCT FROM OLD.source_url OR
           NEW.raw_metadata IS DISTINCT FROM OLD.raw_metadata OR
-          NEW.ingredients IS DISTINCT FROM OLD.ingredients OR
           NEW.servings IS DISTINCT FROM OLD.servings OR
           NEW.structured_content IS DISTINCT FROM OLD.structured_content) AND
          NEW.structured_content->>'contentRevision' IS NOT DISTINCT FROM OLD.structured_content->>'contentRevision')

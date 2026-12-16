@@ -17,7 +17,7 @@ public partial class OnlineRecoveryPostgresTests
     public async Task PreparedSupper_ExactRecoveryRoundTripPreservesReceiptAndReplacesDestinationMembership()
     {
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Original pasta", Servings = 2, Ingredients = "[\"200 g pasta\"]", LastCookedDate = DateTimeOffset.Parse("2026-10-13T12:00:00Z") };
+        var recipe = new Recipe { Name = "Original pasta", Servings = 2, RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"200 g pasta\"]}", LastCookedDate = DateTimeOffset.Parse("2026-10-13T12:00:00Z") };
         db.Recipes.Add(recipe); var entry = PreparedCalendarMergeTests.Entry(recipe.Id); db.CalendarEvents.Add(entry); await db.SaveChangesAsync();
         var service = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(); var snapshot = await service.CaptureAsync(CancellationToken.None);
         db.CalendarEvents.Remove(entry); db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = new(2026, 10, 18), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }); recipe.Servings = 9; await db.SaveChangesAsync();
@@ -27,7 +27,7 @@ public partial class OnlineRecoveryPostgresTests
             var restored = await db.CalendarEvents.SingleAsync(); Assert.Equal(entry.Id, restored.Id); Assert.Equal(entry.Date, restored.Date);
             Assert.Equal(entry.PreparedOn, restored.PreparedOn); Assert.Equal(entry.PreparedAtUtc, restored.PreparedAtUtc); Assert.Equal(6, restored.PreparedServings); Assert.Equal(2, restored.PreparedOriginalServings);
             Assert.Equal(entry.PreparationPlanToken, restored.PreparationPlanToken); Assert.Equal(entry.PreparationServingVersion, restored.PreparationServingVersion);
-            var original = await db.Recipes.SingleAsync(); Assert.Equal(2, original.Servings); Assert.Contains("200 g", original.Ingredients); Assert.Equal(entry.PreparedAtUtc, original.LastCookedDate);
+            var original = await db.Recipes.SingleAsync(); Assert.Equal(2, original.Servings); Assert.Contains("200 g pasta", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(original)); Assert.Equal(entry.PreparedAtUtc, original.LastCookedDate);
         }
     }
 

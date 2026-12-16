@@ -44,6 +44,27 @@ public class ImportedRecipeDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Category { get; set; }
 
+    [JsonPropertyName("inLanguage")]
+    public string? InLanguage { get; set; }
+
+    [JsonPropertyName("prepTime")]
+    public string? PrepTime { get; set; }
+
+    [JsonPropertyName("cookTime")]
+    public string? CookTime { get; set; }
+
+    [JsonPropertyName("totalTime")]
+    public string? TotalTime { get; set; }
+
+    [JsonPropertyName("isVegetarian")]
+    public bool? IsVegetarian { get; set; }
+
+    [JsonPropertyName("supperSuitable")]
+    public bool? SupperSuitable { get; set; }
+
+    [JsonPropertyName("finishedDishIndex")]
+    public int? FinishedDishIndex { get; set; }
+
     [JsonPropertyName("cuisineType")]
     public string? CuisineType { get; set; }
 

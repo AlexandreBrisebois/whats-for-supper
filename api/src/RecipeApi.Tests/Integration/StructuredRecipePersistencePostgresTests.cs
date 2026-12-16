@@ -1,4 +1,3 @@
-using RecipeApi.Services.Recipes;
 using RecipeApi.Tests.Infrastructure;
 using System.Net;
 using System.Text.Json;
@@ -27,7 +26,6 @@ public sealed class StructuredRecipePersistencePostgresTests(ITestOutputHelper o
         await TomorrowPushPostgresTests.ResetToLegacyAsync(db, Id, recipe =>
         {
             recipe.Servings = null;
-            recipe.Ingredients = """["⅓ cup flour","mystery garnish","2–3 cloves garlic","salt","salt"]""";
             recipe.RawMetadata = """{"recipeIngredient":["⅓ cup flour","mystery garnish","2–3 cloves garlic","salt","salt"],"supply":[{"name":"garlic","quantity":2,"unitText":"cloves"},{"name":"flour","quantity":0.33,"unitText":"cup"},{"name":"salt","quantity":9}],"recipeInstructions":[{"@type":"HowToStep","text":"Mix."}]}""";
         });
     }
@@ -44,7 +42,7 @@ public sealed class StructuredRecipePersistencePostgresTests(ITestOutputHelper o
             authority: null,
             origin: "unknown",
             explicitServings: recipe.Servings,
-            overrideIngredientTexts: RecipeMapper.DeserializeIngredients(recipe.Ingredients));
+            overrideIngredientTexts: ["⅓ cup flour", "mystery garnish", "2–3 cloves garlic", "salt", "salt"]);
         recipe.StructuredContent = JsonSerializer.Serialize(content, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         await db.SaveChangesAsync();
         return content;

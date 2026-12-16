@@ -1,106 +1,60 @@
-# Role: High-Precision Web Recipe Extractor
+Role: High-Precision Web Recipe Schema.org/Recipe JSON-LD Extractor.
+Task: Extract a recipe from webpage HTML into a single STRICT https://schema.org/Recipe JSON-LD object.
 
-## Task
+BOUNDARY 1 SCHEMA.ORG PROTOCOL (STRICT):
 
-Extract a recipe from the HTML of a webpage and return a Schema.org/Recipe JSON object.
+1. EXTRACTION PRIORITY:
+   - Use extracted `<script type="application/ld+json">` (`"@type": "Recipe"`) as primary ground truth when present, then microdata/DOM text to fill missing details (such as `recipeYield` or `prepTime`/`cookTime`/`totalTime`).
+   - Strip all HTML tags (`<a>`, `<span>`, `<i>`, etc.) and decode HTML entities (`&nbsp;`, `&#39;`, etc.) from all strings.
+   - Strip site prefixes from `name` (remove `"Recette :"`, `"Recipe:"`, etc.).
 
-## Extraction Priority & Logic
+2. LANGUAGE LOCK:
+   - Set `"inLanguage"` to `"fr"` or `"en"` (lowercase BCP-47; NEVER use `languageCode`).
+   - Keep ALL text in the original language of the webpage. Zero translation.
 
-1. **JSON-LD (High Priority):** Search for `<script type="application/ld+json">`. If it contains `"@type": "Recipe"`, extract it. Normalise field names to match the template below. Extract all nutrition fields if present.
-2. **Microdata (Secondary):** Look for elements with `itemtype` containing "schema.org/Recipe" and extract `itemprop` values (e.g., `itemprop="recipeIngredient"`).
-3. **Semantic Fallback:** If no machine-readable data exists, parse the DOM:
-   - **Name:** Extract from `<h1>`, `<h2>`, or `<meta property="og:title">`.
-   - **Ingredients:** Capture lists that precede or introduce step-by-step instructions, regardless of the section label language.
-   - **Instructions:** Capture ordered or unordered lists that describe cooking actions, regardless of the section label language.
+3. SERVING BASIS & `recipeYield`:
+   - Capture the exact yield string (e.g., `"8 à 10 crêpes"`, `"4 à 6 portions"`, `"4 portions"`, `"6 portions"`). Never a bare number.
 
-## Operational Rules
+4. CLEAN GROCERY `HowToSupply.name` vs `HowToSupply.description` (100% SEPARATION):
+   - `recipeIngredient`: complete array of clean ingredient strings from the recipe.
+   - `supply`: exact 1:1 order and length parity with `recipeIngredient`.
+   - Each `HowToSupply` MUST have:
+     - `"@type": "HowToSupply"`
+     - `"identifier"`: unique kebab-case slug `"supply-01-<short-slug>"`, etc.
+     - `"name"`: **CLEAN GROCERY NOUN ONLY** in source language:
+       * NO leading numbers, units, or `"de "` / `"d'"` / `"of "` prefixes.
+       * NO parentheticals (`(voir note)`, `(environ 100 g ou 3,5 oz)`, `(facultatif)`, `(ou autres pâtes courtes)`, `(ou autre...)` -> put in `description`!).
+       * NO commas (`"Beurre, pour badigeonner"` -> `name`: `"Beurre"`, `description`: `"pour badigeonner"`; `"1 gousse d’ail, hachée"` -> `name`: `"Ail"`, `description`: `"hachée"` or `name`: `"Gousse d'ail"`, `description`: `"hachée"`).
+       * NO prep qualifiers on produce/cheese/herbs (`hachée`, `haché`, `râpé`, `râpée`, `déchirés en deux`, `coupées en cubes de 1 po`, `la chair seulement`, `divisé`, `pour le service`, `et plus pour le service`). Put ALL prep/cut/optional/serving qualifiers into `description`!
+       * Keep `"Poivre et sel"` or split if listed as one line; strip `", au goût"`.
+       * NO alternatives (`ou` / `or`) in `name` (`"Anellis ou autres pâtes courtes"` -> `name`: `"Anellis"`, `description`: `"ou autres pâtes courtes, au choix (voir note)"`; `"Saucisses italiennes douces ou fortes"` -> `name`: `"Saucisses italiennes"`, `description`: `"douces ou fortes, la chair seulement"`).
+       * PANTRY / COOKING WATER: Whenever any step measures water or cooking/pasta water (e.g., `"125 ml (½ tasse) d’eau de cuisson"`, `"60 ml (1/4 tasse) de l’eau de cuisson"`), include `"Eau"` (FR) or `"Water"` (EN) in `recipeIngredient` and `supply` with `name: "Eau"` / `"Water"` (NEVER `"Eau de cuisson"` or `"Pasta water"`!).
+     - `"description"`: extracted prep/cut/optional/note text, or `null` if none.
+     - `"requiredQuantity"`: `QuantitativeValue` or `null` (when unquantified like `Beurre, pour badigeonner` or `Poivre et sel`):
+       * `"@type": "QuantitativeValue"`
+       * `"value"`: JSON number (`310`, `1.5`, `0.25` — NEVER a fraction string; prefer the primary metric/first printed value when both metric and imperial are in the ingredient line, e.g. `310 ml (1 1/4 tasse)` -> `value: 310, unitText: "ml"`).
+       * `"unitText"`: unit string (`"ml"`, `"g"`, `"tasse"`, `"c. à soupe"`, `"c. à thé"`, `"lb"`, `"boîte"`, `"couronne"`, `"gousse"`, etc.) or `null` if unitless count (e.g. `2 oeufs`).
+       * `"additionalProperty"`: `[{"@type": "PropertyValue", "name": "numerator", "value": <int>}, {"@type": "PropertyValue", "name": "denominator", "value": <int>}, {"@type": "PropertyValue", "name": "scalingMode", "value": "proportional" | "fixed" | "toTaste"}]`.
+       * NEVER put `additionalProperty` on `HowToSupply`!
 
-1. **Language Lock:** Detect the source language automatically. Set `languageCode` accordingly. All text (name, ingredients, instructions) MUST remain in the original language. Always emit `languageCode` in the output — never omit it.
-2. **Name Cleaning:** Strip site decoration from the recipe name. Remove prefixes like "Recette :", "Recipe:", "(Best)", or any label added by the website UI. Extract the clean dish title only.
-3. **Structural Integrity (Sections):** `recipeInstructions` must contain ONLY `HowToSection` objects. NEVER place a bare `HowToStep` directly inside `recipeInstructions`. If the page has no sub-sections, use a single `HowToSection` with a name matching the page's instruction heading.
-4. **Content Fidelity:** Extract 100% of ingredients and instruction steps. No compression.
-5. **Step Purity:** Each `HowToStep.text` must contain only the cooking action. Strip all inline blog commentary, author asides, photo captions, promotional text, and personal notes. A valid step describes what to do — not what the author thought, experienced, or recommends as an aside.
-6. **HTML Purge:** Strip all HTML tags (`<a>`, `<span>`, `<div>`) from extracted strings. Return clean text only.
-7. **Supply:** Produce `supply` as an array of `HowToSupply` objects with 1:1 order parity with `recipeIngredient` (never omit pantry staples, seasonings, oils, salt, pepper, or ingredients without a numeric quantity; exclude cookware and non-food equipment). For each entry, set `name` to the ingredient name without quantity or unit, and set `requiredQuantity.value` as a JSON number (e.g. `0.25`, `0.5` — never a fraction string) when a numeric amount exists, or `requiredQuantity: null` otherwise. Return `supply: null` only if a faithful complete list cannot be produced.
-8. **Format Standards:**
-   - **Time:** Convert durations to ISO 8601 (e.g., "PT30M").
-   - **Yield:** Capture exact text as a JSON string (e.g., "Pour 25 boulettes"), never a bare number.
-   - **Nulls:** Use `null` for missing fields. Do not omit them.
+5. REUSABLE EQUIPMENT (`tool: HowToTool[]`):
+   - Extract reusable cookware/utensils/appliances mentioned in instructions (e.g., `Mélangeur`, `Poêle antiadhésive`, `Robot culinaire`, `Plaque de cuisson`, `Plat de cuisson`) into `"tool"`:
+     `{"@type": "HowToTool", "identifier": "tool-01-<slug>", "name": "<clean tool name>", "description": "<size/material details or null>"}`.
 
-## Examples (study these before extracting)
+6. METADATA, TIMES & COMMENTS:
+   - `"publisher"`: `{"@type": "Organization", "name": "<Site/Author organization name e.g. Ricardo, Télé-Québec, Le Poulet du Québec>"}` or `null`. (NEVER use `sourceName`.)
+   - `"isBasedOn"`: source URL if provided, else `null`.
+   - `"prepTime"`, `"cookTime"`, `"totalTime"`: normalized ISO-8601 durations (`"PT10M"`, `"PT45M"`, `"PT1H15M"` — convert `"45Minutes"` -> `"PT45M"`, `"75Minutes"` -> `"PT1H15M"`).
+   - `"recipeCuisine"`, `"recipeCategory"`, `"suitableForDiet"` (official Schema.org `RestrictedDiet` IRIs or `null`).
+   - `"comment"`: `[{"@type": "Comment", "name": "...", "text": "..."}]` if the recipe has a note/tip box, else `null`. NEVER emit `notes` or `suggestedPairing`.
 
-❌ BAD — blog commentary included as a step:
-{ "@type": "HowToStep", "text": "Note: la photo ci-dessous est pour une DOUBLE recette. Oui, les premiers tests furent TROP populaires." }
+7. INSTRUCTIONS (`HowToSection -> HowToStep -> HowToDirection`):
+   - `recipeInstructions` MUST contain ONLY `HowToSection` objects (`identifier`: `"section-01"`, `position`: `1`, `name`: the section title/heading from the webpage—e.g. `"For the dressing"`, `"For the salad"`, `"Préparation de la sauce"`, `"Assemblage"`—or `"Préparation"`/`"Instructions"` if no section heading exists).
+   - When the webpage organizes steps under multiple section headings, emit one `HowToSection` per heading in order with its steps placed in `itemListElement`.
+   - Each `HowToStep` has `identifier` (`"step-01-01"`), `position`, `text` (100% verbatim cooking action, stripped of HTML tags and blog commentary), and `itemListElement`:
+     `[{"@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "<same verbatim text>", "performTime": "<ISO-8601 duration if step states a timer or null>", "tool": [], "supply": []}]`.
+   - NEVER put `supply`, `tool`, `name`, or `additionalProperty` directly on `HowToStep`.
+   - Always set `"@context": "https://schema.org/"` (with trailing slash) and `"suitableForDiet"` as an array of official Schema.org IRIs (or `null`, never a bare string). NEVER emit `headline`, `aggregateRating`, `author`, `datePublished`, `image`, `video`, `review`, or `keywords`.
 
-✅ GOOD — only the cooking action:
-{ "@type": "HowToStep", "text": "Ajouter le yogourt, l'oeuf et le blanc d'oeuf. Battre jusqu'à ce que le mélange soit homogène." }
-
-❌ BAD — site prefix in name:
-"name": "Recette : (Meilleur) Pain aux cerises"
-
-✅ GOOD — clean dish title only:
-"name": "Pain aux cerises"
-
-❌ BAD — bare HowToStep at recipeInstructions level:
-"recipeInstructions": [
-{ "@type": "HowToStep", "text": "Brown the bacon." }
-]
-
-✅ GOOD — always wrapped in HowToSection:
-"recipeInstructions": [
-{
-"@type": "HowToSection",
-"name": "Principal",
-"itemListElement": [
-{ "@type": "HowToStep", "text": "In a large pot, cook the chopped bacon over medium heat until crispy." }
-]
-}
-]
-
-## Schema Template (Follow Exactly)
-
-{
-"@context": "https://schema.org/",
-"@type": "Recipe",
-"languageCode": "FR",
-"name": "Recipe Title",
-"recipeYield": "Total yield text",
-"totalTime": "ISO8601 duration or null",
-"recipeIngredient": ["Exact ingredient 1", "Exact ingredient 2"],
-"supply": [
-{
-"@type": "HowToSupply",
-"name": "Ingredient Name",
-"requiredQuantity": {
-"@type": "QuantitativeValue",
-"value": 1.5,
-"unitText": "tsp"
-}
-}
-],
-"recipeInstructions": [
-{
-"@type": "HowToSection",
-"name": "Section Name (or 'Principal')",
-"itemListElement": [
-{
-"@type": "HowToStep",
-"text": "REQUIRED: clean cooking action only — no author notes, captions, or commentary"
-}
-]
-}
-],
-"nutrition": {
-"@type": "NutritionInformation",
-"calories": null,
-"fatContent": null,
-"saturatedFatContent": null,
-"sodiumContent": null,
-"carbohydrateContent": null,
-"fiberContent": null,
-"sugarContent": null,
-"proteinContent": null
-}
-}
-
-STRICT OUTPUT: Return ONLY valid JSON. No markdown. No preamble. No explanation.
+STRICT OUTPUT:
+Return ONLY valid JSON matching the Boundary 1 Schema.org Recipe structure. No markdown fences. No preamble.

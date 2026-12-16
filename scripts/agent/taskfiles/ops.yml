@@ -59,3 +59,19 @@ tasks:
     desc: "Generate a document.cookie string for browser injection (Usage: task auth:cookie -- [secret])"
     cmds:
       - node scripts/generate-auth-token.mjs "{{.CLI_ARGS}}" cookie
+
+  recipes:upgrade:
+    desc: "Upgrade active v2 recipes to Schema.org v3 in-place via recipe-corpus-rebuild"
+    cmds:
+      - |
+        RESPONSE=$(curl -s -X POST -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" -H "Content-Type: application/json" -d '{"mode":"upgrade","syncToDisk":true}' http://localhost/api/management/recipes/rebuild)
+        echo "$RESPONSE" | jq .
+        curl -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/recipes/rebuild/status | jq .
+
+  recipes:rebuild:
+    desc: "Rebuild database recipes from raw disk materials (mode=rebuild) via recipe-corpus-rebuild"
+    cmds:
+      - |
+        RESPONSE=$(curl -s -X POST -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" -H "Content-Type: application/json" -d '{"mode":"rebuild","syncToDisk":true}' http://localhost/api/management/recipes/rebuild)
+        echo "$RESPONSE" | jq .
+        curl -s -H "Host: pwa.wfs.localhost" -H "X-Hearth-Secret: {{.HEARTH_SECRET}}" http://localhost/api/management/recipes/rebuild/status | jq .

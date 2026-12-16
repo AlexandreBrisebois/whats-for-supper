@@ -91,11 +91,10 @@ public class SyncRecipeProcessor(
                     {
                         tracked.Notes = notesProp.GetString()!.Trim();
                     }
-                    tracked.RawMetadata = StructuredRecipeContentStore.ToSchemaOrgJson(content, rawJson, tracked.Name, tracked.Description);
+                    tracked.RawMetadata = StructuredRecipeContentStore.ToSchemaOrgJson(content, rawJson, tracked.Name, tracked.Description, recipeId: recipeId);
                     tracked.StructuredContent = JsonSerializer.Serialize(content, new JsonSerializerOptions(JsonSerializerDefaults.Web));
                     tracked.FoodMappingEvidence = evidence;
                     tracked.Servings = content.Servings;
-                    tracked.Ingredients = JsonSerializer.Serialize(content.IngredientLines.Select(StructuredRecipeContentStore.Render));
                     tracked.UpdatedAt = clock.UtcNow;
                     await db.SaveChangesAsync(ct);
                 }

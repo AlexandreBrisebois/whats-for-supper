@@ -65,7 +65,7 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "tonight-and-cooking",
         "Cooks Mode, Step Scaling & Prepared Status",
         "`CooksMode.tsx`, `CookingStepProjection`",
-        "`ScheduleService.Preparation`, `CookingStepRelationshipProducer`",
+        "`ScheduleService.Preparation`, `CookingStepBindingValidator`, `CookingStepTextProjector`",
         ("tonight", "planning"),
     ),
     "recipe-rotation": (

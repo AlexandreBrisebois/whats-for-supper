@@ -37,7 +37,7 @@ public class HybridSearchTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = name,
             Description = description,
-            Ingredients = """["ingredient1","ingredient2"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["ingredient1","ingredient2"]}""",
             Rating = RecipeRating.Unknown,
             IsDiscoverable = true,
             CreatedAt = DateTimeOffset.UtcNow,
@@ -140,7 +140,7 @@ public class HybridSearchTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Backfill Test Recipe",
             Description = "For backfill test",
-            Ingredients = """["chicken"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["chicken"]}""",
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };
@@ -183,7 +183,7 @@ public class HybridSearchTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Stale Guard Test",
             Description = "Test for stale job guard",
-            Ingredients = """["beef"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["beef"]}""",
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };
@@ -229,7 +229,7 @@ public class HybridSearchTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "To Be Deleted",
             Description = "Will be hard deleted",
-            Ingredients = """["egg"]""",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["egg"]}""",
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         };

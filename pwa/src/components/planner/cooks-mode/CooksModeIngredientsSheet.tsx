@@ -30,7 +30,7 @@ export function CooksModeIngredientsSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[130] flex items-end justify-center bg-charcoal/45 pt-10 backdrop-blur-sm"
+      className="fixed inset-0 z-[130] flex items-end justify-center bg-charcoal/45 pt-2 backdrop-blur-sm"
       onClick={handleClose}
     >
       <div
@@ -41,16 +41,16 @@ export function CooksModeIngredientsSheet({
         aria-label={t('cook.ingredients', 'Ingredients')}
         data-testid="cooks-mode-ingredients-sheet"
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[82dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-chrome-line bg-cream shadow-2xl"
+        className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-chrome-line bg-cream shadow-2xl"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-chrome-line px-5 py-3">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-heading text-xl font-bold leading-tight text-ink-body">
-              <span>{t('cook.ingredients', 'Ingredients')}</span>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-chrome-line px-4 py-1.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-heading text-base font-bold leading-tight text-ink-body sm:text-lg">
+              <span className="break-words">{t('cook.ingredients', 'Ingredients')}</span>
               {prepProps.displayedServings != null ? (
                 <span
                   data-testid="cooking-portion-context"
-                  className={`font-semibold ${prepProps.showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
+                  className={`break-words font-semibold ${prepProps.showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
                 >
                   ·{' '}
                   {tWithVars('recipes.portionCount', '{{count}} portions', {
@@ -72,7 +72,10 @@ export function CooksModeIngredientsSheet({
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-4">
+        <div
+          data-testid="cooks-mode-ingredients-sheet-scroll"
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1.5"
+        >
           <CooksModeIngredientsPrep {...prepProps} spreadColumn hideHeader />
         </div>
       </div>

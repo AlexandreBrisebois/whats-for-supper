@@ -58,8 +58,8 @@ export function deserializeIntoManagementRecipesExportAcceptedResponse400Error(
  */
 export interface ExportRequestBuilder extends BaseRequestBuilder<ExportRequestBuilder> {
   /**
-   * Trigger an asynchronous disconnected recipe export
-   * @param body The request body
+   * Exports active recipes into a schemaVersion 2 portable archive with strict Boundary 1 Schema.org v3 recipe.json, PII-scrubbed recipe.info (includeNotes defaults to false), search.index.json embeddings, ingredient-categories.csv, hero.webp, and original//*.
+   * @param body Triggers a Boundary 3 Zero-PII / Zero-AI library archive export (manifest schemaVersion 2) containing strict Schema.org v3 recipe.json with HowToDirection bindings, PII-scrubbed recipe.info, search.index.json embeddings, ingredient-categories.csv, hero.webp, and original//*.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<ManagementRecipesExportAcceptedResponse>}
    * @throws {ManagementRecipesExportAcceptedResponse400Error} error when the service returns a 400 status code
@@ -70,8 +70,8 @@ export interface ExportRequestBuilder extends BaseRequestBuilder<ExportRequestBu
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<ManagementRecipesExportAcceptedResponse | undefined>;
   /**
-   * Trigger an asynchronous disconnected recipe export
-   * @param body The request body
+   * Exports active recipes into a schemaVersion 2 portable archive with strict Boundary 1 Schema.org v3 recipe.json, PII-scrubbed recipe.info (includeNotes defaults to false), search.index.json embeddings, ingredient-categories.csv, hero.webp, and original//*.
+   * @param body Triggers a Boundary 3 Zero-PII / Zero-AI library archive export (manifest schemaVersion 2) containing strict Schema.org v3 recipe.json with HowToDirection bindings, PII-scrubbed recipe.info, search.index.json embeddings, ingredient-categories.csv, hero.webp, and original//*.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */

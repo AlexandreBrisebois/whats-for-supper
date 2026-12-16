@@ -123,4 +123,33 @@ export async function registerLibraryMaintenanceRoutes(ctx: MockCommonContext): 
       }),
     });
   });
+
+  await page.route('**/api/management/recipes/rebuild', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    if (ctx.recoveryOptions.demoMode) return refuseDemoManagement(route);
+    await ctx.fulfill(route, {
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        message: 'Corpus rebuild task enqueued.',
+        taskId: MOCK_IDS.RECIPE_LASAGNA,
+      }),
+    });
+  });
+
+  await page.route('**/api/management/recipes/rebuild/status', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await ctx.fulfill(route, {
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        total: 0,
+        v3Ready: 0,
+        legacy: 0,
+        inProgress: 0,
+        failed: 0,
+        failedRecipes: [],
+      }),
+    });
+  });
 }

@@ -48,7 +48,9 @@ export function createRefreshHandlers(
               recipe.id,
               recipe.id === known?.id
                 ? projection.knownLines(target)
-                : recipe.id && projection.recipeSource(recipe.id).contentSchemaVersion === 2
+                : recipe.id &&
+                    (projection.recipeSource(recipe.id).contentSchemaVersion === 2 ||
+                      projection.recipeSource(recipe.id).contentSchemaVersion === 3)
                   ? structuredIngredientLines(projection.recipeSource(recipe.id), target)
                   : (recipe.ingredients ?? null),
             ]),
@@ -86,7 +88,8 @@ export function createRefreshHandlers(
           ...unrelated,
           ...(occurrences.length === 0
             ? []
-            : projection.recipeSource(known.id).contentSchemaVersion === 2
+            : projection.recipeSource(known.id).contentSchemaVersion === 2 ||
+                projection.recipeSource(known.id).contentSchemaVersion === 3
               ? declaredPackageGroceryRows(
                   projection.knownLines(null).map((line, index) => ({
                     displayName: line.name,
@@ -140,7 +143,8 @@ export function createRefreshHandlers(
                   typeof id === 'string' &&
                   id.length > 0 &&
                   id !== known?.id &&
-                  projection.recipeSource(id).contentSchemaVersion === 2
+                  (projection.recipeSource(id).contentSchemaVersion === 2 ||
+                    projection.recipeSource(id).contentSchemaVersion === 3)
               )
           )
         ),

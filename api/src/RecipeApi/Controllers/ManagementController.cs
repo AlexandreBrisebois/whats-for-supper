@@ -16,7 +16,8 @@ public class ManagementController(
     ManagementQueryService queries,
     DemoModeOptions demoModeOptions,
     RecoverySnapshotService recovery,
-    CronScheduleCalculator scheduleCalculator) : ControllerBase
+    CronScheduleCalculator scheduleCalculator,
+    RecipeCorpusRebuildService corpusRebuild) : ControllerBase
 {
     [HttpPost("sync/to-disk")]
     public async Task<IActionResult> SyncToDisk()
@@ -205,6 +206,71 @@ public class ManagementController(
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record ImportRecipesRequest(string? ExportId = null, Guid? AttributedMemberId = null, bool? RecomputeEmbeddings = null, string? ConflictPolicy = null);
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
+    private sealed record CorpusRebuildRequestDto(
+        string? Mode = null,
+        bool? Force = null,
+        bool? RegenerateHero = null,
+        bool? IncludeSynthesized = null,
+        bool? SyncToDisk = null,
+        int? BatchSize = null);
+
+    [HttpPost("recipes/rebuild")]
+    [DemoManagementAction]
+    [DemoAiAction]
+    public async Task<IActionResult> RebuildRecipes()
+    {
+        CorpusRebuildRequestDto? body = null;
+        if (Request.HasJsonContentType())
+        {
+            using var reader = new StreamReader(Request.Body);
+            var raw = await reader.ReadToEndAsync(HttpContext.RequestAborted);
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                try
+                {
+                    body = JsonSerializer.Deserialize<CorpusRebuildRequestDto>(raw, JsonDefaults.CamelCase);
+                }
+                catch (JsonException)
+                {
+                    return BadRequest(new { message = "Invalid JSON payload." });
+                }
+            }
+        }
+
+        var mode = body?.Mode ?? "upgrade";
+        if (mode is not ("upgrade" or "rebuild"))
+        {
+            return BadRequest(new { message = "mode must be 'upgrade' or 'rebuild'." });
+        }
+
+        var batchSize = body?.BatchSize ?? 15;
+        if (batchSize < 1 || batchSize > 100)
+        {
+            return BadRequest(new { message = "batchSize must be between 1 and 100." });
+        }
+
+        var parameters = new Dictionary<string, string>
+        {
+            ["mode"] = mode,
+            ["force"] = (body?.Force == true) ? "true" : "false",
+            ["regenerateHero"] = (body?.RegenerateHero == true) ? "true" : "false",
+            ["includeSynthesized"] = (body?.IncludeSynthesized ?? true) ? "true" : "false",
+            ["syncToDisk"] = (body?.SyncToDisk == true) ? "true" : "false",
+            ["batchSize"] = batchSize.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        };
+
+        var instance = await orchestrator.TriggerAsync("recipe-corpus-rebuild", parameters);
+        return Accepted(new { message = $"Recipe corpus {mode} enqueued.", taskId = instance.Id });
+    }
+
+    [HttpGet("recipes/rebuild/status")]
+    public async Task<IActionResult> GetCorpusRebuildStatus(CancellationToken ct)
+    {
+        var status = await corpusRebuild.GetStatusAsync(ct);
+        return Ok(status);
+    }
 
     [HttpGet("status")]
     public async Task<IActionResult> GetStatus()

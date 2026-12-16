@@ -77,7 +77,6 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 Id = Guid.NewGuid(),
                 Name = "No Ingredients Recipe",
                 AddedBy = _factory.DefaultFamilyMemberId,
-                Ingredients = null,
                 ImageCount = 1,
                 IsReady = true,
                 CreatedAt = DateTimeOffset.UtcNow,
@@ -108,7 +107,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 Id = Guid.NewGuid(),
                 Name = "String Ingredients Recipe",
                 AddedBy = _factory.DefaultFamilyMemberId,
-                Ingredients = """["flour","eggs","butter"]""",
+                RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["flour","eggs","butter"]}""",
                 ImageCount = 1,
                 IsReady = true,
                 CreatedAt = DateTimeOffset.UtcNow,
@@ -141,7 +140,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 Id = Guid.NewGuid(),
                 Name = "Object Ingredients Recipe",
                 AddedBy = _factory.DefaultFamilyMemberId,
-                Ingredients = """[{"name":"chicken","amount":"500g"},{"name":"garlic","amount":"3 cloves"}]""",
+                RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":[{"name":"chicken","amount":"500g"},{"name":"garlic","amount":"3 cloves"}]}""",
                 ImageCount = 1,
                 IsReady = true,
                 CreatedAt = DateTimeOffset.UtcNow,
@@ -176,7 +175,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 Id = recipeId,
                 Name = "Old Soup",
                 Description = "Old description",
-                Ingredients = """["old ingredient"]""",
+                RawMetadata = """{"recipeIngredient":["old ingredient"]}""",
                 AddedBy = _factory.DefaultFamilyMemberId,
                 ImageCount = 1,
                 IsReady = true,
@@ -202,7 +201,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
             Assert.NotNull(recipe);
             Assert.Equal("Weeknight Chicken Soup", recipe.Name);
             Assert.Equal("A calmer bowl for busy evenings.", recipe.Description);
-            Assert.Equal(["old ingredient"], RecipeApi.Services.Recipes.RecipeMapper.DeserializeIngredients(recipe.Ingredients));
+            Assert.Equal(["old ingredient"], RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(recipe));
 
             var workflow = Assert.Single(db.WorkflowInstances.Where(instance => instance.WorkflowId == "index-recipe-search"));
             using var parameters = JsonDocument.Parse(workflow.Parameters!);
@@ -257,7 +256,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 Id = recipeId,
                 Name = "Original",
                 Description = "Original description",
-                Ingredients = """["one"]""",
+                RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["one"]}""",
                 AddedBy = _factory.DefaultFamilyMemberId,
                 ImageCount = 1,
                 IsReady = true,
@@ -434,7 +433,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
 
         var bundle = new
         {
-            version = "1.0",
+            version = "2.0",
             recipe = new
             {
                 name = "Imported Recipe",
@@ -448,6 +447,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 sourceUrl = "https://example.com/imported",
                 isSynthesized = false
             },
+            recipeJson = BuildV3ShareJson("Imported Recipe", ["Salt", "Pepper"], ["Cook it."]),
             info = new
             {
                 exportedAtUtc = DateTimeOffset.UtcNow.ToString("o"),
@@ -499,7 +499,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
 
         var bundle = new
         {
-            version = "1.0",
+            version = "2.0",
             recipe = new
             {
                 name = "Imported Recipe Duplicate",
@@ -513,6 +513,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 sourceUrl = "https://example.com/imported",
                 isSynthesized = false
             },
+            recipeJson = BuildV3ShareJson("Imported Recipe Duplicate", ["Salt", "Pepper"], ["Cook it."]),
             info = new
             {
                 exportedAtUtc = DateTimeOffset.UtcNow.ToString("o"),
@@ -574,7 +575,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
 
         var bundle = new
         {
-            version = "1.0",
+            version = "2.0",
             recipe = new
             {
                 name = "Shared Chili",
@@ -590,6 +591,7 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
                 notes = "Extra cumin next time",
                 isSynthesized = false
             },
+            recipeJson = BuildV3ShareJson("Shared Chili", ["1 lb beef", "2 cans beans"], ["Simmer 30 minutes."]),
             info = new
             {
                 exportedAtUtc = DateTimeOffset.UtcNow.ToString("o"),
@@ -618,4 +620,49 @@ public class RecipeServiceTests : IAsyncLifetime, IDisposable
         Assert.Equal("duplicate", issue.GetProperty("reasons")[0].GetString());
         Assert.Equal(existingId, issue.GetProperty("suspectedDuplicateRecipeId").GetGuid());
     }
+
+    private static string BuildV3ShareJson(string name, string[] ingredients, string[] steps) =>
+        JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org/",
+            ["@type"] = "Recipe",
+            ["inLanguage"] = "en",
+            ["name"] = name,
+            ["recipeIngredient"] = ingredients,
+            ["supply"] = ingredients.Select((ing, idx) => new Dictionary<string, object?>
+            {
+                ["@type"] = "HowToSupply",
+                ["identifier"] = $"supply-{idx + 1:00}-item",
+                ["name"] = ing,
+                ["description"] = ing
+            }).ToArray(),
+            ["tool"] = Array.Empty<object>(),
+            ["recipeInstructions"] = new[]
+            {
+                new Dictionary<string, object?>
+                {
+                    ["@type"] = "HowToSection",
+                    ["identifier"] = "section-01",
+                    ["position"] = 1,
+                    ["name"] = "Instructions",
+                    ["itemListElement"] = steps.Select((step, sIdx) => new Dictionary<string, object?>
+                    {
+                        ["@type"] = "HowToStep",
+                        ["identifier"] = $"step-01-{sIdx + 1:00}",
+                        ["position"] = sIdx + 1,
+                        ["text"] = step,
+                        ["itemListElement"] = new[]
+                        {
+                            new Dictionary<string, object?>
+                            {
+                                ["@type"] = "HowToDirection",
+                                ["identifier"] = $"dir-01-{sIdx + 1:00}-01",
+                                ["position"] = 1,
+                                ["text"] = step
+                            }
+                        }
+                    }).ToArray()
+                }
+            }
+        });
 }

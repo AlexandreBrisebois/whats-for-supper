@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services.Categorization;
 
@@ -104,7 +105,7 @@ public sealed class RecipeCategorizer
 
                 Recipe Name: {{recipe.Name}}
                 Recipe Description: {{recipe.Description}}
-                Recipe Ingredients: {{recipe.Ingredients}}
+                Recipe Ingredients: {{JsonSerializer.Serialize(RecipeMapper.GetUnscaledIngredientLines(recipe))}}
                 """;
 
             var response = await _chatClient.GetResponseAsync(prompt, cancellationToken: ct);

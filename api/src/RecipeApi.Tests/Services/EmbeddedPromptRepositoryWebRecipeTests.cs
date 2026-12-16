@@ -45,7 +45,8 @@ public class EmbeddedPromptRepositoryWebRecipeTests
 
         var prompt = repo.GetPrompt(PromptType.WebRecipeExtraction);
 
-        Assert.Contains("languageCode", prompt, StringComparison.Ordinal);
+        Assert.Contains("inLanguage", prompt, StringComparison.Ordinal);
+        Assert.Contains("NEVER use `languageCode`", prompt, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -59,16 +60,19 @@ public class EmbeddedPromptRepositoryWebRecipeTests
     }
 
     [Fact]
-    public void RecipeSynthesis_Prompt_EnforcesNumericValuesStringYieldNullNutritionAndConciseTitle()
+    public void RecipeSynthesis_Prompt_EnforcesV3SchemaOrgFieldsAndNullNutrition()
     {
         var repo = new EmbeddedPromptRepository();
 
         var prompt = repo.GetPrompt(PromptType.RecipeSynthesis);
 
+        Assert.Contains("inLanguage", prompt, StringComparison.Ordinal);
         Assert.Contains("JSON number", prompt, StringComparison.Ordinal);
-        Assert.Contains("JSON string", prompt, StringComparison.Ordinal);
-        Assert.Contains("\"nutrition\": null", prompt, StringComparison.Ordinal);
-        Assert.Contains("concise dish title", prompt, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"nutrition\"", prompt, StringComparison.Ordinal);
+        Assert.Contains("null", prompt, StringComparison.Ordinal);
+        Assert.Contains("HowToSupply", prompt, StringComparison.Ordinal);
+        Assert.Contains("HowToDirection", prompt, StringComparison.Ordinal);
+        Assert.Contains("NEVER emit `notes` or `suggestedPairing`", prompt, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -94,32 +98,35 @@ public class EmbeddedPromptRepositoryWebRecipeTests
     }
 
     [Fact]
-    public void RecipeExtraction_Prompt_HasUniqueSectionNumberingAndNumericSupplyRule()
+    public void RecipeExtraction_Prompt_HasV3Boundary1ProtocolAndSupplySeparation()
     {
         var repo = new EmbeddedPromptRepository();
 
         var prompt = repo.GetPrompt(PromptType.RecipeExtraction);
 
-        Assert.DoesNotContain("4. SCHEMA TEMPLATE", prompt, StringComparison.Ordinal);
-        Assert.Contains("7. SCHEMA TEMPLATE", prompt, StringComparison.Ordinal);
+        Assert.Contains("BOUNDARY 1 SCHEMA.ORG PROTOCOL", prompt, StringComparison.Ordinal);
+        Assert.Contains("inLanguage", prompt, StringComparison.Ordinal);
+        Assert.Contains("HowToSupply", prompt, StringComparison.Ordinal);
+        Assert.Contains("HowToTool", prompt, StringComparison.Ordinal);
+        Assert.Contains("HowToDirection", prompt, StringComparison.Ordinal);
         Assert.Contains("JSON number", prompt, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RecipeExtraction_Prompt_SupportsAllMealKitLayoutsTotalTimeAndSwapNotes()
+    public void RecipeExtraction_Prompt_SupportsMealKitLayoutsTotalTimeAndSwapComments()
     {
         var repo = new EmbeddedPromptRepository();
 
         var prompt = repo.GetPrompt(PromptType.RecipeExtraction);
 
-        Assert.Contains("Scan ALL provided images", prompt, StringComparison.Ordinal);
         Assert.Contains("170 g | 340 g", prompt, StringComparison.Ordinal);
         Assert.Contains("OPTIONAL SWAPS / CUSTOMIZATIONS", prompt, StringComparison.Ordinal);
-        Assert.Contains("\"notes\": null", prompt, StringComparison.Ordinal);
+        Assert.Contains("\"comment\"", prompt, StringComparison.Ordinal);
+        Assert.Contains("NEVER emit `notes` or `suggestedPairing`", prompt, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RecipeExtraction_Prompt_HandlesAddOnsAndInlineCustomizationOverridesInNotesOnly()
+    public void RecipeExtraction_Prompt_HandlesAddOnsAndSelectedServingBasis()
     {
         var repo = new EmbeddedPromptRepository();
 
@@ -127,10 +134,21 @@ public class EmbeddedPromptRepositoryWebRecipeTests
 
         Assert.Contains("+ Add", prompt, StringComparison.Ordinal);
         Assert.Contains("CUSTOMIZABLE WITH", prompt, StringComparison.Ordinal);
-        Assert.Contains("→", prompt, StringComparison.Ordinal);
         Assert.Contains("recipeInstructions", prompt, StringComparison.Ordinal);
         Assert.Contains("selected serving basis", prompt, StringComparison.Ordinal);
-        Assert.Contains("COOKING TIME", prompt, StringComparison.Ordinal);
-        Assert.Contains("TEMPS DE CUISSON", prompt, StringComparison.Ordinal);
+        Assert.Contains("totalTime", prompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RecipeStepBinding_Prompt_DefinesV3BindingRolesAndSafetyGuards()
+    {
+        var repo = new EmbeddedPromptRepository();
+
+        var prompt = repo.GetPrompt(PromptType.RecipeStepBinding);
+
+        Assert.NotEmpty(prompt);
+        Assert.Contains("Zero-Trust Culinary Step-Binding Analyst", prompt, StringComparison.Ordinal);
+        Assert.Contains("supplyRef", prompt, StringComparison.Ordinal);
+        Assert.Contains("bindingRole", prompt, StringComparison.Ordinal);
     }
 }

@@ -242,7 +242,6 @@ public sealed class CurrentRecipeExportTests
             StructuredContent = JsonSerializer.Serialize(export.Content, Json),
             RawMetadata = export.RawMetadata,
             Servings = export.Content.Servings,
-            Ingredients = "[]"
         };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();
@@ -293,7 +292,7 @@ public sealed class CurrentRecipeExportTests
         var saved = await db.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId);
         Assert.NotNull(saved.StructuredContent);
         Assert.Equal(4, saved.Servings);
-        Assert.Contains("500 g beef", saved.Ingredients);
+        Assert.Contains("500 g beef", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(saved));
         Assert.Contains("Simmer gently.", saved.RawMetadata);
     }
 }

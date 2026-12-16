@@ -386,6 +386,80 @@ export interface ChooseHostingWinnerDto extends AdditionalDataHolder, Parsable {
 }
 export type ChooseHostingWinnerDto_expectedStatus =
   (typeof ChooseHostingWinnerDto_expectedStatusObject)[keyof typeof ChooseHostingWinnerDto_expectedStatusObject];
+export interface CorpusRebuildAcceptedResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The message property
+   */
+  message?: string | null;
+  /**
+   * The taskId property
+   */
+  taskId?: Guid | null;
+}
+export interface CorpusRebuildFailureItem extends AdditionalDataHolder, Parsable {
+  /**
+   * The error property
+   */
+  errorEscaped?: string | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+}
+export interface CorpusRebuildRequest extends AdditionalDataHolder, Parsable {
+  /**
+   * The batchSize property
+   */
+  batchSize?: number | null;
+  /**
+   * The force property
+   */
+  force?: boolean | null;
+  /**
+   * The includeSynthesized property
+   */
+  includeSynthesized?: boolean | null;
+  /**
+   * The mode property
+   */
+  mode?: CorpusRebuildRequest_mode | null;
+  /**
+   * The regenerateHero property
+   */
+  regenerateHero?: boolean | null;
+  /**
+   * The syncToDisk property
+   */
+  syncToDisk?: boolean | null;
+}
+export type CorpusRebuildRequest_mode =
+  (typeof CorpusRebuildRequest_modeObject)[keyof typeof CorpusRebuildRequest_modeObject];
+export interface CorpusRebuildStatusResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The failed property
+   */
+  failed?: number | null;
+  /**
+   * The failedRecipeIds property
+   */
+  failedRecipeIds?: CorpusRebuildFailureItem[] | null;
+  /**
+   * The inProgress property
+   */
+  inProgress?: number | null;
+  /**
+   * The total property
+   */
+  total?: number | null;
+  /**
+   * The v2Remaining property
+   */
+  v2Remaining?: number | null;
+  /**
+   * The v3Count property
+   */
+  v3Count?: number | null;
+}
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
@@ -572,6 +646,50 @@ export function createChooseHostingWinnerDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoChooseHostingWinnerDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CorpusRebuildAcceptedResponse}
+ */
+// @ts-ignore
+export function createCorpusRebuildAcceptedResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCorpusRebuildAcceptedResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CorpusRebuildFailureItem}
+ */
+// @ts-ignore
+export function createCorpusRebuildFailureItemFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCorpusRebuildFailureItem;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CorpusRebuildRequest}
+ */
+// @ts-ignore
+export function createCorpusRebuildRequestFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCorpusRebuildRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CorpusRebuildStatusResponse}
+ */
+// @ts-ignore
+export function createCorpusRebuildStatusResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCorpusRebuildStatusResponse;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1846,6 +1964,28 @@ export function createPdfCaptureErrorFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoPdfCaptureError;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PortableIngredientCategoryDto}
+ */
+// @ts-ignore
+export function createPortableIngredientCategoryDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoPortableIngredientCategoryDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {PortableSearchSidecarDto}
+ */
+// @ts-ignore
+export function createPortableSearchSidecarDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoPortableSearchSidecarDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3375,6 +3515,107 @@ export function deserializeIntoChooseHostingWinnerDto(
     },
     recipeId: (n) => {
       chooseHostingWinnerDto.recipeId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CorpusRebuildAcceptedResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCorpusRebuildAcceptedResponse(
+  corpusRebuildAcceptedResponse: Partial<CorpusRebuildAcceptedResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    message: (n) => {
+      corpusRebuildAcceptedResponse.message = n.getStringValue();
+    },
+    taskId: (n) => {
+      corpusRebuildAcceptedResponse.taskId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CorpusRebuildFailureItem The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCorpusRebuildFailureItem(
+  corpusRebuildFailureItem: Partial<CorpusRebuildFailureItem> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    error: (n) => {
+      corpusRebuildFailureItem.errorEscaped = n.getStringValue();
+    },
+    recipeId: (n) => {
+      corpusRebuildFailureItem.recipeId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CorpusRebuildRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCorpusRebuildRequest(
+  corpusRebuildRequest: Partial<CorpusRebuildRequest> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    batchSize: (n) => {
+      corpusRebuildRequest.batchSize = n.getNumberValue() ?? 15;
+    },
+    force: (n) => {
+      corpusRebuildRequest.force = n.getBooleanValue() ?? false;
+    },
+    includeSynthesized: (n) => {
+      corpusRebuildRequest.includeSynthesized = n.getBooleanValue() ?? true;
+    },
+    mode: (n) => {
+      corpusRebuildRequest.mode =
+        n.getEnumValue<CorpusRebuildRequest_mode>(CorpusRebuildRequest_modeObject) ??
+        CorpusRebuildRequest_modeObject.Upgrade;
+    },
+    regenerateHero: (n) => {
+      corpusRebuildRequest.regenerateHero = n.getBooleanValue() ?? false;
+    },
+    syncToDisk: (n) => {
+      corpusRebuildRequest.syncToDisk = n.getBooleanValue() ?? false;
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CorpusRebuildStatusResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCorpusRebuildStatusResponse(
+  corpusRebuildStatusResponse: Partial<CorpusRebuildStatusResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    failed: (n) => {
+      corpusRebuildStatusResponse.failed = n.getNumberValue();
+    },
+    failedRecipeIds: (n) => {
+      corpusRebuildStatusResponse.failedRecipeIds =
+        n.getCollectionOfObjectValues<CorpusRebuildFailureItem>(
+          createCorpusRebuildFailureItemFromDiscriminatorValue
+        );
+    },
+    inProgress: (n) => {
+      corpusRebuildStatusResponse.inProgress = n.getNumberValue();
+    },
+    total: (n) => {
+      corpusRebuildStatusResponse.total = n.getNumberValue();
+    },
+    v2Remaining: (n) => {
+      corpusRebuildStatusResponse.v2Remaining = n.getNumberValue();
+    },
+    v3Count: (n) => {
+      corpusRebuildStatusResponse.v3Count = n.getNumberValue();
     },
   };
 }
@@ -5216,14 +5457,23 @@ export function deserializeIntoImportedRecipeDto(
     category: (n) => {
       importedRecipeDto.category = n.getStringValue();
     },
+    cookTime: (n) => {
+      importedRecipeDto.cookTime = n.getStringValue();
+    },
     cuisineType: (n) => {
       importedRecipeDto.cuisineType = n.getStringValue();
     },
     description: (n) => {
       importedRecipeDto.description = n.getStringValue();
     },
+    finishedDishIndex: (n) => {
+      importedRecipeDto.finishedDishIndex = n.getNumberValue();
+    },
     ingredients: (n) => {
       importedRecipeDto.ingredients = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    inLanguage: (n) => {
+      importedRecipeDto.inLanguage = n.getStringValue();
     },
     instructions: (n) => {
       importedRecipeDto.instructions = n.getCollectionOfObjectValues<HowToSectionDto>(
@@ -5232,6 +5482,9 @@ export function deserializeIntoImportedRecipeDto(
     },
     isSynthesized: (n) => {
       importedRecipeDto.isSynthesized = n.getBooleanValue();
+    },
+    isVegetarian: (n) => {
+      importedRecipeDto.isVegetarian = n.getBooleanValue();
     },
     mealTypes: (n) => {
       importedRecipeDto.mealTypes = n.getCollectionOfEnumValues<ImportedRecipeDto_mealTypes>(
@@ -5244,6 +5497,9 @@ export function deserializeIntoImportedRecipeDto(
     notes: (n) => {
       importedRecipeDto.notes = n.getStringValue();
     },
+    prepTime: (n) => {
+      importedRecipeDto.prepTime = n.getStringValue();
+    },
     rating: (n) => {
       importedRecipeDto.rating = n.getNumberValue();
     },
@@ -5255,6 +5511,12 @@ export function deserializeIntoImportedRecipeDto(
     },
     sourceUrl: (n) => {
       importedRecipeDto.sourceUrl = n.getStringValue();
+    },
+    supperSuitable: (n) => {
+      importedRecipeDto.supperSuitable = n.getBooleanValue();
+    },
+    totalTime: (n) => {
+      importedRecipeDto.totalTime = n.getStringValue();
     },
     totalTimeMinutes: (n) => {
       importedRecipeDto.totalTimeMinutes = n.getNumberValue();
@@ -5403,6 +5665,9 @@ export function deserializeIntoIngredientProjectionLine(
     displayText: (n) => {
       ingredientProjectionLine.displayText = n.getStringValue();
     },
+    ingredientLineId: (n) => {
+      ingredientProjectionLine.ingredientLineId = n.getGuidValue();
+    },
     issues: (n) => {
       ingredientProjectionLine.issues =
         n.getCollectionOfEnumValues<IngredientProjectionLine_issues>(
@@ -5422,6 +5687,9 @@ export function deserializeIntoIngredientProjectionLine(
       ingredientProjectionLine.status = n.getEnumValue<IngredientProjectionLine_status>(
         IngredientProjectionLine_statusObject
       );
+    },
+    stepNumbers: (n) => {
+      ingredientProjectionLine.stepNumbers = n.getCollectionOfPrimitiveValues<number>('number');
     },
     unitText: (n) => {
       ingredientProjectionLine.unitText = n.getStringValue();
@@ -5566,6 +5834,9 @@ export function deserializeIntoInstructionProjection_sections_steps(
     Partial<InstructionProjection_sections_steps> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    marginalia: (n) => {
+      instructionProjection_sections_steps.marginalia = n.getStringValue();
+    },
     originalSpans: (n) => {
       instructionProjection_sections_steps.originalSpans =
         n.getCollectionOfObjectValues<InstructionProjection_sections_steps_originalSpans>(
@@ -6237,6 +6508,69 @@ export function deserializeIntoPdfCaptureError(
     },
     status: (n) => {
       pdfCaptureError.status = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param PortableIngredientCategoryDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPortableIngredientCategoryDto(
+  portableIngredientCategoryDto: Partial<PortableIngredientCategoryDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    confidence: (n) => {
+      portableIngredientCategoryDto.confidence = n.getNumberValue();
+    },
+    grocerySection: (n) => {
+      portableIngredientCategoryDto.grocerySection = n.getStringValue();
+    },
+    normalizedKey: (n) => {
+      portableIngredientCategoryDto.normalizedKey = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param PortableSearchSidecarDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoPortableSearchSidecarDto(
+  portableSearchSidecarDto: Partial<PortableSearchSidecarDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    documentText: (n) => {
+      portableSearchSidecarDto.documentText = n.getStringValue();
+    },
+    embedding: (n) => {
+      portableSearchSidecarDto.embedding = n.getCollectionOfPrimitiveValues<number>('number');
+    },
+    embeddingFingerprint: (n) => {
+      portableSearchSidecarDto.embeddingFingerprint = n.getStringValue();
+    },
+    embeddingModel: (n) => {
+      portableSearchSidecarDto.embeddingModel = n.getStringValue();
+    },
+    embeddingStatus: (n) => {
+      portableSearchSidecarDto.embeddingStatus =
+        n.getEnumValue<PortableSearchSidecarDto_embeddingStatus>(
+          PortableSearchSidecarDto_embeddingStatusObject
+        );
+    },
+    embeddingVersion: (n) => {
+      portableSearchSidecarDto.embeddingVersion = n.getStringValue();
+    },
+    schemaVersion: (n) => {
+      portableSearchSidecarDto.schemaVersion = n.getNumberValue();
+    },
+    searchMetadata: (n) => {
+      portableSearchSidecarDto.searchMetadata = n.getStringValue();
+    },
+    sourceFingerprint: (n) => {
+      portableSearchSidecarDto.sourceFingerprint = n.getStringValue();
     },
   };
 }
@@ -7343,6 +7677,12 @@ export function deserializeIntoRecipeShareBundleDto(
         createRecipeShareInfoDtoFromDiscriminatorValue
       );
     },
+    ingredientCategories: (n) => {
+      recipeShareBundleDto.ingredientCategories =
+        n.getCollectionOfObjectValues<PortableIngredientCategoryDto>(
+          createPortableIngredientCategoryDtoFromDiscriminatorValue
+        );
+    },
     originals: (n) => {
       recipeShareBundleDto.originals = n.getCollectionOfObjectValues<SharedImageDto>(
         createSharedImageDtoFromDiscriminatorValue
@@ -7351,6 +7691,14 @@ export function deserializeIntoRecipeShareBundleDto(
     recipe: (n) => {
       recipeShareBundleDto.recipe = n.getObjectValue<ImportedRecipeDto>(
         createImportedRecipeDtoFromDiscriminatorValue
+      );
+    },
+    recipeJson: (n) => {
+      recipeShareBundleDto.recipeJson = n.getStringValue();
+    },
+    searchIndex: (n) => {
+      recipeShareBundleDto.searchIndex = n.getObjectValue<PortableSearchSidecarDto>(
+        createPortableSearchSidecarDtoFromDiscriminatorValue
       );
     },
     version: (n) => {
@@ -9720,6 +10068,10 @@ export interface ImportedRecipeDto extends AdditionalDataHolder, Parsable {
    */
   category?: string | null;
   /**
+   * The cookTime property
+   */
+  cookTime?: string | null;
+  /**
    * The cuisineType property
    */
   cuisineType?: string | null;
@@ -9728,9 +10080,17 @@ export interface ImportedRecipeDto extends AdditionalDataHolder, Parsable {
    */
   description?: string | null;
   /**
+   * The finishedDishIndex property
+   */
+  finishedDishIndex?: number | null;
+  /**
    * The ingredients property
    */
   ingredients?: string[] | null;
+  /**
+   * The inLanguage property
+   */
+  inLanguage?: string | null;
   /**
    * The instructions property
    */
@@ -9739,6 +10099,10 @@ export interface ImportedRecipeDto extends AdditionalDataHolder, Parsable {
    * The isSynthesized property
    */
   isSynthesized?: boolean | null;
+  /**
+   * The isVegetarian property
+   */
+  isVegetarian?: boolean | null;
   /**
    * The mealTypes property
    */
@@ -9751,6 +10115,10 @@ export interface ImportedRecipeDto extends AdditionalDataHolder, Parsable {
    * The notes property
    */
   notes?: string | null;
+  /**
+   * The prepTime property
+   */
+  prepTime?: string | null;
   /**
    * The rating property
    */
@@ -9767,6 +10135,14 @@ export interface ImportedRecipeDto extends AdditionalDataHolder, Parsable {
    * The sourceUrl property
    */
   sourceUrl?: string | null;
+  /**
+   * The supperSuitable property
+   */
+  supperSuitable?: boolean | null;
+  /**
+   * The totalTime property
+   */
+  totalTime?: string | null;
   /**
    * The totalTimeMinutes property
    */
@@ -9906,6 +10282,10 @@ export interface IngredientProjectionLine extends AdditionalDataHolder, Parsable
    */
   displayText?: string | null;
   /**
+   * The ingredientLineId property
+   */
+  ingredientLineId?: Guid | null;
+  /**
    * The issues property
    */
   issues?: IngredientProjectionLine_issues[] | null;
@@ -9925,6 +10305,10 @@ export interface IngredientProjectionLine extends AdditionalDataHolder, Parsable
    * The status property
    */
   status?: IngredientProjectionLine_status | null;
+  /**
+   * The stepNumbers property
+   */
+  stepNumbers?: number[] | null;
   /**
    * The unitText property
    */
@@ -10024,6 +10408,10 @@ export interface InstructionProjection_sections extends AdditionalDataHolder, Pa
 }
 export interface InstructionProjection_sections_steps extends AdditionalDataHolder, Parsable {
   /**
+   * Optional Gate-3 calm 1-line dose subline when >= 4 noun annotations or pre-parenthetical collision.
+   */
+  marginalia?: string | null;
+  /**
    * The originalSpans property
    */
   originalSpans?: InstructionProjection_sections_steps_originalSpans[] | null;
@@ -10104,6 +10492,9 @@ export interface ManagementDiscoveryStatusResponse extends AdditionalDataHolder,
    */
   inDiscoveryCount?: number | null;
 }
+/**
+ * Accepted response for a schemaVersion 2 Zero-PII / Zero-AI recipe library archive export.
+ */
 export interface ManagementRecipesExportAcceptedResponse extends AdditionalDataHolder, Parsable {
   /**
    * The exportId property
@@ -10118,6 +10509,9 @@ export interface ManagementRecipesExportAcceptedResponse extends AdditionalDataH
    */
   taskId?: Guid | null;
 }
+/**
+ * Triggers a Boundary 3 Zero-PII / Zero-AI library archive export (manifest schemaVersion 2) containing strict Schema.org v3 recipe.json with HowToDirection bindings, PII-scrubbed recipe.info, search.index.json embeddings, ingredient-categories.csv, hero.webp, and original//*.
+ */
 export interface ManagementRecipesExportRequest extends AdditionalDataHolder, Parsable {
   /**
    * The exportId property
@@ -10132,6 +10526,9 @@ export interface ManagementRecipesExportRequest extends AdditionalDataHolder, Pa
    */
   includeNotes?: boolean | null;
 }
+/**
+ * Triggers a Zero-AI deterministic UUIDv5 import from a schemaVersion 2 disconnected recipe library archive without creating ghost family members.
+ */
 export interface ManagementRecipesImportRequest extends AdditionalDataHolder, Parsable {
   /**
    * The attributedMemberId property
@@ -10487,6 +10884,60 @@ export interface PdfCaptureError extends AdditionalDataHolder, ApiError, Parsabl
    */
   status?: number | null;
 }
+export interface PortableIngredientCategoryDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The confidence property
+   */
+  confidence?: number | null;
+  /**
+   * The grocerySection property
+   */
+  grocerySection?: string | null;
+  /**
+   * The normalizedKey property
+   */
+  normalizedKey?: string | null;
+}
+export interface PortableSearchSidecarDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The documentText property
+   */
+  documentText?: string | null;
+  /**
+   * The embedding property
+   */
+  embedding?: number[] | null;
+  /**
+   * The embeddingFingerprint property
+   */
+  embeddingFingerprint?: string | null;
+  /**
+   * The embeddingModel property
+   */
+  embeddingModel?: string | null;
+  /**
+   * The embeddingStatus property
+   */
+  embeddingStatus?: PortableSearchSidecarDto_embeddingStatus | null;
+  /**
+   * The embeddingVersion property
+   */
+  embeddingVersion?: string | null;
+  /**
+   * The schemaVersion property
+   */
+  schemaVersion?: number | null;
+  /**
+   * The searchMetadata property
+   */
+  searchMetadata?: string | null;
+  /**
+   * The sourceFingerprint property
+   */
+  sourceFingerprint?: string | null;
+}
+export type PortableSearchSidecarDto_embeddingStatus =
+  (typeof PortableSearchSidecarDto_embeddingStatusObject)[keyof typeof PortableSearchSidecarDto_embeddingStatusObject];
 export interface PrepareSupperRequest extends AdditionalDataHolder, Parsable {
   /**
    * The expectedOccurrenceId property
@@ -11304,6 +11755,10 @@ export interface RecipeShareBundleDto extends AdditionalDataHolder, Parsable {
    */
   info?: RecipeShareInfoDto | null;
   /**
+   * The ingredientCategories property
+   */
+  ingredientCategories?: PortableIngredientCategoryDto[] | null;
+  /**
    * The originals property
    */
   originals?: SharedImageDto[] | null;
@@ -11312,7 +11767,15 @@ export interface RecipeShareBundleDto extends AdditionalDataHolder, Parsable {
    */
   recipe?: ImportedRecipeDto | null;
   /**
-   * The version property
+   * Strict Boundary 1 https://schema.org/Recipe v3 JSON-LD document encapsulating clean HowToSupply separation, HowToTool[], and validated HowToSection -> HowToStep -> HowToDirection bindings.
+   */
+  recipeJson?: string | null;
+  /**
+   * The searchIndex property
+   */
+  searchIndex?: PortableSearchSidecarDto | null;
+  /**
+   * Portable wfs-share envelope version ("2.0"). Delivered as .txt (text/plain) for Android native SMS/Messenger share targets.
    */
   version?: string | null;
 }
@@ -12030,6 +12493,97 @@ export function serializeChooseHostingWinnerDto(
   writer.writeGuidValue('mutationId', chooseHostingWinnerDto.mutationId);
   writer.writeGuidValue('recipeId', chooseHostingWinnerDto.recipeId);
   writer.writeAdditionalData(chooseHostingWinnerDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CorpusRebuildAcceptedResponse The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCorpusRebuildAcceptedResponse(
+  writer: SerializationWriter,
+  corpusRebuildAcceptedResponse: Partial<CorpusRebuildAcceptedResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!corpusRebuildAcceptedResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('message', corpusRebuildAcceptedResponse.message);
+  writer.writeGuidValue('taskId', corpusRebuildAcceptedResponse.taskId);
+  writer.writeAdditionalData(corpusRebuildAcceptedResponse.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CorpusRebuildFailureItem The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCorpusRebuildFailureItem(
+  writer: SerializationWriter,
+  corpusRebuildFailureItem: Partial<CorpusRebuildFailureItem> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!corpusRebuildFailureItem || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('error', corpusRebuildFailureItem.errorEscaped);
+  writer.writeGuidValue('recipeId', corpusRebuildFailureItem.recipeId);
+  writer.writeAdditionalData(corpusRebuildFailureItem.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CorpusRebuildRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCorpusRebuildRequest(
+  writer: SerializationWriter,
+  corpusRebuildRequest: Partial<CorpusRebuildRequest> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!corpusRebuildRequest || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('batchSize', corpusRebuildRequest.batchSize ?? 15);
+  writer.writeBooleanValue('force', corpusRebuildRequest.force ?? false);
+  writer.writeBooleanValue('includeSynthesized', corpusRebuildRequest.includeSynthesized ?? true);
+  writer.writeEnumValue<CorpusRebuildRequest_mode>(
+    'mode',
+    corpusRebuildRequest.mode ?? CorpusRebuildRequest_modeObject.Upgrade
+  );
+  writer.writeBooleanValue('regenerateHero', corpusRebuildRequest.regenerateHero ?? false);
+  writer.writeBooleanValue('syncToDisk', corpusRebuildRequest.syncToDisk ?? false);
+  writer.writeAdditionalData(corpusRebuildRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CorpusRebuildStatusResponse The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCorpusRebuildStatusResponse(
+  writer: SerializationWriter,
+  corpusRebuildStatusResponse: Partial<CorpusRebuildStatusResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!corpusRebuildStatusResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('failed', corpusRebuildStatusResponse.failed);
+  writer.writeCollectionOfObjectValues<CorpusRebuildFailureItem>(
+    'failedRecipeIds',
+    corpusRebuildStatusResponse.failedRecipeIds,
+    serializeCorpusRebuildFailureItem
+  );
+  writer.writeNumberValue('inProgress', corpusRebuildStatusResponse.inProgress);
+  writer.writeNumberValue('total', corpusRebuildStatusResponse.total);
+  writer.writeNumberValue('v2Remaining', corpusRebuildStatusResponse.v2Remaining);
+  writer.writeNumberValue('v3Count', corpusRebuildStatusResponse.v3Count);
+  writer.writeAdditionalData(corpusRebuildStatusResponse.additionalData);
 }
 /**
  * Serializes information the current object
@@ -13738,15 +14292,19 @@ export function serializeImportedRecipeDto(
     return;
   }
   writer.writeStringValue('category', importedRecipeDto.category);
+  writer.writeStringValue('cookTime', importedRecipeDto.cookTime);
   writer.writeStringValue('cuisineType', importedRecipeDto.cuisineType);
   writer.writeStringValue('description', importedRecipeDto.description);
+  writer.writeNumberValue('finishedDishIndex', importedRecipeDto.finishedDishIndex);
   writer.writeCollectionOfPrimitiveValues<string>('ingredients', importedRecipeDto.ingredients);
+  writer.writeStringValue('inLanguage', importedRecipeDto.inLanguage);
   writer.writeCollectionOfObjectValues<HowToSectionDto>(
     'instructions',
     importedRecipeDto.instructions,
     serializeHowToSectionDto
   );
   writer.writeBooleanValue('isSynthesized', importedRecipeDto.isSynthesized);
+  writer.writeBooleanValue('isVegetarian', importedRecipeDto.isVegetarian);
   if (importedRecipeDto.mealTypes)
     writer.writeCollectionOfEnumValues<ImportedRecipeDto_mealTypes>(
       'mealTypes',
@@ -13754,10 +14312,13 @@ export function serializeImportedRecipeDto(
     );
   writer.writeStringValue('name', importedRecipeDto.name);
   writer.writeStringValue('notes', importedRecipeDto.notes);
+  writer.writeStringValue('prepTime', importedRecipeDto.prepTime);
   writer.writeNumberValue('rating', importedRecipeDto.rating);
   writer.writeNumberValue('servings', importedRecipeDto.servings);
   writer.writeStringValue('sourceName', importedRecipeDto.sourceName);
   writer.writeStringValue('sourceUrl', importedRecipeDto.sourceUrl);
+  writer.writeBooleanValue('supperSuitable', importedRecipeDto.supperSuitable);
+  writer.writeStringValue('totalTime', importedRecipeDto.totalTime);
   writer.writeNumberValue('totalTimeMinutes', importedRecipeDto.totalTimeMinutes);
   writer.writeAdditionalData(importedRecipeDto.additionalData);
 }
@@ -13867,6 +14428,7 @@ export function serializeIngredientProjectionLine(
     return;
   }
   writer.writeStringValue('displayText', ingredientProjectionLine.displayText);
+  writer.writeGuidValue('ingredientLineId', ingredientProjectionLine.ingredientLineId);
   if (ingredientProjectionLine.issues)
     writer.writeCollectionOfEnumValues<IngredientProjectionLine_issues>(
       'issues',
@@ -13876,6 +14438,10 @@ export function serializeIngredientProjectionLine(
   writer.writeStringValue('originalText', ingredientProjectionLine.originalText);
   writer.writeNumberValue('quantity', ingredientProjectionLine.quantity);
   writer.writeEnumValue<IngredientProjectionLine_status>('status', ingredientProjectionLine.status);
+  writer.writeCollectionOfPrimitiveValues<number>(
+    'stepNumbers',
+    ingredientProjectionLine.stepNumbers
+  );
   writer.writeStringValue('unitText', ingredientProjectionLine.unitText);
   writer.writeAdditionalData(ingredientProjectionLine.additionalData);
 }
@@ -14017,6 +14583,7 @@ export function serializeInstructionProjection_sections_steps(
   if (!instructionProjection_sections_steps || isSerializingDerivedType) {
     return;
   }
+  writer.writeStringValue('marginalia', instructionProjection_sections_steps.marginalia);
   writer.writeCollectionOfObjectValues<InstructionProjection_sections_steps_originalSpans>(
     'originalSpans',
     instructionProjection_sections_steps.originalSpans,
@@ -14687,6 +15254,55 @@ export function serializePdfCaptureError(
   writer.writeStringValue('message', pdfCaptureError.messageEscaped);
   writer.writeNumberValue('status', pdfCaptureError.status);
   writer.writeAdditionalData(pdfCaptureError.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PortableIngredientCategoryDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePortableIngredientCategoryDto(
+  writer: SerializationWriter,
+  portableIngredientCategoryDto: Partial<PortableIngredientCategoryDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!portableIngredientCategoryDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('confidence', portableIngredientCategoryDto.confidence);
+  writer.writeStringValue('grocerySection', portableIngredientCategoryDto.grocerySection);
+  writer.writeStringValue('normalizedKey', portableIngredientCategoryDto.normalizedKey);
+  writer.writeAdditionalData(portableIngredientCategoryDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param PortableSearchSidecarDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializePortableSearchSidecarDto(
+  writer: SerializationWriter,
+  portableSearchSidecarDto: Partial<PortableSearchSidecarDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!portableSearchSidecarDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('documentText', portableSearchSidecarDto.documentText);
+  writer.writeCollectionOfPrimitiveValues<number>('embedding', portableSearchSidecarDto.embedding);
+  writer.writeStringValue('embeddingFingerprint', portableSearchSidecarDto.embeddingFingerprint);
+  writer.writeStringValue('embeddingModel', portableSearchSidecarDto.embeddingModel);
+  writer.writeEnumValue<PortableSearchSidecarDto_embeddingStatus>(
+    'embeddingStatus',
+    portableSearchSidecarDto.embeddingStatus
+  );
+  writer.writeStringValue('embeddingVersion', portableSearchSidecarDto.embeddingVersion);
+  writer.writeNumberValue('schemaVersion', portableSearchSidecarDto.schemaVersion);
+  writer.writeStringValue('searchMetadata', portableSearchSidecarDto.searchMetadata);
+  writer.writeStringValue('sourceFingerprint', portableSearchSidecarDto.sourceFingerprint);
+  writer.writeAdditionalData(portableSearchSidecarDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -15689,6 +16305,11 @@ export function serializeRecipeShareBundleDto(
     recipeShareBundleDto.info,
     serializeRecipeShareInfoDto
   );
+  writer.writeCollectionOfObjectValues<PortableIngredientCategoryDto>(
+    'ingredientCategories',
+    recipeShareBundleDto.ingredientCategories,
+    serializePortableIngredientCategoryDto
+  );
   writer.writeCollectionOfObjectValues<SharedImageDto>(
     'originals',
     recipeShareBundleDto.originals,
@@ -15698,6 +16319,12 @@ export function serializeRecipeShareBundleDto(
     'recipe',
     recipeShareBundleDto.recipe,
     serializeImportedRecipeDto
+  );
+  writer.writeStringValue('recipeJson', recipeShareBundleDto.recipeJson);
+  writer.writeObjectValue<PortableSearchSidecarDto>(
+    'searchIndex',
+    recipeShareBundleDto.searchIndex,
+    serializePortableSearchSidecarDto
   );
   writer.writeStringValue('version', recipeShareBundleDto.version);
   writer.writeAdditionalData(recipeShareBundleDto.additionalData);
@@ -17484,6 +18111,10 @@ export const ChooseHostingWinnerDto_expectedStatusObject = {
   Chosen: 'chosen',
   Cancelled: 'cancelled',
 } as const;
+export const CorpusRebuildRequest_modeObject = {
+  Upgrade: 'upgrade',
+  Rebuild: 'rebuild',
+} as const;
 export const DemoAiUnavailableError_codeObject = {
   DEMO_AI_UNAVAILABLE: 'DEMO_AI_UNAVAILABLE',
 } as const;
@@ -17743,6 +18374,10 @@ export const NotCookingPlan_notCooking_kindObject = {
   Order_in: 'order_in',
   Eating_out: 'eating_out',
   Custom: 'custom',
+} as const;
+export const PortableSearchSidecarDto_embeddingStatusObject = {
+  Ready: 'ready',
+  Pending: 'pending',
 } as const;
 export const RecipeDto_mealTypesObject = {
   Breakfast: 'Breakfast',

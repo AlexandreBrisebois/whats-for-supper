@@ -38,7 +38,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
     [InlineData(3)]
     public async Task ServingsExportRestore_RetainsAuthoritativeCountAndSchemaOrgYield(int count)
     {
-        var recipe = new Recipe { Name = "Radiatore", IsSynthesized = true, IsReady = true, Servings = count, Ingredients = "[\"510 g beef\",\"340 g pasta\"]", RawMetadata = "{\"recipeYield\":\"4 portions\"}" };
+        var recipe = new Recipe { Name = "Radiatore", IsSynthesized = true, IsReady = true, Servings = count, RawMetadata = "{\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"]}" };
         Db.Recipes.Add(recipe); await Db.SaveChangesAsync();
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -53,7 +53,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
             recipe.Servings = 7; DatabaseSeeds.AdvanceContentRevision(recipe); await Db.SaveChangesAsync();
             await Service.RestoreAsync();
             Assert.Equal(count, recipe.Servings);
-            Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeMapper.DeserializeIngredients(recipe.Ingredients));
+            Assert.Equal(new[] { "510 g beef", "340 g pasta" }, RecipeMapper.GetUnscaledIngredientLines(recipe));
         }
     }
 
@@ -84,13 +84,13 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
     [Fact]
     public async Task RepeatedExport_RefreshesAndClearsContentWithoutChangingMedia()
     {
-        var recipe = new Recipe { Name = "Soup", IsSynthesized = true, Ingredients = "[\"old\"]", RawMetadata = "{\"name\":\"Old\"}" };
+        var recipe = new Recipe { Name = "Old", IsSynthesized = true, RawMetadata = "{\"name\":\"Old\",\"recipeIngredient\":[\"old\"]}" };
         Db.Recipes.Add(recipe);
         await Db.SaveChangesAsync();
         await Store.SaveHeroImageAsync(recipe.Id, new MemoryStream([7, 8, 9]));
         await Service.BackupAsync();
-        recipe.Ingredients = "[\"new\"]";
-        recipe.RawMetadata = "{\"name\":\"New\"}";
+        recipe.Name = "New";
+        recipe.RawMetadata = "{\"name\":\"New\",\"recipeIngredient\":[\"new\"]}";
         await Db.SaveChangesAsync();
         await Service.BackupAsync();
         using (var json = JsonDocument.Parse((await Store.ReadRecipeJsonAsync(recipe.Id))!))
@@ -100,7 +100,6 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
             Assert.Equal("New", json.RootElement.GetProperty("name").GetString());
             Assert.Equal("new", json.RootElement.GetProperty("recipeIngredient")[0].GetString());
         }
-        recipe.Ingredients = null;
         recipe.RawMetadata = null;
         await Db.SaveChangesAsync();
         await Service.BackupAsync();
@@ -168,7 +167,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
     public async Task CurrentContentRoundTrip_DoesNotNestRawMetadataOnRepeatedRestore()
     {
         const string metadata = "{\"recipeInstructions\":[\"Simmer gently\"]}";
-        var recipe = new Recipe { Name = "Soup", IsSynthesized = true, IsReady = true, RawMetadata = metadata, Ingredients = "[\"water\"]" };
+        var recipe = new Recipe { Name = "Soup", IsSynthesized = true, IsReady = true, RawMetadata = metadata };
         Db.Recipes.Add(recipe);
         await Db.SaveChangesAsync();
         for (var attempt = 0; attempt < 2; attempt++)

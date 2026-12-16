@@ -374,6 +374,7 @@ public sealed class CookingStepProjectionTests
         Assert.Equal(
             [
                 new InstructionProjectionSpanDto(20, 25, "scaled"),
+                new InstructionProjectionSpanDto(33, 41, "unscaled"),
                 new InstructionProjectionSpanDto(42, 49, "scaled")
             ],
             step.ProjectedSpans);
@@ -382,6 +383,53 @@ public sealed class CookingStepProjectionTests
                 new InstructionProjectionOriginalSpanDto(20, 25),
                 new InstructionProjectionOriginalSpanDto(33, 41)
             ],
+            step.OriginalSpans);
+    }
+
+    [Fact]
+    public void InlineNounAnnotationPreservesUnscaledNounSpanAlongsideScaledParenthetical()
+    {
+        const string source = "Add asparagus.";
+        var binding = JsonSerializer.SerializeToElement(new
+        {
+            id = Guid.NewGuid(),
+            ingredientLineId = RowId,
+            stepId = StepId,
+            validatedContentRevision = "content",
+            validatedTextRevision = "text",
+            span = new { start = 4, end = 13, expectedText = "asparagus" },
+            role = "omitted_amount",
+            payload = new { supplyName = "asparagus" },
+            status = "validated"
+        });
+        var content = new StructuredRecipeContent(2, "content", "source", 2,
+            [
+                new RecipeIngredientLineDto
+                {
+                    Id = RowId,
+                    Description = "asparagus",
+                    Amount = QuantityMath.Parse("227"),
+                    AmountText = "227",
+                    Unit = new("g", null),
+                    Scaling = "proportional",
+                    Package = null,
+                    Shopping = new("asparagus", null, null),
+                    Provenance = new("human", null, [])
+                }
+            ],
+            [new(Guid.NewGuid(), "Prep", [new(StepId, source, "text", [binding])])]);
+
+        var projected = CookingStepProjection.Read(content, 4);
+        var step = projected.Sections[0].Steps[0];
+        Assert.Equal("Add asparagus (454 g).", step.Text);
+        Assert.Equal(
+            [
+                new InstructionProjectionSpanDto(4, 13, "unscaled"),
+                new InstructionProjectionSpanDto(14, 21, "scaled")
+            ],
+            step.ProjectedSpans);
+        Assert.Equal(
+            [new InstructionProjectionOriginalSpanDto(4, 13)],
             step.OriginalSpans);
     }
 }

@@ -14,7 +14,8 @@ public class EmbeddedPromptRepository : IPromptRepository
         { PromptType.DescriptionGeneration, "RecipeApi.Prompts.generate-description.md" },
         { PromptType.RecipeSynthesis, "RecipeApi.Prompts.synthesize-recipe.md" },
         { PromptType.WebContextExtraction, "RecipeApi.Prompts.extract-web-context.md" },
-        { PromptType.WebRecipeExtraction, "RecipeApi.Prompts.extract-web-recipe.md" }
+        { PromptType.WebRecipeExtraction, "RecipeApi.Prompts.extract-web-recipe.md" },
+        { PromptType.RecipeStepBinding, "RecipeApi.Prompts.bind-recipe-steps.md" }
     };
 
     public EmbeddedPromptRepository()

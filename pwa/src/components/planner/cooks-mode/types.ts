@@ -35,6 +35,9 @@ export interface CooksModeProps {
 export interface CookingIngredientItem {
   key: string;
   text: string;
+  sortName?: string;
+  ingredientLineId?: string | null;
+  stepNumbers?: number[];
 }
 
 export interface ProjectionReadState {

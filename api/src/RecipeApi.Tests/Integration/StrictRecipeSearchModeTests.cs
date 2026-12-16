@@ -558,7 +558,7 @@ public sealed class StrictRecipeSearchModeTests : IAsyncLifetime
         Id = id,
         Name = name,
         Description = "Safe fixture recipe",
-        Ingredients = JsonSerializer.Serialize(new[] { "ingredient" }),
+        RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "ingredient" } }),
         CreatedAt = createdAt,
         UpdatedAt = createdAt,
         Rating = rating

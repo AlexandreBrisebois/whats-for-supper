@@ -97,6 +97,7 @@ public static class ManagementServiceCollectionExtensions
         services.AddScoped<ManagementMaintenanceCoordinator>();
 
         services.AddScoped<ManagementService>();
+        services.AddScoped<RecipeCorpusRebuildService>();
         return services;
     }
 }

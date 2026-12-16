@@ -95,7 +95,7 @@ public sealed class RecipePhysicalLifecycleTests
         await using var factory = await TestWebApplicationFactory.CreateAsync();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = isReady, IsDiscoverable = isReady, Name = "Named", ImageCount = 1, Ingredients = "[\"salt\"]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = isReady, IsDiscoverable = isReady, Name = "Named", ImageCount = 1, RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"salt\"]}" };
         db.Recipes.Add(recipe);
         db.MaintenanceCommands.Add(new MaintenanceCommand
         {

@@ -29,7 +29,6 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
             {
                 Name = name,
                 Servings = 4,
-                Ingredients = JsonSerializer.Serialize(new[] { normalized }),
                 RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { normalized }, supply = new[] { new { name = normalized, quantity = 1 } } }),
                 StructuredContent = BuildStructuredContent([(normalized, "1", null)], 4)
             };
@@ -70,7 +69,6 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests
                     {
                         Id = Guid.NewGuid(),
                         Name = $"Water fixture {index}",
-                        Ingredients = "[\"Water\"]",
                         RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "Water" }, supply = new[] { new { name = "Water", unitText = units[index] } } }),
                         StructuredContent = BuildStructuredContent([("Water", null, units[index])]),
                     };

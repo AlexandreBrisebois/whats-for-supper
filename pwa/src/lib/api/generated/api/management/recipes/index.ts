@@ -14,6 +14,12 @@ import {
 } from './importEscaped/index';
 // @ts-ignore
 import {
+  RebuildRequestBuilderNavigationMetadata,
+  RebuildRequestBuilderRequestsMetadata,
+  type RebuildRequestBuilder,
+} from './rebuild/index';
+// @ts-ignore
+import {
   type BaseRequestBuilder,
   type KeysToExcludeForNavigationMetadata,
   type NavigationMetadata,
@@ -31,6 +37,10 @@ export interface RecipesRequestBuilder extends BaseRequestBuilder<RecipesRequest
    * The import property
    */
   get importEscaped(): ImportRequestBuilder;
+  /**
+   * The rebuild property
+   */
+  get rebuild(): RebuildRequestBuilder;
 }
 /**
  * Uri template for the request builder.
@@ -48,6 +58,10 @@ export const RecipesRequestBuilderNavigationMetadata: Record<
   },
   importEscaped: {
     requestsMetadata: ImportRequestBuilderRequestsMetadata,
+  },
+  rebuild: {
+    requestsMetadata: RebuildRequestBuilderRequestsMetadata,
+    navigationMetadata: RebuildRequestBuilderNavigationMetadata,
   },
 };
 /* tslint:enable */

@@ -126,7 +126,6 @@ public sealed class FoodVocabularyReferenceInventoryTests
         {
             Id = Guid.NewGuid(),
             SourceUrl = "https://example.invalid/reference-owner",
-            Ingredients = "[\"10 g onion\"]",
             RawMetadata = "{\"recipeIngredient\":[\"10 g onion\"],\"recipeInstructions\":[{\"text\":\"Mix.\"}]}"
         };
         db.Recipes.Add(recipe);

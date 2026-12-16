@@ -46,7 +46,7 @@ public class SearchTelemetryTests : IAsyncLifetime
         AddedBy = _factory.DefaultFamilyMemberId,
         Name = name,
         Description = "Test description",
-        Ingredients = "[\"chicken\"]",
+        RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"chicken\"]}",
         CreatedAt = DateTimeOffset.UtcNow,
         UpdatedAt = DateTimeOffset.UtcNow
     };

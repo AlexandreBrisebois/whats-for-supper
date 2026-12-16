@@ -438,6 +438,9 @@ components:
                         properties:
                           start: { type: integer, minimum: 0 }
                           end: { type: integer, minimum: 0 }
+                    marginalia:
+                      type: [string, 'null']
+                      description: Optional Gate-3 calm 1-line dose subline when >= 4 noun annotations or pre-parenthetical collision.
     RecipeInstructionSection:
       type: object
       required: [id, name, steps]
@@ -518,7 +521,7 @@ components:
           type: [integer, 'null']
           minimum: 1
           description: Number of servings made by the stored ingredient quantities; null when unknown.
-        contentSchemaVersion: { type: [integer, 'null'], minimum: 2, maximum: 2, description: 'Null for legacy ownership; GET never initializes saved identities.' }
+        contentSchemaVersion: { type: [integer, 'null'], minimum: 2, maximum: 3, description: 'Null for legacy ownership; GET never initializes saved identities.' }
         contentRevision: { type: [string, 'null'], description: 'Opaque original-content guard. Clients never order tokens lexically.' }
         ingredientLines:
           type: [array, 'null']
@@ -576,8 +579,12 @@ components:
 
     IngredientProjectionLine:
       type: object
-      required: [originalText, name, quantity, unitText, status, issues]
+      required: [stepNumbers, originalText, name, quantity, unitText, status, issues]
       properties:
+        ingredientLineId: { type: [string, 'null'], format: uuid }
+        stepNumbers:
+          type: array
+          items: { type: integer }
         originalText: { type: string }
         displayText:
           type: [string, 'null']
@@ -1246,6 +1253,30 @@ components:
           type: array
           items: { $ref: '#/components/schemas/HowToStepDto' }
 
+    PortableSearchSidecarDto:
+      type: object
+      required: [schemaVersion, documentText, searchMetadata, embeddingStatus, sourceFingerprint]
+      properties:
+        schemaVersion: { type: integer }
+        documentText: { type: string }
+        searchMetadata: { type: string }
+        embeddingModel: { type: [string, 'null'] }
+        embeddingVersion: { type: [string, 'null'] }
+        embeddingStatus: { type: string, enum: [ready, pending] }
+        embeddingFingerprint: { type: [string, 'null'] }
+        sourceFingerprint: { type: string }
+        embedding:
+          type: [array, 'null']
+          items: { type: number }
+
+    PortableIngredientCategoryDto:
+      type: object
+      required: [normalizedKey, grocerySection, confidence]
+      properties:
+        normalizedKey: { type: string }
+        grocerySection: { type: string }
+        confidence: { type: number }
+
     ImportedRecipeDto:
       type: object
       required: [name, ingredients, instructions, isSynthesized]
@@ -1268,6 +1299,13 @@ components:
           type: [string, 'null']
           deprecated: true
           description: Legacy import-only fallback; omitted from new share exports and mapped to mealTypes when mealTypes is absent or empty.
+        inLanguage: { type: [string, 'null'] }
+        prepTime: { type: [string, 'null'] }
+        cookTime: { type: [string, 'null'] }
+        totalTime: { type: [string, 'null'] }
+        isVegetarian: { type: [boolean, 'null'] }
+        supperSuitable: { type: [boolean, 'null'] }
+        finishedDishIndex: { type: [integer, 'null'] }
         isSynthesized: { type: boolean }
         cuisineType: { type: [string, 'null'] }
         mealTypes:
@@ -1296,8 +1334,18 @@ components:
       type: object
       required: [version, recipe, info, originals]
       properties:
-        version: { type: string, example: '1.0' }
+        version: { type: string, example: '2.0', description: 'Portable wfs-share envelope version ("2.0"). Delivered as .txt (text/plain) for Android native SMS/Messenger share targets.' }
         recipe: { $ref: '#/components/schemas/ImportedRecipeDto' }
+        recipeJson:
+          type: [string, 'null']
+          description: Strict Boundary 1 https://schema.org/Recipe v3 JSON-LD document encapsulating clean HowToSupply separation, HowToTool[], and validated HowToSection -> HowToStep -> HowToDirection bindings.
+        searchIndex:
+          oneOf:
+            - { $ref: '#/components/schemas/PortableSearchSidecarDto' }
+            - { type: 'null' }
+        ingredientCategories:
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/PortableIngredientCategoryDto' }
         info: { $ref: '#/components/schemas/RecipeShareInfoDto' }
         hero:
           oneOf:
@@ -1646,6 +1694,7 @@ components:
 
     ManagementRecipesExportRequest:
       type: object
+      description: Triggers a Boundary 3 Zero-PII / Zero-AI library archive export (manifest schemaVersion 2) containing strict Schema.org v3 recipe.json with HowToDirection bindings, PII-scrubbed recipe.info, search.index.json embeddings, ingredient-categories.csv, hero.webp, and original/*.
       properties:
         exportId: { type: [string, 'null'] }
         includeEmbeddings:
@@ -1657,6 +1706,7 @@ components:
 
     ManagementRecipesExportAcceptedResponse:
       type: object
+      description: Accepted response for a schemaVersion 2 Zero-PII / Zero-AI recipe library archive export.
       required: [message, taskId, exportId]
       properties:
         message: { type: string }
@@ -1665,6 +1715,7 @@ components:
 
     ManagementRecipesImportRequest:
       type: object
+      description: Triggers a Zero-AI deterministic UUIDv5 import from a schemaVersion 2 disconnected recipe library archive without creating ghost family members.
       required: [exportId]
       properties:
         exportId: { type: string }
@@ -1715,6 +1766,58 @@ components:
       properties:
         message: { type: string }
         queued: { type: boolean }
+
+    CorpusRebuildRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [upgrade, rebuild]
+          default: upgrade
+        force:
+          type: boolean
+          default: false
+        regenerateHero:
+          type: boolean
+          default: false
+        includeSynthesized:
+          type: boolean
+          default: true
+        syncToDisk:
+          type: boolean
+          default: false
+        batchSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 15
+
+    CorpusRebuildAcceptedResponse:
+      type: object
+      required: [message, taskId]
+      properties:
+        message: { type: string }
+        taskId: { type: string, format: uuid }
+
+    CorpusRebuildFailureItem:
+      type: object
+      required: [recipeId]
+      properties:
+        recipeId: { type: string, format: uuid }
+        error: { type: [string, 'null'] }
+
+    CorpusRebuildStatusResponse:
+      type: object
+      required: [total, v3Count, v2Remaining, inProgress, failed, failedRecipeIds]
+      properties:
+        total: { type: integer }
+        v3Count: { type: integer }
+        v2Remaining: { type: integer }
+        inProgress: { type: integer }
+        failed: { type: integer }
+        failedRecipeIds:
+          type: array
+          items: { $ref: '#/components/schemas/CorpusRebuildFailureItem' }
 
     # --- Import ---
     RecipeImportTriggerResponseDto:
@@ -3984,8 +4087,8 @@ paths:
         required: true
         schema: { type: string, format: uuid }
     get:
-      summary: Export a privacy-scrubbed portable recipe bundle
-      description: Reads one coherent saved recipe and selected media snapshot. Structured ingredient and instruction text is current; private evidence and local content identities are omitted. A pending file publication must be reconciled before export.
+      summary: Export a Zero-PII / Zero-AI portable recipe bundle (wfs-share 2.0)
+      description: Reads one coherent saved recipe, strict Boundary 1 Schema.org v3 JSON-LD (recipeJson), search index sidecar, ingredient categories, and selected media snapshot. Household PII is scrubbed and delivered as .txt (text/plain) for Android native share targets. A pending file publication must be reconciled before export.
       operationId: exportRecipeShareBundle
       security: [{ FamilyMemberId: [] }]
       responses:
@@ -4006,7 +4109,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/RecipeShareBundleDto'
               example:
-                version: '1.0'
+                version: '2.0'
                 recipe:
                   name: 'Weeknight Tomato Pasta'
                   description: 'Fast tomato pasta with basil and parmesan.'
@@ -4018,9 +4121,11 @@ paths:
                       itemListElement:
                         - text: 'Boil pasta'
                         - text: 'Finish in sauce'
+                  inLanguage: 'en'
                   sourceUrl: 'https://example.com/tomato-pasta'
                   sourceName: Example Kitchen
                   isSynthesized: false
+                recipeJson: '{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Weeknight Tomato Pasta","recipeIngredient":["300g spaghetti","2 cups tomato sauce"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-spaghetti","name":"spaghetti","description":"300g spaghetti"}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"name":"Instructions","itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Boil pasta","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Boil pasta"}]}]}]}'
                 info:
                   exportedAtUtc: '2026-05-14T16:00:00Z'
                   bundleSource: wfs-share
@@ -4043,7 +4148,8 @@ paths:
     post:
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
-      summary: Import a reviewed portable recipe bundle
+      summary: Import a reviewed wfs-share 2.0 portable recipe bundle
+      description: Validates version "2.0" and strict Boundary 1 Schema.org v3 recipeJson, then hydrates deterministic UUIDv5 content, search sidecar, and ingredient categories with zero AI calls.
       operationId: importRecipeShareBundle
       security: [{ FamilyMemberId: [] }]
       requestBody:
@@ -5504,7 +5610,8 @@ paths:
 
   /api/management/recipes/export:
     post:
-      summary: Trigger an asynchronous disconnected recipe export
+      summary: Trigger an asynchronous schemaVersion 2 Zero-PII / Zero-AI recipe export
+      description: Exports active recipes into a schemaVersion 2 portable archive with strict Boundary 1 Schema.org v3 recipe.json, PII-scrubbed recipe.info (includeNotes defaults to false), search.index.json embeddings, ingredient-categories.csv, hero.webp, and original/*.
       requestBody:
         required: false
         content:
@@ -5533,7 +5640,8 @@ paths:
 
   /api/management/recipes/import:
     post:
-      summary: Trigger an asynchronous import from a disconnected recipe export
+      summary: Trigger an asynchronous Zero-AI import from a schemaVersion 2 recipe export
+      description: Hydrates a schemaVersion 2 portable archive into the household database using deterministic UUIDv5 identities and Zero-AI hydration without creating ghost family members.
       requestBody:
         required: true
         content:
@@ -5696,6 +5804,47 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementTaskStatusResponse' }
+
+  /api/management/recipes/rebuild:
+    post:
+      summary: Trigger an in-place v3 corpus upgrade or bare-metal disaster-recovery rebuild
+      operationId: rebuildRecipeCorpus
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorpusRebuildRequest' }
+      responses:
+        '400':
+          description: Invalid rebuild mode or batch size
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '403':
+          description: Corpus rebuild is unavailable in Demo Mode
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorpusRebuildAcceptedResponse' }
+
+  /api/management/recipes/rebuild/status:
+    get:
+      summary: Get live recipe corpus rebuild and v3 upgrade progress
+      operationId: getRecipeCorpusRebuildStatus
+      responses:
+        '200':
+          description: Live corpus rebuild status counts and failed recipe details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CorpusRebuildStatusResponse' }
 
   /api/recipe-imports/{importId}:
     parameters:

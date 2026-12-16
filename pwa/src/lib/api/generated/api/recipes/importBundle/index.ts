@@ -99,7 +99,7 @@ export interface ImportBundlePostResponse extends AdditionalDataHolder, Parsable
  */
 export interface ImportBundleRequestBuilder extends BaseRequestBuilder<ImportBundleRequestBuilder> {
   /**
-   * Import a reviewed portable recipe bundle
+   * Validates version "2.0" and strict Boundary 1 Schema.org v3 recipeJson, then hydrates deterministic UUIDv5 content, search sidecar, and ingredient categories with zero AI calls.
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<ImportBundlePostResponse>}
@@ -112,7 +112,7 @@ export interface ImportBundleRequestBuilder extends BaseRequestBuilder<ImportBun
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<ImportBundlePostResponse | undefined>;
   /**
-   * Import a reviewed portable recipe bundle
+   * Validates version "2.0" and strict Boundary 1 Schema.org v3 recipeJson, then hydrates deterministic UUIDv5 content, search sidecar, and ingredient categories with zero AI calls.
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}

@@ -9,7 +9,7 @@ internal static class CookingStepAllocationGroupResolver
     internal static bool GroupValid(StructuredRecipeContent content, Binding binding) =>
         binding.Payload.TryGetProperty("allocationGroup", out _)
             ? binding.Role != "perItem" && ResolveGroup(content, binding) is not null
-            : binding.Role != "remainder";
+            : binding.Role != "remainder" || binding.Payload.TryGetProperty("shareNumerator", out _);
 
     internal static Dictionary<Guid, GroceryQuantity>? ResolveGroup(StructuredRecipeContent content, Binding binding)
     {

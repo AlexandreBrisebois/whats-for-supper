@@ -54,10 +54,9 @@ internal static class RecoverySnapshotReader
         if (manifest.Version != CurrentVersion(demo))
             throw new InvalidDataException("Unsupported snapshot format; capture a new snapshot with this version.");
         var expectedTables = CurrentTables(demo);
-        var legacyTables = expectedTables.Select(t => t == "structured_recipe_operations" ? "canonical_recipe_operations" : t).ToArray();
         FoodVocabularyDefinitions.Require(manifest.Id == snapshotId && snapshotId != Guid.Empty
             && manifest.CapturedAt != default && manifest.Schema is { Length: 64 } && manifest.Files is not null
-            && manifest.Tables is not null && (manifest.Tables.SequenceEqual(expectedTables) || manifest.Tables.SequenceEqual(legacyTables)));
+            && manifest.Tables is not null && manifest.Tables.SequenceEqual(expectedTables));
         var entries = new Dictionary<string, RecoveryFile>(StringComparer.Ordinal);
         var artifacts = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (var file in manifest.Files)
@@ -113,11 +112,7 @@ internal static class RecoverySnapshotReader
             allowed.Add("dispositions.json");
             var dispositions = FoodVocabularyDefinitions.ReadStrict<Dictionary<string, string>>(SnapshotText(ReadArtifact("dispositions.json")));
             var expectedDispositions = RecoveryDemoBaselineCoordinator.DemoDispositions;
-            var matchesCurrent = dispositions.OrderBy(x => x.Key).SequenceEqual(expectedDispositions.OrderBy(x => x.Key));
-            var matchesLegacy = !matchesCurrent && dispositions.ContainsKey("canonical_recipe_operations") && !dispositions.ContainsKey("structured_recipe_operations")
-                && dispositions.Select(x => new KeyValuePair<string, string>(x.Key == "canonical_recipe_operations" ? "structured_recipe_operations" : x.Key, x.Value))
-                    .OrderBy(x => x.Key).SequenceEqual(expectedDispositions.OrderBy(x => x.Key));
-            FoodVocabularyDefinitions.Require(matchesCurrent || matchesLegacy);
+            FoodVocabularyDefinitions.Require(dispositions.OrderBy(x => x.Key).SequenceEqual(expectedDispositions.OrderBy(x => x.Key)));
         }
         foreach (var name in entries.Keys)
         {
@@ -134,10 +129,41 @@ internal static class RecoverySnapshotReader
             FoodVocabularyDefinitions.Require(count >= 0);
             for (var image = 0; image < count; image++)
                 FoodVocabularyDefinitions.Require(RecoverySnapshotService.ImageExtensions.Count(ext => entries.ContainsKey($"recipes/{id}/original/{image}{ext}")) == 1);
+            ValidateV3RecipeRowColumns(row);
             var metadata = FoodVocabularyDefinitions.ReadStrict<JsonElement>(SnapshotText(ReadArtifact($"recipes/{id}/recovery-row.json")));
             FoodVocabularyDefinitions.Require(JsonElement.DeepEquals(row, metadata));
         }
         return new(root, manifest, manifestBytes, indexBytes, historyBytes, index, contexts, documents.ToArray(), tables, artifacts);
+    }
+
+    private static void ValidateV3RecipeRowColumns(JsonElement row)
+    {
+        var isV3 = false;
+        if (row.TryGetProperty("content_schema_version", out var csvProp))
+        {
+            int csv = 0;
+            FoodVocabularyDefinitions.Require(csvProp.ValueKind == JsonValueKind.Number && csvProp.TryGetInt32(out csv) && csv is 2 or 3);
+            isV3 = csv == 3;
+        }
+        if (row.TryGetProperty("in_language", out var langProp) && langProp.ValueKind != JsonValueKind.Null)
+        {
+            FoodVocabularyDefinitions.Require(langProp.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(langProp.GetString()));
+        }
+        if (row.TryGetProperty("prep_time", out var prepProp))
+        {
+            FoodVocabularyDefinitions.Require(prepProp.ValueKind is JsonValueKind.Null or JsonValueKind.String);
+        }
+        if (row.TryGetProperty("cook_time", out var cookProp))
+        {
+            FoodVocabularyDefinitions.Require(cookProp.ValueKind is JsonValueKind.Null or JsonValueKind.String);
+        }
+        if (isV3 && row.TryGetProperty("structured_content", out var scProp) && scProp.ValueKind != JsonValueKind.Null)
+        {
+            var rawSc = scProp.ValueKind == JsonValueKind.String ? scProp.GetString() : scProp.GetRawText();
+            var content = StructuredRecipeContentStore.Read(new Models.Recipe { Id = row.GetProperty("id").GetGuid(), StructuredContent = rawSc });
+            FoodVocabularyDefinitions.Require(content is not null && content.ContentSchemaVersion == 3);
+            StructuredRecipeContentStore.ValidateContent(content!);
+        }
     }
 
     internal static async Task RequireUnchangedSnapshotAsync(CurrentSnapshotSource source, CancellationToken ct)
@@ -172,18 +198,15 @@ internal static class RecoverySnapshotReader
     {
         static string? JsonColumn(JsonElement row, string name) => row.GetProperty(name).ValueKind == JsonValueKind.Null
             ? null : StructuredRecipeContentStore.NormalizeJson(row.GetProperty(name).GetRawText());
-        static string? JsonColumnWithFallback(JsonElement row, string name, string fallbackName) =>
-            row.TryGetProperty(name, out var prop) ? (prop.ValueKind == JsonValueKind.Null ? null : StructuredRecipeContentStore.NormalizeJson(prop.GetRawText()))
-            : JsonColumn(row, fallbackName);
         static string? Normal(string? raw) => raw is null ? null : StructuredRecipeContentStore.NormalizeJson(raw);
         static void Same<T, TKey>(IEnumerable<T> left, IEnumerable<T> right, Func<T, TKey> key) where TKey : IComparable<TKey> =>
             FoodVocabularyDefinitions.Require(left.OrderBy(key).SequenceEqual(right.OrderBy(key)));
         var membership = tables["family_settings"].EnumerateArray().Where(x => x.GetProperty("key").GetString() == "food_vocabulary_publication").ToArray();
         FoodVocabularyDefinitions.Require(membership.Length <= 1 && (membership.Length == 0 ? current.Membership.RawJson is null
             : JsonColumn(membership[0], "value") == Normal(current.Membership.RawJson)));
-        Same(tables["recipes"].EnumerateArray().Select(x => (Id: x.GetProperty("id").GetGuid(), Content: JsonColumnWithFallback(x, "structured_content", "canonical_content"), Evidence: JsonColumn(x, "food_mapping_evidence"))),
+        Same(tables["recipes"].EnumerateArray().Select(x => (Id: x.GetProperty("id").GetGuid(), Content: JsonColumn(x, "structured_content"), Evidence: JsonColumn(x, "food_mapping_evidence"))),
             current.Recipes.Select(x => (Id: x.RecipeId, Content: Normal(x.StructuredContent), Evidence: Normal(x.FoodMappingEvidence))), x => x.Id);
-        var operationsTable = tables.TryGetValue("structured_recipe_operations", out var structuredOps) ? structuredOps : tables["canonical_recipe_operations"];
+        var operationsTable = tables["structured_recipe_operations"];
         Same(operationsTable.EnumerateArray().Select(x => (Recipe: x.GetProperty("recipe_id").GetGuid(), Operation: x.GetProperty("operation_id").GetGuid(),
                 Hash: x.GetProperty("input_hash").GetString(), Original: Normal(x.GetProperty("original_request").GetString()), Result: JsonColumn(x, "result"), At: x.GetProperty("created_at").GetDateTimeOffset())),
             current.StructuredOperations.Select(x => (Recipe: x.RecipeId, Operation: x.OperationId, Hash: (string?)x.InputHash,

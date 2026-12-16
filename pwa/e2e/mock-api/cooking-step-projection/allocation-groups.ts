@@ -75,7 +75,7 @@ export function groupAmounts(recipe: any, binding: any): Map<string, any> | null
 
 export function validGroup(recipe: any, binding: any) {
   return binding.payload?.allocationGroup === undefined
-    ? binding.role !== 'remainder'
+    ? binding.role !== 'remainder' || typeof binding.payload?.shareNumerator === 'number'
     : groupAmounts(recipe, binding) != null;
 }
 
@@ -91,13 +91,17 @@ export function carryCookingBindings(before: any, after: any) {
       const old = before.instructionSections
         ?.flatMap((section: any) => section.steps)
         .find((item: any) => item.id === step.id);
-      step.bindings = (old?.bindings ?? []).map((binding: any) => {
+      const carried = (old?.bindings ?? []).map((binding: any) => {
         const a = before.ingredientLines.find((row: any) => row.id === binding.ingredientLineId);
         const b = after.ingredientLines.find((row: any) => row.id === binding.ingredientLineId);
+        const fractionOk =
+          binding.role !== 'fraction' ||
+          typeof binding.payload?.shareNumerator === 'number' ||
+          fractionAmount(a, binding) != null;
         return old.text === step.text &&
           old.textRevision === step.textRevision &&
           valid(before, old, binding) &&
-          (binding.role !== 'fraction' || fractionAmount(a, binding) != null) &&
+          fractionOk &&
           validGroup(before, binding) &&
           countCanCarry(before, captured, binding) &&
           a &&
@@ -108,5 +112,9 @@ export function carryCookingBindings(before: any, after: any) {
           ? { ...binding, validatedContentRevision: after.contentRevision }
           : binding;
       });
+      step.bindings =
+        after.contentSchemaVersion >= 3
+          ? carried.filter((b: any) => b.validatedContentRevision === after.contentRevision)
+          : carried;
     }
 }

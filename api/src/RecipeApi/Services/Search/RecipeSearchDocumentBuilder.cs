@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using RecipeApi.Models;
+using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
@@ -18,7 +19,7 @@ public sealed class RecipeSearchDocumentBuilder : IRecipeSearchDocumentBuilder
 
     public RecipeSearchContent Build(Recipe recipe)
     {
-        var ingredients = NormalizeCollection(ReadIngredients(recipe.Ingredients));
+        var ingredients = NormalizeCollection(RecipeMapper.GetUnscaledIngredientLines(recipe));
         var mealTypes = NormalizeCollection(recipe.MealTypes ?? []);
         var metadata = new SortedDictionary<string, object?>(StringComparer.Ordinal)
         {

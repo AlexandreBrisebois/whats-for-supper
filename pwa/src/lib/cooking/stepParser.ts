@@ -10,6 +10,12 @@ export interface CookingStep {
   projectedSpans?: StepHighlightSpan[];
   originalSpans?: StepHighlightSpan[];
   activeSpans?: StepHighlightSpan[];
+  marginalia?: string;
+}
+
+interface HowToDirection {
+  '@type'?: string;
+  text?: string;
 }
 
 interface HowToStep {
@@ -17,6 +23,7 @@ interface HowToStep {
   name?: string;
   text?: string;
   url?: string;
+  itemListElement?: HowToDirection[];
 }
 
 interface HowToSection {
@@ -32,10 +39,29 @@ const GENERIC_SECTION_NAMES = new Set([
   'directions',
   'method',
   'préparation',
-  'instructions',
   'étapes',
-  'directions',
 ]);
+
+function normalizeSectionTitle(name?: string | null): string | undefined {
+  const trimmed = name?.trim() ?? '';
+  if (!trimmed || GENERIC_SECTION_NAMES.has(trimmed.toLowerCase())) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+function extractHowToStepText(step: HowToStep): string {
+  const direct = step.text?.trim();
+  if (direct) return direct;
+  if (Array.isArray(step.itemListElement)) {
+    const joined = step.itemListElement
+      .map((item) => (typeof item?.text === 'string' ? item.text.trim() : ''))
+      .filter(Boolean)
+      .join('\n\n');
+    if (joined) return joined;
+  }
+  return step.name?.trim() || '';
+}
 
 function isHowToSection(item: unknown): item is HowToSection {
   return (
@@ -81,21 +107,20 @@ export function parseRecipeSteps(recipeInstructions?: unknown): CookingStep[] {
       for (const [sectionIndex, section] of (instructions as HowToSection[]).entries()) {
         if (!isHowToSection(section)) continue;
 
-        const sectionName = section.name?.trim() ?? '';
-        const isGeneric = GENERIC_SECTION_NAMES.has(sectionName.toLowerCase());
+        const sectionTitle = normalizeSectionTitle(section.name);
 
         for (const [stepIndex, step] of (section.itemListElement ?? []).entries()) {
-          const text = step.text?.trim() || step.name?.trim() || '';
+          const text = extractHowToStepText(step);
           if (!text) continue;
 
-          const instruction = !isGeneric && sectionName ? `${sectionName}: ${text}` : text;
+          const instruction = sectionTitle ? `${sectionTitle}: ${text}` : text;
 
           steps.push({
             index: globalIndex++,
             title: step.name?.trim() || `Step ${globalIndex - 1}`,
             instruction,
             editableInstruction: text,
-            ...(!isGeneric && sectionName ? { sectionTitle: sectionName } : {}),
+            ...(sectionTitle ? { sectionTitle } : {}),
             sourcePath: [sectionIndex, stepIndex] as [number, number],
           });
         }
@@ -107,7 +132,7 @@ export function parseRecipeSteps(recipeInstructions?: unknown): CookingStep[] {
     const flatSteps: CookingStep[] = [];
     (instructions as HowToStep[]).forEach((step, sourceIndex) => {
       if (typeof step !== 'object' || step === null) return;
-      const text = step.text?.trim() || step.name?.trim() || '';
+      const text = extractHowToStepText(step);
       if (!text) return;
       const index = flatSteps.length + 1;
       flatSteps.push({
@@ -126,6 +151,27 @@ export function parseRecipeSteps(recipeInstructions?: unknown): CookingStep[] {
   return [];
 }
 
+export function projectionHasScaledStepSpans(
+  projection:
+    | Pick<import('@/lib/api/generated/models').IngredientProjection, 'instructionProjection'>
+    | null
+    | undefined
+): boolean {
+  return Boolean(
+    projection?.instructionProjection?.sections?.some((section) =>
+      section.steps?.some((step) =>
+        step.projectedSpans
+          ? step.projectedSpans.some((span) => span.kind === 'scaled')
+          : (projection.instructionProjection?.validatedUses == null ||
+              projection.instructionProjection.validatedUses > 0) &&
+            step.text != null &&
+            step.originalText != null &&
+            step.text !== step.originalText
+      )
+    )
+  );
+}
+
 export function projectedCookingSteps(
   projection:
     | Pick<import('@/lib/api/generated/models').IngredientProjection, 'instructionProjection'>
@@ -135,29 +181,34 @@ export function projectedCookingSteps(
   const sections = projection?.instructionProjection?.sections;
   if (!Array.isArray(sections)) return null;
   return sections
-    .flatMap((section, sectionIndex) =>
-      (section.steps ?? []).map((step, stepIndex) => ({
-        sectionTitle: section.name ?? undefined,
-        index: 0,
-        title: '',
-        instruction: step.text ?? step.originalText ?? '',
-        editableInstruction: step.originalText ?? '',
-        sourcePath: [sectionIndex, stepIndex] as [number, number],
-        projectedSpans: (step.projectedSpans ?? [])
-          .filter(
-            (span): span is { start: number; end: number; kind: 'scaled' | 'unscaled' } =>
-              typeof span.start === 'number' &&
-              typeof span.end === 'number' &&
-              (span.kind === 'scaled' || span.kind === 'unscaled')
-          )
-          .map((span) => ({ start: span.start, end: span.end, kind: span.kind })),
-        originalSpans: (step.originalSpans ?? [])
-          .filter(
-            (span): span is { start: number; end: number } =>
-              typeof span.start === 'number' && typeof span.end === 'number'
-          )
-          .map((span) => ({ start: span.start, end: span.end, kind: 'unscaled' as const })),
-      }))
-    )
+    .flatMap((section, sectionIndex) => {
+      const sectionTitle = normalizeSectionTitle(section.name);
+      return (section.steps ?? []).map((step, stepIndex) => {
+        const trimmedMarginalia = step.marginalia?.trim();
+        return {
+          ...(sectionTitle ? { sectionTitle } : {}),
+          index: 0,
+          title: '',
+          instruction: step.text ?? step.originalText ?? '',
+          editableInstruction: step.originalText ?? '',
+          sourcePath: [sectionIndex, stepIndex] as [number, number],
+          projectedSpans: (step.projectedSpans ?? [])
+            .filter(
+              (span): span is { start: number; end: number; kind: 'scaled' | 'unscaled' } =>
+                typeof span.start === 'number' &&
+                typeof span.end === 'number' &&
+                (span.kind === 'scaled' || span.kind === 'unscaled')
+            )
+            .map((span) => ({ start: span.start, end: span.end, kind: span.kind })),
+          originalSpans: (step.originalSpans ?? [])
+            .filter(
+              (span): span is { start: number; end: number } =>
+                typeof span.start === 'number' && typeof span.end === 'number'
+            )
+            .map((span) => ({ start: span.start, end: span.end, kind: 'unscaled' as const })),
+          ...(trimmedMarginalia ? { marginalia: trimmedMarginalia } : {}),
+        };
+      });
+    })
     .map((step, index) => ({ ...step, index: index + 1, title: `Step ${index + 1}` }));
 }

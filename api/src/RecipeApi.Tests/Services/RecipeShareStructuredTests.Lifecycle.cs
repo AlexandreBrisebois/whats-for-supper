@@ -28,7 +28,7 @@ public sealed partial class RecipeShareStructuredTests
         var id = Guid.NewGuid();
         var bundle = new
         {
-            version = "1.0",
+            version = "2.0",
             recipe = new
             {
                 name = "Shared pasta",
@@ -37,6 +37,38 @@ public sealed partial class RecipeShareStructuredTests
                 sourceUrl = "https://example.test/shared",
                 isSynthesized = false
             },
+            recipeJson = """
+                {
+                  "@context": "https://schema.org/",
+                  "@type": "Recipe",
+                  "inLanguage": "en",
+                  "name": "Shared pasta",
+                  "isBasedOn": "https://example.test/shared",
+                  "recipeIngredient": ["200 g pasta", "salt to taste"],
+                  "supply": [
+                    { "@type": "HowToSupply", "identifier": "supply-01-pasta", "name": "pasta", "description": "200 g pasta", "requiredQuantity": { "@type": "QuantitativeValue", "value": 200, "unitText": "g" } },
+                    { "@type": "HowToSupply", "identifier": "supply-02-salt", "name": "salt to taste", "description": "salt to taste" }
+                  ],
+                  "tool": [],
+                  "recipeInstructions": [
+                    {
+                      "@type": "HowToSection",
+                      "identifier": "section-01",
+                      "position": 1,
+                      "name": "Cook",
+                      "itemListElement": [
+                        {
+                          "@type": "HowToStep",
+                          "identifier": "step-01-01",
+                          "position": 1,
+                          "text": "Cook the pasta for 10 minutes.",
+                          "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook the pasta for 10 minutes." }]
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """,
             info = new { bundleSource = "wfs-share", recipeId = id, exportedAtUtc = DateTimeOffset.UtcNow },
             hero = new { mimeType = "image/webp", base64 = Convert.ToBase64String([1, 2, 3]) },
             originals = new[] { new { mimeType = "image/png", base64 = Convert.ToBase64String([4, 5, 6]) } }

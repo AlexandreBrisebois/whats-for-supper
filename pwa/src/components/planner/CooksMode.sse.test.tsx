@@ -295,3 +295,27 @@ it('probes a future proposed date and auto-applies pre-progress changes without 
   expect(screen.queryByTestId('cooking-quantities-available')).not.toBeInTheDocument();
   expect(useWeekStore.getState().weekStartDate).toBe('2026-05-11');
 });
+
+it('pins displayed projection behind cooking-update-bar when SSE invalidation arrives while document or container is scrolled', async () => {
+  api.projection.mockResolvedValue(projected(4));
+  render(<HomeCooking />);
+  expect(await screen.findByText('400 g pasta')).toBeVisible();
+
+  const originalScrollY = window.scrollY;
+  Object.defineProperty(window, 'scrollY', { value: 140, configurable: true, writable: true });
+  try {
+    api.projection.mockResolvedValue(projected(6));
+    act(() => Source.current.emit());
+    const notice = await screen.findByTestId('cooking-quantities-available');
+    expect(notice).toBeVisible();
+    expect(screen.getByTestId('cooking-portion-context')).toHaveTextContent('4 portions');
+    expect(screen.getByText('400 g pasta')).toBeVisible();
+    expect(screen.queryByText('600 g pasta')).not.toBeInTheDocument();
+  } finally {
+    Object.defineProperty(window, 'scrollY', {
+      value: originalScrollY,
+      configurable: true,
+      writable: true,
+    });
+  }
+});

@@ -89,7 +89,7 @@ public class RecipeSearchDocumentBuilderTests
         Description = " Bright pasta ",
         Notes = " Serve warm ",
         CuisineType = " Italian ",
-        Ingredients = ingredients,
+        RawMetadata = (string.IsNullOrWhiteSpace(ingredients) ? ingredients : "{\"recipeIngredient\":" + ingredients + "}"),
         TotalTime = "PT1H5M"
     };
 }

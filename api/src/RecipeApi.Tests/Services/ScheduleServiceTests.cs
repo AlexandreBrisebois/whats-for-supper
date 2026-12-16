@@ -270,7 +270,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
     {
         var earlier = new DateOnly(2026, 10, 5);
         var latest = new DateOnly(2026, 10, 12);
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Correct history", Ingredients = "[]", LastCookedDate = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero) };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Correct history", LastCookedDate = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero) };
         _db.Recipes.Add(recipe);
         if (earlierExists) _db.CalendarEvents.Add(new CalendarEvent { Date = earlier, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Cooked });
         _db.CalendarEvents.Add(new CalendarEvent { Date = latest, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Cooked });
@@ -287,7 +287,7 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
     [Fact]
     public async Task RemoveCooked_OrdinaryPlannedRemovalPreservesLastCooked()
     {
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Planned only", Ingredients = "[]", LastCookedDate = new(2026, 10, 5, 0, 0, 0, TimeSpan.Zero) };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Planned only", LastCookedDate = new(2026, 10, 5, 0, 0, 0, TimeSpan.Zero) };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent { Date = new(2026, 10, 12), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         await _db.SaveChangesAsync();

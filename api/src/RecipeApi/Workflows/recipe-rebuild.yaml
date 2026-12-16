@@ -1,0 +1,67 @@
+name: recipe-rebuild
+parameters:
+    - recipeId
+    - rebuildMode
+    - regenerateHero?
+tasks:
+    - name: convert_pdf
+      processor: ConvertPdf
+      payload:
+          recipeId: "{{ recipeId }}"
+    - name: extract_recipe
+      processor: ExtractRecipe
+      depends_on:
+          - convert_pdf
+      payload:
+          recipeId: "{{ recipeId }}"
+          rebuildMode: "{{ rebuildMode }}"
+    - name: upgrade_synthesized
+      processor: SynthesizeRecipe
+      depends_on:
+          - extract_recipe
+      payload:
+          recipeId: "{{ recipeId }}"
+          rebuildMode: "{{ rebuildMode }}"
+    - name: generate_hero
+      processor: GenerateHero
+      depends_on:
+          - upgrade_synthesized
+      payload:
+          recipeId: "{{ recipeId }}"
+          force: "{{ regenerateHero }}"
+    - name: sync_recipe
+      processor: SyncRecipe
+      depends_on:
+          - generate_hero
+      payload:
+          recipeId: "{{ recipeId }}"
+    - name: categorize_ingredients
+      processor: CategorizeIngredients
+      depends_on:
+          - sync_recipe
+      payload:
+          recipeId: "{{ recipeId }}"
+    - name: categorize_recipe
+      processor: CategorizeRecipe
+      depends_on:
+          - categorize_ingredients
+      payload:
+          recipeId: "{{ recipeId }}"
+    - name: classify_vegetarian
+      processor: ClassifyRecipeVegetarian
+      depends_on:
+          - categorize_recipe
+      payload:
+          recipeId: "{{ recipeId }}"
+    - name: recipe_ready
+      processor: RecipeReady
+      depends_on:
+          - classify_vegetarian
+      payload:
+          recipeId: "{{ recipeId }}"
+    - name: queue_search_index
+      processor: QueueRecipeSearchIndex
+      depends_on:
+          - recipe_ready
+      payload:
+          recipeId: "{{ recipeId }}"

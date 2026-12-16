@@ -18,7 +18,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Chicken Stir Fry",
             Description = "Weeknight skillet dinner",
-            Ingredients = JsonSerializer.Serialize(new[] { "chicken thighs", "broccoli", "soy sauce" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken thighs", "broccoli", "soy sauce" } }),
             Notes = "Kids ask for this on busy nights.",
             CreatedAt = DateTimeOffset.UtcNow.AddDays(-1),
             UpdatedAt = DateTimeOffset.UtcNow.AddDays(-1)
@@ -48,7 +48,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Curry végétarien de lentilles",
             Description = "Lentil supper",
-            Ingredients = JsonSerializer.Serialize(new[] { "lentils", "tomato" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "lentils", "tomato" } }),
             IsVegetarian = true,
             CreatedAt = TestNow,
             UpdatedAt = TestNow
@@ -92,7 +92,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Lemon Pasta",
             Description = "Bright pantry pasta",
-            Ingredients = JsonSerializer.Serialize(new[] { "pasta", "lemon", "parmesan" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "pasta", "lemon", "parmesan" } }),
             Notes = "This is the cozy soup-adjacent pasta the family asks for when someone is sick.",
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -121,7 +121,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Chicken Stir Fry",
             Description = "Fast dinner",
-            Ingredients = JsonSerializer.Serialize(new[] { "chicken" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken" } }),
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         });
@@ -144,7 +144,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Chicken Stir Fry",
             Description = "Fast dinner",
-            Ingredients = JsonSerializer.Serialize(new[] { "chicken" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken" } }),
             Notes = "Chicken note",
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -171,7 +171,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Older Recipe",
             Description = "Earlier recipe",
-            Ingredients = JsonSerializer.Serialize(new[] { "onion" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "onion" } }),
             CreatedAt = DateTimeOffset.UtcNow.AddDays(-3),
             UpdatedAt = DateTimeOffset.UtcNow.AddDays(-3)
         });
@@ -182,7 +182,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Newest Recipe",
             Description = "Latest recipe",
-            Ingredients = JsonSerializer.Serialize(new[] { "garlic" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "garlic" } }),
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
         });
@@ -208,7 +208,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Ready Chicken Dinner",
             Description = "Chicken dinner ready for search",
-            Ingredients = JsonSerializer.Serialize(new[] { "chicken" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken" } }),
             ImageCount = 1,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -220,7 +220,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = null,
             Description = "Chicken dinner still extracting",
-            Ingredients = JsonSerializer.Serialize(new[] { "chicken" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken" } }),
             ImageCount = 1,
             CreatedAt = DateTimeOffset.UtcNow.AddSeconds(1),
             UpdatedAt = DateTimeOffset.UtcNow.AddSeconds(1)
@@ -232,7 +232,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
             AddedBy = _factory.DefaultFamilyMemberId,
             Name = "Captured Recipe",
             Description = "Chicken dinner still captured",
-            Ingredients = JsonSerializer.Serialize(new[] { "chicken" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "chicken" } }),
             ImageCount = 0,
             IsSynthesized = false,
             IsReady = false,
@@ -285,7 +285,7 @@ public partial class RecipeSearchIntegrationTests : IAsyncLifetime
 
         var lovedNonMatch = CreateRecipe("Berry Pancakes", "Weekend breakfast favorite", "20 min");
         lovedNonMatch.Rating = RecipeRating.Love;
-        lovedNonMatch.Ingredients = JsonSerializer.Serialize(new[] { "berries", "flour", "milk" });
+        lovedNonMatch.RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "berries", "flour", "milk" } });
 
         await SeedRecipeAsync(matchingRecipe);
         await SeedRecipeAsync(lovedNonMatch);

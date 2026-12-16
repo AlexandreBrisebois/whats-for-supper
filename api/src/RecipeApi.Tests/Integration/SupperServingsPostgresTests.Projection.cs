@@ -43,7 +43,6 @@ public partial class SupperServingsPostgresTests
             {
                 Name = "Pasta",
                 Servings = 2,
-                Ingredients = "[\"200 g pasta\",\"Salt to taste\"]",
                 RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\",\"Salt to taste\"],\"supply\":[{\"name\":\"pasta\",\"requiredQuantity\":{\"value\":200,\"unitText\":\"g\"}},{\"name\":\"Salt\",\"requiredQuantity\":null}]}",
                 StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", "200", "g"), ProjectionLine("Salt to taste", null))
             };
@@ -72,7 +71,7 @@ public partial class SupperServingsPostgresTests
             Assert.Empty(await db.WorkflowInstances.ToListAsync());
             Assert.Single(await db.SupperServings.ToListAsync());
             Assert.Equal(2, (await db.Recipes.SingleAsync()).Servings);
-            Assert.Equal(new[] { "200 g pasta", "Salt to taste" }, JsonSerializer.Deserialize<string[]>((await db.Recipes.SingleAsync()).Ingredients!));
+            Assert.Equal(["200 g pasta", "Salt to taste"], RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(await db.Recipes.SingleAsync()));
         });
     }
 
@@ -84,7 +83,7 @@ public partial class SupperServingsPostgresTests
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var recipe = new Recipe { Name = "Pasta", Servings = 2, Ingredients = "[]" };
+            var recipe = new Recipe { Name = "Pasta", Servings = 2 };
             var occurrence = new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) };
             db.Recipes.Add(recipe); db.CalendarEvents.Add(occurrence); await db.SaveChangesAsync();
             using var client = factory.CreateAuthenticatedClient();
@@ -118,9 +117,9 @@ public partial class SupperServingsPostgresTests
             await using var factory = await TomorrowPushPostgresTests.CreateFactory(settings);
             using var scope = factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-            var known = new Recipe { Name = "Known", Servings = 2, Ingredients = "[\"200 g pasta\",\"Salt to taste\"]", RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\",\"Salt to taste\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"},{\"name\":\"salt\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", "200", "g"), ProjectionLine("Salt to taste", null, shoppingName: "salt")) };
-            var unknown = new Recipe { Name = "Unknown", Servings = 2, Ingredients = "[\"pasta\"]", RawMetadata = "{\"recipeIngredient\":[\"pasta\"],\"supply\":[{\"name\":\"pasta\",\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", null, "g")) };
-            var stale = new Recipe { Name = "Stale", Servings = 2, Ingredients = "[\"current sauce\"]", RawMetadata = "{\"recipeIngredient\":[\"old sauce\"],\"supply\":[{\"name\":\"old sauce\",\"quantity\":100,\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("current sauce", null)) };
+            var known = new Recipe { Name = "Known", Servings = 2, RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\",\"Salt to taste\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"},{\"name\":\"salt\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", "200", "g"), ProjectionLine("Salt to taste", null, shoppingName: "salt")) };
+            var unknown = new Recipe { Name = "Unknown", Servings = 2, RawMetadata = "{\"recipeIngredient\":[\"pasta\"],\"supply\":[{\"name\":\"pasta\",\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("pasta", null, "g")) };
+            var stale = new Recipe { Name = "Stale", Servings = 2, RawMetadata = "{\"recipeIngredient\":[\"old sauce\"],\"supply\":[{\"name\":\"old sauce\",\"quantity\":100,\"unitText\":\"g\"}]}", StructuredContent = BuildProjectionStructured(2, ProjectionLine("current sauce", null)) };
             db.Recipes.AddRange(known, unknown, stale);
             db.CalendarEvents.AddRange(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(known.Id) }, new CalendarEvent { Date = Wednesday.AddDays(1), Dishes = SupperDishTestHelpers.SingleDish(unknown.Id) }, new CalendarEvent { Date = Wednesday.AddDays(2), Dishes = SupperDishTestHelpers.SingleDish(stale.Id) });
             db.FamilySettings.Add(new FamilySetting { Key = "supper_servings_default", Value = JsonSerializer.SerializeToElement(new { servings = 4 }) });

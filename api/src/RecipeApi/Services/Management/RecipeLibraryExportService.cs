@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Portability;
 
 namespace RecipeApi.Services.Management;
 
@@ -35,7 +36,7 @@ internal sealed partial class RecipeLibraryExportService(
     IClock clock,
     ILogger logger)
 {
-    public const int CurrentManifestSchemaVersion = 1;
+    public const int CurrentManifestSchemaVersion = 2;
 
     [GeneratedRegex("^[a-zA-Z0-9._-]+$", RegexOptions.CultureInvariant)]
     private static partial Regex SafeExportIdRegex();
@@ -134,7 +135,7 @@ internal sealed partial class RecipeLibraryExportService(
                 else
                     await CopyRecipeMediaFromStoreAsync(recipe, destRecipeDir, ct);
 
-                var scrubbedInfo = BuildScrubbedInfo(recipe, includeNotes);
+                var scrubbedInfo = PortableRecipeEnvelopeBuilder.BuildScrubbedInfo(recipe, includeNotes);
                 await File.WriteAllTextAsync(
                     Path.Combine(destRecipeDir, "recipe.info"),
                     JsonSerializer.Serialize(scrubbedInfo, JsonDefaults.CamelCase),
@@ -142,12 +143,16 @@ internal sealed partial class RecipeLibraryExportService(
 
                 await File.WriteAllTextAsync(
                     Path.Combine(destRecipeDir, "recipe.json"),
-                    ManagementSharedHelpers.SerializeRecipeBackup(recipe),
+                    PortableRecipeEnvelopeBuilder.BuildStrictBoundary1RecipeJson(recipe),
                     ct);
 
                 if (includeEmbeddings && searchDocs.TryGetValue(recipe.Id, out var doc))
                 {
-                    await WriteSearchSidecarAsync(recipe, scrubbedInfo, doc, searchBuilder, destRecipeDir, ct);
+                    var sidecar = PortableRecipeEnvelopeBuilder.BuildSearchSidecarDto(recipe, scrubbedInfo, doc, searchBuilder);
+                    await File.WriteAllTextAsync(
+                        Path.Combine(destRecipeDir, "search.index.json"),
+                        PortableRecipeEnvelopeBuilder.BuildSearchSidecarJson(recipe.Id, sidecar, clock.UtcNow),
+                        ct);
                     sidecarsWritten++;
                 }
 
@@ -197,58 +202,6 @@ internal sealed partial class RecipeLibraryExportService(
         }
     }
 
-    private static RecipeInfo BuildScrubbedInfo(Recipe recipe, bool includeNotes)
-    {
-        var resetHumanOff = recipe.RotationHumanOff;
-        var rotationSource = resetHumanOff && recipe.RotationSource == "Human"
-            ? "Unknown"
-            : recipe.RotationSource;
-        var isDiscoverable = resetHumanOff && recipe.SupperSuitable != false
-            ? true
-            : recipe.IsDiscoverable;
-
-        return new RecipeInfo
-        {
-            Id = recipe.Id,
-            Name = recipe.Name,
-            Description = recipe.Description,
-            ImageCount = recipe.ImageCount,
-            FinishedDishImageIndex = recipe.FinishedDishIndex,
-            IsSynthesized = recipe.IsSynthesized,
-            AddedBy = null,
-            Notes = includeNotes ? recipe.Notes : null,
-            Rating = RecipeRating.Unknown,
-            CreatedAt = recipe.CreatedAt,
-            CuisineType = recipe.CuisineType,
-            MealTypes = recipe.MealTypes,
-            IsDiscoverable = isDiscoverable,
-            RotationVersion = 1,
-            RotationHumanOff = false,
-            RotationSource = rotationSource,
-            CookedSuppressed = false,
-            SupperSuitable = recipe.SupperSuitable,
-            IsReady = true,
-            IsVegetarian = recipe.IsVegetarian,
-            TotalTime = recipe.TotalTime,
-            LastCookedDate = null,
-            DeletedAt = null,
-            SourceUrl = recipe.SourceUrl
-        };
-    }
-
-    private static Recipe BuildScrubbedSearchRecipe(Recipe source, RecipeInfo scrubbedInfo) => new()
-    {
-        Id = source.Id,
-        Name = scrubbedInfo.Name,
-        Description = scrubbedInfo.Description,
-        Ingredients = source.Ingredients,
-        Notes = scrubbedInfo.Notes,
-        CuisineType = scrubbedInfo.CuisineType,
-        MealTypes = scrubbedInfo.MealTypes,
-        IsVegetarian = scrubbedInfo.IsVegetarian,
-        TotalTime = scrubbedInfo.TotalTime
-    };
-
     private async Task CopyRecipeMediaFromStoreAsync(Recipe recipe, string destDir, CancellationToken ct)
     {
         var hero = await recipeStore.ReadHeroImageAsync(recipe.Id, ct);
@@ -282,47 +235,11 @@ internal sealed partial class RecipeLibraryExportService(
         await using var pdf = await recipeStore.ReadSourcePdfAsync(recipe.Id, ct);
         if (pdf is not null)
         {
-            await using var destPdf = File.Create(Path.Combine(destDir, "source.pdf"));
+            var origDir = Path.Combine(destDir, "original");
+            Directory.CreateDirectory(origDir);
+            await using var destPdf = File.Create(Path.Combine(origDir, "source.pdf"));
             await pdf.CopyToAsync(destPdf, ct);
         }
-    }
-
-    private async Task WriteSearchSidecarAsync(
-        Recipe recipe,
-        RecipeInfo scrubbedInfo,
-        RecipeSearchDocument doc,
-        RecipeSearchDocumentBuilder searchBuilder,
-        string destRecipeDir,
-        CancellationToken ct)
-    {
-        var scrubbedProjection = BuildScrubbedSearchRecipe(recipe, scrubbedInfo);
-        var content = searchBuilder.Build(scrubbedProjection);
-        var sourceFingerprint = SearchFingerprintService.ComputeSourceFingerprint(scrubbedProjection, content);
-        var canReuseEmbedding = doc.EmbeddingStatus == "ready"
-            && doc.SourceFingerprint == sourceFingerprint
-            && doc.EmbeddingFingerprint == sourceFingerprint;
-
-        var sidecarDict = new Dictionary<string, object?>
-        {
-            ["schemaVersion"] = doc.SchemaVersion,
-            ["recipeId"] = doc.RecipeId.ToString(),
-            ["documentText"] = content.DocumentText,
-            ["searchMetadata"] = JsonSerializer.Deserialize<JsonElement>(content.SearchMetadata),
-            ["embeddingModel"] = doc.EmbeddingModel,
-            ["embeddingVersion"] = (object?)doc.EmbeddingVersion,
-            ["embeddingStatus"] = canReuseEmbedding ? "ready" : "pending",
-            ["embeddingFingerprint"] = canReuseEmbedding ? sourceFingerprint : null,
-            ["sourceFingerprint"] = sourceFingerprint,
-            ["exportedAt"] = clock.UtcNow.ToString("O"),
-            ["embedding"] = doc.EmbeddingJson is not null
-                ? JsonSerializer.Deserialize<float[]>(doc.EmbeddingJson)
-                : null
-        };
-
-        await File.WriteAllTextAsync(
-            Path.Combine(destRecipeDir, "search.index.json"),
-            JsonSerializer.Serialize(sidecarDict, JsonDefaults.CamelCase),
-            ct);
     }
 
     private static async Task WriteIngredientCategoriesCsvAsync(

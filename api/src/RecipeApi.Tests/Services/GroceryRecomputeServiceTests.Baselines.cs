@@ -33,7 +33,6 @@ public partial class GroceryRecomputeServiceTests
         _db.ChangeTracker.Clear();
         var recipe = await _db.Recipes.SingleAsync(r => r.Id == recipeId);
         var text = amount is null ? "pasta" : $"{amount} {unit} pasta";
-        recipe.Ingredients = JsonSerializer.Serialize(new[] { text });
         recipe.RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { text }, supply = new[] { new { name = "pasta", quantity = amount is null ? (double?)null : double.Parse(amount.Split('–')[0], System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } });
         recipe.StructuredContent = BuildStructuredContent([("pasta", amount, unit)], recipe.Servings, recipe.StructuredContent);
         await _db.SaveChangesAsync();
@@ -136,7 +135,6 @@ public partial class GroceryRecomputeServiceTests
         var id = await SeedRecipeWithSupplyAsync(TestMonday, []);
         await SetRangeAsync(id, "0.33", "cup");
         var recipe = await _db.Recipes.SingleAsync(r => r.Id == id);
-        recipe.Ingredients = "[\"1/3 cup pasta\"]";
         recipe.RawMetadata = "{\"recipeIngredient\":[\"1/3 cup pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":0.33,\"unitText\":\"cup\"}]}";
         recipe.StructuredContent = BuildStructuredContent([("pasta", "1/3", "cup")], recipe.Servings, recipe.StructuredContent);
         await _db.SaveChangesAsync();

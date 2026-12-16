@@ -1,9 +1,16 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowLeftRight, Check, CheckCircle2, Flag, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeftRight, Check, Flag, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import type { CookingStep } from '@/lib/cooking/stepParser';
 import { t, tWithVars } from '@/locales';
+import {
+  CookSectionHeading,
+  formatSectionHeading,
+  resolveStepSectionHeadings,
+  type SectionHeading,
+  type StepSectionHeadingEntry,
+} from './CookSectionHeading';
 import type { CookingIngredientItem } from './types';
 
 export interface CooksModeAmountsPillProps {
@@ -27,20 +34,20 @@ export function CooksModeAmountsPill({
         event.stopPropagation();
         onToggle(!showOriginalAmounts);
       }}
-      className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex min-h-12 max-w-full items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-60"
     >
       <span
-        className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-hearth-line px-3 text-xs transition-colors ${
+        className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border border-hearth-line px-3 py-1 text-xs ${
           showOriginalAmounts
             ? 'bg-terracotta-50 font-bold text-hearth-ink'
             : 'bg-white font-semibold text-hearth-ink hover:bg-cream'
         }`}
       >
         <ArrowLeftRight size={14} aria-hidden="true" className="shrink-0" />
-        <span>
+        <span className="min-w-0 break-words">
           {showOriginalAmounts
-            ? t('cook.amountsPlanned', 'Planned')
-            : t('cook.amountsOriginal', 'Original')}
+            ? t('cook.amountsOriginal', 'Original')
+            : t('cook.amountsPlanned', 'Planned')}
         </span>
       </span>
     </button>
@@ -103,9 +110,104 @@ export function CooksModeNoStepsCard({
   );
 }
 
+interface IngredientStepGroup {
+  key: string;
+  header: SectionHeading | null;
+  isFallback?: boolean;
+  items: CookingIngredientItem[];
+}
+
+function resolveStepGroupHeader(
+  stepNumber: number,
+  steps: readonly CookingStep[] | undefined,
+  sectionHeadings: readonly StepSectionHeadingEntry[],
+  usedSectionKeys: Set<string>
+): SectionHeading {
+  const matchedIndex = steps?.findIndex((candidate) => candidate.index === stepNumber) ?? -1;
+  const matched = matchedIndex >= 0 ? steps?.[matchedIndex] : undefined;
+  const rawTitle = matched?.title?.trim() ?? '';
+  const isCustomTitle =
+    Boolean(rawTitle) &&
+    !/^(?:step|étape)\s+\d+$/i.test(rawTitle) &&
+    rawTitle !== (matched?.editableInstruction ?? matched?.instruction ?? '').trim();
+  if (isCustomTitle) {
+    return formatSectionHeading(rawTitle, stepNumber, true);
+  }
+  const sectionEntry = matchedIndex >= 0 ? sectionHeadings[matchedIndex] : undefined;
+  if (sectionEntry?.heading) {
+    const sectionKey = `${sectionEntry.heading.number ?? ''}:${sectionEntry.heading.title}`;
+    if (!usedSectionKeys.has(sectionKey)) {
+      usedSectionKeys.add(sectionKey);
+      return sectionEntry.heading;
+    }
+  }
+  return {
+    number: null,
+    title: tWithVars('cook.stepGroupHeader', 'Step {{number}}', { number: stepNumber }),
+  };
+}
+
+function buildIngredientGroups(
+  items: readonly CookingIngredientItem[],
+  steps?: readonly CookingStep[]
+): IngredientStepGroup[] {
+  const hasStepGroups = items.some((item) => (item.stepNumbers?.length ?? 0) > 0);
+  if (!hasStepGroups) {
+    return [{ key: 'all', header: null, items: [...items] }];
+  }
+
+  const byStep = new Map<number, CookingIngredientItem[]>();
+  const unbound: CookingIngredientItem[] = [];
+
+  for (const item of items) {
+    const validSteps = (item.stepNumbers ?? []).filter((num) => Number.isInteger(num) && num > 0);
+    if (validSteps.length > 0) {
+      const firstStep = Math.min(...validSteps);
+      const bucket = byStep.get(firstStep) ?? [];
+      bucket.push(item);
+      byStep.set(firstStep, bucket);
+    } else {
+      unbound.push(item);
+    }
+  }
+
+  const compareItems = (left: CookingIngredientItem, right: CookingIngredientItem) => {
+    const leftName = (left.sortName ?? left.text).trim();
+    const rightName = (right.sortName ?? right.text).trim();
+    const diff = leftName.localeCompare(rightName, undefined, {
+      sensitivity: 'base',
+      numeric: true,
+    });
+    return diff !== 0 ? diff : left.key.localeCompare(right.key);
+  };
+
+  const sectionHeadings = steps ? resolveStepSectionHeadings(steps) : [];
+  const usedSectionKeys = new Set<string>();
+
+  const groups: IngredientStepGroup[] = [...byStep.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([stepNumber, groupItems]) => ({
+      key: `step-${stepNumber}`,
+      header: resolveStepGroupHeader(stepNumber, steps, sectionHeadings, usedSectionKeys),
+      items: [...groupItems].sort(compareItems),
+    }));
+
+  if (unbound.length > 0) {
+    groups.push({
+      key: 'other',
+      header: { number: null, title: t('cook.otherIngredients', 'Other') },
+      isFallback: true,
+      items: [...unbound].sort(compareItems),
+    });
+  }
+
+  return groups;
+}
+
 export interface CooksModeIngredientsPrepProps {
   ingredients: CookingIngredientItem[];
   fallbackIngredients?: CookingIngredientItem[];
+  steps?: CookingStep[];
   gathered: Record<string, boolean>;
   hasIngredientContext?: boolean;
   displayedServings?: number | null;
@@ -124,6 +226,7 @@ export interface CooksModeIngredientsPrepProps {
 export function CooksModeIngredientsPrep({
   ingredients,
   fallbackIngredients = [],
+  steps,
   gathered,
   hasIngredientContext = false,
   displayedServings = null,
@@ -147,17 +250,18 @@ export function CooksModeIngredientsPrep({
         ? fallbackIngredients
         : [];
   const usingOriginalFallback = ingredients.length === 0 && activeIngredients.length > 0;
+  const groups = buildIngredientGroups(activeIngredients, steps);
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-3">
       {!hideHeader && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-heading text-2xl font-bold leading-tight text-ink-body md:text-3xl">
-            <span>{t('cook.ingredients', 'Ingredients')}</span>
+          <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-heading text-xl font-bold leading-tight text-ink-body md:text-2xl">
+            <span className="break-words">{t('cook.ingredients', 'Ingredients')}</span>
             {displayedServings != null ? (
               <span
                 data-testid="cooking-portion-context"
-                className={`font-semibold ${showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
+                className={`break-words font-semibold ${showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
               >
                 ·{' '}
                 {tWithVars('recipes.portionCount', '{{count}} portions', {
@@ -169,7 +273,7 @@ export function CooksModeIngredientsPrep({
             ) : null}
           </h3>
           {(amountsPill || (spreadColumn && onReportIngredients)) && (
-            <div className="flex items-center gap-2">
+            <div className="flex max-w-full flex-wrap items-center gap-2">
               {amountsPill}
               {spreadColumn && onReportIngredients && (
                 <button
@@ -188,7 +292,7 @@ export function CooksModeIngredientsPrep({
       )}
 
       {activeIngredients.length > 0 ? (
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-1.5">
           {usingOriginalFallback && (
             <div
               role="status"
@@ -225,56 +329,62 @@ export function CooksModeIngredientsPrep({
             </div>
           )}
 
-          <div className="flex items-center gap-2 text-garden-ink">
-            <CheckCircle2 size={16} />
-            <span className="text-sm font-semibold">
-              {tWithVars('cook.ingredientsReady', '{{ready}} of {{total}} ready', {
-                ready: activeIngredients.filter(({ key }) => gathered[key]).length,
-                total: activeIngredients.length,
-              })}
-            </span>
-          </div>
-
-          <div
-            className={`grid grid-cols-1 gap-4 text-left ${spreadColumn ? '' : 'xl:grid-cols-2'}`}
-          >
-            {activeIngredients.map(({ key: ing, text }, idx) => {
-              const isChecked = !!gathered[ing];
-              return (
-                <motion.button
-                  key={idx}
-                  role="checkbox"
-                  data-testid="ingredient-toggle"
-                  aria-checked={isChecked}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.03 }}
-                  onClick={() => onToggleIngredient(ing)}
-                  className={`group flex items-center p-4 md:p-5 rounded-[1.5rem] w-full text-left border transition-all ${
-                    isChecked
-                      ? 'bg-sage-50 border-garden-line'
-                      : 'bg-white border-chrome-line shadow-sm hover:border-chrome-line'
-                  }`}
-                >
-                  <div
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 mr-4 transition-all ${
-                      isChecked
-                        ? 'bg-garden-fill border-sage-700 text-white'
-                        : 'border-chrome-line group-hover:border-icon-affordance'
-                    }`}
-                  >
-                    {isChecked && <Check size={14} strokeWidth={4} />}
-                  </div>
-                  <span
-                    className={`text-lg font-bold transition-all ${
-                      isChecked ? 'text-ink-muted line-through' : 'text-ink-body'
-                    }`}
-                  >
-                    {text}
-                  </span>
-                </motion.button>
-              );
-            })}
+          <div className="min-w-0 text-left">
+            {groups.map((group, groupIndex) => (
+              <div key={group.key} className="min-w-0">
+                {group.header ? (
+                  group.isFallback ? (
+                    <p
+                      data-testid="ingredient-step-group-header"
+                      className={`pb-0.5 text-xs font-bold leading-tight text-ink-muted break-words ${
+                        groupIndex === 0 ? 'pt-0.5' : 'pt-2'
+                      }`}
+                    >
+                      {group.header.title}
+                    </p>
+                  ) : (
+                    <CookSectionHeading
+                      as="p"
+                      size="xs"
+                      data-testid="ingredient-step-group-header"
+                      number={group.header.number}
+                      title={group.header.title}
+                      className={groupIndex === 0 ? 'pb-0.5 pt-0.5' : 'pb-0.5 pt-2'}
+                    />
+                  )
+                ) : null}
+                <div className="min-w-0 divide-y divide-chrome-line border-b border-chrome-line last:border-b-0">
+                  {group.items.map(({ key: ing, text }) => {
+                    const isChecked = Boolean(gathered[ing]);
+                    return (
+                      <button
+                        key={ing}
+                        type="button"
+                        role="checkbox"
+                        data-testid="ingredient-toggle"
+                        aria-checked={isChecked}
+                        onClick={() => onToggleIngredient(ing)}
+                        className="group flex min-h-12 w-full min-w-0 items-center gap-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                            isChecked
+                              ? 'border border-garden-fill bg-garden-fill text-white'
+                              : 'border-[1.5px] border-chrome-line bg-white group-hover:border-icon-affordance'
+                          }`}
+                        >
+                          {isChecked ? <Check size={12} strokeWidth={3.5} /> : null}
+                        </div>
+                        <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-snug text-ink-body">
+                          {text}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       ) : projectionLoading ? (

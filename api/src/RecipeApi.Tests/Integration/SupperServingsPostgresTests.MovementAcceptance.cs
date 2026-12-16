@@ -37,7 +37,6 @@ public partial class SupperServingsPostgresTests
     {
         Name = name,
         Servings = 2,
-        Ingredients = JsonSerializer.Serialize(new[] { $"{amount} g pasta" }),
         RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { $"{amount} g pasta" }, supply = new[] { new { name = "pasta", quantity = amount, unitText = "g" } } }),
         StructuredContent = BuildStructuredContent([("pasta", amount.ToString(), "g")], 2),
     };

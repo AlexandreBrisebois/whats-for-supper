@@ -28,7 +28,7 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
         });
         loose = [];
       };
-      if (recipe.contentSchemaVersion === 2) {
+      if (recipe.contentSchemaVersion === 2 || recipe.contentSchemaVersion === 3) {
         for (const section of recipe.instructionSections ?? [])
           instructions.push({
             name: section.name ?? null,
@@ -55,35 +55,37 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
         }
         flush();
       }
+      const bundle = builders.recipeShareBundle({
+        ...(ctx.importedShares.has(id)
+          ? {
+              hero: ctx.importedShares.get(id)!.hero,
+              originals: (ctx.importedShares.get(id)!.originals ?? []).slice(0, 5),
+            }
+          : {}),
+        recipe: {
+          ...builders.recipeShareBundle().recipe,
+          name: recipe.name ?? '',
+          description: recipe.description,
+          ingredients: recipe.ingredients ?? [],
+          instructions,
+          sourceUrl: recipe.sourceUrl ?? null,
+          cuisineType: recipe.cuisineType ?? null,
+          mealTypes: recipe.mealTypes ?? null,
+          inLanguage: 'en',
+          totalTime: recipe.totalTime ?? null,
+          isVegetarian: recipe.isVegetarian ?? false,
+          isSynthesized:
+            ctx.importedShares.get(id)?.recipe?.isSynthesized ??
+            recipe.sourceType === RecipeDto_sourceTypeObject.Synthesized,
+          servings: recipe.servings ?? null,
+          notes: null,
+          rating: null,
+        },
+      });
       await ctx.fulfill(route, {
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
-          data: builders.recipeShareBundle({
-            ...(ctx.importedShares.has(id)
-              ? {
-                  hero: ctx.importedShares.get(id)!.hero,
-                  originals: ctx.importedShares.get(id)!.originals,
-                }
-              : {}),
-            recipe: {
-              ...builders.recipeShareBundle().recipe,
-              name: recipe.name ?? '',
-              description: recipe.description,
-              ingredients: recipe.ingredients ?? [],
-              instructions,
-              sourceUrl: recipe.sourceUrl ?? null,
-              cuisineType: recipe.cuisineType ?? null,
-              mealTypes: recipe.mealTypes ?? null,
-              isSynthesized:
-                ctx.importedShares.get(id)?.recipe?.isSynthesized ??
-                recipe.sourceType === RecipeDto_sourceTypeObject.Synthesized,
-              servings: recipe.servings ?? null,
-              notes: null,
-              rating: null,
-            },
-          }),
-        }),
+        body: JSON.stringify(bundle),
       });
     } else {
       await route.fallback();
@@ -94,9 +96,27 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON() as RecipeShareBundleDto;
       const source = body?.recipe;
+      let parsedRecipeJson: Record<string, unknown> | null = null;
+      if (typeof body?.recipeJson === 'string' && body.recipeJson.trim().length > 0) {
+        try {
+          const parsed = JSON.parse(body.recipeJson);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            parsedRecipeJson = parsed as Record<string, unknown>;
+          }
+        } catch {
+          parsedRecipeJson = null;
+        }
+      }
+      const forbiddenKeys = ['languageCode', 'sourceName', 'suggestedPairing', 'notes'];
+      const hasValidRecipeJson =
+        parsedRecipeJson !== null &&
+        parsedRecipeJson['@context'] === 'https://schema.org/' &&
+        parsedRecipeJson['@type'] === 'Recipe' &&
+        !forbiddenKeys.some((key) => key in parsedRecipeJson!);
       if (
-        body?.version !== '1.0' ||
+        body?.version !== '2.0' ||
         body.info?.bundleSource !== 'wfs-share' ||
+        !hasValidRecipeJson ||
         !source?.name?.trim() ||
         !Array.isArray(source.ingredients) ||
         !source.ingredients.length ||
@@ -124,8 +144,9 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
         rating: source.rating ?? 0,
         ingredients: [...source.ingredients],
         servings: source.servings ?? null,
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         contentRevision: randomUUID(),
+        isVegetarian: source.isVegetarian ?? false,
         ingredientLines: source.ingredients.map((text) => ({
           id: randomUUID(),
           description: text,

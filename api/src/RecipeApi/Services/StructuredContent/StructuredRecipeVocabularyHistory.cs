@@ -106,7 +106,7 @@ internal static class StructuredRecipeVocabularyHistory
             if (request.Kind == "convert")
             {
                 StructuredRecipeOperationHistory.RequireOriginal(request.Input is null && !request.HasServings);
-                var expectedContentRevision = StructuredRecipeFormatting.InspectContentRevision(recipe);
+                var expectedContentRevision = StructuredRecipeFormatting.InspectContentRevision(recipe, request.Baseline.Ingredients);
                 var expectedSourceRevision = StructuredRecipeFormatting.InspectSourceRevision(recipe);
                 callerHash = StructuredRecipeFormatting.Hash(new { Kind = "convert", expectedContentRevision, expectedSourceRevision });
                 if (current is not null) prepared = new(current, new Dictionary<string, Guid>());
@@ -118,7 +118,7 @@ internal static class StructuredRecipeVocabularyHistory
                     var stepIds = new Queue<Guid>(steps.Select(x => x.Id));
                     var revisions = new Queue<string>(steps.Select(x => x.TextRevision));
                     prepared = new(new(2, result.Content.ContentRevision, expectedSourceRevision, recipe.Servings,
-                        StructuredRecipeSourceConversion.ConvertLines(recipe, () => lineIds.Dequeue()),
+                        StructuredRecipeSourceConversion.ConvertLines(recipe, () => lineIds.Dequeue(), request.Baseline.Ingredients),
                         StructuredRecipeSourceConversion.ConvertInstructions(recipe.RawMetadata,
                             () => sectionIds.Dequeue(), () => stepIds.Dequeue(), () => revisions.Dequeue())), new Dictionary<string, Guid>());
                     StructuredRecipeOperationHistory.RequireOriginal(lineIds.Count == 0 && sectionIds.Count == 0 && stepIds.Count == 0 && revisions.Count == 0
@@ -154,7 +154,7 @@ internal static class StructuredRecipeVocabularyHistory
                     .Where(x => !oldSteps.TryGetValue(x.Id, out var old) || old.Text != x.Text).Select(x => x.TextRevision)
                     .Append(result.Content.ContentRevision));
                 StructuredRecipeOperationHistory.RequireOriginal(current.ContentRevision != result.Content.ContentRevision);
-                prepared = StructuredRecipeEditPlanner.PrepareEditV2(current, input, () => ids.Dequeue(), () => revisions.Dequeue(), result.Content);
+                prepared = StructuredRecipeEditPlanner.PrepareEditV2(current, input, () => ids.Dequeue(), () => revisions.Dequeue());
                 StructuredRecipeOperationHistory.RequireOriginal(ids.Count == 0 && revisions.Count == 0);
             }
             else throw new InvalidDataException("Unsupported structured V2 operation.");

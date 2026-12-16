@@ -250,7 +250,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         var earlierDate = new DateOnly(2026, 10, 5);
         var cookedDate = new DateOnly(2026, 10, 14);
         var preparedAt = new DateTimeOffset(2026, 10, 14, 18, 0, 0, TimeSpan.Zero);
-        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Soup", Ingredients = "[]", LastCookedDate = preparedAt });
+        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Soup", LastCookedDate = preparedAt });
         _db.CalendarEvents.AddRange(
             new CalendarEvent { Id = Guid.NewGuid(), Dishes = SupperDishTestHelpers.SingleDish(recipeId), Date = earlierDate, Status = CalendarEventStatus.Cooked },
             new CalendarEvent
@@ -296,7 +296,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
         var recipeId = Guid.NewGuid();
         var cookedDate = new DateOnly(2026, 10, 14);
         var preparedAt = new DateTimeOffset(2026, 10, 14, 18, 0, 0, TimeSpan.Zero);
-        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Chili", Ingredients = "[]", LastCookedDate = preparedAt });
+        _db.Recipes.Add(new Recipe { Id = recipeId, Name = "Chili", LastCookedDate = preparedAt });
         _db.CalendarEvents.Add(new CalendarEvent
         {
             Id = Guid.NewGuid(),
@@ -335,7 +335,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     public async Task MoveDefer_SpillsPastFullTargetWeekAndReportsScheduledWeekOffset()
     {
         var monday = new DateOnly(2026, 10, 12);
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Spillover Stew", Ingredients = "[]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Spillover Stew" };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         _db.CalendarEvents.AddRange(Enumerable.Range(0, 7).Select(i => new CalendarEvent
@@ -357,7 +357,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     public async Task MoveDefer_FollowUpFailureStillAttemptsRemainingWeeksAndReportsRefreshIncomplete()
     {
         var sourceMonday = new DateOnly(2026, 10, 12);
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Tacos", Ingredients = "[]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Tacos" };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = sourceMonday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) });
         await _db.SaveChangesAsync();
@@ -384,7 +384,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     public async Task MoveDefer_RejectsMissingSourceAwaitingConsensusAndInvalidCookedDisposition()
     {
         var monday = new DateOnly(2026, 10, 12);
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Curry", Ingredients = "[]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Curry" };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent
         { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.AwaitingConsensus });
@@ -402,7 +402,7 @@ public class ScheduleServiceVotingTests : ScheduleServiceTestBase
     public async Task MoveSchedule_RejectsRetiredPushUnknownIntentCrossWeekSwapAndInvalidCookedDisposition()
     {
         var monday = new DateOnly(2026, 10, 12);
-        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Guard Test", Ingredients = "[]" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Guard Test" };
         _db.Recipes.Add(recipe);
         _db.CalendarEvents.Add(new CalendarEvent
         { Id = Guid.NewGuid(), Date = monday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned });

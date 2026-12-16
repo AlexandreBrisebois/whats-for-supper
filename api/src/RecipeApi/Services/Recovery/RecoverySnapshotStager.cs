@@ -1,8 +1,7 @@
-using RecipeApi.Services.Recipes;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Portability;
 
 namespace RecipeApi.Services;
 
@@ -49,6 +48,7 @@ internal static class RecoverySnapshotStager
             CuisineType = Str("cuisine_type"),
             MealTypes = StrArray("meal_types"),
             TotalTime = Str("total_time"),
+            Language = Str("in_language"),
             ImageCount = Int("image_count"),
             FinishedDishImageIndex = Int("finished_dish_index", -1),
             IsSynthesized = Bool("is_synthesized"),
@@ -67,48 +67,24 @@ internal static class RecoverySnapshotStager
         await File.WriteAllTextAsync(Path.Combine(folder, "recipe.info"),
             JsonSerializer.Serialize(info, JsonDefaults.CamelCase), ct);
 
-        var structuredJson = JsonCol("structured_content") ?? JsonCol("canonical_content");
-        var rawMetadata = JsonCol("raw_metadata");
-        var servings = row.TryGetProperty("servings", out var sv) && sv.ValueKind == JsonValueKind.Number ? (int?)sv.GetInt32() : null;
-        string recipeJson;
-        if (!string.IsNullOrWhiteSpace(structuredJson) &&
-            StructuredRecipeContentStore.Read(new Recipe { Id = id, StructuredContent = structuredJson }) is { } structured)
+        var recipe = new Recipe
         {
-            recipeJson = StructuredRecipeContentStore.ToSchemaOrgJson(structured, rawMetadata, info.Name, info.Description);
-        }
-        else if (!string.IsNullOrWhiteSpace(rawMetadata))
-        {
-            var node = JsonNode.Parse(rawMetadata)?.AsObject();
-            if (node is not null)
-            {
-                node["@context"] ??= "https://schema.org/";
-                node["@type"] ??= "Recipe";
-                if (!string.IsNullOrWhiteSpace(info.Name) && node["name"] is null) node["name"] = info.Name;
-                if (!string.IsNullOrWhiteSpace(info.Description) && node["description"] is null) node["description"] = info.Description;
-                if (servings is > 0) node["recipeYield"] = $"{servings} portions";
-                if (node["recipeIngredient"] is null)
-                {
-                    var list = RecipeMapper.DeserializeIngredients(JsonCol("ingredients"));
-                    if (list.Count > 0) node["recipeIngredient"] = JsonSerializer.SerializeToNode(list);
-                }
-                recipeJson = node.ToJsonString(new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
-            }
-            else recipeJson = rawMetadata;
-        }
-        else
-        {
-            var fallback = new SchemaOrgRecipe
-            {
-                Context = "https://schema.org/",
-                Type = "Recipe",
-                Name = info.Name ?? string.Empty,
-                Description = info.Description,
-                RecipeYield = servings is > 0 ? $"{servings} portions" : null,
-                TotalTime = info.TotalTime,
-                RecipeIngredient = RecipeMapper.DeserializeIngredients(JsonCol("ingredients"))
-            };
-            recipeJson = JsonSerializer.Serialize(fallback, new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = true });
-        }
+            Id = id,
+            Name = info.Name,
+            Description = info.Description,
+            SourceUrl = info.SourceUrl,
+            CuisineType = info.CuisineType,
+            MealTypes = info.MealTypes,
+            TotalTime = info.TotalTime,
+            InLanguage = info.Language,
+            PrepTime = Str("prep_time"),
+            CookTime = Str("cook_time"),
+            Servings = row.TryGetProperty("servings", out var sv) && sv.ValueKind == JsonValueKind.Number ? (int?)sv.GetInt32() : null,
+            IsVegetarian = info.IsVegetarian,
+            StructuredContent = JsonCol("structured_content"),
+            RawMetadata = JsonCol("raw_metadata")
+        };
+        var recipeJson = PortableRecipeEnvelopeBuilder.BuildStrictBoundary1RecipeJson(recipe);
         await File.WriteAllTextAsync(Path.Combine(folder, "recipe.json"), recipeJson, ct);
     }
 }

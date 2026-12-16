@@ -236,7 +236,7 @@ public class RecipeSoftDeleteIntegrationTests : IAsyncLifetime
             Description = "A test recipe",
             IsSynthesized = true,
             IsReady = true,
-            Ingredients = JsonSerializer.Serialize(new[] { "flour", "water" }),
+            RawMetadata = JsonSerializer.Serialize(new { recipeIngredient = new[] { "flour", "water" } }),
             CreatedAt = DateTimeOffset.UtcNow.AddDays(-1),
             UpdatedAt = DateTimeOffset.UtcNow.AddDays(-1)
         };
