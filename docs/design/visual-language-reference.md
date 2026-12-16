@@ -26,6 +26,8 @@ New surfaces start here: author paired `*-suite.svg` and `*-journeys.svg` boards
 
 ### Home, Tonight & Pivot Recovery
 
+- [Design · Home Meal Card Ingredient Checklist Suite](visual-language/designs/home-ingredient-checklist-suite.svg)
+- [Design · Home Meal Card Ingredient Checklist Journeys](visual-language/designs/home-ingredient-checklist-journeys.svg)
 - [Design · Home No-Cook Card Suite (Cookbook Bookmark)](visual-language/designs/cookbook-bookmark-no-cook-suite.svg)
 - [Design · Unified Compact Pivot & Recovery Sheet Suite](visual-language/designs/pivot-recovery-sheet-suite.svg)
 - [Design · Household Pivot & Recovery Journeys](visual-language/designs/pivot-recovery-journeys.svg)

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { buildCookProgressKey } from '@/lib/cooking/ingredientChecklist';
 import { setLocale } from '@/locales';
+import { usePlannerStore } from '@/store/plannerStore';
 import { TonightMenuCard } from './TonightMenuCard';
 
 const projectionMocks = vi.hoisted(() => ({
@@ -20,6 +22,8 @@ beforeEach(() => {
   setLocale('en');
   projectionMocks.read.mockReset();
   projectionMocks.invalidate = null;
+  usePlannerStore.setState({ cookProgress: {}, cookGathered: {} });
+  localStorage.clear();
 });
 const recipe = {
   recipeId: 'one',
@@ -408,5 +412,166 @@ describe('Tonight captured dated ingredients', () => {
 
     fireEvent.click(screen.getByTestId('tonight-dish-row-side-1'));
     expect(onCookMode).toHaveBeenCalledExactlyOnceWith('side-1');
+  });
+});
+
+describe('Tonight ingredient checklist continuity and A-Z order', () => {
+  it('renders scaled ingredients as flat A-Z checkboxes, writes cookGathered for CooksMode continuity, and shows ready counts', async () => {
+    projectionMocks.read.mockResolvedValue(
+      projected(4, {
+        targetServings: 4,
+        lines: [
+          {
+            originalText: '2 tbsp olive oil',
+            name: 'olive oil',
+            quantity: 4,
+            unitText: 'tbsp',
+            status: 'scaled',
+          },
+          {
+            originalText: '250 g chicken thighs',
+            name: 'chicken thighs',
+            quantity: 500,
+            unitText: 'g',
+            status: 'scaled',
+          },
+          {
+            originalText: '2 cloves garlic',
+            name: 'garlic',
+            quantity: 4,
+            unitText: 'cloves',
+            status: 'scaled',
+          },
+        ],
+      })
+    );
+
+    render(<TonightMenuCard {...recipe} ingredientContext={assigned} />);
+    const toggle = screen.getByTestId('tonight-ingredients-toggle');
+    expect(screen.queryByTestId('tonight-ingredients-ready-count')).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    const checkboxes = await screen.findAllByRole('checkbox');
+    expect(checkboxes.map((el) => el.textContent)).toEqual([
+      '500 g chicken thighs',
+      '4 cloves garlic',
+      '4 tbsp olive oil',
+    ]);
+    expect(screen.queryByTestId('cooks-mode-amounts-toggle')).not.toBeInTheDocument();
+
+    const firstCheckbox = checkboxes[0]!;
+    fireEvent.click(firstCheckbox);
+    expect(firstCheckbox).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('tonight-ingredients-ready-count')).toHaveTextContent('· 1/3 ready');
+
+    const progressKey = buildCookProgressKey('one', assigned);
+    expect(usePlannerStore.getState().cookGathered[progressKey]).toEqual({
+      '1:250 g chicken thighs': true,
+    });
+
+    fireEvent.click(firstCheckbox);
+    expect(firstCheckbox).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByTestId('tonight-ingredients-ready-count')).not.toBeInTheDocument();
+  });
+
+  it('keeps main and secondary dish checklists isolated with independent ready counts and supports returning collapsed counts in EN and FR', async () => {
+    const mainKey = buildCookProgressKey('one', assigned);
+    const sideKey = buildCookProgressKey('side-1', assigned);
+    usePlannerStore.setState({
+      cookGathered: {
+        [mainKey]: { '0:200 g pasta': true },
+        [sideKey]: { '0:1 tbsp butter': true, '1:300 g carrots': true },
+      },
+    });
+
+    projectionMocks.read.mockImplementation(async (id: string) => {
+      if (id === 'side-1') {
+        return projected(2, {
+          recipeId: 'side-1',
+          targetServings: 4,
+          lines: [
+            {
+              originalText: '1 tbsp butter',
+              name: 'butter',
+              quantity: 2,
+              unitText: 'tbsp',
+              status: 'scaled',
+            },
+            {
+              originalText: '300 g carrots',
+              name: 'carrots',
+              quantity: 600,
+              unitText: 'g',
+              status: 'scaled',
+            },
+            {
+              originalText: '1 tsp thyme',
+              name: 'thyme',
+              quantity: 1,
+              unitText: 'tsp',
+              status: 'scaled',
+            },
+          ],
+        });
+      }
+      return projected(600);
+    });
+
+    setLocale('fr');
+    render(
+      <TonightMenuCard
+        {...recipe}
+        ingredientContext={assigned}
+        dishes={[
+          { role: 'main', recipe: { id: 'one', name: 'Garden supper', image: '' } },
+          { role: 'side', recipe: { id: 'side-1', name: 'Honey-Glazed Carrots', image: '' } },
+        ]}
+      />
+    );
+
+    expect(screen.getByTestId('tonight-ingredients-ready-count')).toHaveTextContent('· 1 prêt');
+    expect(screen.getByTestId('tonight-dish-ingredients-ready-count-side-1')).toHaveTextContent(
+      '· 2 prêts'
+    );
+    expect(projectionMocks.read).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('tonight-dish-ingredients-toggle-side-1'));
+    const sideList = await screen.findByTestId('tonight-dish-ingredients-list-side-1');
+    const sideChecks = await within(sideList).findAllByRole('checkbox');
+    expect(sideChecks.map((el) => el.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'true',
+      'false',
+    ]);
+    expect(screen.getByTestId('tonight-dish-ingredients-ready-count-side-1')).toHaveTextContent(
+      '· 2/3 prêts'
+    );
+  });
+
+  it('keeps existing checklist rows mounted and preserves checks during background SSE projection reload', async () => {
+    projectionMocks.read.mockResolvedValueOnce(projected(600));
+    render(<TonightMenuCard {...recipe} ingredientContext={assigned} />);
+    fireEvent.click(screen.getByTestId('tonight-ingredients-toggle'));
+    const checkbox = await screen.findByRole('checkbox', { name: '600 g pasta' });
+    fireEvent.click(checkbox);
+    expect(checkbox).toHaveAttribute('aria-checked', 'true');
+
+    let finishRefresh!: (value: unknown) => void;
+    projectionMocks.read.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishRefresh = resolve;
+        })
+    );
+    act(() => projectionMocks.invalidate?.());
+    expect(screen.getByRole('checkbox', { name: '600 g pasta' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    await act(async () => finishRefresh(projected(900)));
+    expect(screen.getByRole('checkbox', { name: '900 g pasta' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
   });
 });

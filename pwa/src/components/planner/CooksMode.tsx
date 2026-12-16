@@ -7,6 +7,7 @@ import { SolarLoader } from '@/components/ui/SolarLoader';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { t, tWithVars } from '@/locales';
+import { buildCookProgressKey } from '@/lib/cooking/ingredientChecklist';
 import { usePlannerStore } from '@/store/plannerStore';
 import type { SupperDish } from '@/lib/planner/supperPlan';
 import { useAssignedSupperDishes } from './cooks-mode/useAssignedSupperDishes';
@@ -82,14 +83,7 @@ export function CooksMode({
   const supperDishes: SupperDish[] = useAssignedSupperDishes(ingredientContext, propDishes);
 
   const { cookProgress, cookGathered, toggleCookGathered } = usePlannerStore();
-  const progressKey = ingredientContext
-    ? JSON.stringify([
-        activeRecipe.id,
-        ingredientContext.supperDate,
-        ingredientContext.context,
-        ingredientContext.context === 'assigned' ? ingredientContext.occurrenceId : null,
-      ])
-    : activeRecipe.id;
+  const progressKey = buildCookProgressKey(activeRecipe.id, ingredientContext);
   const gathered = cookGathered[progressKey] ?? {};
 
   const isInitialDish = activeRecipe.id === initialRecipe.id;

@@ -2,9 +2,10 @@
 
 import { ChevronDown, Sparkles } from 'lucide-react';
 import { useId, useState } from 'react';
+import { FlatIngredientChecklist } from '@/components/cooking/IngredientChecklistRow';
 import type { IngredientContext } from '@/lib/api/recipes';
-import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import { t, tWithVars } from '@/locales';
+import { useDishChecklist } from './useDishChecklist';
 import { useDishIngredientProjection } from './useDishIngredientProjection';
 
 interface TonightMenuIngredientsSectionProps {
@@ -33,9 +34,12 @@ export function TonightMenuIngredientsSection({
       ingredientContext,
     });
   const datedReading = ingredientContext !== undefined;
-  const displayedIngredients = datedReading
-    ? (projection?.lines ?? []).map(ingredientProjectionText)
-    : ingredients;
+  const { items, gathered, readyLabel, onToggle } = useDishChecklist({
+    recipeId,
+    ingredientContext,
+    projection,
+    undatedIngredients: ingredients,
+  });
 
   return (
     <>
@@ -48,11 +52,21 @@ export function TonightMenuIngredientsSection({
           if (!expanded) resetProjection();
           setDisclosure({ recipeId, expanded: !expanded });
         }}
-        className="mt-1 flex min-h-12 min-w-12 items-center justify-start gap-2 self-start rounded-xl px-2 py-3 text-base font-medium leading-normal text-hearth-ink hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+        className="mt-1 flex min-h-12 min-w-12 max-w-full flex-wrap items-center justify-start gap-x-2 gap-y-0.5 self-start rounded-xl px-2 py-3 text-left text-base font-medium leading-normal text-hearth-ink hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
       >
-        {expanded
-          ? t('home.hideIngredients', 'Hide ingredients')
-          : t('home.viewIngredients', 'View ingredients')}
+        <span className="min-w-0 break-words">
+          {expanded
+            ? t('home.hideIngredients', 'Hide ingredients')
+            : t('home.viewIngredients', 'View ingredients')}
+        </span>
+        {readyLabel && (
+          <span
+            data-testid="tonight-ingredients-ready-count"
+            className="text-sm font-semibold text-garden-ink"
+          >
+            · {readyLabel}
+          </span>
+        )}
         <ChevronDown
           size={18}
           aria-hidden="true"
@@ -78,7 +92,7 @@ export function TonightMenuIngredientsSection({
               <Sparkles size={16} className="shrink-0 text-sunlight-ink" aria-hidden="true" />
             </div>
             {description && (
-              <p className="text-sm text-ink-muted leading-relaxed mb-8 font-medium italic">
+              <p className="text-sm text-ink-muted leading-relaxed mb-6 font-medium italic">
                 {description}
               </p>
             )}
@@ -89,19 +103,24 @@ export function TonightMenuIngredientsSection({
               </p>
             )}
             {projectionError && (
-              <p role="alert" className="mb-4 text-sm text-ink-body">
-                {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}{' '}
+              <div
+                role="alert"
+                className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body"
+              >
+                <p className="min-w-0 flex-1 font-semibold">
+                  {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}
+                </p>
                 {ingredientContext && (
                   <button
                     type="button"
                     data-testid="tonight-ingredients-retry"
-                    className="min-h-12 min-w-12 rounded-xl px-3 font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                    className="min-h-12 min-w-12 rounded-xl bg-hearth-fill px-4 py-2 text-sm font-semibold text-cream-100 hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     onClick={() => reloadProjection.current()}
                   >
                     {t('common.retry', 'Retry')}
                   </button>
                 )}
-              </p>
+              </div>
             )}
             {(projection?.status === 'partial' || projection?.status === 'unresolved') && (
               <p className="mb-4 text-sm text-ink-muted">
@@ -111,16 +130,11 @@ export function TonightMenuIngredientsSection({
                 )}
               </p>
             )}
-            <div className="flex flex-wrap gap-2 mb-8">
-              {displayedIngredients.map((ing, i) => (
-                <span
-                  key={i}
-                  className="text-sm font-medium bg-charcoal/10 px-3 py-1.5 rounded-xl text-ink-body"
-                >
-                  {ing}
-                </span>
-              ))}
-              {displayedIngredients.length === 0 && (!datedReading || projection) && (
+            <div className="mb-6">
+              {items.length > 0 && (
+                <FlatIngredientChecklist items={items} gathered={gathered} onToggle={onToggle} />
+              )}
+              {items.length === 0 && (!datedReading || projection) && (
                 <span className="text-sm text-ink-muted italic">
                   {t('home.noIngredients', 'No ingredients listed')}
                 </span>

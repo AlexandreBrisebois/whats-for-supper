@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowLeftRight, Check, Flag, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeftRight, Flag, UtensilsCrossed } from 'lucide-react';
+import { IngredientChecklistRow } from '@/components/cooking/IngredientChecklistRow';
 import { Button } from '@/components/ui/button';
+import { compareChecklistItems } from '@/lib/cooking/ingredientChecklist';
 import type { CookingStep } from '@/lib/cooking/stepParser';
 import { t, tWithVars } from '@/locales';
 import {
@@ -171,16 +173,6 @@ function buildIngredientGroups(
     }
   }
 
-  const compareItems = (left: CookingIngredientItem, right: CookingIngredientItem) => {
-    const leftName = (left.sortName ?? left.text).trim();
-    const rightName = (right.sortName ?? right.text).trim();
-    const diff = leftName.localeCompare(rightName, undefined, {
-      sensitivity: 'base',
-      numeric: true,
-    });
-    return diff !== 0 ? diff : left.key.localeCompare(right.key);
-  };
-
   const sectionHeadings = steps ? resolveStepSectionHeadings(steps) : [];
   const usedSectionKeys = new Set<string>();
 
@@ -189,7 +181,7 @@ function buildIngredientGroups(
     .map(([stepNumber, groupItems]) => ({
       key: `step-${stepNumber}`,
       header: resolveStepGroupHeader(stepNumber, steps, sectionHeadings, usedSectionKeys),
-      items: [...groupItems].sort(compareItems),
+      items: [...groupItems].sort(compareChecklistItems),
     }));
 
   if (unbound.length > 0) {
@@ -197,7 +189,7 @@ function buildIngredientGroups(
       key: 'other',
       header: { number: null, title: t('cook.otherIngredients', 'Other') },
       isFallback: true,
-      items: [...unbound].sort(compareItems),
+      items: [...unbound].sort(compareChecklistItems),
     });
   }
 
@@ -354,34 +346,14 @@ export function CooksModeIngredientsPrep({
                   )
                 ) : null}
                 <div className="min-w-0 divide-y divide-chrome-line border-b border-chrome-line last:border-b-0">
-                  {group.items.map(({ key: ing, text }) => {
-                    const isChecked = Boolean(gathered[ing]);
-                    return (
-                      <button
-                        key={ing}
-                        type="button"
-                        role="checkbox"
-                        data-testid="ingredient-toggle"
-                        aria-checked={isChecked}
-                        onClick={() => onToggleIngredient(ing)}
-                        className="group flex min-h-12 w-full min-w-0 items-center gap-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-                      >
-                        <div
-                          aria-hidden="true"
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                            isChecked
-                              ? 'border border-garden-fill bg-garden-fill text-white'
-                              : 'border-[1.5px] border-chrome-line bg-white group-hover:border-icon-affordance'
-                          }`}
-                        >
-                          {isChecked ? <Check size={12} strokeWidth={3.5} /> : null}
-                        </div>
-                        <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-snug text-ink-body">
-                          {text}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  {group.items.map(({ key: ing, text }) => (
+                    <IngredientChecklistRow
+                      key={ing}
+                      text={text}
+                      checked={Boolean(gathered[ing])}
+                      onToggle={() => onToggleIngredient(ing)}
+                    />
+                  ))}
                 </div>
               </div>
             ))}
