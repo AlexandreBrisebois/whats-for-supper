@@ -12,8 +12,8 @@ public sealed record HeroImage(byte[] Bytes, string ContentType)
 
 public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger)
 {
-    private const int HeroEdgePx = 400;
-    private const int HeroQuality = 85;
+    private const int HeroMaxEdgePx = 1024;
+    private const int HeroQuality = 80;
 
     public async Task<int> SaveImages(Guid recipeId, IFormFileCollection files)
     {
@@ -66,6 +66,8 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
     public async Task<HeroImage> ReplaceHeroImageAsync(Guid recipeId, byte[] generated, CancellationToken ct)
     {
         var hero = new HeroImage(NormalizeHero(generated), "image/webp");
+        using (var master = new MemoryStream(generated))
+            await recipeStore.SaveHeroMasterAsync(recipeId, Agents.RecipeAgentSupport.DetectImageMediaType(generated), master, ct);
         using var source = new MemoryStream(hero.Bytes);
         await recipeStore.SaveHeroImageAsync(recipeId, source, ct);
         return hero;
@@ -84,8 +86,10 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
         var center = SKRectI.Create((source.Width - edge) / 2, (source.Height - edge) / 2, edge, edge);
         using var square = new SKBitmap();
         decoded.ExtractSubset(square, center);
-        using var resized = square.Resize(source.WithSize(HeroEdgePx, HeroEdgePx), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
-        using var image = SKImage.FromBitmap(resized);
+        using var resized = edge > HeroMaxEdgePx
+            ? square.Resize(source.WithSize(HeroMaxEdgePx, HeroMaxEdgePx), new SKSamplingOptions(SKCubicResampler.Mitchell))
+            : null;
+        using var image = SKImage.FromBitmap(resized ?? square);
         using var encoded = image.Encode(SKEncodedImageFormat.Webp, HeroQuality);
         return encoded.ToArray();
     }

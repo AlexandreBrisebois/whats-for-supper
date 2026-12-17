@@ -14,6 +14,7 @@ internal static class TestHeroAgent
         new(store, db,
             new AiBatchCoordinatorService(db, new SystemClock(), store, new DemoModeOptions(configuration), new AiBatchSignal(),
                 NullLogger<AiBatchCoordinatorService>.Instance),
+            new ImageService(store, NullLogger<ImageService>.Instance),
             configuration, NullLogger<RecipeHeroAgent>.Instance,
             handler is null ? null : new DemoAiBoundaryTests.ClientFactory(handler));
 }

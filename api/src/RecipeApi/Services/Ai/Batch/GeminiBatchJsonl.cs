@@ -39,6 +39,10 @@ internal static class GeminiBatchJsonl
             json.WriteNumber("thinkingBudget", ThinkingBudget);
             json.WriteEndObject();
             json.WriteNumber("maxOutputTokens", MaxOutputTokens);
+            json.WriteStartObject("imageConfig");
+            json.WriteString("aspectRatio", Agents.RecipeHeroAgent.ImageAspectRatio);
+            json.WriteString("imageSize", Agents.RecipeHeroAgent.ImageSize);
+            json.WriteEndObject();
             json.WriteEndObject();
             json.WriteEndObject();
             json.WriteEndObject();

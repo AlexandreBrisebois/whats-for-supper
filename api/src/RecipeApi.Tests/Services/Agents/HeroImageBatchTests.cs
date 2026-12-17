@@ -74,7 +74,7 @@ public sealed class HeroImageBatchTests : IAsyncLifetime
 
         await CaptureAsync(recipeId, CapturePace.Fast);
 
-        Assert.Equal(LiveHero, await HeroAsync(recipeId));
+        AssertLiveHero(await HeroAsync(recipeId));
         Assert.Single(_live.Requests);
         Assert.True((await RecipeAsync(recipeId)).IsReady);
         Assert.Empty(await ItemsAsync());
@@ -156,13 +156,13 @@ public sealed class HeroImageBatchTests : IAsyncLifetime
         Assert.Equal(AiBatchPromotionStatus.Promoted, (await _host.PromoteAsync(capture)).Status);
         await RunWorkflowsAsync();
 
-        Assert.Equal(LiveHero, await HeroAsync(recipeId));
+        AssertLiveHero(await HeroAsync(recipeId));
         var ready = await RecipeAsync(recipeId);
         Assert.True(ready.IsReady);
 
         await FinishAsync(Plated);
 
-        Assert.Equal(LiveHero, await HeroAsync(recipeId));
+        AssertLiveHero(await HeroAsync(recipeId));
         Assert.Equal(ready.UpdatedAt, (await RecipeAsync(recipeId)).UpdatedAt);
         Assert.Equal(AiBatchItemStatus.PromotedLive, Assert.Single(await ItemsAsync()).Status);
         Assert.Single(_live.Requests);
@@ -260,7 +260,7 @@ public sealed class HeroImageBatchTests : IAsyncLifetime
             ["executionTier"] = CapturePace.Fast
         });
 
-        Assert.Equal(LiveHero, await HeroAsync(recipeId));
+        AssertLiveHero(await HeroAsync(recipeId));
         Assert.Single(_live.Requests);
         Assert.Empty(await ItemsAsync());
     }
@@ -589,14 +589,33 @@ public sealed class HeroImageBatchTests : IAsyncLifetime
         Directory.GetFiles(Path.Combine(_host.App.Services.GetRequiredService<RecipesRootResolver>().Root, recipeId.ToString()))
             .Select(x => Path.GetFileName(x)).Order();
 
+    [Fact]
+    public async Task LiveAndBatchRequestsAskForTheSameImageSize()
+    {
+        var recipeId = await AddRecipeAsync();
+        await CaptureAsync(recipeId, CapturePace.Fast);
+
+        var live = JsonDocument.Parse(Assert.Single(_live.Requests)).RootElement.GetProperty("generationConfig").GetProperty("imageConfig");
+        using var batch = new MemoryStream();
+        GeminiBatchJsonl.WriteRequest(batch, new GeminiBatchRequest("k", "prompt"));
+        var queued = JsonDocument.Parse(batch.ToArray().AsSpan(0, (int)batch.Length - 1).ToArray()).RootElement
+            .GetProperty("request").GetProperty("generationConfig").GetProperty("imageConfig");
+
+        Assert.Equal("2K", live.GetProperty("imageSize").GetString());
+        Assert.Equal("1:1", live.GetProperty("aspectRatio").GetString());
+        Assert.Equal(live.GetRawText(), queued.GetRawText());
+    }
+
+    private static void AssertLiveHero(byte[]? hero) => TestHeroPictures.AssertSavedHero(hero, 400, 400, SKColors.Purple);
+
     private static void AssertBatchHero(byte[]? hero)
     {
         Assert.NotNull(hero);
         using var data = SKData.CreateCopy(hero);
         using var codec = SKCodec.Create(data);
-        Assert.Equal((SKEncodedImageFormat.Webp, 400, 400), (codec.EncodedFormat, codec.Info.Width, codec.Info.Height));
+        Assert.Equal((SKEncodedImageFormat.Webp, 768, 768), (codec.EncodedFormat, codec.Info.Width, codec.Info.Height));
         using var bitmap = SKBitmap.Decode(codec);
-        var middle = bitmap.GetPixel(200, 200);
+        var middle = bitmap.GetPixel(384, 384);
         Assert.True(middle.Green > 100 && middle.Red < 40 && middle.Blue < 40, $"The hero is {middle}, not the final batch image.");
     }
 

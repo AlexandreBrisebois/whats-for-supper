@@ -20,7 +20,7 @@ Google advertises about 50% off for Flex and Batch. The discount was not visible
 ## Behavior to expect
 
 - **No hero-less recipes.** A No rush recipe stays `is_ready = false` until extraction and its AI hero both finish. Raw original photos are never used as the hero. A live answer without an image fails the step instead of marking the recipe ready.
-- **Hero regeneration** keeps the current hero and `is_ready = true`. The replacement saves the final non-thought image as 400×400 WebP, then sends `hero_updated`. A failed regeneration keeps the current hero and pauses the workflow.
+- **Hero regeneration** keeps the current hero and `is_ready = true`. The replacement saves the final non-thought image as a square WebP (requested at 2K, center-cropped, downscaled to at most 1024 px, never upscaled, WebP quality 80 (about 100 to 150 KB)), identically for live and batch. The untouched generated image is kept as `original/hero-master.<ext>` in the recipe folder (never served to the app, included in recovery snapshots) and is replaced by the next regeneration, then sends `hero_updated`. A failed regeneration keeps the current hero and pauses the workflow.
 - **Hero caching.** `GET /api/recipes/{id}/hero` uses `ETag` and `Cache-Control: public, max-age=60, must-revalidate`, not a one-year `immutable`.
 - **Search stays keyword-searchable.** Reconciliation saves the keyword document first, then batches the embedding. Vectors for text that has since changed, a retired model or a deleted recipe are discarded.
 - **Zero-AI paths are unchanged:** `wfs-share` bundles, library import, `sync-from-disk` and the v3 rebuild fast path.

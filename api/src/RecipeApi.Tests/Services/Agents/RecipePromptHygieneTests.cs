@@ -114,7 +114,7 @@ public class RecipePromptHygieneTests
 
         using var body = JsonDocument.Parse(handler.Body!);
         var prompt = body.RootElement.GetProperty("contents")[0].GetProperty("parts")[0].GetProperty("text").GetString()!;
-        Assert.Contains("400x400 WebP hero image", prompt);
+        Assert.Contains("hero image", prompt);
         Assert.Contains("Pâtes crémeuses", prompt);
         Assert.Contains("Cuire les pâtes.", prompt);
         Assert.DoesNotContain("HowToDirection", prompt);
@@ -211,7 +211,7 @@ public class RecipePromptHygieneTests
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(
-                    """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/webp","data":"BAUG"}}]}}]}""",
+                    """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/webp","data":"BAUG"}}]}}]}""".Replace("BAUG", TestHeroPictures.Base64),
                     System.Text.Encoding.UTF8, "application/json")
             };
         }

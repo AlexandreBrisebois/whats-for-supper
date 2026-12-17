@@ -104,6 +104,25 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
         logger.LogInformation("Saved hero image for recipe {RecipeId}", recipeId);
     }
 
+    public async Task SaveHeroMasterAsync(Guid recipeId, string contentType, Stream source, CancellationToken ct = default)
+    {
+        var dir = OriginalDir(recipeId);
+        Directory.CreateDirectory(dir);
+        var pending = Path.Combine(dir, $".hero-master-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await using (var dest = File.Create(pending))
+            {
+                await source.CopyToAsync(dest, ct);
+                dest.Flush(flushToDisk: true);
+            }
+            foreach (var stale in Directory.GetFiles(dir, "hero-master.*")) File.Delete(stale);
+            File.Move(pending, Path.Combine(dir, "hero-master" + MimeToExt.GetValueOrDefault(contentType.ToLowerInvariant(), ".jpg")), overwrite: true);
+        }
+        finally { File.Delete(pending); }
+        logger.LogInformation("Kept the generated hero master for recipe {RecipeId}", recipeId);
+    }
+
     public Task<(Stream Stream, string ContentType)?> ReadHeroImageAsync(Guid recipeId, CancellationToken ct = default)
     {
         var path = HeroPath(recipeId);
@@ -120,7 +139,8 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
         var dir = OriginalDir(recipeId);
         var exists = Directory.Exists(dir) &&
                      Directory.GetFiles(dir).Any(f =>
-                         KnownImageExts.Contains(Path.GetExtension(f).ToLowerInvariant()));
+                         int.TryParse(Path.GetFileNameWithoutExtension(f), out _)
+                         && KnownImageExts.Contains(Path.GetExtension(f).ToLowerInvariant()));
         return Task.FromResult(exists);
     }
 

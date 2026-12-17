@@ -131,7 +131,7 @@ public sealed class EconomyCorpusRebuildTests : IAsyncLifetime
 
         await RebuildAsync(JsonNode.Parse("""{"mode":"rebuild","force":true,"regenerateHero":true,"executionTier":"live"}""")!);
 
-        Assert.Equal(LiveHero, await HeroAsync(recipeId));
+        Agents.TestHeroPictures.AssertSavedHero(await HeroAsync(recipeId), 64, 64, SKColors.Purple);
         Assert.Equal(1, _liveImages.Sends);
         Assert.Empty(await _host.JobsAsync());
         Assert.Equal(TaskStatus.Completed, await HeroStatusAsync());
