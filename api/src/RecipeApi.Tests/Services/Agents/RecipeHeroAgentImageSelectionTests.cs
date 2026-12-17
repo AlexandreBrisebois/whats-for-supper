@@ -11,7 +11,7 @@ namespace RecipeApi.Tests.Services.Agents;
 public class RecipeHeroAgentImageSelectionTests
 {
     private const string ThoughtImage = """{"thought":true,"inlineData":{"mimeType":"image/jpeg","data":"AQID"}}""";
-    private const string FinalImage = """{"inlineData":{"mimeType":"image/jpeg","data":"BAUG"}}""";
+    private static readonly string FinalImage = """{"inlineData":{"mimeType":"image/jpeg","data":"BAUG"}}""".Replace("BAUG", TestHeroPictures.Base64);
 
     [Fact]
     public async Task CreateHeroImage_SavesFinalImageInsteadOfEarlierThoughtImage()
@@ -20,7 +20,7 @@ public class RecipeHeroAgentImageSelectionTests
 
         await GenerateAsync($"{ThoughtImage},{FinalImage}", saved);
 
-        Assert.Equal([4, 5, 6], Assert.Single(saved));
+        TestHeroPictures.AssertSavedHero(Assert.Single(saved), 64, 64, SkiaSharp.SKColors.Green);
     }
 
     [Fact]

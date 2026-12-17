@@ -131,7 +131,7 @@ public class DemoAiBoundaryTests
         await File.WriteAllTextAsync(Path.Combine(directory, "recipe.json"), "{\"name\":\"Synthetic soup\"}");
         var hero = Path.Combine(directory, "hero.webp");
         await File.WriteAllBytesAsync(hero, [1, 2, 3]);
-        using var handler = new SyntheticHandler("""{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/webp","data":"BAUG"}}]}}]}""", forbidden: demo);
+        using var handler = new SyntheticHandler("""{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/webp","data":"BAUG"}}]}}]}""".Replace("BAUG", Agents.TestHeroPictures.Base64), forbidden: demo);
         using var db = TestDbContextFactory.Create();
         db.Recipes.Add(new Recipe { Id = id }); await db.SaveChangesAsync();
         var agent = TestHeroAgent.Create(db, new LocalRecipeStore(recipes, NullLogger<LocalRecipeStore>.Instance), config, handler);
@@ -149,7 +149,8 @@ public class DemoAiBoundaryTests
             else await agent.CreateHeroImageAsync(id, force: true);
             Assert.Equal(demo ? 0 : 1, handler.Sends);
             var bytes = await File.ReadAllBytesAsync(hero);
-            Assert.Equal(demo ? new byte[] { 1, 2, 3 } : new byte[] { 4, 5, 6 }, bytes);
+            if (demo) Assert.Equal(new byte[] { 1, 2, 3 }, bytes);
+            else Agents.TestHeroPictures.AssertSavedHero(bytes, 64, 64);
         }
         finally { Directory.Delete(root, true); }
     }

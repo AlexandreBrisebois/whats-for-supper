@@ -18,6 +18,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
     private readonly IRecipeStore recipeStore;
     private readonly RecipeDbContext db;
     private readonly AiBatchCoordinatorService batches;
+    private readonly ImageService images;
     private readonly ILogger<RecipeHeroAgent> logger;
     private readonly IHttpClientFactory? httpClientFactory;
     private readonly DemoModeOptions _demoMode;
@@ -28,6 +29,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
         IRecipeStore recipeStore,
         RecipeDbContext db,
         AiBatchCoordinatorService batches,
+        ImageService images,
         IConfiguration configuration,
         ILogger<RecipeHeroAgent> logger,
         IHttpClientFactory? httpClientFactory = null,
@@ -36,11 +38,15 @@ public class RecipeHeroAgent : IWorkflowProcessor
         this.recipeStore = recipeStore;
         this.db = db;
         this.batches = batches;
+        this.images = images;
         this.logger = logger;
         this.httpClientFactory = httpClientFactory;
         _demoMode = new(configuration);
         _geminiOptions = geminiOptions?.Value ?? GeminiOptions.FromConfiguration(configuration);
     }
+
+    internal const string ImageAspectRatio = "1:1";
+    internal const string ImageSize = "2K";
 
     public string ProcessorName => "GenerateHero";
 
@@ -127,7 +133,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
         {
             await finishedDish.Stream.DisposeAsync();
             logger.LogInformation("Generating hero image using designated finished dish image at index {Index}", info.FinishedDishImageIndex);
-            return new("Generate a high-quality 400x400 WebP hero image based on the provided finished dish image. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.",
+            return new("Generate a high-quality hero image based on the provided finished dish image. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.",
                 info.FinishedDishImageIndex);
         }
 
@@ -135,7 +141,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
         var recipeJson = await recipeStore.ReadRecipeJsonAsync(recipeId, ct);
         if (string.IsNullOrWhiteSpace(recipeJson))
             throw new InvalidDataException($"No dish photo or recipe.json is available to plate a hero for recipe {recipeId}.");
-        return new($"Generate a high-quality 400x400 WebP hero image of the finished dish for this recipe based on its summary. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.\n\nRecipe Summary (JSON):\n{CompactRecipePromptSummaryBuilder.Build(recipeJson)}");
+        return new($"Generate a high-quality hero image of the finished dish for this recipe based on its summary. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.\n\nRecipe Summary (JSON):\n{CompactRecipePromptSummaryBuilder.Build(recipeJson)}");
     }
 
     private sealed record HeroPrompt(string Text, int? OriginalImageIndex = null);
@@ -190,15 +196,15 @@ public class RecipeHeroAgent : IWorkflowProcessor
                     IncludeThoughts = true,
                     ThinkingBudget = 4000
                 },
-                MaxOutputTokens = 2048
+                MaxOutputTokens = 2048,
+                ImageConfig = new ImageConfig { AspectRatio = ImageAspectRatio, ImageSize = ImageSize }
             }, cancellationToken: ct);
             var candidate = response.Candidates?.FirstOrDefault();
             var part = candidate?.Content?.Parts?.FirstOrDefault(p => p.InlineData != null && p.Thought != true);
 
             if (part?.InlineData?.Data != null)
             {
-                await using var heroStream = new MemoryStream(part.InlineData.Data);
-                await recipeStore.SaveHeroImageAsync(recipeId, heroStream, ct);
+                await images.ReplaceHeroImageAsync(recipeId, part.InlineData.Data, ct);
                 logger.LogInformation("Saved hero image for recipe {RecipeId}", recipeId);
             }
             else

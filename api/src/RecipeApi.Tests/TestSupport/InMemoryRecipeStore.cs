@@ -74,6 +74,13 @@ public sealed class InMemoryRecipeStore : IRecipeStore
         _images[ImageKey(recipeId, "hero.jpg")] = (ms.ToArray(), "image/jpeg");
     }
 
+    public async Task SaveHeroMasterAsync(Guid recipeId, string contentType, Stream source, CancellationToken ct = default)
+    {
+        using var ms = new MemoryStream();
+        await source.CopyToAsync(ms, ct);
+        _images[ImageKey(recipeId, "hero-master")] = (ms.ToArray(), contentType);
+    }
+
     public Task<(Stream Stream, string ContentType)?> ReadHeroImageAsync(Guid recipeId, CancellationToken ct = default)
     {
         var key = ImageKey(recipeId, "hero.jpg");
