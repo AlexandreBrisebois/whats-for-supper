@@ -207,6 +207,32 @@ You can add a recipe in these ways:
 
 After you submit, the recipe queues while it's being processed. Ready or failed feedback can appear during your session; if you miss it, check your library and Settings.
 
+### Fast or No rush
+
+Every new recipe is prepared one of two ways:
+
+- **Fast** (the default) — ready in about 2 minutes, so you can cook it tonight.
+- **No rush** — saved now and prepared in the background, usually ready overnight (it can take up to 24 hours). It costs less to prepare.
+
+Choose the household default in **Settings → Capture speed**; it saves as soon as you tap. While capturing, a **No rush (ready overnight)** checkbox lets you override the default for the cards you add; uncheck it to prepare a recipe now.
+
+A No rush recipe does not appear in your library until it is complete, including its illustrated photo. Your original photos are saved right away.
+
+### Adding several recipes in a row
+
+Tap **+ Add** instead of **Save** to stay on capture and add the next card. A **N saved** counter shows your progress. Tap the close button when you are finished; any waiting No rush recipes are sent off together.
+
+### The overnight queue
+
+While No rush recipes wait, Home shows a calm **N recipes queued** bar with no spinner. Tap it to see each queued recipe with its original photo.
+
+- **Process now (~2 min)** prepares that one recipe immediately, for when plans change and you want it tonight.
+- **Start overnight run (up to 24h)** sends the waiting recipes off without waiting for the usual pause.
+
+### Refreshing a recipe's photo
+
+Regenerating a recipe's illustrated photo, or adding an original photo, always runs in the background. The recipe stays ready with its current photo, shows **Hero refresh queued · Updates within 24h**, and swaps to the new photo by itself when it arrives. If the new photo cannot be made, the current one is kept.
+
 Adding recipes saves you from retyping Grandma's lasagna off a crumpled index card.
 
 ---
@@ -276,8 +302,9 @@ Tap the gear icon on **Profile** to open **Settings**, which contains:
 2. **Usual portions** — set the default household portion count.
 3. **Quick Votes** — configure Discovery voting round targets.
 4. **Pass the phone** — opt this device into handoff turns during Discovery.
-5. **Search index** — inspect searchable and smart-search-enriched recipe counts, and run **Index missing recipes** or **Rebuild full search index** in the background without interrupting keyword search.
-6. **Failed Captures** — review, retry, or delete failed recipe imports.
+5. **Capture speed** — choose **Fast** or **No rush** as the household default for new recipes.
+6. **Search index** — inspect searchable and smart-search-enriched recipe counts, and run **Index missing recipes** or **Rebuild full search index** in the background without interrupting keyword search.
+7. **Failed Captures** — review, retry, or delete failed recipe imports.
 
 ---
 

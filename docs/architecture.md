@@ -20,6 +20,7 @@ flowchart LR
 - WFS retains recipe facts (including ingredients, cuisine, meal types, and the vegetarian classifier) but does not interpret nutritional or dietetic health data. Any dietary interpretation is outside this application boundary.
 - PostgreSQL (`pgvector` + `pg_trgm`) stores relational data and hybrid search documents, migrated on startup by the `migration` init container (`psqldef`); recipe files live on persistent local storage.
 - Traefik gives the browser one origin: `/api` (including unbuffered `/api/stream` SSE) reaches the API and other paths reach the PWA.
+- Gemini work runs in two tiers. **Fast** (live) calls complete in about 2 minutes. **Economy** work (No rush captures, hero regeneration, corpus rebuilds, bulk imports, backfills, bulk search embeddings) costs less: Flash text steps use Gemini Flex, while hero images and embeddings use the Gemini Batch API through durable `ai_batch_jobs` / `ai_batch_job_items` tables polled by the API (no inbound webhooks). See the [Gemini economy runbook](operations/gemini-batch-and-economy.md).
 - Gemini is required for recipe extraction, hero illustration generation, and search embeddings (there is no model-free version); core household data remains local.
 
 ## Shared state and access
