@@ -304,12 +304,15 @@
 
     CaptureActivityItemDto:
       type: object
-      required: [id, stage, title, retryCount, isReady, isSuspectedDuplicate, updatedAt]
+      required: [id, stage, title, retryCount, isReady, isSuspectedDuplicate, canProcessNow, imageCount, updatedAt]
       properties:
         id: { type: string, format: uuid }
         workflowInstanceId: { type: [string, 'null'], format: uuid }
         recipeId: { type: [string, 'null'], format: uuid }
-        stage: { type: string, enum: [failed, preparing, indexing, enriching, enrichment_paused] }
+        stage: { type: string, enum: [failed, preparing, indexing, enriching, enrichment_paused, queued_batch] }
+        batchSubstate: { type: [string, 'null'], enum: [collecting, submitted, null], description: 'Batch queue substate when stage is queued_batch; null otherwise.' }
+        canProcessNow: { type: boolean, description: 'True when a queued_batch capture can be promoted immediately to live processing.' }
+        imageCount: { type: integer, minimum: 0, description: 'Persisted original photo count available for sheet preview thumbnails while pending.' }
         title: { type: string }
         sourceWorkflowId: { type: [string, 'null'] }
         sourceType: { type: [string, 'null'], enum: [url, photos, description] }
@@ -321,6 +324,21 @@
         isReady: { type: boolean }
         isSuspectedDuplicate: { type: boolean }
         updatedAt: { type: string, format: date-time }
+
+    CaptureProcessNowResponse:
+      type: object
+      required: [promoted, workflowInstanceId]
+      properties:
+        promoted: { type: boolean }
+        workflowInstanceId: { type: string, format: uuid }
+        recipeId: { type: [string, 'null'], format: uuid }
+
+    CaptureBatchFlushResponse:
+      type: object
+      required: [flushedBuckets, flushedItems]
+      properties:
+        flushedBuckets: { type: integer, minimum: 0 }
+        flushedItems: { type: integer, minimum: 0 }
 
     CaptureActivityListResponse:
       type: object

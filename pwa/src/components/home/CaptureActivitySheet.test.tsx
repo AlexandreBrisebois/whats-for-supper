@@ -63,6 +63,9 @@ function item(overrides: Partial<CaptureActivityItem> = {}): CaptureActivityItem
     workflowInstanceId: 'wf-1',
     recipeId: 'rec-1',
     stage: 'failed',
+    batchSubstate: null,
+    canProcessNow: false,
+    imageCount: 0,
     title: 'Grandma Chili',
     sourceWorkflowId: 'goto-synthesis',
     sourceType: 'description',
@@ -198,5 +201,26 @@ describe('CaptureActivitySheet', () => {
     expect(retryEnrich).toHaveClass('min-h-12');
     fireEvent.click(retryEnrich);
     await waitFor(() => expect(mockReindexRecipe).toHaveBeenCalledWith('rec-paused'));
+  });
+
+  it('renders QueuedBatchCapturesGroup only when queued_batch items exist', () => {
+    mockItems = [item({ id: 'prep-1', stage: 'preparing', title: 'Soup' })];
+    const { rerender } = render(<CaptureActivitySheet open onClose={vi.fn()} />);
+    expect(screen.queryByTestId('queued-batch-group')).toBeNull();
+
+    mockItems = [
+      item({
+        id: 'q-1',
+        workflowInstanceId: 'wf-q1',
+        recipeId: 'rec-q1',
+        stage: 'queued_batch',
+        batchSubstate: 'collecting',
+        canProcessNow: true,
+        imageCount: 1,
+        title: 'Aunt Marie Tourtière',
+      }),
+    ];
+    rerender(<CaptureActivitySheet open onClose={vi.fn()} />);
+    expect(screen.getByTestId('queued-batch-group')).toBeInTheDocument();
   });
 });

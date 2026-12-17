@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using RecipeApi.Services;
 
 namespace RecipeApi.Dto;
 
@@ -16,4 +17,8 @@ public class CaptureUrlDto
     [JsonPropertyName("rating")]
     [Range(0, 3)]
     public int? Rating { get; set; }
+
+    [AllowedValues(CapturePace.Fast, CapturePace.Economy, null)]
+    [JsonPropertyName("processingPace")]
+    public string? ProcessingPace { get; set; }
 }

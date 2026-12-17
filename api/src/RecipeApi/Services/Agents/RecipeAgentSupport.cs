@@ -3,6 +3,7 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services.Agents;
 
@@ -230,7 +231,7 @@ internal static class RecipeAgentSupport
             }
 
             var message = new ChatMessage(ChatRole.User, prompt);
-            message.Contents.Add(new TextContent($"Recipe Data (JSON):\n{recipeJson}"));
+            message.Contents.Add(new TextContent($"Recipe Data (JSON):\n{CompactRecipePromptSummaryBuilder.Build(recipeJson)}"));
 
             if (info.FinishedDishImageIndex >= 0 && info.FinishedDishImageIndex < images.Count)
             {

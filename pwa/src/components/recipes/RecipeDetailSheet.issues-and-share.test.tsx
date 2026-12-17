@@ -280,10 +280,9 @@ describe('RecipeDetailSheet', () => {
     expect(mockAddToast).not.toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Uploading photo...' })
     );
-    expect(mockAddToast).toHaveBeenCalledWith({
-      type: 'success',
-      message: 'Regenerating hero image...',
-    });
+    expect(screen.getByTestId('hero-refresh-queued-banner')).toHaveTextContent(
+      'Hero refresh queued · Updates within 24h'
+    );
 
     mockAddToast.mockClear();
     mockUploadRecipeOriginal.mockRejectedValueOnce(new Error('upload failed'));

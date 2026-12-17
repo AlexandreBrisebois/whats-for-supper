@@ -61,7 +61,7 @@ public class DemoSearchTests
     }
 
     [Fact]
-    public async Task ReconciliationAndBackfill_DoNotQueueEmbeddingOnlyRepair()
+    public async Task Reconciliation_DoesNotQueueEmbeddingOnlyRepair()
     {
         await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["DEMO_MODE"] = "true" });
         using var scope = factory.Services.CreateScope();
@@ -75,9 +75,8 @@ public class DemoSearchTests
         var reconciliation = ActivatorUtilities.CreateInstance<SearchReconciliationWorkflow>(scope.ServiceProvider,
             db, orchestrator.Object, new RecipeSearchDocumentBuilder(), NullLogger<SearchReconciliationWorkflow>.Instance);
         await reconciliation.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
-        var indexing = ActivatorUtilities.CreateInstance<SearchIndexWorkflow>(scope.ServiceProvider, new ForbiddenEmbedding());
-        await indexing.BackfillAsync(orchestrator.Object);
         orchestrator.Verify(o => o.TriggerAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<DateTimeOffset?>()), Times.Never);
+        Assert.Empty(db.AiBatchJobItems);
     }
 
     private static Recipe Seed(RecipeDbContext db, Guid member, string name)

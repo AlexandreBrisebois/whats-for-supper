@@ -34,6 +34,9 @@ describe('PDF capture transport', () => {
     expect(form.get('notes')).toBe('less salt');
     expect(form.has('finishedDishImageIndex')).toBe(false);
     expect(pdfCaptureForm(file, 0, '  ').has('notes')).toBe(false);
+    expect(pdfCaptureForm(file, 0, '').has('processingPace')).toBe(false);
+    expect(pdfCaptureForm(file, 0, '', 'economy').get('processingPace')).toBe('economy');
+    expect(pdfCaptureForm(file, 0, '', 'fast').get('processingPace')).toBe('fast');
     expect(() => pdfCaptureForm(file, 4, '')).toThrow();
   });
 });

@@ -14,6 +14,8 @@ need one API key to get started.
 
 **Will it cost anything?** Gemini API usage may incur charges, depending on the models, quotas, and billing settings for your project. Check [Google's pricing](https://ai.google.dev/gemini-api/docs/pricing) before using the app.
 
+**Can I lower the cost?** Yes. Choose **No rush** in **Settings → Capture speed** to prepare new recipes in the background, usually overnight. No rush captures, hero regeneration, library rebuilds, bulk imports and search reindexing use Google's discounted Flex and Batch pricing, which Google advertises at about 50% off. Confirm the actual discount in your Google billing console. The illustrated hero photo is the largest cost per recipe. See the [economy runbook](../operations/gemini-batch-and-economy.md).
+
 **Key not working?** Confirm the key belongs to the intended Google Cloud project and that the configured models are available. See [Google's API key guide](https://ai.google.dev/gemini-api/docs/api-key).
 
 **Choosing different models?** The installation includes tested defaults for text, image, and embeddings. Advanced operators can configure `GEMINI_MODEL_ID`, `GEMINI_MODEL_ID_HERO`, and `EMBEDDING_MODEL_ID` in `.env`. Check [available models](https://ai.google.dev/gemini-api/docs/models) before changing them.

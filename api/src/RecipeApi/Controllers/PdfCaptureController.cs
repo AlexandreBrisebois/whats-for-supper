@@ -43,16 +43,18 @@ public sealed class PdfCaptureController(RecipeDbContext db, PdfCaptureService c
         if (!Path.GetExtension(file.FileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase)
             || !file.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
             return Reject(415, "Choose a .pdf file with PDF content type.");
-        if (form.Keys.Any(key => key is not ("rating" or "notes"))
-            || form["rating"].Count > 1 || form["notes"].Count > 1)
+        if (form.Keys.Any(key => key is not ("rating" or "notes" or "processingPace"))
+            || form["rating"].Count > 1 || form["notes"].Count > 1 || form["processingPace"].Count > 1)
             return Reject(400, "The upload metadata is invalid.");
         var rating = 0;
         if (form.ContainsKey("rating")
             && (!int.TryParse(form["rating"][0], NumberStyles.Integer, CultureInfo.InvariantCulture, out rating) || rating is < 0 or > 3))
             return Reject(400, "Choose a rating between 0 and 3.");
+        if (form.ContainsKey("processingPace") && !CapturePace.IsValid(form["processingPace"][0]))
+            return Reject(400, "Choose fast or economy processing.");
         try
         {
-            var id = await capture.AcceptAsync(familyMemberId.Value, file, rating, form["notes"].FirstOrDefault(), ct);
+            var id = await capture.AcceptAsync(familyMemberId.Value, file, rating, form["notes"].FirstOrDefault(), form["processingPace"].FirstOrDefault(), ct);
             return Accepted(new { data = new { id } });
         }
         catch (PdfUploadTooLargeException) { return Reject(413, "Choose a PDF up to 20 MiB."); }

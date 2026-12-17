@@ -118,18 +118,12 @@ RULES:
         logger.LogInformation("Extracting recipe {RecipeId} (Images: {ImgCount}, HTML: {HasHtml}).", recipeId, imageBytesList.Count, contentHtml != null);
 
         var promptType = contentHtml != null ? PromptType.WebRecipeExtraction : PromptType.RecipeExtraction;
-        var instructions = promptRepository.GetPrompt(promptType);
-        var translationInstruction = RecipeAgentSupport.GetTranslationInstruction(configuration);
-        if (translationInstruction != null)
-        {
-            instructions += translationInstruction;
-        }
-
-        var agent = chatClient.AsAIAgent(name: "RecipeExtractor", instructions: instructions);
+        var agent = chatClient.AsAIAgent(name: "RecipeExtractor", instructions: promptRepository.GetPrompt(promptType));
 
         var userPrompt = "Please extract the recipe as instructed.";
         if (imageBytesList.Count > 0) userPrompt += " Context from images is provided.";
         if (contentHtml != null) userPrompt += " Context from the source webpage HTML is also provided.";
+        userPrompt += RecipeAgentSupport.GetTranslationInstruction(configuration);
         userPrompt += BuildUserReportedFocus(repairReasons, repairNote);
 
         var userMessage = new ChatMessage(ChatRole.User, userPrompt);
@@ -438,18 +432,11 @@ RULES:
         var refinementUserMessage = new ChatMessage(ChatRole.User, @$"The initial extraction was incomplete or contains errors (e.g., missing pantry items or summarized instructions).
 
 Please re-examine the images and refine the JSON according to these rules:
-{GetRefinementPrompt()}");
+{GetRefinementPrompt()}{RecipeAgentSupport.GetTranslationInstruction(configuration)}");
 
         messages.Add(refinementUserMessage);
 
-        var instructions = "Continue your extraction work.";
-        var translationInstruction = RecipeAgentSupport.GetTranslationInstruction(configuration);
-        if (translationInstruction != null)
-        {
-            instructions += translationInstruction;
-        }
-
-        var agent = chatClient.AsAIAgent(name: "RecipeRefiner", instructions: instructions);
+        var agent = chatClient.AsAIAgent(name: "RecipeRefiner", instructions: "Continue your extraction work.");
         var response = await agent.RunAsync(messages: messages, options: RecipeAgentSupport.GetChatOptions(configuration), cancellationToken: ct);
         var responseText = response.Text?.Trim() ?? string.Empty;
 

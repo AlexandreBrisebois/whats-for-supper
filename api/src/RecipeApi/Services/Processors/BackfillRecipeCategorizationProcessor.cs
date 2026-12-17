@@ -8,13 +8,16 @@ namespace RecipeApi.Services.Processors;
 
 public sealed class BackfillRecipeCategorizationProcessor(
     RecipeDbContext db,
-    IWorkflowOrchestrator orchestrator) : IWorkflowProcessor
+    IWorkflowOrchestrator orchestrator,
+    DemoModeOptions demoMode) : IWorkflowProcessor
 {
     private const int BatchSize = 25;
     public string ProcessorName => "BackfillRecipeCategorization";
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
+        if (demoMode.Enabled) return await CategorizationBackfillMetrics.FromDatabaseAsync(db, ct);
+
         var (cursor, force) = ReadPayload(task.Payload);
         var recipes = await db.Recipes.IgnoreQueryFilters().AsNoTracking()
             .Where(recipe => recipe.DeletedAt == null && recipe.IsReady && (!cursor.HasValue || recipe.Id.CompareTo(cursor.Value) > 0))
@@ -27,7 +30,11 @@ public sealed class BackfillRecipeCategorizationProcessor(
         foreach (var recipeId in recipes)
         {
             ct.ThrowIfCancellationRequested();
-            await orchestrator.TriggerAsync("categorize-recipe", new() { ["recipeId"] = recipeId.ToString() });
+            await orchestrator.TriggerAsync("categorize-recipe", new()
+            {
+                ["recipeId"] = recipeId.ToString(),
+                [CapturePace.ExecutionTierParameter] = CapturePace.Economy
+            });
         }
 
         if (recipes.Count == BatchSize)
@@ -35,7 +42,8 @@ public sealed class BackfillRecipeCategorizationProcessor(
             await orchestrator.TriggerAsync("recipe-categorization-backfill", new()
             {
                 ["cursor"] = recipes[^1].ToString(),
-                ["force"] = force.ToString()
+                ["force"] = force.ToString(),
+                [CapturePace.ExecutionTierParameter] = CapturePace.Economy
             });
         }
 

@@ -6,6 +6,7 @@ using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 using RecipeApi.Utils;
 using RecipeApi.Workflow;
 
@@ -71,10 +72,6 @@ public sealed class SynthesizeRecipeProcessor(
 
         var instructions = promptRepository.GetPrompt(PromptType.RecipeSynthesis);
         var translationInstruction = RecipeAgentSupport.GetTranslationInstruction(configuration);
-        if (translationInstruction != null)
-        {
-            instructions += translationInstruction;
-        }
 
         var agent = chatClient.AsAIAgent(name: "RecipeSynthesizer", instructions: instructions);
         var userPrompt = $"Description: {description}";
@@ -83,6 +80,7 @@ public sealed class SynthesizeRecipeProcessor(
         {
             userPrompt += $"\nRecipe Name: {requestedName.Trim()}";
         }
+        userPrompt += translationInstruction;
         var userMessage = new ChatMessage(ChatRole.User, userPrompt);
 
         var pass1Stopwatch = Stopwatch.StartNew();
@@ -148,10 +146,9 @@ public sealed class SynthesizeRecipeProcessor(
             try
             {
                 var descInstructions = promptRepository.GetPrompt(PromptType.DescriptionGeneration);
-                if (translationInstruction != null) descInstructions += translationInstruction;
                 var descAgent = chatClient.AsAIAgent(name: "RecipeDescriptor", instructions: descInstructions);
                 var descResponse = await descAgent.RunAsync(
-                    messages: new[] { new ChatMessage(ChatRole.User, $"Recipe JSON:\n{normalizedJson}") },
+                    messages: new[] { new ChatMessage(ChatRole.User, $"Recipe JSON:\n{CompactRecipePromptSummaryBuilder.Build(normalizedJson)}{translationInstruction}") },
                     options: RecipeAgentSupport.GetChatOptions(configuration),
                     cancellationToken: ct);
                 if (!string.IsNullOrWhiteSpace(descResponse.Text))

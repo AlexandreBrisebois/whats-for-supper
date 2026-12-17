@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="3700" viewBox="0 0 1440 3700" role="img" aria-labelledby="suite-title suite-desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="4460" viewBox="0 0 1440 4460" role="img" aria-labelledby="suite-title suite-desc">
   <title id="suite-title">Unified Capture Visual Design Suite (Family Cookbook Era 3)</title>
-  <desc id="suite-desc">Complete Era 3 visual design specification covering all 9 What's for Supper Capture screens: Entry Hub, collapsed Photo Staging, Web Link Review, Describe and Generate, Import PDF Confirmation, Hero-led Import Shared .txt File (with editable Rating and Notes, no confusing Original pill), Preview Steps expanded disclosure, Active Upload and Inline Error states, Settings Failed Captures inline confirm and Demo Mode, plus stripe-free Home async feedback, Paired Duplicate Review, Era 3 RecipeImportIssueSheet, French expansion, and High Contrast AAA proofs.</desc>
+  <desc id="suite-desc">Complete Era 3 visual design specification covering all 9 What's for Supper Capture screens: Entry Hub, collapsed Photo Staging, Web Link Review, Describe and Generate, Import PDF Confirmation, Hero-led Import Shared .txt File (with editable Rating and Notes, no confusing Original pill), Preview Steps expanded disclosure, Active Upload and Inline Error states, Settings Failed Captures inline confirm and Demo Mode, plus stripe-free Home async feedback, Paired Duplicate Review, Era 3 RecipeImportIssueSheet, Rapid-Scan CaptureSaveDock (Save &amp; add another, session-sticky No rush / Need this tonight? override, 3 saved pill, × auto-flush), French expansion, and High Contrast AAA proofs.</desc>
 
   <defs>
     <filter id="sheetShadow" x="-12%" y="-10%" width="124%" height="126%">
@@ -31,7 +31,7 @@
   </style>
 
   <!-- Canvas -->
-  <rect x="0" y="0" width="1440" height="3700" fill="#FDFCF0"/>
+  <rect x="0" y="0" width="1440" height="4460" fill="#FDFCF0"/>
 
   <!-- ====================================================================== -->
   <!-- HEADER                                                                 -->
@@ -899,42 +899,200 @@
   </g>
 
   <!-- ====================================================================== -->
+  <!-- SECTION 5 · RAPID-SCAN CAPTURE DOCK & SPEED OVERRIDE (D4, D5, D6)      -->
+  <!-- ====================================================================== -->
+  <text x="40" y="3468" font-size="18" font-weight="700" fill="#28231F" class="heading">5 · Rapid-Scan Capture Dock &amp; Session-Sticky Speed Override (CaptureSaveDock · D4, D5, D6)</text>
+
+  <!-- Col 1: Default = Fast (Save & add another + collapsed No rush disclosure) -->
+  <g transform="translate(40, 3488)">
+    <rect x="0" y="0" width="436" height="688" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="240" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="140" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Default: Fast · Rapid-scan loop</text>
+    <text x="416" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Zero AI jargon</text>
+
+    <!-- Phone frame -->
+    <rect x="20" y="54" width="396" height="538" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+
+    <!-- Header: Add a recipe + 3 saved pill + single locked 48x48 X -->
+    <text x="38" y="92" font-size="20" font-weight="800" fill="#28231F" class="heading">Add a recipe</text>
+    <rect x="176" y="72" width="76" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="214" y="89.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">3 saved</text>
+    <rect x="352" y="61" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <path d="M370 79 L382 91 M382 79 L370 91" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Staged recipe card preview -->
+    <rect x="38" y="124" width="360" height="122" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="52" y="138" width="88" height="94" rx="12" fill="url(#dishWarm)"/>
+    <text x="154" y="162" font-size="14.5" font-weight="800" fill="#28231F" class="heading">2 recipe photos</text>
+    <text x="154" y="182" font-size="12" fill="#6E645B">Main dish tagged · Optional note</text>
+    <rect x="154" y="196" width="144" height="26" rx="13" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="226" y="213.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">+ Add family note</text>
+
+    <!-- CaptureSaveDock -->
+    <rect x="38" y="264" width="360" height="310" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="54" y="290" font-size="12" font-weight="700" fill="#6E645B">CaptureSaveDock · Compact side-by-side dock</text>
+
+    <!-- Side-by-side Primary Save + Secondary + Add (min-h-12 = 48px) -->
+    <rect x="54" y="306" width="204" height="48" rx="14" fill="#B85542"/>
+    <text x="156" y="335" font-size="14.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
+
+    <rect x="268" y="306" width="114" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.3"/>
+    <text x="325" y="335" font-size="13.5" font-weight="700" fill="#A44A37" text-anchor="middle">+ Add</text>
+
+    <!-- Session-sticky "No rush" checkbox row (>= 48px target) -->
+    <rect x="54" y="368" width="328" height="48" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="70" y="380" width="24" height="24" rx="6" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="104" y="397" font-size="13" font-weight="600" fill="#28231F">No rush (ready overnight)</text>
+
+    <text x="54" y="446" font-size="12" fill="#6E645B">• Save returns to Home; + Add saves &amp; stays</text>
+    <text x="54" y="464" font-size="12" fill="#6E645B">• Speed choice stays sticky for this scan session</text>
+    <text x="54" y="482" font-size="12" fill="#4E6E52" font-weight="600">• Single × exits &amp; flushes</text>
+
+    <!-- Notes below phone -->
+    <text x="24" y="618" font-size="12.5" font-weight="700" fill="#28231F">1 · Side-by-side Save + + Add (48px targets)</text>
+    <text x="24" y="638" font-size="12" fill="#6E645B">Primary Save stays dominant; + Add removes 100 redirects.</text>
+    <text x="24" y="656" font-size="12" fill="#6E645B">No AI billing or Batch API jargon appears on /capture.</text>
+  </g>
+
+  <!-- Col 2: Default = No rush (Calm 1-line note + Need this tonight? live override) -->
+  <g transform="translate(502, 3488)">
+    <rect x="0" y="0" width="436" height="688" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="268" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="154" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Default: No rush · Tonight override</text>
+    <text x="416" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">D5 hero rule</text>
+
+    <!-- Phone frame -->
+    <rect x="20" y="54" width="396" height="538" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+
+    <!-- Header: single locked 48x48 X (no competing Done + X) -->
+    <text x="38" y="92" font-size="20" font-weight="800" fill="#28231F" class="heading">Add a recipe</text>
+    <rect x="176" y="72" width="76" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="214" y="89.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">3 saved</text>
+    <rect x="352" y="61" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <path d="M370 79 L382 91 M382 79 L370 91" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Calm 1-line status banner (zero spinner) -->
+    <rect x="38" y="124" width="360" height="54" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="54" y="147" font-size="12.5" font-weight="700" fill="#28231F">Saved for background processing</text>
+    <text x="54" y="165" font-size="12" fill="#6E645B">Usually ready overnight · Original card safe</text>
+
+    <!-- Staged recipe card preview -->
+    <rect x="38" y="190" width="360" height="84" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="52" y="204" width="56" height="56" rx="10" fill="url(#pageWarm)" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="120" y="226" font-size="14" font-weight="800" fill="#28231F" class="heading">Aunt Marie’s Tourtière</text>
+    <text x="120" y="246" font-size="12" fill="#6E645B">Card photo #4 · Queued in session</text>
+
+    <!-- CaptureSaveDock (No rush preselected from Settings; uncheck for ~2 min) -->
+    <rect x="38" y="286" width="360" height="288" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <rect x="54" y="306" width="204" height="48" rx="14" fill="#B85542"/>
+    <text x="156" y="335" font-size="14.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
+
+    <rect x="268" y="306" width="114" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.3"/>
+    <text x="325" y="335" font-size="13.5" font-weight="700" fill="#A44A37" text-anchor="middle">+ Add</text>
+
+    <!-- Preselected "No rush" checkbox row (>= 48px) -->
+    <rect x="54" y="368" width="328" height="56" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.3"/>
+    <rect x="70" y="384" width="24" height="24" rx="6" fill="#B85542"/>
+    <path d="M76 396 L80 400 L88 391" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="104" y="392" font-size="13" font-weight="700" fill="#A44A37">No rush (ready overnight)</text>
+    <text x="104" y="409" font-size="12" fill="#6E645B">Uncheck to prepare now (~2 min)</text>
+
+    <text x="54" y="454" font-size="12" fill="#6E645B">• No rush holds is_ready = false until batched</text>
+    <text x="54" y="472" font-size="12" fill="#6E645B">  extraction &amp; AI hero.webp complete (D5).</text>
+    <text x="54" y="490" font-size="12" fill="#A44A37" font-weight="600">• Raw card scans never publish as hero.webp.</text>
+
+    <!-- Notes below phone -->
+    <text x="24" y="618" font-size="12.5" font-weight="700" fill="#4E6E52">2 · Preselected from Settings default</text>
+    <text x="24" y="638" font-size="12" fill="#6E645B">When household speed is No rush, the checkbox starts</text>
+    <text x="24" y="656" font-size="12" fill="#6E645B">checked; uncheck once to process tonight (~2 min).</text>
+  </g>
+
+  <!-- Col 3: French 320px/200% Reflow & High Contrast AAA -->
+  <g transform="translate(964, 3488)">
+    <rect x="0" y="0" width="436" height="688" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.2"/>
+    <rect x="20" y="16" width="290" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1"/>
+    <text x="165" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">FR 320px / 200% &amp; High Contrast AAA</text>
+
+    <!-- Top card: FR 320px reflow -->
+    <rect x="58" y="54" width="320" height="332" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="72" y="84" font-size="12" font-weight="700" fill="#6E645B">320px (FR)</text>
+    <rect x="164" y="66" width="114" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="221" y="83.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">3 enregistrées</text>
+    <rect x="316" y="60" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <path d="M334 78 L346 90 M346 78 L334 90" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+
+    <rect x="72" y="122" width="168" height="48" rx="14" fill="#B85542"/>
+    <text x="156" y="151" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Enregistrer</text>
+
+    <rect x="248" y="122" width="116" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="306" y="151" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">+ Ajouter</text>
+
+    <rect x="72" y="182" width="292" height="58" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <rect x="86" y="200" width="22" height="22" rx="6" fill="#B85542"/>
+    <path d="M91.5 211 L95 214.5 L102 206.5" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="118" y="206" font-size="12" font-weight="700" fill="#A44A37">Sans presse (prête demain)</text>
+    <text x="118" y="224" font-size="12" fill="#6E645B">Décocher pour préparer (~2 min)</text>
+
+    <text x="218" y="274" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">Zero clipping at 320px / 200% zoom</text>
+
+    <!-- Bottom card: High Contrast AAA -->
+    <rect x="20" y="310" width="396" height="358" rx="20" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="38" y="338" font-size="14" font-weight="800" fill="#191512" class="heading">High Contrast AAA (:root[data-contrast="high"])</text>
+
+    <!-- 2px focus ring around AAA primary Save + side-by-side + Add -->
+    <rect x="34" y="354" width="220" height="56" rx="16" fill="none" stroke="#191512" stroke-width="2"/>
+    <rect x="38" y="358" width="212" height="48" rx="14" fill="#7B3829"/>
+    <text x="144" y="387" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save (8.34:1)</text>
+
+    <rect x="262" y="358" width="136" height="48" rx="14" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.5"/>
+    <text x="330" y="387" font-size="13" font-weight="700" fill="#7B3829" text-anchor="middle">+ Add (8.61:1)</text>
+
+    <rect x="38" y="422" width="360" height="48" rx="14" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.4"/>
+    <rect x="54" y="434" width="24" height="24" rx="6" fill="#7B3829"/>
+    <path d="M60 446 L64 450 L72 441" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="90" y="451" font-size="12.5" font-weight="700" fill="#7B3829">No rush (ready overnight) · #7B3829</text>
+
+    <text x="38" y="502" font-size="12" fill="#524A43">≥48×48px targets · 2px #191512 focus ring (4px offset)</text>
+    <text x="38" y="522" font-size="12" fill="#524A43">Side-by-side Save + + Add fits 320px/200% cleanly.</text>
+  </g>
+
+  <!-- ====================================================================== -->
   <!-- BOTTOM IMPLEMENTATION & CONTRACT ARCHITECTURE STRIP                    -->
   <!-- ====================================================================== -->
-  <rect x="40" y="3444" width="1360" height="198" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-  <text x="64" y="3476" font-size="16" font-weight="700" fill="#28231F" class="heading">Component, Workflow &amp; OpenSpec Architecture Summary</text>
+  <rect x="40" y="4204" width="1360" height="198" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="64" y="4236" font-size="16" font-weight="700" fill="#28231F" class="heading">Component, Workflow &amp; OpenSpec Architecture Summary</text>
 
-  <g transform="translate(64, 3498)">
-    <text x="0" y="14" font-size="12" font-weight="700" fill="#A44A37">1 · ONE COHERENT CAPTURE GRAMMAR</text>
+  <g transform="translate(64, 4258)">
+    <text x="0" y="14" font-size="12" font-weight="700" fill="#A44A37">1 · One coherent capture grammar</text>
     <text x="0" y="36" font-size="12.5" fill="#28231F">• Header + × → Source → Duplicate advisory</text>
-    <text x="10" y="53" font-size="12.5" fill="#6E645B">below source → Rating &amp; Notes → Hearth CTA.</text>
-    <text x="0" y="74" font-size="12.5" fill="#28231F">• Hero-led .txt card + Preview steps disclosure</text>
-    <text x="10" y="91" font-size="12.5" fill="#6E645B">(drops confusing "Original" pill; adds Rating).</text>
+    <text x="10" y="53" font-size="12.5" fill="#6E645B">below source → Rating &amp; Notes → CaptureSaveDock.</text>
+    <text x="0" y="74" font-size="12.5" fill="#28231F">• Rapid scan: Save + + Add side-by-side +</text>
+    <text x="10" y="91" font-size="12.5" fill="#6E645B">No rush checkbox (preselected if default).</text>
     <text x="0" y="112" font-size="12.5" fill="#6E645B">• Inline Settings clear confirm (no browser alert).</text>
   </g>
 
-  <line x1="484" y1="3496" x2="484" y2="3618" stroke="#E5DFD7" stroke-width="1"/>
+  <line x1="484" y1="4256" x2="484" y2="4378" stroke="#E5DFD7" stroke-width="1"/>
 
-  <g transform="translate(508, 3498)">
-    <text x="0" y="14" font-size="12" font-weight="700" fill="#4E6E52">2 · WORKFLOW DUPLICATE DETECTION SEAM</text>
-    <text x="0" y="36" font-size="12.5" fill="#28231F">• Add detect_duplicates task after sync_recipe</text>
-    <text x="10" y="53" font-size="12.5" fill="#6E645B">in recipe-import, url-import &amp; goto-synthesis.</text>
-    <text x="0" y="74" font-size="12.5" fill="#28231F">• Flag new recipe with Duplicate + linked</text>
+  <g transform="translate(508, 4258)">
+    <text x="0" y="14" font-size="12" font-weight="700" fill="#4E6E52">2 · Workflow duplicate &amp; pace seam</text>
+    <text x="0" y="36" font-size="12.5" fill="#28231F">• processingPace: fast | economy on intake;</text>
+    <text x="10" y="53" font-size="12.5" fill="#6E645B">D5 always requires AI hero.webp before ready.</text>
+    <text x="0" y="74" font-size="12.5" fill="#28231F">• detect_duplicates flags Duplicate + linked</text>
     <text x="10" y="91" font-size="12.5" fill="#6E645B">suspectedDuplicateRecipeId (zero hunting).</text>
     <text x="0" y="112" font-size="12.5" fill="#6E645B">• Reach via Toast, Needs review, or Detail.</text>
   </g>
 
-  <line x1="932" y1="3496" x2="932" y2="3618" stroke="#E5DFD7" stroke-width="1"/>
+  <line x1="932" y1="4256" x2="932" y2="4378" stroke="#E5DFD7" stroke-width="1"/>
 
-  <g transform="translate(956, 3498)">
-    <text x="0" y="14" font-size="12" font-weight="700" fill="#856400">3 · OPENSPEC DELTAS &amp; VERIFICATION</text>
-    <text x="0" y="36" font-size="12.5" fill="#28231F">• Update recipe-capture, recipe-sharing,</text>
-    <text x="10" y="53" font-size="12.5" fill="#6E645B">capture-recovery &amp; recipe-quality specs.</text>
+  <g transform="translate(956, 4258)">
+    <text x="0" y="14" font-size="12" font-weight="700" fill="#856400">3 · OpenSpec deltas &amp; verification</text>
+    <text x="0" y="36" font-size="12.5" fill="#28231F">• Update recipe-capture, background-processing,</text>
+    <text x="10" y="53" font-size="12.5" fill="#6E645B">capture-recovery &amp; household-settings specs.</text>
     <text x="0" y="74" font-size="12.5" fill="#28231F">• Migrate RecipeImportIssueSheet to Era 3 + FR.</text>
     <text x="0" y="95" font-size="12.5" fill="#6E645B">• Verify EN/FR, 320px/200% reflow, and</text>
     <text x="10" y="112" font-size="12.5" fill="#6E645B">assertCookbookVisualA11y in AA &amp; AAA.</text>
   </g>
 
   <!-- Footer -->
-  <text x="40" y="3674" font-size="12.5" fill="#6E645B">Capture Visual Design Suite · Exploration artifact (does not authorize code changes until approved via OpenSpec).</text>
+  <text x="40" y="4434" font-size="12.5" fill="#6E645B">Capture Visual Design Suite · Exploration artifact (does not authorize code changes until approved via OpenSpec).</text>
 </svg>

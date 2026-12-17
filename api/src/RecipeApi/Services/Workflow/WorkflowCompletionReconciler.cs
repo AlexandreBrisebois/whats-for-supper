@@ -40,7 +40,8 @@ public sealed class WorkflowCompletionReconciler(
             var hasActiveTasks = allTasks.Any(t =>
                 t.Status == TaskStatus.Waiting ||
                 t.Status == TaskStatus.Pending ||
-                t.Status == TaskStatus.Processing);
+                t.Status == TaskStatus.Processing ||
+                t.Status == TaskStatus.WaitingForBatch);
 
             var hasFailedTasks = allTasks.Any(t => t.Status == TaskStatus.Failed);
 

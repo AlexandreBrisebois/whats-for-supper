@@ -15,6 +15,7 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Infrastructure.DependencyInjection;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Services.Workflow;
 
 namespace RecipeApi.Tests.Infrastructure;
 
@@ -130,6 +131,7 @@ internal static class TestHostServiceRegistration
             options.GetServices,
             options.ConfigurationOverrides);
         builder.Services.AddSingleton<IWorkflowOrchestrator>(orchestratorMock.Object);
+        builder.Services.AddScoped<WorkflowResumeService>();
         if (options.ConfigurationOverrides.GetValueOrDefault("Tests:RealWorkflowOrchestrator") == "true")
         {
             builder.Services.AddScoped<WorkflowRepository>();

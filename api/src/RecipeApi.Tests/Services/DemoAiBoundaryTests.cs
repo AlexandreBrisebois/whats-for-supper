@@ -8,9 +8,9 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
-using RecipeApi.Services.Agents;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
+using RecipeApi.Tests.Services.Agents;
 using Xunit;
 
 namespace RecipeApi.Tests.Services;
@@ -106,7 +106,8 @@ public class DemoAiBoundaryTests
         await File.WriteAllBytesAsync(hero, [1, 2, 3]);
         try
         {
-            var agent = new RecipeHeroAgent(new LocalRecipeStore(recipes, NullLogger<LocalRecipeStore>.Instance), config, NullLogger<RecipeHeroAgent>.Instance);
+            using var db = TestDbContextFactory.Create();
+            var agent = TestHeroAgent.Create(db, new LocalRecipeStore(recipes, NullLogger<LocalRecipeStore>.Instance), config);
             await Assert.ThrowsAnyAsync<InvalidOperationException>(() => agent.CreateHeroImageAsync(id, force: true));
             var retained = await File.ReadAllBytesAsync(hero);
             Assert.Equal(new byte[] { 1, 2, 3 }, retained);
@@ -133,7 +134,7 @@ public class DemoAiBoundaryTests
         using var handler = new SyntheticHandler("""{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/webp","data":"BAUG"}}]}}]}""", forbidden: demo);
         using var db = TestDbContextFactory.Create();
         db.Recipes.Add(new Recipe { Id = id }); await db.SaveChangesAsync();
-        var agent = new RecipeHeroAgent(new LocalRecipeStore(recipes, NullLogger<LocalRecipeStore>.Instance), config, NullLogger<RecipeHeroAgent>.Instance, new ClientFactory(handler));
+        var agent = TestHeroAgent.Create(db, new LocalRecipeStore(recipes, NullLogger<LocalRecipeStore>.Instance), config, handler);
         try
         {
             if (demo)

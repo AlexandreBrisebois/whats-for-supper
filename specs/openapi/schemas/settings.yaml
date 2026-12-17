@@ -55,3 +55,21 @@
       required: [enabled]
       properties:
         enabled: { type: boolean }
+
+    CapturePaceDto:
+      type: object
+      required: [pace]
+      properties:
+        pace:
+          type: string
+          enum: [fast, economy]
+          description: Household default capture speed. fast prepares recipes live (~2 min); economy queues overnight batch/flex execution.
+
+    UpdateCapturePaceRequest:
+      type: object
+      additionalProperties: false
+      required: [pace]
+      properties:
+        pace:
+          type: string
+          enum: [fast, economy]

@@ -62,6 +62,9 @@ public class SseEventPublisher : IScheduleEventPublisher
     public Task PublishRecipeEnrichmentFailedAsync(Guid recipeId, string? excludeConnectionId = null)
         => _manager.BroadcastAsync("recipe_enrichment_failed", new { recipeId }, excludeConnectionId);
 
+    public Task PublishHeroUpdatedAsync(Guid recipeId, string? etag, DateTimeOffset updatedAt)
+        => _manager.BroadcastAsync("hero_updated", new { recipeId, etag, updatedAt });
+
     public Task PublishCaptureStepUpdatedAsync(Guid workflowInstanceId, Guid? recipeId, string stepName, string? stepLabel, string? excludeConnectionId = null)
         => _manager.BroadcastAsync("capture_step_updated", new { workflowInstanceId, recipeId, stepName, stepLabel }, excludeConnectionId);
 

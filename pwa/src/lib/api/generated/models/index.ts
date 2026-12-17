@@ -124,6 +124,14 @@ export type CancelHostingOccasionDto_expectedStatus =
   (typeof CancelHostingOccasionDto_expectedStatusObject)[keyof typeof CancelHostingOccasionDto_expectedStatusObject];
 export interface CaptureActivityItemDto extends AdditionalDataHolder, Parsable {
   /**
+   * Batch queue substate when stage is queued_batch; null otherwise.
+   */
+  batchSubstate?: CaptureActivityItemDto_batchSubstate | null;
+  /**
+   * True when a queued_batch capture can be promoted immediately to live processing.
+   */
+  canProcessNow?: boolean | null;
+  /**
    * The friendlyReason property
    */
   friendlyReason?: string | null;
@@ -131,6 +139,10 @@ export interface CaptureActivityItemDto extends AdditionalDataHolder, Parsable {
    * The id property
    */
   id?: Guid | null;
+  /**
+   * Persisted original photo count available for sheet preview thumbnails while pending.
+   */
+  imageCount?: number | null;
   /**
    * The isReady property
    */
@@ -184,6 +196,8 @@ export interface CaptureActivityItemDto extends AdditionalDataHolder, Parsable {
    */
   workflowInstanceId?: Guid | null;
 }
+export type CaptureActivityItemDto_batchSubstate =
+  (typeof CaptureActivityItemDto_batchSubstateObject)[keyof typeof CaptureActivityItemDto_batchSubstateObject];
 export type CaptureActivityItemDto_sourceType =
   (typeof CaptureActivityItemDto_sourceTypeObject)[keyof typeof CaptureActivityItemDto_sourceTypeObject];
 export type CaptureActivityItemDto_stage =
@@ -193,6 +207,16 @@ export interface CaptureActivityListResponse extends AdditionalDataHolder, Parsa
    * The items property
    */
   items?: CaptureActivityItemDto[] | null;
+}
+export interface CaptureBatchFlushResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The flushedBuckets property
+   */
+  flushedBuckets?: number | null;
+  /**
+   * The flushedItems property
+   */
+  flushedItems?: number | null;
 }
 export interface CaptureFailureClearResponse extends AdditionalDataHolder, Parsable {
   /**
@@ -326,11 +350,37 @@ export interface CaptureFailureRetryResponse extends AdditionalDataHolder, Parsa
    */
   queued?: boolean | null;
 }
+export interface CapturePaceDto extends AdditionalDataHolder, Parsable {
+  /**
+   * Household default capture speed. fast prepares recipes live (~2 min); economy queues overnight batch/flex execution.
+   */
+  pace?: CapturePaceDto_pace | null;
+}
+export type CapturePaceDto_pace =
+  (typeof CapturePaceDto_paceObject)[keyof typeof CapturePaceDto_paceObject];
+export interface CaptureProcessNowResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The promoted property
+   */
+  promoted?: boolean | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The workflowInstanceId property
+   */
+  workflowInstanceId?: Guid | null;
+}
 export interface CaptureUrlDto extends AdditionalDataHolder, Parsable {
   /**
    * The notes property
    */
   notes?: string | null;
+  /**
+   * Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).
+   */
+  processingPace?: CaptureUrlDto_processingPace | null;
   /**
    * The rating property
    */
@@ -340,6 +390,8 @@ export interface CaptureUrlDto extends AdditionalDataHolder, Parsable {
    */
   url?: string | null;
 }
+export type CaptureUrlDto_processingPace =
+  (typeof CaptureUrlDto_processingPaceObject)[keyof typeof CaptureUrlDto_processingPaceObject];
 export interface CastHostingHouseholdVoteDto extends AdditionalDataHolder, Parsable {
   /**
    * The mutationId property
@@ -412,6 +464,10 @@ export interface CorpusRebuildRequest extends AdditionalDataHolder, Parsable {
    */
   batchSize?: number | null;
   /**
+   * AI execution tier for rebuild workflows requiring AI. economy (default) uses Flex/Batch; live runs synchronous endpoints. Zero-AI v3 fast path is unchanged when force is false.
+   */
+  executionTier?: CorpusRebuildRequest_executionTier | null;
+  /**
    * The force property
    */
   force?: boolean | null;
@@ -432,6 +488,8 @@ export interface CorpusRebuildRequest extends AdditionalDataHolder, Parsable {
    */
   syncToDisk?: boolean | null;
 }
+export type CorpusRebuildRequest_executionTier =
+  (typeof CorpusRebuildRequest_executionTierObject)[keyof typeof CorpusRebuildRequest_executionTierObject];
 export type CorpusRebuildRequest_mode =
   (typeof CorpusRebuildRequest_modeObject)[keyof typeof CorpusRebuildRequest_modeObject];
 export interface CorpusRebuildStatusResponse extends AdditionalDataHolder, Parsable {
@@ -551,6 +609,17 @@ export function createCaptureActivityListResponseFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CaptureBatchFlushResponse}
+ */
+// @ts-ignore
+export function createCaptureBatchFlushResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCaptureBatchFlushResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {CaptureFailureClearResponse}
  */
 // @ts-ignore
@@ -602,6 +671,28 @@ export function createCaptureFailureRetryResponseFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoCaptureFailureRetryResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CapturePaceDto}
+ */
+// @ts-ignore
+export function createCapturePaceDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCapturePaceDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CaptureProcessNowResponse}
+ */
+// @ts-ignore
+export function createCaptureProcessNowResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCaptureProcessNowResponse;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2779,6 +2870,17 @@ export function createSupperServingsSaveFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {UpdateCapturePaceRequest}
+ */
+// @ts-ignore
+export function createUpdateCapturePaceRequestFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoUpdateCapturePaceRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {UpdateFeatureFlagRequest}
  */
 // @ts-ignore
@@ -2896,6 +2998,28 @@ export function createWorkflowInstanceSummaryDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoWorkflowInstanceSummaryDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {WorkflowResumeResultDto}
+ */
+// @ts-ignore
+export function createWorkflowResumeResultDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoWorkflowResumeResultDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {WorkflowResumeSkippedDto}
+ */
+// @ts-ignore
+export function createWorkflowResumeSkippedDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoWorkflowResumeSkippedDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -3042,7 +3166,13 @@ export interface DescribeRecipeDto extends AdditionalDataHolder, Parsable {
    * Short name for the recipe (e.g. "Our family spaghetti")
    */
   name?: string | null;
+  /**
+   * Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).
+   */
+  processingPace?: DescribeRecipeDto_processingPace | null;
 }
+export type DescribeRecipeDto_processingPace =
+  (typeof DescribeRecipeDto_processingPaceObject)[keyof typeof DescribeRecipeDto_processingPaceObject];
 /**
  * The deserialization information for the current model
  * @param AddHostingCandidateDto The instance to deserialize into.
@@ -3207,11 +3337,22 @@ export function deserializeIntoCaptureActivityItemDto(
   captureActivityItemDto: Partial<CaptureActivityItemDto> | undefined = {}
 ): Record<string, (node: ParseNode) => void> {
   return {
+    batchSubstate: (n) => {
+      captureActivityItemDto.batchSubstate = n.getEnumValue<CaptureActivityItemDto_batchSubstate>(
+        CaptureActivityItemDto_batchSubstateObject
+      );
+    },
+    canProcessNow: (n) => {
+      captureActivityItemDto.canProcessNow = n.getBooleanValue();
+    },
     friendlyReason: (n) => {
       captureActivityItemDto.friendlyReason = n.getStringValue();
     },
     id: (n) => {
       captureActivityItemDto.id = n.getGuidValue();
+    },
+    imageCount: (n) => {
+      captureActivityItemDto.imageCount = n.getNumberValue();
     },
     isReady: (n) => {
       captureActivityItemDto.isReady = n.getBooleanValue();
@@ -3272,6 +3413,24 @@ export function deserializeIntoCaptureActivityListResponse(
       captureActivityListResponse.items = n.getCollectionOfObjectValues<CaptureActivityItemDto>(
         createCaptureActivityItemDtoFromDiscriminatorValue
       );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CaptureBatchFlushResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCaptureBatchFlushResponse(
+  captureBatchFlushResponse: Partial<CaptureBatchFlushResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    flushedBuckets: (n) => {
+      captureBatchFlushResponse.flushedBuckets = n.getNumberValue();
+    },
+    flushedItems: (n) => {
+      captureBatchFlushResponse.flushedItems = n.getNumberValue();
     },
   };
 }
@@ -3432,6 +3591,42 @@ export function deserializeIntoCaptureFailureRetryResponse(
 }
 /**
  * The deserialization information for the current model
+ * @param CapturePaceDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCapturePaceDto(
+  capturePaceDto: Partial<CapturePaceDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    pace: (n) => {
+      capturePaceDto.pace = n.getEnumValue<CapturePaceDto_pace>(CapturePaceDto_paceObject);
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CaptureProcessNowResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCaptureProcessNowResponse(
+  captureProcessNowResponse: Partial<CaptureProcessNowResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    promoted: (n) => {
+      captureProcessNowResponse.promoted = n.getBooleanValue();
+    },
+    recipeId: (n) => {
+      captureProcessNowResponse.recipeId = n.getGuidValue();
+    },
+    workflowInstanceId: (n) => {
+      captureProcessNowResponse.workflowInstanceId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param CaptureUrlDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3442,6 +3637,11 @@ export function deserializeIntoCaptureUrlDto(
   return {
     notes: (n) => {
       captureUrlDto.notes = n.getStringValue();
+    },
+    processingPace: (n) => {
+      captureUrlDto.processingPace = n.getEnumValue<CaptureUrlDto_processingPace>(
+        CaptureUrlDto_processingPaceObject
+      );
     },
     rating: (n) => {
       captureUrlDto.rating = n.getNumberValue();
@@ -3566,6 +3766,12 @@ export function deserializeIntoCorpusRebuildRequest(
   return {
     batchSize: (n) => {
       corpusRebuildRequest.batchSize = n.getNumberValue() ?? 15;
+    },
+    executionTier: (n) => {
+      corpusRebuildRequest.executionTier =
+        n.getEnumValue<CorpusRebuildRequest_executionTier>(
+          CorpusRebuildRequest_executionTierObject
+        ) ?? CorpusRebuildRequest_executionTierObject.Economy;
     },
     force: (n) => {
       corpusRebuildRequest.force = n.getBooleanValue() ?? false;
@@ -3834,6 +4040,11 @@ export function deserializeIntoDescribeRecipeDto(
     },
     name: (n) => {
       describeRecipeDto.name = n.getStringValue();
+    },
+    processingPace: (n) => {
+      describeRecipeDto.processingPace = n.getEnumValue<DescribeRecipeDto_processingPace>(
+        DescribeRecipeDto_processingPaceObject
+      );
     },
   };
 }
@@ -8471,6 +8682,23 @@ export function deserializeIntoSupperServingsSave_days(
 }
 /**
  * The deserialization information for the current model
+ * @param UpdateCapturePaceRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoUpdateCapturePaceRequest(
+  updateCapturePaceRequest: Partial<UpdateCapturePaceRequest> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    pace: (n) => {
+      updateCapturePaceRequest.pace = n.getEnumValue<UpdateCapturePaceRequest_pace>(
+        UpdateCapturePaceRequest_paceObject
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param UpdateFeatureFlagRequest The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -8782,6 +9010,52 @@ export function deserializeIntoWorkflowInstanceSummaryDto(
     },
     workflowId: (n) => {
       workflowInstanceSummaryDto.workflowId = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param WorkflowResumeResultDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoWorkflowResumeResultDto(
+  workflowResumeResultDto: Partial<WorkflowResumeResultDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    resumedTasks: (n) => {
+      workflowResumeResultDto.resumedTasks = n.getNumberValue();
+    },
+    resumedWorkflows: (n) => {
+      workflowResumeResultDto.resumedWorkflows = n.getNumberValue();
+    },
+    skipped: (n) => {
+      workflowResumeResultDto.skipped = n.getCollectionOfObjectValues<WorkflowResumeSkippedDto>(
+        createWorkflowResumeSkippedDtoFromDiscriminatorValue
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param WorkflowResumeSkippedDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoWorkflowResumeSkippedDto(
+  workflowResumeSkippedDto: Partial<WorkflowResumeSkippedDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    instanceId: (n) => {
+      workflowResumeSkippedDto.instanceId = n.getGuidValue();
+    },
+    reason: (n) => {
+      workflowResumeSkippedDto.reason = n.getEnumValue<WorkflowResumeSkippedDto_reason>(
+        WorkflowResumeSkippedDto_reasonObject
+      );
+    },
+    workflowId: (n) => {
+      workflowResumeSkippedDto.workflowId = n.getStringValue();
     },
   };
 }
@@ -12248,8 +12522,14 @@ export function serializeCaptureActivityItemDto(
   if (!captureActivityItemDto || isSerializingDerivedType) {
     return;
   }
+  writer.writeEnumValue<CaptureActivityItemDto_batchSubstate>(
+    'batchSubstate',
+    captureActivityItemDto.batchSubstate
+  );
+  writer.writeBooleanValue('canProcessNow', captureActivityItemDto.canProcessNow);
   writer.writeStringValue('friendlyReason', captureActivityItemDto.friendlyReason);
   writer.writeGuidValue('id', captureActivityItemDto.id);
+  writer.writeNumberValue('imageCount', captureActivityItemDto.imageCount);
   writer.writeBooleanValue('isReady', captureActivityItemDto.isReady);
   writer.writeBooleanValue('isSuspectedDuplicate', captureActivityItemDto.isSuspectedDuplicate);
   writer.writeStringValue('previewText', captureActivityItemDto.previewText);
@@ -12289,6 +12569,25 @@ export function serializeCaptureActivityListResponse(
     serializeCaptureActivityItemDto
   );
   writer.writeAdditionalData(captureActivityListResponse.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CaptureBatchFlushResponse The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCaptureBatchFlushResponse(
+  writer: SerializationWriter,
+  captureBatchFlushResponse: Partial<CaptureBatchFlushResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!captureBatchFlushResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('flushedBuckets', captureBatchFlushResponse.flushedBuckets);
+  writer.writeNumberValue('flushedItems', captureBatchFlushResponse.flushedItems);
+  writer.writeAdditionalData(captureBatchFlushResponse.additionalData);
 }
 /**
  * Serializes information the current object
@@ -12413,6 +12712,44 @@ export function serializeCaptureFailureRetryResponse(
 }
 /**
  * Serializes information the current object
+ * @param CapturePaceDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCapturePaceDto(
+  writer: SerializationWriter,
+  capturePaceDto: Partial<CapturePaceDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!capturePaceDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<CapturePaceDto_pace>('pace', capturePaceDto.pace);
+  writer.writeAdditionalData(capturePaceDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CaptureProcessNowResponse The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCaptureProcessNowResponse(
+  writer: SerializationWriter,
+  captureProcessNowResponse: Partial<CaptureProcessNowResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!captureProcessNowResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('promoted', captureProcessNowResponse.promoted);
+  writer.writeGuidValue('recipeId', captureProcessNowResponse.recipeId);
+  writer.writeGuidValue('workflowInstanceId', captureProcessNowResponse.workflowInstanceId);
+  writer.writeAdditionalData(captureProcessNowResponse.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param CaptureUrlDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -12427,6 +12764,10 @@ export function serializeCaptureUrlDto(
     return;
   }
   writer.writeStringValue('notes', captureUrlDto.notes);
+  writer.writeEnumValue<CaptureUrlDto_processingPace>(
+    'processingPace',
+    captureUrlDto.processingPace
+  );
   writer.writeNumberValue('rating', captureUrlDto.rating);
   writer.writeStringValue('url', captureUrlDto.url);
   writer.writeAdditionalData(captureUrlDto.additionalData);
@@ -12548,6 +12889,10 @@ export function serializeCorpusRebuildRequest(
     return;
   }
   writer.writeNumberValue('batchSize', corpusRebuildRequest.batchSize ?? 15);
+  writer.writeEnumValue<CorpusRebuildRequest_executionTier>(
+    'executionTier',
+    corpusRebuildRequest.executionTier ?? CorpusRebuildRequest_executionTierObject.Economy
+  );
   writer.writeBooleanValue('force', corpusRebuildRequest.force ?? false);
   writer.writeBooleanValue('includeSynthesized', corpusRebuildRequest.includeSynthesized ?? true);
   writer.writeEnumValue<CorpusRebuildRequest_mode>(
@@ -12789,6 +13134,10 @@ export function serializeDescribeRecipeDto(
   }
   writer.writeStringValue('description', describeRecipeDto.description);
   writer.writeStringValue('name', describeRecipeDto.name);
+  writer.writeEnumValue<DescribeRecipeDto_processingPace>(
+    'processingPace',
+    describeRecipeDto.processingPace
+  );
   writer.writeAdditionalData(describeRecipeDto.additionalData);
 }
 /**
@@ -17083,6 +17432,23 @@ export function serializeSupperServingsSave_days(
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param UpdateCapturePaceRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeUpdateCapturePaceRequest(
+  writer: SerializationWriter,
+  updateCapturePaceRequest: Partial<UpdateCapturePaceRequest> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!updateCapturePaceRequest || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<UpdateCapturePaceRequest_pace>('pace', updateCapturePaceRequest.pace);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param UpdateFeatureFlagRequest The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -17359,6 +17725,50 @@ export function serializeWorkflowInstanceSummaryDto(
   writer.writeDateValue('updatedAt', workflowInstanceSummaryDto.updatedAt);
   writer.writeStringValue('workflowId', workflowInstanceSummaryDto.workflowId);
   writer.writeAdditionalData(workflowInstanceSummaryDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param WorkflowResumeResultDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeWorkflowResumeResultDto(
+  writer: SerializationWriter,
+  workflowResumeResultDto: Partial<WorkflowResumeResultDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!workflowResumeResultDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('resumedTasks', workflowResumeResultDto.resumedTasks);
+  writer.writeNumberValue('resumedWorkflows', workflowResumeResultDto.resumedWorkflows);
+  writer.writeCollectionOfObjectValues<WorkflowResumeSkippedDto>(
+    'skipped',
+    workflowResumeResultDto.skipped,
+    serializeWorkflowResumeSkippedDto
+  );
+  writer.writeAdditionalData(workflowResumeResultDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param WorkflowResumeSkippedDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeWorkflowResumeSkippedDto(
+  writer: SerializationWriter,
+  workflowResumeSkippedDto: Partial<WorkflowResumeSkippedDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!workflowResumeSkippedDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeGuidValue('instanceId', workflowResumeSkippedDto.instanceId);
+  writer.writeEnumValue<WorkflowResumeSkippedDto_reason>('reason', workflowResumeSkippedDto.reason);
+  writer.writeStringValue('workflowId', workflowResumeSkippedDto.workflowId);
+  writer.writeAdditionalData(workflowResumeSkippedDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -17712,6 +18122,14 @@ export interface SupperServingsSave_days extends AdditionalDataHolder, Parsable 
    */
   servings?: number | null;
 }
+export interface UpdateCapturePaceRequest extends Parsable {
+  /**
+   * The pace property
+   */
+  pace?: UpdateCapturePaceRequest_pace | null;
+}
+export type UpdateCapturePaceRequest_pace =
+  (typeof UpdateCapturePaceRequest_paceObject)[keyof typeof UpdateCapturePaceRequest_paceObject];
 export interface UpdateFeatureFlagRequest extends Parsable {
   /**
    * The enabled property
@@ -17962,6 +18380,36 @@ export interface WorkflowInstanceSummaryDto extends AdditionalDataHolder, Parsab
 }
 export type WorkflowInstanceSummaryDto_status =
   (typeof WorkflowInstanceSummaryDto_statusObject)[keyof typeof WorkflowInstanceSummaryDto_statusObject];
+export interface WorkflowResumeResultDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The resumedTasks property
+   */
+  resumedTasks?: number | null;
+  /**
+   * The resumedWorkflows property
+   */
+  resumedWorkflows?: number | null;
+  /**
+   * The skipped property
+   */
+  skipped?: WorkflowResumeSkippedDto[] | null;
+}
+export interface WorkflowResumeSkippedDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The instanceId property
+   */
+  instanceId?: Guid | null;
+  /**
+   * The reason property
+   */
+  reason?: WorkflowResumeSkippedDto_reason | null;
+  /**
+   * The workflowId property
+   */
+  workflowId?: string | null;
+}
+export type WorkflowResumeSkippedDto_reason =
+  (typeof WorkflowResumeSkippedDto_reasonObject)[keyof typeof WorkflowResumeSkippedDto_reasonObject];
 /**
  * Internal task diagnostics. Contains a stored exception stack trace and is not family-facing.
  */
@@ -18077,6 +18525,15 @@ export const CancelHostingOccasionDto_expectedStatusObject = {
   Chosen: 'chosen',
   Cancelled: 'cancelled',
 } as const;
+/**
+ * Batch queue substate when stage is queued_batch; null otherwise.
+ */
+export const CaptureActivityItemDto_batchSubstateObject = {
+  Collecting: 'collecting',
+  Submitted: 'submitted',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
+} as const;
 export const CaptureActivityItemDto_sourceTypeObject = {
   Url: 'url',
   Photos: 'photos',
@@ -18088,6 +18545,7 @@ export const CaptureActivityItemDto_stageObject = {
   Indexing: 'indexing',
   Enriching: 'enriching',
   Enrichment_paused: 'enrichment_paused',
+  Queued_batch: 'queued_batch',
 } as const;
 export const CaptureFailureDetailsDto_sourceTypeObject = {
   Url: 'url',
@@ -18102,6 +18560,22 @@ export const CaptureFailureDto_sourceTypeObject = {
 export const CaptureFailureDto_statusObject = {
   Failed: 'failed',
 } as const;
+/**
+ * Household default capture speed. fast prepares recipes live (~2 min); economy queues overnight batch/flex execution.
+ */
+export const CapturePaceDto_paceObject = {
+  Fast: 'fast',
+  Economy: 'economy',
+} as const;
+/**
+ * Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).
+ */
+export const CaptureUrlDto_processingPaceObject = {
+  Fast: 'fast',
+  Economy: 'economy',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
+} as const;
 export const CastHostingHouseholdVoteDto_voteObject = {
   Like: 'like',
   Pass: 'pass',
@@ -18110,6 +18584,13 @@ export const ChooseHostingWinnerDto_expectedStatusObject = {
   Open: 'open',
   Chosen: 'chosen',
   Cancelled: 'cancelled',
+} as const;
+/**
+ * AI execution tier for rebuild workflows requiring AI. economy (default) uses Flex/Batch; live runs synchronous endpoints. Zero-AI v3 fast path is unchanged when force is false.
+ */
+export const CorpusRebuildRequest_executionTierObject = {
+  Economy: 'economy',
+  Live: 'live',
 } as const;
 export const CorpusRebuildRequest_modeObject = {
   Upgrade: 'upgrade',
@@ -18123,6 +18604,15 @@ export const DemoManagementUnavailableError_codeObject = {
 } as const;
 export const DemoResetRequiredError_codeObject = {
   DEMO_RESET_REQUIRED: 'DEMO_RESET_REQUIRED',
+} as const;
+/**
+ * Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).
+ */
+export const DescribeRecipeDto_processingPaceObject = {
+  Fast: 'fast',
+  Economy: 'economy',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
 } as const;
 export const FamilyMemberDto_browseSortModeObject = {
   Alphabetical: 'alphabetical',
@@ -18538,6 +19028,10 @@ export const SupperServings_defaultServingsSourceObject = {
   Explicit: 'explicit',
   Family: 'family',
 } as const;
+export const UpdateCapturePaceRequest_paceObject = {
+  Fast: 'fast',
+  Economy: 'economy',
+} as const;
 export const UpdateRecipeDto_mealTypesObject = {
   Breakfast: 'Breakfast',
   Brunch: 'Brunch',
@@ -18571,6 +19065,12 @@ export const WorkflowInstanceSummaryDto_statusObject = {
   Completed: 'Completed',
   Failed: 'Failed',
   Paused: 'Paused',
+} as const;
+export const WorkflowResumeSkippedDto_reasonObject = {
+  Overwrites_data: 'overwrites_data',
+  No_failed_task: 'no_failed_task',
+  Busy: 'busy',
+  Not_resumable: 'not_resumable',
 } as const;
 export const WorkflowTaskDto_statusObject = {
   Waiting: 'Waiting',

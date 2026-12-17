@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 
 import { createRecipe } from '@/lib/api/recipes';
+import type { CapturePace } from '@/lib/api/settings';
 import { validateImage, validateImageCount } from '@/lib/imageUtils';
 import { t } from '@/locales';
 import { useLocale } from '@/components/common/LocaleProvider';
@@ -21,8 +22,8 @@ export interface UseCaptureReturn {
   setSelectedDishPhotoIndex: (index: number | null) => void;
   setNotes: (notes: string) => void;
   setRating: (rating: CaptureRating) => void;
-  submitRecipe: () => Promise<string | null>;
-  submitUrl: (url: string) => Promise<string>;
+  submitRecipe: (processingPace?: CapturePace) => Promise<string | null>;
+  submitUrl: (url: string, processingPace?: CapturePace) => Promise<string>;
   reset: () => void;
   clearError: () => void;
 }
@@ -94,60 +95,71 @@ export function useCapture(): UseCaptureReturn {
     setRatingState(r);
   }, []);
 
-  const submitRecipe = useCallback(async (): Promise<string | null> => {
-    setError(null);
+  const submitRecipe = useCallback(
+    async (processingPace?: CapturePace): Promise<string | null> => {
+      setError(null);
 
-    const countValidation = validateImageCount(images.length);
-    if (!countValidation.valid) {
-      setError(countValidation.error ?? 'Please add at least one photo.');
-      return null;
-    }
-
-    const finishedDishImageIndex = selectedDishPhotoIndex ?? -1;
-    if (
-      finishedDishImageIndex !== -1 &&
-      (finishedDishImageIndex < 0 || finishedDishImageIndex >= images.length)
-    ) {
-      setError('Invalid dish photo selection. Please try again.');
-      return null;
-    }
-
-    if (rating < 0 || rating > 3) {
-      setError('Invalid rating. Please select a value between 0 and 3.');
-      return null;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const formData = new FormData();
-      images.forEach((img) => formData.append('files', img));
-      formData.append('rating', String(rating));
-      formData.append('finishedDishImageIndex', String(finishedDishImageIndex));
-      if (notes.trim()) {
-        formData.append('notes', notes.trim());
+      const countValidation = validateImageCount(images.length);
+      if (!countValidation.valid) {
+        setError(countValidation.error ?? 'Please add at least one photo.');
+        return null;
       }
 
-      const result = await createRecipe(formData);
-      return result.id;
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : t('capture.saveFailed', 'Failed to save recipe. Please try again.', locale);
-      setError(message);
-      return null;
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [images, rating, selectedDishPhotoIndex, notes, locale]);
+      const finishedDishImageIndex = selectedDishPhotoIndex ?? -1;
+      if (
+        finishedDishImageIndex !== -1 &&
+        (finishedDishImageIndex < 0 || finishedDishImageIndex >= images.length)
+      ) {
+        setError('Invalid dish photo selection. Please try again.');
+        return null;
+      }
+
+      if (rating < 0 || rating > 3) {
+        setError('Invalid rating. Please select a value between 0 and 3.');
+        return null;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const formData = new FormData();
+        images.forEach((img) => formData.append('files', img));
+        formData.append('rating', String(rating));
+        formData.append('finishedDishImageIndex', String(finishedDishImageIndex));
+        if (notes.trim()) {
+          formData.append('notes', notes.trim());
+        }
+        if (processingPace) {
+          formData.append('processingPace', processingPace);
+        }
+
+        const result = await createRecipe(formData);
+        return result.id;
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : t('capture.saveFailed', 'Failed to save recipe. Please try again.', locale);
+        setError(message);
+        return null;
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [images, rating, selectedDishPhotoIndex, notes, locale]
+  );
 
   const submitUrl = useCallback(
-    async (url: string): Promise<string> => {
+    async (url: string, processingPace?: CapturePace): Promise<string> => {
       setError(null);
       setIsSubmitting(true);
       try {
         const { captureUrl } = await import('@/lib/api/recipes');
-        const result = await captureUrl(url.trim(), notes.trim() || undefined, rating);
+        const result = await captureUrl(
+          url.trim(),
+          notes.trim() || undefined,
+          rating,
+          processingPace
+        );
         if (!result.id) {
           throw new Error(
             t('capture.urlCaptureFailed', 'Failed to capture URL. Please try again.', locale)

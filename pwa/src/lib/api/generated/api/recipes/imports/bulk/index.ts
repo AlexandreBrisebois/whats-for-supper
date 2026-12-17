@@ -26,7 +26,7 @@ import {
  */
 export interface BulkRequestBuilder extends BaseRequestBuilder<BulkRequestBuilder> {
   /**
-   * Bulk-trigger recipe-import for all unimported recipes
+   * Selects nondeleted recipes whose name is null and dispatches recipe-import workflows using the economy execution tier by default.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<BulkImportTriggerResponseDto>}
    * @throws {DemoAiUnavailableError} error when the service returns a 403 status code
@@ -36,7 +36,7 @@ export interface BulkRequestBuilder extends BaseRequestBuilder<BulkRequestBuilde
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<BulkImportTriggerResponseDto | undefined>;
   /**
-   * Bulk-trigger recipe-import for all unimported recipes
+   * Selects nondeleted recipes whose name is null and dispatches recipe-import workflows using the economy execution tier by default.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */

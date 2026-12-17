@@ -108,7 +108,7 @@ describe('MinimalCapture photo submit locking', () => {
 
     render(<MinimalCapture />);
 
-    const saveButton = screen.getByRole('button', { name: /save recipe/i });
+    const saveButton = screen.getByRole('button', { name: /^save$/i });
 
     await act(async () => {
       saveButton.click();
@@ -117,6 +117,7 @@ describe('MinimalCapture photo submit locking', () => {
 
     expect(submitRecipeMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: /uploading photos/i })).toBeDisabled();
+    expect(screen.getByTestId('capture-add-another-btn')).toBeDisabled();
     expect(screen.queryByTestId('capture-photo-upload-helper')).toBeNull();
     expect(screen.queryByTestId('capture-photo-upload-overlay')).toBeNull();
 
@@ -136,7 +137,8 @@ describe('MinimalCapture photo submit locking', () => {
     });
 
     expect(screen.queryByTestId('capture-photo-upload-overlay')).toBeNull();
-    expect(screen.getByRole('button', { name: /save recipe/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
+    expect(screen.getByTestId('capture-add-another-btn')).toBeEnabled();
   });
 
   it('restores the save state after a failed upload attempt', async () => {
@@ -151,7 +153,7 @@ describe('MinimalCapture photo submit locking', () => {
     render(<MinimalCapture />);
 
     await act(async () => {
-      screen.getByRole('button', { name: /save recipe/i }).click();
+      screen.getByRole('button', { name: /^save$/i }).click();
     });
 
     await act(async () => {
@@ -166,7 +168,37 @@ describe('MinimalCapture photo submit locking', () => {
     });
 
     expect(screen.queryByTestId('capture-photo-upload-overlay')).toBeNull();
-    expect(screen.getByRole('button', { name: /save recipe/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled();
+  });
+
+  it('submits only once when + Add is clicked twice before the request settles', async () => {
+    let resolveSubmit: ((value: string | null) => void) | undefined;
+    submitRecipeMock.mockImplementation(
+      () =>
+        new Promise<string | null>((resolve) => {
+          resolveSubmit = resolve;
+        })
+    );
+
+    render(<MinimalCapture />);
+
+    const addButton = screen.getByTestId('capture-add-another-btn');
+    await act(async () => {
+      addButton.click();
+      addButton.click();
+    });
+
+    expect(submitRecipeMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('capture-save-btn')).toBeDisabled();
+    expect(screen.getByTestId('capture-add-another-btn')).toBeDisabled();
+
+    await act(async () => {
+      resolveSubmit?.(null);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('capture-save-btn')).toBeEnabled();
+    expect(screen.getByTestId('capture-add-another-btn')).toBeEnabled();
   });
   it('declares upload only after the delayed overlay is visible and closes it on a failed attempt', async () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');

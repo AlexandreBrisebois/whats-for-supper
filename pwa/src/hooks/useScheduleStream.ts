@@ -135,6 +135,7 @@ export function useScheduleStream() {
         activityAndHostingStreamHandlers.hydrateCapture
       );
       nextSource.addEventListener('recipe_failed', activityAndHostingStreamHandlers.recipe_failed);
+      nextSource.addEventListener('hero_updated', activityAndHostingStreamHandlers.hero_updated);
       nextSource.addEventListener(
         'hosting_updated',
         activityAndHostingStreamHandlers.hosting_updated

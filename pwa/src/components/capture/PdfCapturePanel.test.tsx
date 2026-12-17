@@ -16,6 +16,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(navigation.query),
 }));
+const mockReadCapturePace = vi.fn().mockResolvedValue('fast');
+const mockFlushCaptureBatch = vi.fn().mockResolvedValue({ flushedBuckets: 1, flushedItems: 1 });
+vi.mock('@/lib/api/settings', () => ({
+  readCapturePace: () => mockReadCapturePace(),
+}));
+vi.mock('@/lib/api/captures', () => ({
+  flushCaptureBatch: () => mockFlushCaptureBatch(),
+}));
 vi.mock('@/lib/api/recipes', () => ({ createPdfRecipe: vi.fn() }));
 vi.mock('@/lib/pdfShare', () => ({
   claimSharedPdf: vi.fn(),
@@ -30,6 +38,8 @@ beforeEach(() => {
   navigation.query = '';
   mockLocale = 'en';
   vi.clearAllMocks();
+  mockReadCapturePace.mockResolvedValue('fast');
+  mockFlushCaptureBatch.mockResolvedValue({ flushedBuckets: 1, flushedItems: 1 });
   usePdfCaptureStore.getState().reset();
   useFamilyStore.setState({ selectedFamilyMemberId: member });
 });
@@ -93,6 +103,33 @@ describe('PDF capture draft ownership', () => {
 
     expect(discardSharedPdf).toHaveBeenCalledWith('share-token-123');
     expect(usePdfCaptureStore.getState().selection).toBeNull();
+    expect(mockPush).toHaveBeenCalledWith('/home');
+  });
+
+  it('supports + Add on PDF without leaving /capture, passes processingPace, and flushes on X after economy save', async () => {
+    const { createPdfRecipe } = await import('@/lib/api/recipes');
+    vi.mocked(createPdfRecipe).mockResolvedValue('pdf-recipe-1');
+    mockReadCapturePace.mockResolvedValue('economy');
+    usePdfCaptureStore.getState().select(file, member);
+
+    render(<PdfCapturePanel isGoto={false} resetPhotos={resetPhotos} />);
+
+    await waitFor(() => expect(screen.getByTestId('capture-no-rush-checkbox')).toBeChecked());
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
+    });
+
+    expect(createPdfRecipe).toHaveBeenCalledWith(file, 0, '', member, 'economy');
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(usePdfCaptureStore.getState().selection).toBeNull();
+
+    act(() => {
+      usePdfCaptureStore.getState().select(file, member);
+    });
+    fireEvent.click(screen.getByTestId('capture-cancel-btn'));
+
+    expect(mockFlushCaptureBatch).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/home');
   });
 });

@@ -32,6 +32,7 @@ public class SseEventContractTests
         "grocery_updated",
         "grocery_extras_updated",
         "hosting_updated",
+        "hero_updated",
     };
 
     [Fact]
@@ -48,7 +49,11 @@ public class SseEventContractTests
             File.ReadAllText(streamControllerPath));
 
         AssertSetParity("CanonicalSseEvents", CanonicalSseEvents, "C# SSE emitters", serverEvents);
-        AssertSetParity("CanonicalSseEvents", CanonicalSseEvents, "useScheduleStream.ts listeners", pwaEvents);
+        AssertSetParity(
+            "CanonicalSseEvents the PWA handles",
+            CanonicalSseEvents,
+            "useScheduleStream.ts listeners",
+            pwaEvents);
     }
 
     [Fact]
@@ -155,6 +160,10 @@ public class SseEventContractTests
                 p => p.PublishRecipeSearchableAsync(recipeId, "Roast Chicken", isSuspectedDuplicate: false),
                 "recipe_searchable",
                 ["recipeId", "name", "isSuspectedDuplicate"]),
+            (nameof(IScheduleEventPublisher.PublishHeroUpdatedAsync),
+                p => p.PublishHeroUpdatedAsync(recipeId, "\"0a1b\"", DateTimeOffset.Parse("2026-10-12T12:00:00Z")),
+                "hero_updated",
+                ["recipeId", "etag", "updatedAt"]),
             (nameof(IScheduleEventPublisher.PublishRecipeEnrichedAsync),
                 p => p.PublishRecipeEnrichedAsync(recipeId),
                 "recipe_enriched",

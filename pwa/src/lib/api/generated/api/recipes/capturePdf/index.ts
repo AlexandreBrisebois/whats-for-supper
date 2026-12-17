@@ -55,6 +55,8 @@ export interface CapturePdfRequestBuilder extends BaseRequestBuilder<CapturePdfR
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): RequestInformation;
 }
+export type PdfCaptureRequestPostRequestBody =
+  (typeof PdfCaptureRequestPostRequestBodyObject)[keyof typeof PdfCaptureRequestPostRequestBodyObject];
 /**
  * Uri template for the request builder.
  */
@@ -80,5 +82,12 @@ export const CapturePdfRequestBuilderRequestsMetadata: RequestsMetadata = {
     requestInformationContentSetMethod: 'setContentFromParsable',
   },
 };
+/**
+ * Optional per-capture processing pace; omitted inherits household capture_pace (default economy).
+ */
+export const PdfCaptureRequestPostRequestBodyObject = {
+  Fast: 'fast',
+  Economy: 'economy',
+} as const;
 /* tslint:enable */
 /* eslint-enable */

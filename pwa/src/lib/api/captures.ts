@@ -1,3 +1,4 @@
+import { RetryHandlerOptions } from '@microsoft/kiota-http-fetchlibrary';
 import { apiClient } from './api-client';
 
 export type CaptureFailure = {
@@ -32,13 +33,18 @@ export type CaptureFailureDetails = {
 };
 
 export type CaptureActivityStage =
-  'failed' | 'preparing' | 'indexing' | 'enriching' | 'enrichment_paused';
+  'failed' | 'preparing' | 'indexing' | 'enriching' | 'enrichment_paused' | 'queued_batch';
+
+export type CaptureBatchSubstate = 'collecting' | 'submitted';
 
 export type CaptureActivityItem = {
   id: string;
   workflowInstanceId?: string | null;
   recipeId?: string | null;
   stage: CaptureActivityStage;
+  batchSubstate: CaptureBatchSubstate | null;
+  canProcessNow: boolean;
+  imageCount: number;
   title: string;
   sourceWorkflowId?: string | null;
   sourceType?: string | null;
@@ -50,6 +56,12 @@ export type CaptureActivityItem = {
   isReady: boolean;
   isSuspectedDuplicate: boolean;
   updatedAt: string;
+};
+
+export type CaptureProcessNowResult = {
+  promoted: boolean;
+  workflowInstanceId: string;
+  recipeId: string | null;
 };
 
 export async function getCaptureFailures(): Promise<CaptureFailure[]> {
@@ -101,30 +113,55 @@ export async function getCaptureFailureDetails(id: string): Promise<CaptureFailu
   };
 }
 
+export function normalizeCaptureActivityItem(item: unknown): CaptureActivityItem {
+  const a = (item ?? {}) as Record<string, unknown>;
+  const rawSubstate = a.batchSubstate;
+  const batchSubstate: CaptureBatchSubstate | null =
+    rawSubstate === 'collecting' || rawSubstate === 'submitted' ? rawSubstate : null;
+  const rawImageCount = a.imageCount;
+  const imageCount =
+    typeof rawImageCount === 'number' && Number.isFinite(rawImageCount) && rawImageCount > 0
+      ? Math.floor(rawImageCount)
+      : 0;
+  return {
+    id: (a.id as string) || '',
+    workflowInstanceId: (a.workflowInstanceId as string | null) ?? null,
+    recipeId: (a.recipeId as string | null) ?? null,
+    stage: ((a.stage as string) || 'preparing') as CaptureActivityStage,
+    batchSubstate,
+    canProcessNow: Boolean(a.canProcessNow),
+    imageCount,
+    title: (a.title as string) || '',
+    sourceWorkflowId: (a.sourceWorkflowId as string | null) ?? null,
+    sourceType: (a.sourceType as string | null) ?? null,
+    stepName: (a.stepName as string | null) ?? null,
+    stepLabel: (a.stepLabel as string | null) ?? null,
+    previewText: (a.previewText as string | null) ?? null,
+    friendlyReason: (a.friendlyReason as string | null) ?? null,
+    retryCount: (a.retryCount as number) ?? 0,
+    isReady: Boolean(a.isReady),
+    isSuspectedDuplicate: Boolean(a.isSuspectedDuplicate),
+    updatedAt:
+      a.updatedAt instanceof Date ? a.updatedAt.toISOString() : (a.updatedAt as string) || '',
+  };
+}
+
 export async function getCaptureActivity(): Promise<CaptureActivityItem[]> {
   const result = await apiClient.api.captures.activity.get();
   const items = (result?.data as { items?: unknown[] } | null | undefined)?.items ?? [];
-  return items.map((item: unknown) => {
-    const a = item as Record<string, unknown>;
-    return {
-      id: (a.id as string) || '',
-      workflowInstanceId: (a.workflowInstanceId as string | null) ?? null,
-      recipeId: (a.recipeId as string | null) ?? null,
-      stage: ((a.stage as string) || 'preparing') as CaptureActivityStage,
-      title: (a.title as string) || '',
-      sourceWorkflowId: (a.sourceWorkflowId as string | null) ?? null,
-      sourceType: (a.sourceType as string | null) ?? null,
-      stepName: (a.stepName as string | null) ?? null,
-      stepLabel: (a.stepLabel as string | null) ?? null,
-      previewText: (a.previewText as string | null) ?? null,
-      friendlyReason: (a.friendlyReason as string | null) ?? null,
-      retryCount: (a.retryCount as number) ?? 0,
-      isReady: Boolean(a.isReady),
-      isSuspectedDuplicate: Boolean(a.isSuspectedDuplicate),
-      updatedAt:
-        a.updatedAt instanceof Date ? a.updatedAt.toISOString() : (a.updatedAt as string) || '',
-    };
+  return items.map(normalizeCaptureActivityItem);
+}
+
+export async function processQueuedCaptureNow(id: string): Promise<CaptureProcessNowResult> {
+  const result = await apiClient.api.captures.byId(id as any).processNow.post({
+    options: [new RetryHandlerOptions({ maxRetries: 0 })],
   });
+  const data = result?.data;
+  return {
+    promoted: Boolean(data?.promoted),
+    workflowInstanceId: data?.workflowInstanceId ? String(data.workflowInstanceId) : id,
+    recipeId: data?.recipeId ? String(data.recipeId) : null,
+  };
 }
 
 export async function retryCaptureFailure(id: string): Promise<{ queued: boolean }> {
@@ -141,5 +178,18 @@ export async function clearCaptureFailure(
   return {
     cleared: data?.cleared ?? false,
     cleanupCommandId: data?.cleanupCommandId ?? '',
+  };
+}
+
+export async function flushCaptureBatch(): Promise<{
+  flushedBuckets: number;
+  flushedItems: number;
+}> {
+  const result = await apiClient.api.captures.batch.flush.post({
+    options: [new RetryHandlerOptions({ maxRetries: 0 })],
+  });
+  return {
+    flushedBuckets: result?.data?.flushedBuckets ?? 0,
+    flushedItems: result?.data?.flushedItems ?? 0,
   };
 }

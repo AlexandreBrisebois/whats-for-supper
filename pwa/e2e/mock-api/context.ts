@@ -4,6 +4,7 @@ import { builders } from '../../src/testing/builders';
 import { mockSupperServings } from './supper-servings';
 import type { SetupCommonRecoveryOptions } from './options';
 import { type MockCoreState, createCoreState } from './core/state';
+import { type MockCaptureState, createCaptureState } from './captures/state';
 import { type MockFamilyState, createFamilyState } from './family/state';
 import { type MockManagementState, createManagementState } from './management/state';
 import { type MockRecipeState, createRecipeState } from './recipes/state';
@@ -15,6 +16,7 @@ import { type MockHostingState, createHostingState } from './hosting/state';
 export interface MockCommonContext
   extends
     MockCoreState,
+    MockCaptureState,
     MockFamilyState,
     MockManagementState,
     MockRecipeState,
@@ -35,6 +37,7 @@ export async function createMockCommonContext(
 ): Promise<MockCommonContext> {
   const ctx = { page, calendarContext, recoveryOptions } as MockCommonContext;
   Object.assign(ctx, createCoreState(ctx));
+  Object.assign(ctx, createCaptureState(ctx));
   Object.assign(ctx, createFamilyState());
   Object.assign(ctx, createManagementState(ctx));
   Object.assign(ctx, createRecipeState(ctx));

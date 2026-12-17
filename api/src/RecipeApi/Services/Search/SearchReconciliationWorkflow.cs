@@ -20,8 +20,9 @@ public sealed class SearchReconciliationWorkflow(
     RecipeDbContext db,
     IWorkflowOrchestrator orchestrator,
     IRecipeSearchDocumentBuilder builder,
+    SearchIndexWorkflow indexing,
+    DemoModeOptions demoMode,
     ILogger<SearchReconciliationWorkflow> logger,
-    DemoModeOptions? demoMode = null,
     IOptions<GeminiOptions>? geminiOptions = null) : IWorkflowProcessor
 {
     private const int BatchSize = 50;
@@ -32,43 +33,55 @@ public sealed class SearchReconciliationWorkflow(
     {
         var cursor = ReadCursor(task.Payload);
         var force = ReadForce(task.Payload);
-        var recipes = await db.Recipes.IgnoreQueryFilters().AsNoTracking()
-            .Where(r => r.IsReady && r.DeletedAt == null && (!cursor.HasValue || r.Id.CompareTo(cursor.Value) > 0))
-            .OrderBy(r => r.Id).Take(BatchSize).ToListAsync(ct);
+        var recipeIds = await ReadyRecipes()
+            .Where(r => !cursor.HasValue || r.Id.CompareTo(cursor.Value) > 0)
+            .OrderBy(r => r.Id).Take(BatchSize).Select(r => r.Id).ToListAsync(ct);
         var queued = 0;
-        foreach (var recipe in recipes)
+        foreach (var recipeId in recipeIds)
+            if (await RefreshAsync(recipeId, force, ct)) queued++;
+
+        if (recipeIds.Count == BatchSize)
         {
-            var content = builder.Build(recipe);
-            var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
-            var sidecar = await db.RecipeSearchDocuments.FindAsync([recipe.Id], ct);
-            if (sidecar is null)
-            {
-                sidecar = new RecipeSearchDocument { RecipeId = recipe.Id, DocumentText = string.Empty, SearchMetadata = "{}", IndexStatus = "pending", EmbeddingStatus = "pending", EmbeddingModel = _geminiOptions.EmbeddingModelId, SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion };
-                db.RecipeSearchDocuments.Add(sidecar);
-            }
-            var needsIndex = force
-                || sidecar.IndexStatus != "ready"
-                || sidecar.SchemaVersion != content.SchemaVersion
-                || sidecar.SourceFingerprint != fingerprint
-                || (demoMode?.Enabled != true && sidecar.EmbeddingStatus is "failed" or "pending");
-            if (needsIndex && !await HasActiveIndexAsync(db, recipe.Id, fingerprint, ct))
-            {
-                sidecar.IndexStatus = "pending";
-                sidecar.EmbeddingStatus = "pending";
-                await db.SaveChangesAsync(ct);
-                await orchestrator.TriggerAsync("index-recipe-search", new() { ["recipeId"] = recipe.Id.ToString(), ["fingerprint"] = fingerprint });
-                queued++;
-            }
-        }
-        if (recipes.Count == BatchSize)
-        {
-            var continuation = new Dictionary<string, string> { ["cursor"] = recipes[^1].Id.ToString() };
+            var continuation = new Dictionary<string, string> { ["cursor"] = recipeIds[^1].ToString() };
             if (force)
                 continuation["force"] = "true";
             await orchestrator.TriggerAsync("search-reconciliation", continuation);
         }
-        logger.LogInformation("Reconciled {Count} recipes (force={Force}); queued {Queued} index jobs.", recipes.Count, force, queued);
-        return new { scanned = recipes.Count, queued, force, cursor = recipes.LastOrDefault()?.Id };
+        logger.LogInformation("Reconciled {Count} recipes (force={Force}); queued {Queued} batch embeddings.", recipeIds.Count, force, queued);
+        return new { scanned = recipeIds.Count, queued, force, cursor = recipeIds.Count == 0 ? (Guid?)null : recipeIds[^1] };
+    }
+
+    private async Task<bool> RefreshAsync(Guid recipeId, bool force, CancellationToken ct)
+    {
+        db.ChangeTracker.Clear();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var sidecar = await SearchIndexWorkflow.LockDocumentAsync(db, recipeId, ct);
+        var recipe = await ReadyRecipes().SingleOrDefaultAsync(r => r.Id == recipeId, ct);
+        if (recipe is null) return false;
+
+        var content = builder.Build(recipe);
+        var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
+        if (string.IsNullOrWhiteSpace(content.DocumentText) || await HasActiveIndexAsync(db, recipeId, fingerprint, ct)) return false;
+
+        var isSearchable = sidecar?.IndexStatus == "ready"
+            && sidecar.SchemaVersion == content.SchemaVersion
+            && sidecar.SourceFingerprint == fingerprint;
+        var needsEmbedding = !demoMode.Enabled
+            && (force || sidecar is null || !indexing.HasReadyVector(sidecar, fingerprint))
+            && !await HasOpenBatchItemAsync(recipeId, fingerprint, ct);
+        if (isSearchable && !force && !needsEmbedding) return false;
+
+        if (sidecar is null)
+        {
+            sidecar = NewDocument(recipeId);
+            db.RecipeSearchDocuments.Add(sidecar);
+        }
+        await indexing.SaveLexicalDocumentAsync(sidecar, content, fingerprint, ct);
+        await transaction.CommitAsync(ct);
+
+        if (!isSearchable) await indexing.PublishSearchableSafeAsync(recipe, ct);
+        if (needsEmbedding) await indexing.QueueEmbeddingAsync(recipeId, content, fingerprint, ct);
+        return needsEmbedding;
     }
 
     public async Task<RecipeReindexStatus> ReindexRecipeAsync(Guid id, CancellationToken ct = default)
@@ -92,16 +105,7 @@ public sealed class SearchReconciliationWorkflow(
         var sidecar = await db.RecipeSearchDocuments.FindAsync([recipe.Id], ct);
         if (sidecar is null)
         {
-            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
-            {
-                RecipeId = recipe.Id,
-                DocumentText = string.Empty,
-                SearchMetadata = "{}",
-                IndexStatus = "pending",
-                EmbeddingStatus = "pending",
-                EmbeddingModel = _geminiOptions.EmbeddingModelId,
-                SchemaVersion = content.SchemaVersion,
-            });
+            db.RecipeSearchDocuments.Add(NewDocument(recipe.Id));
         }
         else
         {
@@ -118,6 +122,20 @@ public sealed class SearchReconciliationWorkflow(
 
         return RecipeReindexStatus.Queued;
     }
+
+    private IQueryable<Recipe> ReadyRecipes() =>
+        db.Recipes.IgnoreQueryFilters().AsNoTracking().Where(r => r.IsReady && r.DeletedAt == null);
+
+    private RecipeSearchDocument NewDocument(Guid recipeId) => new()
+    {
+        RecipeId = recipeId,
+        EmbeddingModel = _geminiOptions.EmbeddingModelId,
+        SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion
+    };
+
+    private Task<bool> HasOpenBatchItemAsync(Guid recipeId, string fingerprint, CancellationToken ct) =>
+        db.AiBatchJobItems.AnyAsync(x => x.RecipeId == recipeId && x.SourceFingerprint == fingerprint
+            && x.BatchJob.JobKind == AiBatchJobKind.Embeddings && AiBatchItemStatus.Open.Contains(x.Status), ct);
 
     internal static async Task<bool> HasActiveIndexAsync(RecipeDbContext db, Guid recipeId, string fingerprint, CancellationToken ct)
     {

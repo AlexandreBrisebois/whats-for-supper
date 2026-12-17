@@ -142,6 +142,11 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
           status: 400,
           json: { message: 'Use the reviewed vocabulary publication owner.' },
         });
+      if (key === 'capture_pace')
+        return ctx.fulfill(route, {
+          status: 400,
+          json: { message: 'Use PUT /api/settings/capture-pace.' },
+        });
       const body = route.request().postDataJSON();
       settingsStore[key] = body.value;
       await ctx.fulfill(route, {
@@ -152,6 +157,41 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     } else await route.fallback();
   });
 
+  await page.route('**/api/settings/capture-pace', async (route) => {
+    const method = route.request().method();
+    if (method === 'GET') {
+      return ctx.fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { pace: ctx.capturePace } }),
+      });
+    }
+    if (method === 'PUT') {
+      if (ctx.recoveryOptions.capturePacePutFailure?.()) {
+        return ctx.fulfill(route, {
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Failed to save capture speed.' }),
+        });
+      }
+      const body = route.request().postDataJSON() as { pace?: unknown } | null;
+      if (body?.pace !== 'fast' && body?.pace !== 'economy') {
+        return ctx.fulfill(route, {
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Invalid capture pace. Expected fast or economy.' }),
+        });
+      }
+      ctx.capturePace = body.pace;
+      return ctx.fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { pace: ctx.capturePace } }),
+      });
+    }
+    return route.fallback();
+  });
+
   await page.route('**/api/captures/activity', async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback();
@@ -160,7 +200,126 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     await ctx.fulfill(route, {
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ data: { items: [] } }),
+      body: JSON.stringify({ data: { items: ctx.captureActivity } }),
+    });
+  });
+
+  await page.route('**/api/captures/batch/flush', async (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.fallback();
+    }
+    ctx.batchFlushCalls += 1;
+    const forcedStatus = ctx.recoveryOptions.batchFlushStatus?.();
+    if (forcedStatus === 403) {
+      return ctx.fulfill(route, {
+        status: 403,
+        json: {
+          status: 403,
+          code: 'DEMO_AI_UNAVAILABLE',
+          message:
+            'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
+        },
+      });
+    }
+    if (forcedStatus === 503) {
+      return ctx.fulfill(route, {
+        status: 503,
+        json: {
+          errorCode: 'RECOVERY_BUSY',
+          message: 'Online recovery coordination is busy.',
+          retryAfterSeconds: 5,
+        },
+      });
+    }
+    let flushedItems = 0;
+    for (const item of ctx.captureActivity) {
+      if (item.stage === 'queued_batch' && item.batchSubstate === 'collecting') {
+        item.batchSubstate = 'submitted';
+        flushedItems += 1;
+      }
+    }
+    return ctx.fulfill(route, {
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          flushedBuckets: flushedItems > 0 ? 1 : 0,
+          flushedItems,
+        },
+      }),
+    });
+  });
+
+  await page.route('**/api/captures/*/process-now', async (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.fallback();
+    }
+    const parts = new URL(route.request().url()).pathname.split('/');
+    const id = parts[parts.length - 2] ?? '';
+    const forcedStatus = ctx.recoveryOptions.processNowStatus?.(id);
+    if (forcedStatus === 403) {
+      return ctx.fulfill(route, {
+        status: 403,
+        json: {
+          status: 403,
+          code: 'DEMO_AI_UNAVAILABLE',
+          message:
+            'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
+        },
+      });
+    }
+    if (forcedStatus === 503) {
+      return ctx.fulfill(route, {
+        status: 503,
+        json: {
+          errorCode: 'RECOVERY_BUSY',
+          message: 'Online recovery coordination is busy.',
+          retryAfterSeconds: 5,
+        },
+      });
+    }
+    if (forcedStatus === 409) {
+      return ctx.fulfill(route, {
+        status: 409,
+        json: {
+          errorCode: 'CAPTURE_NOT_PROMOTABLE',
+          message: 'Capture workflow is not in a promotable queued-batch state.',
+        },
+      });
+    }
+    const item = ctx.captureActivity.find(
+      (entry) => entry.workflowInstanceId === id || entry.id === id
+    );
+    if (!item) {
+      return ctx.fulfill(route, {
+        status: 404,
+        json: { message: 'Capture workflow not found.' },
+      });
+    }
+    if (item.stage !== 'queued_batch') {
+      return ctx.fulfill(route, {
+        status: 409,
+        json: {
+          errorCode: 'CAPTURE_NOT_PROMOTABLE',
+          message: 'Capture workflow is not in a promotable queued-batch state.',
+        },
+      });
+    }
+    item.stage = 'preparing';
+    item.batchSubstate = null;
+    item.canProcessNow = false;
+    item.stepName = 'generate_hero';
+    item.stepLabel = 'Creating photo';
+    return ctx.fulfill(route, {
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          promoted: true,
+          workflowInstanceId: item.workflowInstanceId ?? item.id,
+          recipeId: item.recipeId ?? null,
+        },
+      }),
     });
   });
 

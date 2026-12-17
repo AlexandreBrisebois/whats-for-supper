@@ -6,7 +6,7 @@ import { RecipeImportIssueBadge } from '@/components/recipes/RecipeImportIssueBa
 import { Button } from '@/components/ui/button';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
 import { formatRecipeTime } from '@/lib/duration';
-import { getImageUrl } from '@/lib/imageUtils';
+import { getVersionedHeroUrl, useHeroMediaStore } from '@/store/heroMediaStore';
 import { t, tWithVars } from '@/locales';
 
 interface RecipesListViewProps {
@@ -36,6 +36,8 @@ export function RecipesListView({
   onCardTap,
   onRetryLoadMoreSearch,
 }: RecipesListViewProps) {
+  const heroRevisions = useHeroMediaStore((s) => s.revisions);
+
   return (
     <div
       ref={listScrollContainerRef}
@@ -64,7 +66,10 @@ export function RecipesListView({
           >
             <div className="relative aspect-[4/3] bg-sage/10 overflow-hidden">
               <img
-                src={getImageUrl(searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`)}
+                src={getVersionedHeroUrl(
+                  searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`,
+                  recipe.id ? heroRevisions[recipe.id.toLowerCase()] : undefined
+                )}
                 alt=""
                 loading="lazy"
                 decoding="async"

@@ -2,9 +2,11 @@ name: index-recipe-search
 parameters:
   - recipeId
   - fingerprint
+  - executionTier?
 tasks:
   - name: index_job
     processor: IndexRecipeSearch
     payload:
       recipeId: "{{ recipeId }}"
       fingerprint: "{{ fingerprint }}"
+      executionTier: "{{ executionTier }}"

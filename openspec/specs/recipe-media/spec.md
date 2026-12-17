@@ -140,12 +140,17 @@ For authorized or anonymous GET `/api/recipes/{recipeId}/original/{photoIndex}`,
 
 ### Requirement: Serve an existing hero asset independently of recipe DTO reads
 
-Anonymous or authenticated GET `/api/recipes/{id}/hero` SHALL return the asset-store stream and its content type when present, with Cache-Control public, max-age=31536000, immutable. A missing hero asset SHALL return HTTP 404. Availability SHALL be determined by the asset store rather than recipe readiness or import completion.
+GET `/api/recipes/{id}/hero` SHALL return the asset stream and media type with an `ETag` header and `Cache-Control: public, max-age=60, must-revalidate` instead of immutable caching. Matching `If-None-Match` SHALL return HTTP 304 without body bytes, and missing heroes SHALL return HTTP 404 based on asset-store presence.
 
 #### Scenario: Retrieve an existing hero stream
 
-- **WHEN** the requested hero exists in the configured asset store
-- **THEN** GET returns HTTP 200 with raw binary, the store-provided media type and the immutable public cache header
+- **WHEN** the requested hero exists in the configured asset store and no matching `If-None-Match` is sent
+- **THEN** GET returns HTTP 200 with raw binary, the store-provided media type, an `ETag` header, and `Cache-Control: public, max-age=60, must-revalidate`
+
+#### Scenario: Revalidate unchanged hero image with If-None-Match
+
+- **WHEN** a caller sends `GET /api/recipes/{id}/hero` with `If-None-Match` matching the current `hero.webp` `ETag`
+- **THEN** GET returns HTTP 304 Not Modified with matching `ETag` and `Cache-Control` headers and zero response body bytes
 
 #### Scenario: Request an absent hero asset
 
@@ -168,12 +173,12 @@ For an authorized multipart POST `/api/recipes/{id}/originals`, successful appen
 
 ### Requirement: Dispatch original-photo append from detail Edit
 
-Loaded detail Edit SHALL offer a camera/file input action. Selecting its first file SHALL immediately send the original-photo upload without showing an intermediate upload-start toast, then show regeneration-start feedback on success or upload-failure feedback on rejection. The input SHALL reset after completion. This dispatched action SHALL be separate from unsubmitted detail drafts.
+Loaded detail Edit SHALL offer a camera/file input action. Selecting its first file SHALL immediately send the original-photo upload without showing an intermediate upload-start toast, then show queued hero-refresh feedback on success while keeping the current hero visible, or upload-failure feedback on rejection. The input SHALL reset after completion. This dispatched action SHALL be separate from unsubmitted detail drafts.
 
 #### Scenario: Upload a selected detail photo
 
 - **WHEN** a person in loaded detail Edit activates the camera action and selects a file
-- **THEN** the client posts that file to the loaded ID without showing `Uploading photo...` and shows `Regenerating hero image...` on success
+- **THEN** the client posts that file to the loaded ID without showing `Uploading photo...` and shows calm queued hero-refresh feedback (`Hero refresh queued · Updates within 24h`) while keeping the current hero visible
 
 #### Scenario: Finish a failed detail photo upload
 
@@ -182,23 +187,38 @@ Loaded detail Edit SHALL offer a camera/file input action. Selecting its first f
 
 ### Requirement: Accept an explicit hero-regeneration request after dispatch
 
-Authorized POST `/api/recipes/{id}/hero/regenerate` SHALL request recipe-hero-regeneration for that ID and return HTTP 202 after dispatch resolves. This SHALL acknowledge dispatch, not completed generation or available changed image content. Shared background-processing lifecycle requirements SHALL govern subsequent workflow state.
+POST `/api/recipes/{id}/hero/regenerate` (and `POST /api/recipes/{id}/originals`) SHALL dispatch `recipe-hero-regeneration` on batched `economy` execution by default and return HTTP 202. While queued or if regeneration fails, the recipe SHALL stay `is_ready = true` and keep its existing `hero.webp` intact until replacement bytes are saved and announced via `hero_updated`.
 
 #### Scenario: Accept hero regeneration dispatch
 
-- **WHEN** the explicit request dispatch resolves successfully for the supplied ID
-- **THEN** the API returns HTTP 202 after requesting recipe-hero-regeneration with that ID
+- **WHEN** the explicit request dispatch resolves successfully for an already-ready recipe ID
+- **THEN** the API returns HTTP 202, enqueues batched `recipe-hero-regeneration` (60-second bulk coalescing window), and leaves `is_ready = true` and the existing `hero.webp` intact until replacement bytes arrive
+
+#### Scenario: Replacement hero updates disk asset and broadcasts hero_updated
+
+- **WHEN** batched hero regeneration returns valid non-thought image bytes
+- **THEN** the system normalizes and overwrites `hero.webp`, bumps the recipe timestamp, queues disk synchronization, and broadcasts `hero_updated` so clients refresh automatically
+
+#### Scenario: Failed batched regeneration preserves current hero
+
+- **WHEN** batched hero regeneration fails or produces no usable image
+- **THEN** the existing `hero.webp` is not deleted and the recipe remains `is_ready = true`
 
 ### Requirement: Show immediate regeneration-request feedback in detail Edit
 
-Loaded detail Edit SHALL offer explicit regeneration. Activation SHALL send the request for the loaded ID, display Regenerating hero image after request success, and display Failed to start regeneration after rejection. This feedback SHALL NOT assert changed asset delivery.
+Loaded detail views SHALL offer hero regeneration (gated by `DemoAiActionGate`). Activation SHALL post regeneration, keep the current hero visible, disable repeat triggers (`Queued`), and show calm Garden feedback (`Hero refresh queued · Updates within 24h`) or an inline error on failure. Receiving `hero_updated` SHALL refresh the displayed hero automatically.
 
 #### Scenario: Request regeneration from Edit
 
-- **WHEN** a person activates the regeneration action in loaded detail Edit and the request succeeds
-- **THEN** the loaded ID is requested and Regenerating hero image feedback appears
+- **WHEN** a person activates hero regeneration for a loaded recipe and the request succeeds
+- **THEN** the current plated hero stays visible, the regenerate trigger enters a disabled `Queued` state, and the calm Garden banner (`Hero refresh queued · Updates within 24h`) appears without blocking `Cook` or `Plan`
 
 #### Scenario: Report regeneration request rejection
 
 - **WHEN** the regeneration request rejects
-- **THEN** detail shows Failed to start regeneration
+- **THEN** detail retains the existing hero and shows `Couldn’t queue hero refresh. Try again.`
+
+#### Scenario: Narrow 320px French and High Contrast AAA queued hero banner
+
+- **WHEN** the queued hero refresh state is viewed in French at `320 CSS px` / `200%` zoom or in High Contrast AAA mode
+- **THEN** `Nouvelle image en file` / `Mise à jour automatique d’ici 24 h` wraps without clipping alongside `Voir l’original` and `Cuisiner` (`>= 48 CSS px`) and maintains AAA contrast (`>= 7.0:1`)

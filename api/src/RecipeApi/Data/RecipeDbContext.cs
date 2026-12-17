@@ -45,6 +45,8 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
     public DbSet<HostingOccasion> HostingOccasions => Set<HostingOccasion>();
     public DbSet<HostingGuestToken> HostingGuestTokens => Set<HostingGuestToken>();
     public DbSet<HostingMutationOutcome> HostingMutationOutcomes => Set<HostingMutationOutcome>();
+    public DbSet<AiBatchJob> AiBatchJobs => Set<AiBatchJob>();
+    public DbSet<AiBatchJobItem> AiBatchJobItems => Set<AiBatchJobItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

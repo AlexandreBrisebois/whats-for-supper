@@ -10,7 +10,7 @@ internal static class UrlCaptureInitialization
     public const string TaskName = "initialize_url_import";
     public const string ProcessorName = "UrlCaptureInitialization";
 
-    public static WorkflowInstance Create(Guid recipeId, string url, DateTimeOffset now)
+    public static WorkflowInstance Create(Guid recipeId, string url, string executionTier, DateTimeOffset now)
     {
         var instance = new WorkflowInstance
         {
@@ -20,7 +20,8 @@ internal static class UrlCaptureInitialization
             Parameters = JsonSerializer.Serialize(new Dictionary<string, string>
             {
                 ["recipeId"] = recipeId.ToString(),
-                ["url"] = url
+                ["url"] = url,
+                [CapturePace.ExecutionTierParameter] = executionTier
             }),
             CreatedAt = now,
             UpdatedAt = now

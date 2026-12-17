@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="3220" viewBox="0 0 1440 3220" role="img" aria-labelledby="suite-title suite-desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="3780" viewBox="0 0 1440 3780" role="img" aria-labelledby="suite-title suite-desc">
   <title id="suite-title">Recipe Detail Sheet — Shipped Reading, Planning &amp; Editing Suite (Family Cookbook Era 3)</title>
-  <desc id="suite-desc">As-built Era 3 visual reference for RecipeDetailSheet.tsx and components/recipes/detail/*: Desktop dialog (max-w-5xl), Mobile 390px reading and dock variants, Household &amp; Cooldown states, Inline Edit &amp; Conflict Reconcile, Overlays, and High Contrast AAA verification.</desc>
+  <desc id="suite-desc">As-built Era 3 visual reference for RecipeDetailSheet.tsx and components/recipes/detail/*: Desktop dialog (max-w-5xl), Mobile 390px reading and dock variants, Household &amp; Cooldown states, Inline Edit &amp; Conflict Reconcile, Overlays, High Contrast AAA verification, and Queued Background Hero Regeneration (D1).</desc>
   <!-- Icon outlines reused from Lucide (lucide-react, ISC License). -->
   <defs>
     <filter id="sheetShadow" x="-10%" y="-8%" width="120%" height="122%">
@@ -23,7 +23,7 @@
     text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
   </style>
-<rect x="0.0" y="0.0" width="1440.0" height="3220.0" rx="0" fill="#FDFCF0"/>
+<rect x="0.0" y="0.0" width="1440.0" height="3780.0" rx="0" fill="#FDFCF0"/>
 <text x="40.0" y="44.0" font-size="14" font-weight="700" fill="#A44A37" text-anchor="start">WFS / Shared Table · Family Cookbook Era 3 · Detailed Recipe View</text>
 <rect x="990.0" y="24.0" width="410.0" height="28.0" rx="14.0" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
 <text x="1195.0" y="42.3" font-size="12" font-weight="600" fill="#6E645B" text-anchor="middle">Source: RecipeDetailSheet.tsx &amp; detail/* · Standard AA &amp; AAA</text>
@@ -415,4 +415,97 @@
 <text x="1034.0" y="3111.0" font-size="14.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">Plan for Wednesday, Dec 9</text>
 <rect x="1308.0" y="3080.0" width="52.0" height="52.0" rx="12" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
 <g transform="translate(1325.00,3097.00) scale(0.7500)" fill="none" stroke="#191512" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></g>
+
+<!-- ====================================================================== -->
+<!-- SECTION 5 · QUEUED BACKGROUND HERO REGENERATION (D1 · ALWAYS BATCHED)  -->
+<!-- ====================================================================== -->
+<text x="40.0" y="3216.0" font-size="18" font-weight="700" fill="#28231F" text-anchor="start" class="heading">5. Queued Background Hero Regeneration (D1 · Always Batched · ETag Refresh)</text>
+
+<!-- Left Panel: Standard AA Non-Blocking Queued Hero Refresh -->
+<g transform="translate(40, 3236)">
+  <rect x="0" y="0" width="668" height="504" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+  <rect x="20" y="16" width="320" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+  <text x="180" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Standard AA · Non-Blocking Hero Refresh</text>
+  <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">is_ready = true stays intact</text>
+
+  <!-- Sheet excerpt -->
+  <rect x="20" y="54" width="396" height="430" rx="22" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+
+  <!-- Existing plated hero remains visible -->
+  <rect x="38" y="72" width="360" height="144" rx="20" fill="url(#heroPhoto)"/>
+  <rect x="52" y="86" width="120" height="32" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="112" y="106.5" font-size="12.5" font-weight="600" fill="#28231F" text-anchor="middle">Ready in 35m</text>
+  <rect x="242" y="156" width="142" height="48" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" fill-opacity="0.92"/>
+  <text x="313" y="185" font-size="13" font-weight="600" fill="#28231F" text-anchor="middle">View Original</text>
+
+  <!-- Calm non-blocking queued banner -->
+  <rect x="38" y="230" width="360" height="64" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
+  <text x="54" y="254" font-size="12.5" font-weight="700" fill="#4E6E52">Hero refresh queued · Updates within 24h</text>
+  <text x="54" y="274" font-size="12" fill="#524A43">Current photo stays visible · ETag + SSE refresh</text>
+
+  <!-- Error state card -->
+  <rect x="38" y="308" width="360" height="72" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+  <text x="54" y="334" font-size="12.5" font-weight="700" fill="#A44A37">Couldn’t queue hero refresh. Try again.</text>
+  <text x="54" y="356" font-size="12" fill="#524A43">Demo Mode: DemoAiActionGate explains AI is off.</text>
+
+  <text x="38" y="410" font-size="15.5" font-weight="700" fill="#28231F" class="heading">Rigatoni Bolognese</text>
+  <text x="38" y="432" font-size="12" fill="#6E645B">Recipe stays cookable &amp; searchable while new hero runs.</text>
+
+  <!-- Annotation column -->
+  <g transform="translate(432, 54)">
+    <rect x="0" y="0" width="216" height="430" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">D1 Hero Regen</text>
+    <text x="16" y="58" font-size="12" font-weight="700" fill="#4E6E52">1. Always batched</text>
+    <text x="16" y="76" font-size="12" fill="#6E645B">Regenerating an existing</text>
+    <text x="16" y="93" font-size="12" fill="#6E645B">hero runs in Batch API</text>
+    <text x="16" y="110" font-size="12" fill="#6E645B">(-50% cost) by default.</text>
+    <line x1="16" y1="130" x2="200" y2="130" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="16" y="156" font-size="12" font-weight="700" fill="#28231F">2. Cache revalidation</text>
+    <text x="16" y="174" font-size="12" fill="#6E645B">GET /recipes/{id}/hero</text>
+    <text x="16" y="191" font-size="12" fill="#6E645B">uses ETag + must-revalidate</text>
+    <text x="16" y="208" font-size="12" fill="#6E645B">+ SSE hero_updated event.</text>
+    <line x1="16" y1="228" x2="200" y2="228" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="16" y="254" font-size="12" font-weight="700" fill="#A44A37">3. No duplicate taps</text>
+    <text x="16" y="272" font-size="12" fill="#6E645B">Regenerate trigger disables</text>
+    <text x="16" y="289" font-size="12" fill="#6E645B">(aria-disabled / “Queued”)</text>
+    <text x="16" y="306" font-size="12" fill="#6E645B">while refresh is pending.</text>
+  </g>
+</g>
+
+<!-- Right Panel: French 320px Reflow & High Contrast AAA -->
+<g transform="translate(732, 3236)">
+  <rect x="0" y="0" width="668" height="504" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.5"/>
+  <rect x="20" y="16" width="290" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+  <text x="165" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">FR 320px Reflow &amp; High Contrast AAA</text>
+
+  <!-- FR 320px card -->
+  <rect x="20" y="54" width="320" height="430" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+  <text x="36" y="78" font-size="12" font-weight="700" fill="#6E645B">320px phone width (FR)</text>
+  <rect x="36" y="92" width="288" height="110" rx="18" fill="url(#heroPhoto)"/>
+  <rect x="172" y="144" width="142" height="48" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+  <text x="243" y="173" font-size="12.5" font-weight="600" fill="#28231F" text-anchor="middle">Voir l’original</text>
+
+  <rect x="36" y="216" width="288" height="72" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
+  <text x="50" y="242" font-size="12.5" font-weight="700" fill="#4E6E52">Nouvelle image en file</text>
+  <text x="50" y="262" font-size="12" fill="#524A43">Mise à jour automatique</text>
+  <text x="50" y="278" font-size="12" fill="#524A43">d’ici 24 h</text>
+
+  <text x="36" y="318" font-size="16" font-weight="700" fill="#28231F" class="heading">Rigatoni bolognaise</text>
+  <rect x="36" y="340" width="288" height="48" rx="12" fill="#B85542"/>
+  <text x="180" y="369" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">Cuisiner</text>
+
+  <!-- AAA card -->
+  <rect x="358" y="54" width="290" height="430" rx="20" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+  <text x="376" y="84" font-size="14" font-weight="800" fill="#191512" class="heading">High Contrast AAA</text>
+  <rect x="376" y="104" width="254" height="92" rx="14" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
+  <text x="392" y="130" font-size="12.5" font-weight="700" fill="#324D36">Hero refresh queued</text>
+  <text x="392" y="150" font-size="12" fill="#191512">Updates within 24h</text>
+  <text x="392" y="170" font-size="12" font-weight="600" fill="#324D36">#324D36 on #F1F3EB (8.34:1)</text>
+
+  <rect x="376" y="214" width="254" height="48" rx="12" fill="#7B3829"/>
+  <text x="503" y="243" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">Plan · #7B3829 (8.34:1)</text>
+
+  <text x="376" y="294" font-size="12" font-weight="600" fill="#191512">Crisp #6E645B borders</text>
+  <text x="376" y="314" font-size="12" fill="#524A43">≥48×48px targets · 2px focus</text>
+</g>
 </svg>

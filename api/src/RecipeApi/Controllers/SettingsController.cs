@@ -11,6 +11,14 @@ public class SettingsController(SettingsService settingsService) : ControllerBas
 {
     private readonly SettingsService _settingsService = settingsService;
 
+    [HttpGet("capture-pace")]
+    public async Task<IActionResult> GetCapturePace(CancellationToken ct) =>
+        Ok(new { data = new CapturePaceDto { Pace = await _settingsService.GetCapturePaceAsync(ct) } });
+
+    [HttpPut("capture-pace")]
+    public async Task<IActionResult> UpdateCapturePace([FromBody] UpdateCapturePaceRequest request) =>
+        Ok(new { data = new CapturePaceDto { Pace = await _settingsService.SetCapturePaceAsync(request.Pace) } });
+
     [HttpGet("{key}")]
     public async Task<IActionResult> GetSetting([FromRoute] string key)
     {
@@ -28,6 +36,8 @@ public class SettingsController(SettingsService settingsService) : ControllerBas
             return BadRequest(new { message = "Use PUT /api/schedule/servings to save usual portions with its captured version." });
         if (key == SettingsService.FoodVocabularyMembershipKey)
             return BadRequest(new { message = "Use the reviewed vocabulary publication owner." });
+        if (key == SettingsService.CapturePaceKey)
+            return BadRequest(new { message = "Use PUT /api/settings/capture-pace to save the household capture speed." });
         var value = body.ValueKind == JsonValueKind.Object && body.TryGetProperty("value", out var v) ? v : body;
 
         var saved = await _settingsService.UpsertSettingAsync(key, value);

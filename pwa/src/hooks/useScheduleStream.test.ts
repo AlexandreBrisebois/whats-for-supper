@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useSearchPromotionStore } from '@/store/searchPromotionStore';
 import { useFamilyStore } from '@/store/familyStore';
+import { useHeroMediaStore } from '@/store/heroMediaStore';
 import { demoSession } from '@/lib/api/demo-session';
 
 const mockApplySnapshot = vi.fn();
@@ -990,5 +991,44 @@ describe('demoSession.resetRequired gating and onResume coalescing', () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it('handles hero_updated without refreshing week, voting, discovery, or capture stores', () => {
+    useHeroMediaStore.getState().reset();
+    useHeroMediaStore.getState().markRefreshQueued('recipe-1');
+    const { source } = setupHook();
+
+    act(() => {
+      source.emit('hero_updated', {
+        recipeId: 'recipe-1',
+        etag: '"etag-9"',
+        updatedAt: '2026-12-16T12:30:00Z',
+      });
+    });
+
+    expect(useHeroMediaStore.getState().revisions['recipe-1']).toBe('etag-9');
+    expect(useHeroMediaStore.getState().queuedRefreshes['recipe-1']).toBeUndefined();
+    expect(mockWeekSync).not.toHaveBeenCalled();
+    expect(mockRefreshSession).not.toHaveBeenCalled();
+    expect(mockMarkPendingDiscoveryMembers).not.toHaveBeenCalled();
+    expect(mockCaptureHydrate).not.toHaveBeenCalled();
+  });
+
+  it('ignores hero_updated when demoSession.resetRequired is true', () => {
+    useHeroMediaStore.getState().reset();
+    useHeroMediaStore.getState().markRefreshQueued('recipe-1');
+    const { source } = setupHook();
+    demoSession.resetRequired = true;
+
+    act(() => {
+      source.emit('hero_updated', {
+        recipeId: 'recipe-1',
+        etag: '"etag-10"',
+        updatedAt: '2026-12-16T12:35:00Z',
+      });
+    });
+
+    expect(useHeroMediaStore.getState().revisions['recipe-1']).toBeUndefined();
+    expect(useHeroMediaStore.getState().queuedRefreshes['recipe-1']).toBe(true);
   });
 });

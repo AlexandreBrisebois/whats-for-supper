@@ -412,6 +412,7 @@
       properties:
         name: { type: string, description: 'Short name for the recipe (e.g. "Our family spaghetti")' }
         description: { type: [string, 'null'], description: 'Free-text description used to synthesize the full recipe via AI' }
+        processingPace: { type: [string, 'null'], enum: [fast, economy, null], description: 'Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).' }
 
     CaptureUrlDto:
       type: object
@@ -420,6 +421,7 @@
         url: { type: string, format: uri, description: 'The recipe URL to capture' }
         notes: { type: [string, 'null'] }
         rating: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        processingPace: { type: [string, 'null'], enum: [fast, economy, null], description: 'Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).' }
 
     HowToStepDto:
       type: object

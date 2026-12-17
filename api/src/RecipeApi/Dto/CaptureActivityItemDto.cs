@@ -16,6 +16,15 @@ public class CaptureActivityItemDto
     [JsonPropertyName("stage")]
     public string Stage { get; set; } = string.Empty;
 
+    [JsonPropertyName("batchSubstate")]
+    public string? BatchSubstate { get; set; }
+
+    [JsonPropertyName("canProcessNow")]
+    public bool CanProcessNow { get; set; }
+
+    [JsonPropertyName("imageCount")]
+    public int ImageCount { get; set; }
+
     [JsonPropertyName("title")]
     public string Title { get; set; } = string.Empty;
 

@@ -90,10 +90,17 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
     {
         var dir = RecipeDir(recipeId);
         Directory.CreateDirectory(dir);
-        var path = HeroPath(recipeId);
-        await using var dest = File.Create(path);
-        await source.CopyToAsync(dest, ct);
-        await dest.FlushAsync(ct);
+        var pending = Path.Combine(dir, $".hero-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await using (var dest = File.Create(pending))
+            {
+                await source.CopyToAsync(dest, ct);
+                dest.Flush(flushToDisk: true);
+            }
+            File.Move(pending, HeroPath(recipeId), overwrite: true);
+        }
+        finally { File.Delete(pending); }
         logger.LogInformation("Saved hero image for recipe {RecipeId}", recipeId);
     }
 

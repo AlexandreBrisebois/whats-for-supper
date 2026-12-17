@@ -486,7 +486,7 @@ describe('useMinimalCaptureController', () => {
         await result.current.handleUrlCapture('https://example.com/pasta');
       });
 
-      expect(mockSubmitUrl).toHaveBeenCalledWith('https://example.com/pasta');
+      expect(mockSubmitUrl).toHaveBeenCalledWith('https://example.com/pasta', 'economy');
       expect(mockGotoPut).toHaveBeenCalledWith({
         items: [{ description: 'Recipe from link', recipeId: 'recipe-url-1', status: 'pending' }],
       });
@@ -523,6 +523,7 @@ describe('useMinimalCaptureController', () => {
       expect(mockDescribePost).toHaveBeenCalledWith({
         name: 'Tomato Soup',
         description: 'Roasted tomatoes and basil',
+        processingPace: 'economy',
       });
       expect(mockGotoPut).toHaveBeenCalledWith({
         items: [{ description: 'Tomato Soup', recipeId: 'recipe-desc-1', status: 'pending' }],

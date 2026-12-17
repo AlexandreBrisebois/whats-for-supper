@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using RecipeApi.Services;
 
 namespace RecipeApi.Dto;
 
@@ -14,4 +15,8 @@ public class CreateRecipeDto
 
     [JsonPropertyName("notes")]
     public string? Notes { get; set; }
+
+    [AllowedValues(CapturePace.Fast, CapturePace.Economy, null)]
+    [JsonPropertyName("processingPace")]
+    public string? ProcessingPace { get; set; }
 }

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
+using RecipeApi.Services;
 
 namespace RecipeApi.Infrastructure;
 
@@ -30,7 +31,13 @@ public static class PdfCaptureOpenApi
                         {
                             ["file"] = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary", Description = "Exactly one .pdf with application/pdf MIME type, 1–20,971,520 bytes; document validity is checked asynchronously." },
                             ["rating"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "0", Maximum = "3", Default = JsonValue.Create(0) },
-                            ["notes"] = new OpenApiSchema { Type = JsonSchemaType.String, Description = "Optional text; trimmed, with blank text stored as null." }
+                            ["notes"] = new OpenApiSchema { Type = JsonSchemaType.String, Description = "Optional text; trimmed, with blank text stored as null." },
+                            ["processingPace"] = new OpenApiSchema
+                            {
+                                Type = JsonSchemaType.String,
+                                Enum = [JsonValue.Create(CapturePace.Fast), JsonValue.Create(CapturePace.Economy)],
+                                Description = "Optional per-capture processing pace; omitted inherits household capture_pace (default fast)."
+                            }
                         }
                     },
                     Encoding = new Dictionary<string, OpenApiEncoding> { ["file"] = new() { ContentType = "application/pdf" } }

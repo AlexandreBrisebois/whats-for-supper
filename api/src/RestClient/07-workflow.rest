@@ -51,6 +51,16 @@ POST {{baseUrl}}/api/workflows/tasks/{{taskId}}/reset
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
+### A5. START + AI — Resume every paused job
+# Use after fixing what paused them, such as running out of AI credits.
+# Retries the failed tasks of all paused jobs and keeps their completed steps.
+# Restores, imports and demo capture are never resumed because they overwrite
+# data. They are listed in "skipped"; use A4 if you really want to run one again.
+# Returns 403 in demo mode.
+POST {{baseUrl}}/api/workflows/resume-paused
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # B. ONE RECIPE (uses @recipeId)

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
 import { cn } from '@/lib/utils';
-import { getImageUrl } from '@/lib/imageUtils';
+import { getVersionedHeroUrl } from '@/store/heroMediaStore';
 import { t, tWithVars } from '@/locales';
 import {
   RecipeEditorMetadataFields,
@@ -26,6 +26,10 @@ export interface RecipeDetailHeroAndHeaderProps {
   messageTone: 'prepared' | 'status' | 'alert';
   failedHero: string | null;
   onFailedHero: (url: string) => void;
+  heroRevision?: string;
+  isHeroRefreshQueued?: boolean;
+  isRequestingHeroRefresh?: boolean;
+  heroRegenerateError?: string | null;
   readyTime: string | null;
   shareError: string | null;
   originalButtonRef: React.RefObject<HTMLButtonElement | null>;
@@ -46,6 +50,10 @@ export function RecipeDetailHeroAndHeader({
   messageTone,
   failedHero,
   onFailedHero,
+  heroRevision,
+  isHeroRefreshQueued = false,
+  isRequestingHeroRefresh = false,
+  heroRegenerateError = null,
   readyTime,
   shareError,
   originalButtonRef,
@@ -58,6 +66,12 @@ export function RecipeDetailHeroAndHeader({
   editorMetadataProps,
 }: RecipeDetailHeroAndHeaderProps) {
   const mealTypesForDisplay = (recipe.mealTypes ?? []).filter(Boolean);
+  const heroSrc = getVersionedHeroUrl(recipe.imageUrl, heroRevision);
+  const regenerateLabel = isHeroRefreshQueued
+    ? t('recipes.heroRefreshQueuedShort', 'Queued')
+    : t('recipes.regenerateHeroLabel', 'Regenerate hero image');
+  const takeNewPhotoLabel = t('recipes.takeNewPhotoLabel', 'Take a new photo');
+  const takePhotoForHeroLabel = t('recipes.takePhotoForHero', 'Take a photo for hero image');
 
   return (
     <>
@@ -80,12 +94,12 @@ export function RecipeDetailHeroAndHeader({
       )}
       <div
         data-testid="recipe-detail-hero"
-        className={`relative mb-6 overflow-hidden rounded-3xl bg-charcoal/5 ${recipe.imageUrl && failedHero !== recipe.imageUrl ? 'h-56 md:h-72' : 'h-40'}`}
+        className={`relative mb-6 overflow-hidden rounded-3xl bg-charcoal/5 ${heroSrc && failedHero !== heroSrc ? 'h-56 md:h-72' : 'h-40'}`}
       >
-        {recipe.imageUrl && failedHero !== recipe.imageUrl ? (
+        {heroSrc && failedHero !== heroSrc ? (
           <img
-            src={getImageUrl(recipe.imageUrl)}
-            onError={() => onFailedHero(recipe.imageUrl ?? '')}
+            src={heroSrc}
+            onError={() => onFailedHero(heroSrc)}
             alt={recipe.name}
             className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
           />
@@ -166,34 +180,79 @@ export function RecipeDetailHeroAndHeader({
               type="file"
               accept="image/*"
               capture="environment"
-              aria-label="Take a photo for hero image"
-              title="Take a photo for hero image"
+              aria-label={takePhotoForHeroLabel}
+              title={takePhotoForHeroLabel}
               className="hidden"
               onChange={onFileChange}
             />
             <button
               type="button"
               data-testid="hero-action-regenerate"
-              aria-label="Regenerate hero image"
-              title="Regenerate hero image"
+              aria-label={regenerateLabel}
+              title={regenerateLabel}
+              aria-disabled={isHeroRefreshQueued || isRequestingHeroRefresh}
+              disabled={isHeroRefreshQueued || isRequestingHeroRefresh}
               onClick={onHeroRegenerate}
-              className="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white shadow-xl backdrop-blur-md transition-all hover:bg-white/30 active:scale-95"
+              className={cn(
+                'absolute bottom-4 left-4 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border shadow-xl backdrop-blur-md transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body',
+                isHeroRefreshQueued
+                  ? 'border-garden-line bg-sage-50/95 px-4 text-sm font-semibold text-garden-ink'
+                  : 'border-white/30 bg-white/20 px-3 text-white hover:bg-white/30 active:scale-95 disabled:opacity-70'
+              )}
             >
-              <RefreshCw size={24} />
+              {isHeroRefreshQueued ? (
+                <>
+                  <Clock size={18} aria-hidden="true" />
+                  <span>{t('recipes.heroRefreshQueuedShort', 'Queued')}</span>
+                </>
+              ) : (
+                <RefreshCw size={24} aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
               data-testid="hero-action-camera"
-              aria-label="Take a new photo"
-              title="Take a new photo"
+              aria-label={takeNewPhotoLabel}
+              title={takeNewPhotoLabel}
               onClick={onHeroCameraClick}
-              className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white shadow-xl backdrop-blur-md transition-all hover:bg-white/30 active:scale-95"
+              className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white shadow-xl backdrop-blur-md transition-all hover:bg-white/30 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
-              <Camera size={24} />
+              <Camera size={24} aria-hidden="true" />
             </button>
           </DemoAiActionGate>
         )}
       </div>
+
+      {isHeroRefreshQueued && (
+        <div
+          role="status"
+          data-testid="hero-refresh-queued-banner"
+          className="mb-5 flex min-w-0 items-start gap-3 rounded-2xl border border-garden-line bg-sage-50 px-4 py-3 text-garden-ink"
+        >
+          <Clock size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold leading-snug">
+              {t('recipes.heroRefreshQueuedTitle', 'Hero refresh queued · Updates within 24h')}
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+              {t(
+                'recipes.heroRefreshQueuedDetail',
+                'Current photo stays visible until the new one is ready.'
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {heroRegenerateError && (
+        <p
+          role="alert"
+          data-testid="hero-refresh-error"
+          className="mb-5 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm font-semibold text-hearth-ink"
+        >
+          {heroRegenerateError}
+        </p>
+      )}
 
       <div className="mb-5 flex flex-col gap-3">
         {recipe.importIssue?.reimportFailureMessage && (

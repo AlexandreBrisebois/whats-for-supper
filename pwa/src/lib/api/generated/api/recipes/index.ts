@@ -206,6 +206,8 @@ export interface RecipeListResponse409Error extends AdditionalDataHolder, ApiErr
    */
   messageEscaped?: string | null;
 }
+export type RecipesPostRequestBody =
+  (typeof RecipesPostRequestBodyObject)[keyof typeof RecipesPostRequestBodyObject];
 export interface RecipesPostResponse extends AdditionalDataHolder, Parsable {
   /**
    * The data property
@@ -426,6 +428,13 @@ export const RecipesRequestBuilderUriTemplate =
 export const GetOrderQueryParameterTypeObject = {
   Alphabetical: 'alphabetical',
   Explore: 'explore',
+} as const;
+/**
+ * Optional per-capture processing pace; omitted inherits household capture_pace (default economy).
+ */
+export const RecipesPostRequestBodyObject = {
+  Fast: 'fast',
+  Economy: 'economy',
 } as const;
 /**
  * Metadata for all the navigation properties in the request builder.

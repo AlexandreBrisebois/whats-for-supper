@@ -1,4 +1,6 @@
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
@@ -6,38 +8,55 @@ using Xunit;
 
 namespace RecipeApi.Tests.Services;
 
-public class SearchReconciliationWorkflowTests
+public class SearchReconciliationWorkflowTests : IAsyncLifetime
 {
-    [Fact]
-    public async Task ExecuteAsync_CreatesMissingSidecarAndQueuesOneCurrentFingerprint()
+    private readonly RecordingOrchestrator _orchestrator = new();
+    private TestWebApplicationFactory _factory = null!;
+    private AsyncServiceScope _scope;
+    private RecipeDbContext _db = null!;
+    private SearchReconciliationWorkflow _workflow = null!;
+
+    public async Task InitializeAsync()
     {
-        await using var db = TestDbContextFactory.Create();
+        _factory = await TestWebApplicationFactory.CreateAsync();
+        _scope = _factory.Services.CreateAsyncScope();
+        _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        _workflow = ActivatorUtilities.CreateInstance<SearchReconciliationWorkflow>(_scope.ServiceProvider, _orchestrator);
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _scope.DisposeAsync();
+        await _factory.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_PublishesMissingSidecarAndQueuesOneCurrentFingerprint()
+    {
         var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Reconcile me" };
-        db.Recipes.Add(recipe);
-        await db.SaveChangesAsync();
-        var orchestrator = new RecordingOrchestrator();
-        var workflow = new SearchReconciliationWorkflow(db, orchestrator, new RecipeSearchDocumentBuilder(), NullLogger<SearchReconciliationWorkflow>.Instance);
+        _db.Recipes.Add(recipe);
+        await _db.SaveChangesAsync();
 
-        await workflow.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
+        await _workflow.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
 
-        var sidecar = await db.RecipeSearchDocuments.FindAsync(recipe.Id);
+        var sidecar = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         Assert.NotNull(sidecar);
-        Assert.Equal("pending", sidecar!.IndexStatus);
-        var queued = Assert.Single(orchestrator.Calls);
-        Assert.Equal("index-recipe-search", queued.WorkflowId);
-        Assert.Equal(recipe.Id.ToString(), queued.Parameters["recipeId"]);
-        Assert.False(string.IsNullOrWhiteSpace(queued.Parameters["fingerprint"]));
+        Assert.Equal("ready", sidecar!.IndexStatus);
+        Assert.Equal("pending", sidecar.EmbeddingStatus);
+        var queued = Assert.Single(await _db.AiBatchJobItems.ToListAsync());
+        Assert.Equal(recipe.Id, queued.RecipeId);
+        Assert.False(string.IsNullOrWhiteSpace(queued.SourceFingerprint));
+        Assert.Empty(_orchestrator.Calls);
     }
 
     [Fact]
     public async Task ExecuteAsync_DoesNotQueueWhenAnEquivalentIndexWorkflowIsActive()
     {
-        await using var db = TestDbContextFactory.Create();
         var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Already indexing" };
         var content = new RecipeSearchDocumentBuilder().Build(recipe);
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
-        db.Recipes.Add(recipe);
-        db.WorkflowInstances.Add(new WorkflowInstance
+        _db.Recipes.Add(recipe);
+        _db.WorkflowInstances.Add(new WorkflowInstance
         {
             Id = Guid.NewGuid(),
             WorkflowId = "index-recipe-search",
@@ -48,13 +67,12 @@ public class SearchReconciliationWorkflowTests
                 ["fingerprint"] = fingerprint
             })
         });
-        await db.SaveChangesAsync();
-        var orchestrator = new RecordingOrchestrator();
-        var workflow = new SearchReconciliationWorkflow(db, orchestrator, new RecipeSearchDocumentBuilder(), NullLogger<SearchReconciliationWorkflow>.Instance);
+        await _db.SaveChangesAsync();
 
-        await workflow.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
+        await _workflow.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
 
-        Assert.Empty(orchestrator.Calls);
+        Assert.Empty(_orchestrator.Calls);
+        Assert.Empty(await _db.AiBatchJobItems.ToListAsync());
     }
 
     [Theory]
@@ -62,14 +80,13 @@ public class SearchReconciliationWorkflowTests
     [InlineData("{\"force\":\"true\"}")]
     public async Task ExecuteAsync_WithForceTrue_RequeuesReadySidecarsWhileDeduplicatingActiveJobs(string payload)
     {
-        await using var db = TestDbContextFactory.Create();
         var builder = new RecipeSearchDocumentBuilder();
 
         var readyRecipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Ready recipe" };
         var readyContent = builder.Build(readyRecipe);
         var readyFingerprint = SearchFingerprintService.ComputeSourceFingerprint(readyRecipe, readyContent);
-        db.Recipes.Add(readyRecipe);
-        db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+        _db.Recipes.Add(readyRecipe);
+        _db.RecipeSearchDocuments.Add(new RecipeSearchDocument
         {
             RecipeId = readyRecipe.Id,
             DocumentText = readyContent.DocumentText,
@@ -83,8 +100,8 @@ public class SearchReconciliationWorkflowTests
         var activeRecipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Active job recipe" };
         var activeContent = builder.Build(activeRecipe);
         var activeFingerprint = SearchFingerprintService.ComputeSourceFingerprint(activeRecipe, activeContent);
-        db.Recipes.Add(activeRecipe);
-        db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+        _db.Recipes.Add(activeRecipe);
+        _db.RecipeSearchDocuments.Add(new RecipeSearchDocument
         {
             RecipeId = activeRecipe.Id,
             DocumentText = activeContent.DocumentText,
@@ -94,7 +111,7 @@ public class SearchReconciliationWorkflowTests
             SourceFingerprint = activeFingerprint,
             SchemaVersion = activeContent.SchemaVersion
         });
-        db.WorkflowInstances.Add(new WorkflowInstance
+        _db.WorkflowInstances.Add(new WorkflowInstance
         {
             Id = Guid.NewGuid(),
             WorkflowId = "index-recipe-search",
@@ -105,33 +122,28 @@ public class SearchReconciliationWorkflowTests
                 ["fingerprint"] = activeFingerprint
             })
         });
-        await db.SaveChangesAsync();
+        await _db.SaveChangesAsync();
 
-        var orchestrator = new RecordingOrchestrator();
-        var workflow = new SearchReconciliationWorkflow(db, orchestrator, builder, NullLogger<SearchReconciliationWorkflow>.Instance);
+        await _workflow.ExecuteAsync(new WorkflowTask { Payload = payload }, CancellationToken.None);
 
-        await workflow.ExecuteAsync(new WorkflowTask { Payload = payload }, CancellationToken.None);
-
-        var queued = Assert.Single(orchestrator.Calls);
-        Assert.Equal("index-recipe-search", queued.WorkflowId);
-        Assert.Equal(readyRecipe.Id.ToString(), queued.Parameters["recipeId"]);
-        var readyDoc = await db.RecipeSearchDocuments.FindAsync(readyRecipe.Id);
-        Assert.Equal("pending", readyDoc!.IndexStatus);
+        Assert.Equal(readyRecipe.Id, Assert.Single(await _db.AiBatchJobItems.ToListAsync()).RecipeId);
+        Assert.Empty(_orchestrator.Calls);
+        var readyDoc = await _db.RecipeSearchDocuments.FindAsync(readyRecipe.Id);
+        Assert.Equal("ready", readyDoc!.IndexStatus);
         Assert.Equal("pending", readyDoc.EmbeddingStatus);
     }
 
     [Fact]
     public async Task ExecuteAsync_WithForceTrue_PropagatesForceToContinuationBatch()
     {
-        await using var db = TestDbContextFactory.Create();
         var builder = new RecipeSearchDocumentBuilder();
         for (var i = 0; i < 50; i++)
         {
             var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = $"Recipe {i}" };
             var content = builder.Build(recipe);
             var fp = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
-            db.Recipes.Add(recipe);
-            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+            _db.Recipes.Add(recipe);
+            _db.RecipeSearchDocuments.Add(new RecipeSearchDocument
             {
                 RecipeId = recipe.Id,
                 DocumentText = content.DocumentText,
@@ -142,14 +154,11 @@ public class SearchReconciliationWorkflowTests
                 SchemaVersion = content.SchemaVersion
             });
         }
-        await db.SaveChangesAsync();
+        await _db.SaveChangesAsync();
 
-        var orchestrator = new RecordingOrchestrator();
-        var workflow = new SearchReconciliationWorkflow(db, orchestrator, builder, NullLogger<SearchReconciliationWorkflow>.Instance);
+        await _workflow.ExecuteAsync(new WorkflowTask { Payload = "{\"force\":true}" }, CancellationToken.None);
 
-        await workflow.ExecuteAsync(new WorkflowTask { Payload = "{\"force\":true}" }, CancellationToken.None);
-
-        var continuation = Assert.Single(orchestrator.Calls, c => c.WorkflowId == "search-reconciliation");
+        var continuation = Assert.Single(_orchestrator.Calls, c => c.WorkflowId == "search-reconciliation");
         Assert.Equal("true", continuation.Parameters["force"]);
         Assert.True(continuation.Parameters.ContainsKey("cursor"));
     }

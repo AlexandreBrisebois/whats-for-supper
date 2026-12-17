@@ -81,3 +81,21 @@
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         taskCount: { type: integer }
+
+    WorkflowResumeResultDto:
+      type: object
+      required: [resumedWorkflows, resumedTasks, skipped]
+      properties:
+        resumedWorkflows: { type: integer, minimum: 0 }
+        resumedTasks: { type: integer, minimum: 0 }
+        skipped:
+          type: array
+          items: { $ref: '#/components/schemas/WorkflowResumeSkippedDto' }
+
+    WorkflowResumeSkippedDto:
+      type: object
+      required: [instanceId, workflowId, reason]
+      properties:
+        instanceId: { type: string, format: uuid }
+        workflowId: { type: string }
+        reason: { type: string, enum: [overwrites_data, no_failed_task, busy, not_resumable] }

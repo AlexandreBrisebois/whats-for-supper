@@ -57,6 +57,8 @@ public static class AiServiceCollectionExtensions
         Log.Information("Embedding ID:   {EmbeddingModel} ({Dimensions}d)", geminiOptions.EmbeddingModelId, geminiOptions.EmbeddingDimensions);
         Log.Information("────────────────────────");
 
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<EconomyChatClientFactory>();
         services.AddChatClient(new OpenAIClient(
             new ApiKeyCredential(apiKey),
             new OpenAIClientOptions
@@ -67,7 +69,8 @@ public static class AiServiceCollectionExtensions
             })
             .GetChatClient(modelId)
             .AsIChatClient())
-            .Use(inner => new DemoModeChatClient(inner, new DemoModeOptions(configuration)));
+            .Use(inner => new DemoModeChatClient(inner, new DemoModeOptions(configuration)))
+            .Use((inner, provider) => provider.GetRequiredService<EconomyChatClientFactory>().RouteByTier(inner));
 
         services.AddScoped<IEmbeddingProvider, GeminiEmbeddingProvider>();
         return services;

@@ -14,7 +14,8 @@ public sealed record CorpusRebuildBatchOptions(
     bool IncludeSynthesized = true,
     bool SyncToDisk = false,
     Guid? Cursor = null,
-    int BatchSize = 15);
+    int BatchSize = 15,
+    string ExecutionTier = CapturePace.Economy);
 
 public sealed record CorpusRebuildBatchResult(
     string Mode,
@@ -42,7 +43,12 @@ public sealed class RecipeCorpusRebuildService(
     IClock clock,
     ILogger<RecipeCorpusRebuildService> logger)
 {
+    public const string LiveTier = "live";
+
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
+    public static string ResolveExecutionTier(string? requested) =>
+        requested is LiveTier or CapturePace.Fast ? CapturePace.Fast : CapturePace.Economy;
 
     public async Task<CorpusRebuildBatchResult> ExecuteBatchAsync(
         CorpusRebuildBatchOptions options,
@@ -149,7 +155,8 @@ public sealed class RecipeCorpusRebuildService(
             {
                 ["recipeId"] = recipeId.ToString(),
                 ["rebuildMode"] = "upgrade-v3",
-                ["regenerateHero"] = options.RegenerateHero ? "true" : "false"
+                ["regenerateHero"] = options.RegenerateHero ? "true" : "false",
+                [CapturePace.ExecutionTierParameter] = options.ExecutionTier
             });
         }
 
@@ -238,7 +245,8 @@ public sealed class RecipeCorpusRebuildService(
             {
                 ["recipeId"] = recipeId.ToString(),
                 ["rebuildMode"] = "force-rebuild",
-                ["regenerateHero"] = options.RegenerateHero ? "true" : "false"
+                ["regenerateHero"] = options.RegenerateHero ? "true" : "false",
+                [CapturePace.ExecutionTierParameter] = options.ExecutionTier
             });
             queued++;
         }
@@ -270,7 +278,8 @@ public sealed class RecipeCorpusRebuildService(
                 ["includeSynthesized"] = options.IncludeSynthesized ? "true" : "false",
                 ["syncToDisk"] = options.SyncToDisk ? "true" : "false",
                 ["cursor"] = nextCursor.Value.ToString(),
-                ["batchSize"] = options.BatchSize.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                ["batchSize"] = options.BatchSize.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                [CapturePace.ExecutionTierParameter] = options.ExecutionTier
             });
             return false;
         }

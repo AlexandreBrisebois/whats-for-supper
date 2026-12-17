@@ -10,6 +10,7 @@ import {
   type Recipe,
 } from '@/lib/api/recipes';
 import { useRecipeNotesStore, flushRecipeNotes } from '@/store/recipeNotesStore';
+import { useHeroMediaStore } from '@/store/heroMediaStore';
 import { useUiStore } from '@/store/uiStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { t, tWithVars } from '@/locales';
@@ -41,6 +42,11 @@ export function useRecipeDetailActions({
   const [reindexFeedback, setReindexFeedback] = useState<'queued' | 'error' | null>(null);
 
   const [failedHero, setFailedHero] = useState<string | null>(null);
+  const [isRequestingHeroRefresh, setIsRequestingHeroRefresh] = useState(false);
+  const [heroRegenerateErrorState, setHeroRegenerateErrorState] = useState<{
+    recipeId: string;
+    message: string;
+  } | null>(null);
   const [isSavingGoto, setIsSavingGoto] = useState(false);
   const [showOriginals, setShowOriginals] = useState(false);
   const [isSharingRecipe, setIsSharingRecipe] = useState(false);
@@ -58,6 +64,13 @@ export function useRecipeDetailActions({
 
   const addToast = useUiStore((state) => state.addToast);
   const removeToast = useUiStore((state) => state.removeToast);
+  const heroRevision = useHeroMediaStore((state) => state.revisions[recipeId.toLowerCase()]);
+  const isHeroRefreshQueued = useHeroMediaStore((state) =>
+    Boolean(state.queuedRefreshes[recipeId.toLowerCase()])
+  );
+  const markHeroRefreshQueued = useHeroMediaStore((state) => state.markRefreshQueued);
+  const heroRegenerateError =
+    heroRegenerateErrorState?.recipeId === recipeId ? heroRegenerateErrorState.message : null;
   const familySettings = useFamilyStore((state) => state.familySettings);
   const loadGoTo = useFamilyStore((state) => state.loadGoTo);
   const saveGoTo = useFamilyStore((state) => state.saveGoTo);
@@ -196,19 +209,20 @@ export function useRecipeDetailActions({
   };
 
   const handleHeroRegenerateClick = async () => {
-    if (!recipe) return;
+    if (!recipe || isHeroRefreshQueued || isRequestingHeroRefresh) return;
+    setIsRequestingHeroRefresh(true);
+    setHeroRegenerateErrorState(null);
     try {
       await regenerateHero(recipe.id);
-      addToast({
-        type: 'success',
-        message: t('recipes.regeneratingHero', 'Regenerating hero image...'),
-      });
+      markHeroRefreshQueued(recipe.id);
     } catch (error) {
       console.error('Failed to regenerate hero', error);
-      addToast({
-        type: 'error',
-        message: t('recipes.regenerateFailed', 'Failed to start regeneration'),
+      setHeroRegenerateErrorState({
+        recipeId: recipe.id,
+        message: t('recipes.heroRefreshFailed', "Couldn't queue hero refresh. Try again."),
       });
+    } finally {
+      setIsRequestingHeroRefresh(false);
     }
   };
 
@@ -249,10 +263,8 @@ export function useRecipeDetailActions({
 
     try {
       await uploadRecipeOriginal(recipe.id, file);
-      addToast({
-        type: 'success',
-        message: t('recipes.regeneratingHero', 'Regenerating hero image...'),
-      });
+      setHeroRegenerateErrorState(null);
+      markHeroRefreshQueued(recipe.id);
     } catch (error) {
       console.error('Failed to upload photo', error);
       addToast({
@@ -308,6 +320,10 @@ export function useRecipeDetailActions({
     reindexFeedback,
     failedHero,
     setFailedHero,
+    heroRevision,
+    isHeroRefreshQueued,
+    isRequestingHeroRefresh,
+    heroRegenerateError,
     isSavingGoto,
     isCurrentGoto,
     showOriginals,

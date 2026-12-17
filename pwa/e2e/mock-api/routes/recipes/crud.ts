@@ -23,10 +23,41 @@ export async function registerRecipeCrudRoutes(
       const requestedPage = Number(url.searchParams.get('page') ?? '1');
 
       if (route.request().method() === 'POST') {
+        let processingPace: string | null = null;
+        let imageCount = 1;
+        const contentType = route.request().headers()['content-type'] ?? '';
+        if (contentType.startsWith('multipart/form-data')) {
+          try {
+            const payload = route.request().postDataBuffer();
+            const form = await new Response(payload ? new Uint8Array(payload) : null, {
+              headers: { 'content-type': contentType },
+            }).formData();
+            const rawPace = form.get('processingPace');
+            if (typeof rawPace === 'string' && rawPace.trim().length > 0) {
+              processingPace = rawPace.trim();
+            }
+            const files = [...form.values()].filter((value) => typeof value !== 'string');
+            imageCount = files.length > 0 ? files.length : 1;
+          } catch {
+            imageCount = 1;
+          }
+        } else if (contentType.includes('application/json')) {
+          const body = route.request().postDataJSON() as { processingPace?: unknown } | null;
+          if (typeof body?.processingPace === 'string' && body.processingPace.trim().length > 0) {
+            processingPace = body.processingPace.trim();
+          }
+        }
+        if (processingPace !== null && processingPace !== 'fast' && processingPace !== 'economy') {
+          return ctx.fulfill(route, {
+            status: 400,
+            json: { message: 'Invalid processingPace. Expected fast or economy.' },
+          });
+        }
+        const { recipeId } = ctx.recordIntake('photos', processingPace, imageCount);
         await ctx.fulfill(route, {
           status: 202,
           contentType: 'application/json',
-          body: JSON.stringify({ data: { id: MOCK_IDS.RECIPE_LASAGNA } }),
+          body: JSON.stringify({ data: { id: recipeId } }),
         });
       } else if (route.request().method() === 'GET') {
         const normalizedOrder = order?.trim().toLowerCase() ?? null;

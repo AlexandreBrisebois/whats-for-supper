@@ -186,8 +186,13 @@
     "reindex": "Reindex",
     "reindexQueued": "Queued for search reindex.",
     "reindexError": "Could not queue search reindex for this recipe. Try again.",
-    "regeneratingHero": "Regenerating hero image...",
-    "regenerateFailed": "Failed to start regeneration",
+    "heroRefreshQueuedTitle": "Hero refresh queued · Updates within 24h",
+    "heroRefreshQueuedDetail": "Current photo stays visible until the new one is ready.",
+    "heroRefreshQueuedShort": "Queued",
+    "heroRefreshFailed": "Couldn't queue hero refresh. Try again.",
+    "regenerateHeroLabel": "Regenerate hero image",
+    "takeNewPhotoLabel": "Take a new photo",
+    "takePhotoForHero": "Take a photo for hero image",
     "uploadFailed": "Failed to upload photo",
     "name": "Name",
     "notes": "Notes",
@@ -324,5 +329,19 @@
     "backgroundHint": "Existing keyword search keeps working while missing or full reindex runs in the background.",
     "queued": "Reindexing in background… (updates live)",
     "triggerError": "Could not start search reindex. Existing keyword search still works; try again."
+  },
+  "capturePace": {
+    "title": "Capture speed",
+    "subtitle": "Choose how fast new recipes are prepared.",
+    "fast": "Fast",
+    "economy": "No rush",
+    "fastHelper": "Prepared right away (~2 min). Best for tonight.",
+    "economyHelper": "Ready overnight (lower AI cost). You can uncheck No rush when adding a recipe.",
+    "regenNote": "Regenerating a recipe photo always runs overnight.",
+    "loading": "Loading capture speed…",
+    "loadError": "Couldn't load capture speed. Try again.",
+    "saveError": "Couldn't save capture speed. Try again.",
+    "demoTitle": "Demo mode active",
+    "demoBody": "AI preparation is off in Demo mode. Your choice is saved for when live mode is active."
   }
 }

@@ -51,6 +51,16 @@ export async function registerWorkflowRoutes(ctx: MockCommonContext): Promise<vo
     });
   });
 
+  await page.route('**/api/workflows/resume-paused', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    if (ctx.recoveryOptions.demoMode) return refuseDemoManagement(route);
+    await ctx.fulfill(route, {
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { resumedWorkflows: 0, resumedTasks: 0, skipped: [] } }),
+    });
+  });
+
   await page.route('**/api/workflows/active', async (route) => {
     await ctx.fulfill(route, {
       status: 200,

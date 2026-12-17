@@ -15,6 +15,11 @@ import {
   WithWorkflowItemRequestBuilderNavigationMetadata,
 } from './item/index';
 // @ts-ignore
+import {
+  ResumePausedRequestBuilderRequestsMetadata,
+  type ResumePausedRequestBuilder,
+} from './resumePaused/index';
+// @ts-ignore
 import { TasksRequestBuilderNavigationMetadata, type TasksRequestBuilder } from './tasks/index';
 // @ts-ignore
 import {
@@ -35,6 +40,10 @@ export interface WorkflowsRequestBuilder extends BaseRequestBuilder<WorkflowsReq
    * The instances property
    */
   get instances(): InstancesRequestBuilder;
+  /**
+   * The resumePaused property
+   */
+  get resumePaused(): ResumePausedRequestBuilder;
   /**
    * The tasks property
    */
@@ -66,6 +75,9 @@ export const WorkflowsRequestBuilderNavigationMetadata: Record<
   },
   instances: {
     navigationMetadata: InstancesRequestBuilderNavigationMetadata,
+  },
+  resumePaused: {
+    requestsMetadata: ResumePausedRequestBuilderRequestsMetadata,
   },
   tasks: {
     navigationMetadata: TasksRequestBuilderNavigationMetadata,

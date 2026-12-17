@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertCircle, ChevronRight, Sparkles } from 'lucide-react';
+import { AlertCircle, ChevronRight, Clock, Sparkles } from 'lucide-react';
 import { CaptureActivitySheet } from './CaptureActivitySheet';
 import { useCaptureStore } from '@/store/captureStore';
 import { useLocale } from '@/components/common/LocaleProvider';
@@ -25,6 +25,9 @@ export function CaptureActivityBar() {
         workflowInstanceId: null,
         recipeId: pending.recipeId,
         stage: 'preparing',
+        batchSubstate: null,
+        canProcessNow: false,
+        imageCount: 0,
         title: pending.name?.trim() || '',
         sourceWorkflowId: null,
         sourceType: null,
@@ -44,16 +47,19 @@ export function CaptureActivityBar() {
 
   const failedItems = items.filter((i) => i.stage === 'failed');
   const preparingItems = items.filter((i) => i.stage === 'preparing');
+  const indexingItems = items.filter((i) => i.stage === 'indexing');
   const indexedOrEnrichingItems = items.filter(
     (i) => i.stage === 'indexing' || i.stage === 'enriching'
   );
   const pausedEnrichItems = items.filter((i) => i.stage === 'enrichment_paused');
+  const queuedItems = items.filter((i) => i.stage === 'queued_batch');
+  const liveItems = items.filter((i) => i.stage !== 'queued_batch');
 
   const activeCount = preparingItems.length + indexedOrEnrichingItems.length;
 
   let heading = '';
   let subline = '';
-  let variant: 'failed' | 'active' | 'paused' | 'enriching' = 'active';
+  let variant: 'failed' | 'active' | 'paused' | 'enriching' | 'queued_batch' = 'active';
 
   if (failedItems.length > 0) {
     variant = 'failed';
@@ -82,9 +88,9 @@ export function CaptureActivityBar() {
         firstFailed.friendlyReason ||
         ''
       : '';
-  } else if (preparingItems.length > 0 || items.some((i) => i.stage === 'indexing')) {
+  } else if (preparingItems.length > 0 || indexingItems.length > 0) {
     variant = 'active';
-    const only = items.length === 1 ? items[0] : undefined;
+    const only = liveItems.length === 1 ? liveItems[0] : undefined;
     if (only) {
       const title = only.title?.trim();
       heading = title
@@ -102,7 +108,7 @@ export function CaptureActivityBar() {
       heading = tWithVars(
         'home.captureActivity.preparingMany',
         'Preparing {{count}} recipes',
-        { count: items.length },
+        { count: liveItems.length },
         locale
       );
       subline = tWithVars(
@@ -120,14 +126,37 @@ export function CaptureActivityBar() {
       locale
     );
     subline = pausedEnrichItems[0]?.title?.trim() || '';
-  } else {
+  } else if (liveItems.length > 0) {
     variant = 'enriching';
     heading = t(
       'home.captureActivity.searchableStillEnriching',
       'Searchable · Still enriching',
       locale
     );
-    subline = items[0]?.title?.trim() || '';
+    subline = liveItems[0]?.title?.trim() || '';
+  } else {
+    variant = 'queued_batch';
+    heading =
+      queuedItems.length === 1
+        ? t('home.captureActivity.queuedOne', '1 recipe queued', locale)
+        : tWithVars(
+            'home.captureActivity.queuedMany',
+            '{{count}} recipes queued',
+            { count: queuedItems.length },
+            locale
+          );
+    subline =
+      queuedItems.length === 1
+        ? t(
+            'home.captureActivity.queuedSublineOne',
+            'Usually ready overnight · Tap to inspect',
+            locale
+          )
+        : t(
+            'home.captureActivity.queuedSublineMany',
+            'Usually ready overnight · Tap to inspect',
+            locale
+          );
   }
 
   const barClasses =
@@ -135,17 +164,17 @@ export function CaptureActivityBar() {
       ? 'border-hearth-line bg-white text-ink-body hover:border-hearth-ink'
       : variant === 'paused'
         ? 'border-sunlight-line bg-ochre-50 text-sunlight-ink hover:border-ink-body'
-        : variant === 'enriching'
+        : variant === 'enriching' || variant === 'queued_batch'
           ? 'border-garden-line bg-sage-50 text-garden-ink hover:border-ink-body'
           : 'border-chrome-line bg-white text-ink-body hover:border-hearth-line';
 
   const progressRatio =
-    items.length > 0
+    liveItems.length > 0
       ? Math.max(
           22,
           Math.min(
             90,
-            Math.round(((items.length - preparingItems.length * 0.65) / items.length) * 100)
+            Math.round(((liveItems.length - preparingItems.length * 0.65) / liveItems.length) * 100)
           )
         )
       : 45;
@@ -177,6 +206,13 @@ export function CaptureActivityBar() {
               </span>
             ) : variant === 'enriching' ? (
               <Sparkles size={18} aria-hidden="true" className="shrink-0 text-garden-ink" />
+            ) : variant === 'queued_batch' ? (
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-garden-line bg-white text-garden-ink"
+              >
+                <Clock size={16} />
+              </span>
             ) : (
               <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
                 <span className="absolute inline-flex h-full w-full animate-ping motion-reduce:animate-none rounded-full bg-hearth-fill opacity-75" />
@@ -191,7 +227,7 @@ export function CaptureActivityBar() {
                     ? 'text-hearth-ink'
                     : variant === 'paused'
                       ? 'text-sunlight-ink'
-                      : variant === 'enriching'
+                      : variant === 'enriching' || variant === 'queued_batch'
                         ? 'text-garden-ink'
                         : 'text-ink-body'
                 }`}
@@ -203,7 +239,7 @@ export function CaptureActivityBar() {
                   className={`truncate text-xs font-medium ${
                     variant === 'paused'
                       ? 'text-sunlight-ink'
-                      : variant === 'enriching'
+                      : variant === 'enriching' || variant === 'queued_batch'
                         ? 'text-garden-ink'
                         : 'text-ink-muted'
                   }`}
@@ -222,7 +258,7 @@ export function CaptureActivityBar() {
                 ? 'text-hearth-ink'
                 : variant === 'paused'
                   ? 'text-sunlight-ink'
-                  : variant === 'enriching'
+                  : variant === 'enriching' || variant === 'queued_batch'
                     ? 'text-garden-ink'
                     : 'text-icon-affordance'
             }`}
@@ -240,6 +276,29 @@ export function CaptureActivityBar() {
               className="h-full rounded-full bg-hearth-fill animate-pulse motion-reduce:animate-none transition-all duration-300"
               style={{ width: `${progressRatio}%` }}
             />
+          </div>
+        )}
+
+        {variant === 'active' && queuedItems.length > 0 && (
+          <div
+            data-testid="capture-activity-queued-footer"
+            className="flex items-center gap-1.5 border-t border-chrome-line pt-2 text-xs font-semibold text-garden-ink"
+          >
+            <Clock size={14} aria-hidden="true" className="shrink-0" />
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+              {queuedItems.length === 1
+                ? t(
+                    'home.captureActivity.queuedFooterOne',
+                    '1 queued overnight · Usually ready by morning',
+                    locale
+                  )
+                : tWithVars(
+                    'home.captureActivity.queuedFooterMany',
+                    '{{count}} queued overnight · Usually ready by morning',
+                    { count: queuedItems.length },
+                    locale
+                  )}
+            </span>
           </div>
         )}
       </button>

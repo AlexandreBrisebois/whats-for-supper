@@ -3,7 +3,7 @@
 import { useLayoutEffect } from 'react';
 import { create } from 'zustand';
 import { apiClient } from '@/lib/api/api-client';
-import type { CaptureActivityItem, CaptureActivityStage } from '@/lib/api/captures';
+import { normalizeCaptureActivityItem, type CaptureActivityItem } from '@/lib/api/captures';
 import type { FeatureFlag, FeatureFlagMode } from '@/lib/api/featureFlags';
 import { normalizeGroceryItems } from '@/lib/api/grocery-quantities';
 import { normalizeSupperPreparation } from '@/lib/api/supper-servings';
@@ -80,27 +80,7 @@ function normalizeFeatureFlags(flags: FeatureFlagDto[] | null | undefined): Feat
 function normalizeCaptureActivity(
   items: CaptureActivityItemDto[] | null | undefined
 ): CaptureActivityItem[] {
-  return (items ?? []).map((item) => {
-    const a = item as unknown as Record<string, unknown>;
-    return {
-      id: (a.id as string) || '',
-      workflowInstanceId: (a.workflowInstanceId as string | null) ?? null,
-      recipeId: (a.recipeId as string | null) ?? null,
-      stage: ((a.stage as string) || 'preparing') as CaptureActivityStage,
-      title: (a.title as string) || '',
-      sourceWorkflowId: (a.sourceWorkflowId as string | null) ?? null,
-      sourceType: (a.sourceType as string | null) ?? null,
-      stepName: (a.stepName as string | null) ?? null,
-      stepLabel: (a.stepLabel as string | null) ?? null,
-      previewText: (a.previewText as string | null) ?? null,
-      friendlyReason: (a.friendlyReason as string | null) ?? null,
-      retryCount: (a.retryCount as number) ?? 0,
-      isReady: Boolean(a.isReady),
-      isSuspectedDuplicate: Boolean(a.isSuspectedDuplicate),
-      updatedAt:
-        a.updatedAt instanceof Date ? a.updatedAt.toISOString() : (a.updatedAt as string) || '',
-    };
-  });
+  return (items ?? []).map((item) => normalizeCaptureActivityItem(item));
 }
 
 function shouldExpectBootstrapActiveGoto(

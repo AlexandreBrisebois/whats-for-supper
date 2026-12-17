@@ -108,6 +108,20 @@ describe('AppShellBootstrap', () => {
             isSuspectedDuplicate: false,
             updatedAt: new Date('2026-05-04T12:00:00Z'),
           },
+          {
+            id: 'act-q1',
+            workflowInstanceId: 'wf-q1',
+            recipeId: MOCK_IDS.RECIPE_SPAGHETTI,
+            stage: 'queued_batch',
+            batchSubstate: 'collecting',
+            canProcessNow: true,
+            imageCount: 2,
+            title: 'Overnight Pasta',
+            retryCount: 0,
+            isReady: false,
+            isSuspectedDuplicate: false,
+            updatedAt: new Date('2026-05-04T12:01:00Z'),
+          },
         ],
         activeGoto: {
           recipeId: MOCK_IDS.RECIPE_LASAGNA,
@@ -137,7 +151,14 @@ describe('AppShellBootstrap', () => {
     expect(useDiscoveryStore.getState().session?.pendingDiscoveryMemberIds).toEqual([
       MOCK_IDS.MEMBER_ALEX,
     ]);
-    expect(useCaptureStore.getState().activityItems).toHaveLength(1);
+    expect(useCaptureStore.getState().activityItems).toHaveLength(2);
+    expect(useCaptureStore.getState().activityItems[1]).toMatchObject({
+      id: 'act-q1',
+      stage: 'queued_batch',
+      batchSubstate: 'collecting',
+      canProcessNow: true,
+      imageCount: 2,
+    });
     expect(selectTodayState(useWeekStore.getState()).calendar?.today).toBe('2026-05-04');
     expect(useWeekStore.getState().calendarIsFresh()).toBe(true);
     expect(useWeekStore.getState().weekOffset).toBe(0);
