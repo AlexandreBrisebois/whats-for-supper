@@ -7,6 +7,7 @@ parameters:
     - syncToDisk?
     - cursor?
     - batchSize?
+    - executionTier?
 tasks:
     - name: rebuild_batch
       processor: CorpusRebuildCoordinator
@@ -18,3 +19,4 @@ tasks:
           syncToDisk: "{{ syncToDisk }}"
           cursor: "{{ cursor }}"
           batchSize: "{{ batchSize }}"
+          executionTier: "{{ executionTier }}"

@@ -8,13 +8,16 @@ namespace RecipeApi.Services.Processors;
 
 public sealed class BackfillVegetarianClassificationProcessor(
     RecipeDbContext db,
-    IWorkflowOrchestrator orchestrator) : IWorkflowProcessor
+    IWorkflowOrchestrator orchestrator,
+    DemoModeOptions demoMode) : IWorkflowProcessor
 {
     private const int BatchSize = 25;
     public string ProcessorName => "BackfillVegetarianClassification";
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
+        if (demoMode.Enabled) return await VegetarianClassificationMetrics.FromDatabaseAsync(db, ct);
+
         var (cursor, force) = ReadPayload(task.Payload);
         var recipes = await db.Recipes.IgnoreQueryFilters().AsNoTracking()
             .Where(recipe => recipe.DeletedAt == null && (!cursor.HasValue || recipe.Id.CompareTo(cursor.Value) > 0))
@@ -23,13 +26,18 @@ public sealed class BackfillVegetarianClassificationProcessor(
         foreach (var recipeId in recipes)
         {
             ct.ThrowIfCancellationRequested();
-            await orchestrator.TriggerAsync("classify-recipe-vegetarian", new() { ["recipeId"] = recipeId.ToString() });
+            await orchestrator.TriggerAsync("classify-recipe-vegetarian", new()
+            {
+                ["recipeId"] = recipeId.ToString(),
+                [CapturePace.ExecutionTierParameter] = CapturePace.Economy
+            });
         }
         if (recipes.Count == BatchSize)
             await orchestrator.TriggerAsync("vegetarian-classification-backfill", new()
             {
                 ["cursor"] = recipes[^1].ToString(),
-                ["force"] = force.ToString()
+                ["force"] = force.ToString(),
+                [CapturePace.ExecutionTierParameter] = CapturePace.Economy
             });
         var metrics = await VegetarianClassificationMetrics.FromDatabaseAsync(db, ct);
         return metrics with { Queued = recipes.Count, NextCursor = recipes.Count == BatchSize ? recipes[^1] : null };

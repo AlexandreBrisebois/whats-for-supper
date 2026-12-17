@@ -51,6 +51,7 @@ public static class RecipeServiceCollectionExtensions
         services.AddScoped<IValidationService, ValidationService>();
         services.AddSingleton<IRecipeImageOptimizer, RecipeImageOptimizer>();
         services.AddScoped<ImageService>();
+        services.AddAiBatchCoordination();
         services.AddManagementServices();
         services.Configure<VegetarianClassificationOptions>(configuration.GetSection("VegetarianClassification"));
         services.AddSingleton<VegetarianClassificationPolicy>();

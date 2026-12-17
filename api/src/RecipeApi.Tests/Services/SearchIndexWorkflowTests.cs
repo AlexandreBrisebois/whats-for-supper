@@ -6,6 +6,7 @@ using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Services.Ai.Batch;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
@@ -15,12 +16,14 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
 {
     private TestWebApplicationFactory _factory = null!;
     private RecipeDbContext _db = null!;
+    private AiBatchCoordinatorService _batches = null!;
 
     public async Task InitializeAsync()
     {
         _factory = await TestWebApplicationFactory.CreateAsync();
         var scope = _factory.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         _db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        _batches = scope.ServiceProvider.GetRequiredService<AiBatchCoordinatorService>();
     }
 
     public async Task DisposeAsync()
@@ -76,7 +79,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
 
 
         var embeddingProvider = new FakeEmbeddingProvider();
-        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
+        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, embeddingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
         var task = new WorkflowTask
@@ -102,7 +105,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
 
 
         var embeddingProvider = new FakeEmbeddingProvider();
-        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
+        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, embeddingProvider, null, new NullSearchTelemetry());
 
         var staleFingerprint = "0000000000000000000000000000000000000000000000000000000000000000";
         var task = new WorkflowTask
@@ -124,7 +127,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
 
 
         var failingProvider = new FailingEmbeddingProvider();
-        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, failingProvider, null, new NullSearchTelemetry());
+        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, failingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
         var task = new WorkflowTask
@@ -160,7 +163,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
 
 
         var embeddingProvider = new FakeEmbeddingProvider();
-        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
+        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, embeddingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
         var task = new WorkflowTask
@@ -185,7 +188,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
 
 
         var embeddingProvider = new FakeEmbeddingProvider();
-        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, embeddingProvider, null, new NullSearchTelemetry());
+        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, embeddingProvider, null, new NullSearchTelemetry());
 
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe);
         var task = new WorkflowTask
@@ -212,7 +215,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
             UpdatedAt = DateTimeOffset.UtcNow
         };
         await SeedDocumentAsync(recipe);
-        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, new FailingEmbeddingProvider());
+        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, new FailingEmbeddingProvider());
         var task = new WorkflowTask
         {
             Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id })
@@ -231,7 +234,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         recipe.IsReady = true;
         recipe.IsDiscoverable = true;
         await _db.SaveChangesAsync();
-        await new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, new FakeEmbeddingProvider()).ExecuteAsync(task, CancellationToken.None);
+        await new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, new FakeEmbeddingProvider()).ExecuteAsync(task, CancellationToken.None);
         await _db.Entry(doc).ReloadAsync();
         Assert.Equal("ready", doc.IndexStatus);
         Assert.Equal("ready", doc.EmbeddingStatus);
@@ -244,7 +247,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
     {
         var recipe = BuildRecipe();
         await SeedDocumentAsync(recipe);
-        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, new EmptyEmbeddingProvider());
+        var service = new SearchIndexWorkflow(new RecipeApi.Services.SystemClock(), _db, _batches, new EmptyEmbeddingProvider());
         var task = new WorkflowTask
         {
             Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id })
@@ -270,6 +273,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         var service = new SearchIndexWorkflow(
             new RecipeApi.Services.SystemClock(),
             _db,
+            _batches,
             new FakeEmbeddingProvider(),
             null,
             new NullSearchTelemetry(),
@@ -301,6 +305,7 @@ public class SearchIndexWorkflowTests : IAsyncLifetime
         var service = new SearchIndexWorkflow(
             new RecipeApi.Services.SystemClock(),
             _db,
+            _batches,
             new FailingEmbeddingProvider(),
             null,
             new NullSearchTelemetry(),

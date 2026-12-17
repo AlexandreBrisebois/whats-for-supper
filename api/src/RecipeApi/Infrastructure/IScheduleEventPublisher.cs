@@ -19,6 +19,8 @@ public interface IScheduleEventPublisher
         => Task.CompletedTask;
     Task PublishRecipeEnrichmentFailedAsync(Guid recipeId, string? excludeConnectionId = null)
         => Task.CompletedTask;
+    Task PublishHeroUpdatedAsync(Guid recipeId, string? etag, DateTimeOffset updatedAt)
+        => Task.CompletedTask;
     Task PublishCaptureStepUpdatedAsync(Guid workflowInstanceId, Guid? recipeId, string stepName, string? stepLabel, string? excludeConnectionId = null)
         => Task.CompletedTask;
 

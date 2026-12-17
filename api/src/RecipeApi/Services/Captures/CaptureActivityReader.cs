@@ -145,7 +145,7 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
             : await db.Recipes
                 .AsNoTracking()
                 .Where(r => workflowRecipeIds.Contains(r.Id) && r.DeletedAt == null)
-                .Select(r => new ActivityRecipeProjection(r.Id, r.Name, r.SourceUrl, r.IsReady))
+                .Select(r => new ActivityRecipeProjection(r.Id, r.Name, r.SourceUrl, r.IsReady, r.ImageCount))
                 .ToDictionaryAsync(r => r.Id, ct);
 
         var searchDocByRecipeId = searchDocs.ToDictionary(d => d.RecipeId);
@@ -160,6 +160,8 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
                 .Where(r => r.Reasons.Contains("duplicate"))
                 .Select(r => r.RecipeId)
                 .ToHashSet();
+
+        var batchSubstates = await CaptureBatchActivityProjector.ReadSubstatesAsync(db, instances.Select(i => i.Id).ToList(), ct);
 
         var items = new List<CaptureActivityItemDto>();
         var coveredRecipeIds = new HashSet<Guid>();
@@ -185,6 +187,7 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
                     WorkflowInstanceId = instance.Id,
                     RecipeId = recipeId,
                     Stage = "failed",
+                    ImageCount = recipe?.ImageCount ?? 0,
                     Title = ResolveTitle(recipe is not null, recipe?.Name, isReady, previewText),
                     SourceWorkflowId = instance.WorkflowId,
                     SourceType = ResolveSourceType(instance.WorkflowId),
@@ -206,12 +209,13 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
                 searchDocByRecipeId.TryGetValue(recipeId ?? Guid.Empty, out var doc);
                 var stage = ResolveActiveStage(isReady, doc);
                 if (recipeId.HasValue) coveredRecipeIds.Add(recipeId.Value);
-                items.Add(new CaptureActivityItemDto
+                var item = new CaptureActivityItemDto
                 {
                     Id = instance.Id,
                     WorkflowInstanceId = instance.Id,
                     RecipeId = recipeId,
                     Stage = stage,
+                    ImageCount = recipe?.ImageCount ?? 0,
                     Title = ResolveTitle(recipe is not null, recipe?.Name, isReady, previewText),
                     SourceWorkflowId = instance.WorkflowId,
                     SourceType = ResolveSourceType(instance.WorkflowId),
@@ -223,7 +227,10 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
                     IsReady = isReady,
                     IsSuspectedDuplicate = isDuplicate,
                     UpdatedAt = instance.UpdatedAt,
-                });
+                };
+                if (instance.Status != WorkflowStatus.Paused && batchSubstates.TryGetValue(instance.Id, out var substate))
+                    CaptureBatchActivityProjector.Apply(item, substate);
+                items.Add(item);
             }
         }
 
@@ -242,6 +249,7 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
                 WorkflowInstanceId = null,
                 RecipeId = doc.RecipeId,
                 Stage = stage,
+                ImageCount = doc.ImageCount,
                 Title = doc.RecipeName ?? string.Empty,
                 SourceWorkflowId = null,
                 SourceType = !string.IsNullOrWhiteSpace(doc.SourceUrl)
@@ -335,7 +343,8 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
         ?? instance.Tasks
             .Where(t => t.Status == Models.TaskStatus.Pending)
             .OrderBy(t => t.CreatedAt)
-            .FirstOrDefault();
+            .FirstOrDefault()
+        ?? instance.Tasks.FirstOrDefault(t => t.Status == Models.TaskStatus.WaitingForBatch);
 
     private static bool IsPendingInitialization(ActivityInstanceProjection instance) =>
         instance.Status == WorkflowStatus.Paused
@@ -474,7 +483,8 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
         Guid Id,
         string? Name,
         string? SourceUrl,
-        bool IsReady);
+        bool IsReady,
+        int ImageCount);
 
     private static int GetStagePriority(string stage) => stage switch
     {

@@ -197,6 +197,9 @@ internal static class WorkflowProcessorHistoryFormatter
                 && outcome.Task.RetryCount == request.Task.RetryCount + 1,
             "failed" => !outcome.ProcessorReturned && outcome.Task.Status == Models.TaskStatus.Failed
                 && outcome.Task.RetryCount == request.Task.RetryCount,
+            "deferred" => !outcome.ProcessorReturned
+                && (outcome.Task.Status is Models.TaskStatus.WaitingForBatch or Models.TaskStatus.Pending)
+                && outcome.Task.RetryCount == request.Task.RetryCount,
             _ => false
         });
         Require((outcome.ProcessorReturned || outcome.ReturnedResult is null)

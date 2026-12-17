@@ -2,18 +2,53 @@ using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services;
+using RecipeApi.Services.Ai.Batch;
 
 namespace RecipeApi.Controllers;
 
 [ApiController]
 [Route("api/captures")]
-public class CapturesController(CaptureFailureService captureFailureService) : ControllerBase
+public class CapturesController(
+    CaptureFailureService captureFailureService,
+    AiBatchCoordinatorService batchCoordinator) : ControllerBase
 {
     [HttpGet("activity")]
     public async Task<IActionResult> GetActivity(CancellationToken ct)
     {
         var items = await captureFailureService.GetActivityAsync(ct);
         return Ok(new { data = new { items } });
+    }
+
+    [HttpPost("{id:guid}/process-now")]
+    [DemoAiAction]
+    public async Task<IActionResult> ProcessNow(Guid id, CancellationToken ct)
+    {
+        var result = await batchCoordinator.PromoteRecipeToLiveAsync(id, ct);
+
+        return result.Status switch
+        {
+            AiBatchPromotionStatus.Promoted => StatusCode(202, new
+            {
+                data = new CaptureProcessNowResponse { Promoted = true, WorkflowInstanceId = id, RecipeId = result.RecipeId },
+            }),
+            AiBatchPromotionStatus.NotPromotable => Conflict(new
+            {
+                errorCode = "NOT_QUEUED_BATCH",
+                message = "This capture is not waiting in the overnight queue.",
+            }),
+            _ => NotFound(new { message = "Capture not found." }),
+        };
+    }
+
+    [HttpPost("batch/flush")]
+    [DemoAiAction]
+    public async Task<IActionResult> FlushBatch(CancellationToken ct)
+    {
+        var result = await batchCoordinator.FlushCollectingBucketsAsync(ct);
+        return StatusCode(202, new
+        {
+            data = new CaptureBatchFlushResponse { FlushedBuckets = result.FlushedBuckets, FlushedItems = result.FlushedItems },
+        });
     }
 
     [HttpGet("failures")]

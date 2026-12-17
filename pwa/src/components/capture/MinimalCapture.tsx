@@ -1,7 +1,6 @@
 'use client';
 
 import { Globe, Image as ImageIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { RecipeDetailSheet } from '@/components/recipes/RecipeDetailSheet';
 import { t } from '@/locales';
 import {
@@ -12,6 +11,7 @@ import { BundleImportReview } from './minimal/BundleImportReview';
 import { PhotoCaptureSection } from './minimal/PhotoCaptureSection';
 import { UrlCaptureSection } from './minimal/UrlCaptureSection';
 import { DescribeCaptureSection } from './minimal/DescribeCaptureSection';
+import { CaptureSaveDock } from './minimal/CaptureSaveDock';
 
 export default function MinimalCapture(props: MinimalCaptureProps) {
   const preparedOnly = props.preparedOnly ?? false;
@@ -52,6 +52,12 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
   }
 
   const hasPhotos = !preparedOnly && ctrl.images.length > 0;
+
+  const paceProps = {
+    isNoRush: ctrl.isNoRush,
+    showPrepareNowHint: ctrl.showPrepareNowHint,
+    onNoRushChange: ctrl.setNoRush,
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -149,6 +155,7 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
             ctrl.setShowDescribe(true);
             ctrl.setBundleImportError(null);
           }}
+          savedCount={ctrl.savedCount}
           locale={locale}
         />
       )}
@@ -165,8 +172,11 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
           notes={ctrl.notes}
           setNotes={ctrl.setNotes}
           isUrlCapturing={ctrl.isUrlCapturing}
+          pendingUrlAction={ctrl.pendingUrlAction}
           isAnySubmitting={ctrl.isAnySubmitting}
           urlCaptureError={ctrl.urlCaptureError}
+          savedCount={ctrl.savedCount}
+          {...paceProps}
           onCancel={ctrl.handleCancelCapture}
           onSaveUrl={ctrl.handleUrlCapture}
           onViewDuplicate={ctrl.setDuplicateRecipeId}
@@ -185,7 +195,10 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
           describeDuplicate={ctrl.describeDuplicate}
           describeError={ctrl.describeError}
           isDescribing={ctrl.isDescribing}
+          pendingDescribeAction={ctrl.pendingDescribeAction}
           isAnySubmitting={ctrl.isAnySubmitting}
+          savedCount={ctrl.savedCount}
+          {...paceProps}
           onCancel={ctrl.handleCancelCapture}
           onSubmit={ctrl.handleDescribeSubmit}
           onViewDuplicate={ctrl.setDuplicateRecipeId}
@@ -194,26 +207,16 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
       )}
 
       {hasPhotos && !ctrl.showDescribe && !ctrl.showUrlReview && (
-        <div
-          data-testid="capture-save-dock"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-chrome-line bg-cream px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] animate-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none"
-        >
-          <div className="mx-auto w-full max-w-md">
-            <Button
-              variant="primary"
-              fullWidth
-              size="lg"
-              data-testid="capture-save-btn"
-              isLoading={ctrl.isSubmitting || ctrl.isPhotoSubmitPending}
-              loadingText={t('capture.uploadingPhotos', 'Uploading Photos...', locale)}
-              onClick={ctrl.handleSave}
-              disabled={ctrl.isSubmitting || ctrl.isPhotoSubmitPending}
-              className="rounded-[2rem] py-5 text-lg font-bold"
-            >
-              {t('capture.saveRecipe', 'Save Recipe', locale)}
-            </Button>
-          </div>
-        </div>
+        <CaptureSaveDock
+          isFixed
+          onSave={() => ctrl.handleSave('save')}
+          onAddAnother={() => ctrl.handleSave('addAnother')}
+          {...paceProps}
+          isLoading={ctrl.isSubmitting || ctrl.isPhotoSubmitPending}
+          loadingAction={ctrl.pendingPhotoAction}
+          loadingText={t('capture.uploadingPhotos', 'Uploading Photos...', locale)}
+          locale={locale}
+        />
       )}
 
       {ctrl.duplicateRecipeId && (

@@ -38,6 +38,7 @@ public static class WorkflowServiceCollectionExtensions
     public static IServiceCollection AddWorkflowServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<WorkflowRepository>();
+        services.AddScoped<WorkflowResumeService>();
         services.AddScoped<IWorkflowOrchestrator, WorkflowOrchestrator>();
         services.AddSingleton<IRecipeStore, LocalRecipeStore>();
         services.AddSingleton<IPdfPageRenderer, PdfProcessRenderer>();
@@ -110,6 +111,7 @@ public static class WorkflowServiceCollectionExtensions
         services.AddSingleton<WorkflowZombieReaper>();
         services.AddSingleton<WorkflowTaskExecutor>();
         services.AddHostedService<WorkflowWorker>();
+        services.AddAiBatchProcessing();
         services.Configure<WorkflowRetryOptions>(configuration.GetSection("WorkflowRetry"));
         return services;
     }

@@ -38,12 +38,15 @@ public class WorkflowTaskDto
     [JsonPropertyName("updatedAt")]
     public DateTimeOffset UpdatedAt { get; set; }
 
+    internal static string ContractStatus(Models.TaskStatus status) =>
+        (status == Models.TaskStatus.WaitingForBatch ? Models.TaskStatus.Waiting : status).ToString();
+
     public static WorkflowTaskDto FromModel(WorkflowTask task) => new()
     {
         TaskId = task.TaskId,
         TaskName = task.TaskName,
         ProcessorName = task.ProcessorName,
-        Status = task.Status.ToString(),
+        Status = ContractStatus(task.Status),
         DependsOn = task.DependsOn?.Length > 0 ? task.DependsOn : null,
         RetryCount = task.RetryCount,
         ScheduledAt = task.ScheduledAt,

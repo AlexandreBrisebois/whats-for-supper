@@ -15,6 +15,8 @@ internal static class RecoveryDemoBaselineCoordinator
     internal static readonly string[] DemoTables = [.. RecoverySnapshotService.Tables, "recipe_search_documents"];
     internal static readonly IReadOnlyDictionary<string, string> DemoDispositions = new SortedDictionary<string, string>(StringComparer.Ordinal)
     {
+        ["ai_batch_jobs"] = "clear",
+        ["ai_batch_job_items"] = "clear",
         ["family_members"] = "restore",
         ["recipes"] = "restore-clear-cooking-history",
         ["structured_recipe_operations"] = "restore",
@@ -187,7 +189,7 @@ internal static class RecoveryDemoBaselineCoordinator
                     obj["is_discoverable"] = obj["is_ready"]!.GetValue<bool>() && RecipeRotation.Suitable(recipe) && !recipe.RotationHumanOff;
                 }
             }
-        if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey or SettingsService.AisleOrderKey or SettingsService.QuickVotesKey)
+        if (table == "family_settings" && values.Any(row => row!["key"]!.GetValue<string>() is not ("family_goto" or SupperServingsService.DefaultKey or SettingsService.AisleOrderKey or SettingsService.QuickVotesKey or SettingsService.CapturePaceKey)
             && row["key"]!.GetValue<string>() != "food_vocabulary_publication"))
             throw new InvalidDataException("Unclassified household setting; declare ownership before demo capture/reset.");
         return values.ToJsonString();
@@ -219,7 +221,7 @@ internal static class RecoveryDemoBaselineCoordinator
                 SupperServingsService.ValidateDefaultSetting(value);
                 continue;
             }
-            if (row.GetProperty("key").GetString() is SettingsService.AisleOrderKey or SettingsService.QuickVotesKey)
+            if (row.GetProperty("key").GetString() is SettingsService.AisleOrderKey or SettingsService.QuickVotesKey or SettingsService.CapturePaceKey)
             {
                 continue;
             }
@@ -236,7 +238,7 @@ internal static class RecoveryDemoBaselineCoordinator
         NpgsqlTransaction transaction, Guid? workflowInstanceId, CancellationToken ct)
     {
         var anchor = new DeploymentCalendar(configuration).Capture(clock.UtcNow).CurrentWeekStartDate;
-        await RecoverySnapshotService.ScalarAsync(connection, "DELETE FROM recipe_votes; DELETE FROM voting_round_state; DELETE FROM recipe_search_filter_state; DELETE FROM recipe_search_affinity_facts", ct);
+        await RecoverySnapshotService.ScalarAsync(connection, "DELETE FROM ai_batch_job_items; DELETE FROM ai_batch_jobs; DELETE FROM recipe_votes; DELETE FROM voting_round_state; DELETE FROM recipe_search_filter_state; DELETE FROM recipe_search_affinity_facts", ct);
         var round = Guid.NewGuid();
         await RecoverySnapshotService.ScalarAsync(connection, $"INSERT INTO voting_round_state(id,round_id,history_generation,requires_round_identity,week_start_date) VALUES(1,'{round}','{Guid.NewGuid()}',true,'{anchor:yyyy-MM-dd}')", ct);
         await using var restored = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseNpgsql(connection).Options);
@@ -256,7 +258,7 @@ internal static class RecoveryDemoBaselineCoordinator
         var preserved = futureMaintenance.Where(i => IsSafeFutureDemoMaintenance(i, clock.UtcNow)).Select(i => i.Id).ToHashSet();
         preserved.Add(workflowInstanceId ?? Guid.Empty);
         var preserve = string.Join(',', preserved.Select(id => $"'{id}'"));
-        await RecoverySnapshotService.ScalarAsync(connection, $"UPDATE workflow_tasks SET child_launch_intent_id=NULL WHERE instance_id NOT IN ({preserve}); UPDATE workflow_tasks SET status=4,error_message='Invalidated by demo reset' WHERE status IN (0,1,2) AND instance_id NOT IN ({preserve}); UPDATE workflow_instances SET status=3,updated_at='{clock.UtcNow:O}'::timestamptz WHERE status IN (0,1,4) AND id NOT IN ({preserve}); UPDATE maintenance_commands SET status='skipped',completed_at='{clock.UtcNow:O}'::timestamptz,last_error='Invalidated by demo reset' WHERE status IN ('pending','processing')", ct);
+        await RecoverySnapshotService.ScalarAsync(connection, $"UPDATE workflow_tasks SET child_launch_intent_id=NULL WHERE instance_id NOT IN ({preserve}); UPDATE workflow_tasks SET status=4,error_message='Invalidated by demo reset' WHERE status IN (0,1,2,5) AND instance_id NOT IN ({preserve}); UPDATE workflow_instances SET status=3,updated_at='{clock.UtcNow:O}'::timestamptz WHERE status IN (0,1,4) AND id NOT IN ({preserve}); UPDATE maintenance_commands SET status='skipped',completed_at='{clock.UtcNow:O}'::timestamptz,last_error='Invalidated by demo reset' WHERE status IN ('pending','processing')", ct);
         var builder = new RecipeSearchDocumentBuilder();
         var documents = await restored.RecipeSearchDocuments.ToDictionaryAsync(d => d.RecipeId, ct);
         foreach (var recipe in await restored.Recipes.AsNoTracking().ToListAsync(ct))

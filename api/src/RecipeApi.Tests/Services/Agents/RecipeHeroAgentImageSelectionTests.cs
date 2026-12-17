@@ -1,10 +1,9 @@
 using System.Net;
 using System.Text;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
-using RecipeApi.Services.Agents;
+using RecipeApi.Tests.Infrastructure;
 using Xunit;
 
 namespace RecipeApi.Tests.Services.Agents;
@@ -17,23 +16,26 @@ public class RecipeHeroAgentImageSelectionTests
     [Fact]
     public async Task CreateHeroImage_SavesFinalImageInsteadOfEarlierThoughtImage()
     {
-        var saved = await GenerateAsync($"{ThoughtImage},{FinalImage}");
+        var saved = new List<byte[]>();
+
+        await GenerateAsync($"{ThoughtImage},{FinalImage}", saved);
 
         Assert.Equal([4, 5, 6], Assert.Single(saved));
     }
 
     [Fact]
-    public async Task CreateHeroImage_SavesNothingWhenOnlyThoughtImageIsReturned()
+    public async Task CreateHeroImage_FailsWithoutSavingWhenOnlyThoughtImageIsReturned()
     {
-        var saved = await GenerateAsync(ThoughtImage);
+        var saved = new List<byte[]>();
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => GenerateAsync(ThoughtImage, saved));
 
         Assert.Empty(saved);
     }
 
-    private static async Task<List<byte[]>> GenerateAsync(string parts)
+    private static async Task GenerateAsync(string parts, List<byte[]> saved)
     {
         var recipeId = Guid.NewGuid();
-        var saved = new List<byte[]>();
         var store = new Mock<IRecipeStore>();
         store.Setup(s => s.ReadInfoAsync(recipeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RecipeInfo { Id = recipeId, ImageCount = 0 });
@@ -47,12 +49,10 @@ public class RecipeHeroAgentImageSelectionTests
                 saved.Add(copy.ToArray());
             });
         using var handler = new ResponseHandler($$$"""{"candidates":[{"content":{"parts":[{{{parts}}}]}}]}""");
-        var agent = new RecipeHeroAgent(store.Object, DemoAiBoundaryTests.Config(demo: false),
-            NullLogger<RecipeHeroAgent>.Instance, new DemoAiBoundaryTests.ClientFactory(handler));
+        using var db = TestDbContextFactory.Create();
+        var agent = TestHeroAgent.Create(db, store.Object, DemoAiBoundaryTests.Config(demo: false), handler);
 
         await agent.CreateHeroImageAsync(recipeId);
-
-        return saved;
     }
 
     private sealed class ResponseHandler(string body) : HttpMessageHandler

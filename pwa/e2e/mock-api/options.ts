@@ -1,4 +1,5 @@
 import { mockSupperServings } from './supper-servings';
+import type { CaptureActivityItem } from '../../src/lib/api/captures';
 import type { RecipeDto } from '../../src/lib/api/generated/models/index';
 
 export type SetupCommonRecoveryOptions = {
@@ -12,6 +13,11 @@ export type SetupCommonRecoveryOptions = {
   demoMode?: boolean;
   demoGeneration?: () => string;
   sseMode?: 'connected-once';
+  capturePace?: 'fast' | 'economy';
+  capturePacePutFailure?: () => boolean;
+  captureActivity?: CaptureActivityItem[];
+  processNowStatus?: (id: string) => 403 | 409 | 503 | undefined;
+  batchFlushStatus?: () => 403 | 503 | undefined;
   searchStatus?: {
     totalReadyRecipes: number;
     searchableRecipes: number;

@@ -32,6 +32,7 @@ public sealed class RecipeImportAndStatusService(
         validation.ValidateRating(request.Rating);
         validation.ValidateFinishedDishImageIndex(request.FinishedDishImageIndex, files.Count);
 
+        var executionTier = await CapturePace.ResolveExecutionTierAsync(db, request.ProcessingPace);
         var optimizedImages = new List<OptimizedRecipeImage>(files.Count);
         foreach (var file in files)
         {
@@ -89,7 +90,8 @@ public sealed class RecipeImportAndStatusService(
         {
             await orchestrator.TriggerAsync("recipe-import", new Dictionary<string, string>
             {
-                ["recipeId"] = recipeId.ToString()
+                ["recipeId"] = recipeId.ToString(),
+                [CapturePace.ExecutionTierParameter] = executionTier
             });
             logger.LogInformation("Triggered recipe-import workflow for recipe {RecipeId}", recipeId);
         }
@@ -103,6 +105,7 @@ public sealed class RecipeImportAndStatusService(
 
     public async Task<RecipeDto> DescribeRecipe(DescribeRecipeDto dto, Guid? familyMemberId = null)
     {
+        var executionTier = await CapturePace.ResolveExecutionTierAsync(db, dto.ProcessingPace);
         var recipeId = Guid.NewGuid();
         var now = clock.UtcNow;
 
@@ -139,7 +142,8 @@ public sealed class RecipeImportAndStatusService(
             await orchestrator.TriggerAsync("goto-synthesis", new Dictionary<string, string>
             {
                 ["recipeId"] = recipeId.ToString(),
-                ["description"] = dto.Description ?? string.Empty
+                ["description"] = dto.Description ?? string.Empty,
+                [CapturePace.ExecutionTierParameter] = executionTier
             });
         }
         catch (Exception ex)
@@ -152,6 +156,7 @@ public sealed class RecipeImportAndStatusService(
 
     public async Task<Guid> CaptureUrl(CaptureUrlDto dto, Guid familyMemberId)
     {
+        var executionTier = await CapturePace.ResolveExecutionTierAsync(db, dto.ProcessingPace);
         var recipeId = Guid.NewGuid();
         var now = clock.UtcNow;
 
@@ -168,7 +173,7 @@ public sealed class RecipeImportAndStatusService(
         };
         await recipeStore.WriteInfoAsync(info);
 
-        var initialization = UrlCaptureInitialization.Create(recipeId, dto.Url, now);
+        var initialization = UrlCaptureInitialization.Create(recipeId, dto.Url, executionTier, now);
         db.Recipes.Add(new Recipe
         {
             Id = recipeId,

@@ -9,6 +9,7 @@ import { t } from '@/locales';
 import { ROUTES } from '@/lib/constants/routes';
 import { PreviewFeaturesSection } from '@/components/profile/PreviewFeaturesSection';
 import { UsualPortionsSection } from '@/components/profile/UsualPortionsSection';
+import { CapturePaceSection } from '@/components/profile/CapturePaceSection';
 import { SearchIndexSection } from '@/components/profile/SearchIndexSection';
 import { DiscoverySettingsSection } from '@/components/profile/DiscoverySettingsSection';
 
@@ -48,6 +49,8 @@ export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) 
         <FamilyManagement />
 
         <UsualPortionsSection />
+
+        <CapturePaceSection />
 
         <QuickVotesSettingsSection />
 

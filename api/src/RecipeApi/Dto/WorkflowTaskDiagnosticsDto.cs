@@ -45,7 +45,7 @@ public class WorkflowTaskDiagnosticsDto
         WorkflowId = task.Instance.WorkflowId,
         TaskName = task.TaskName,
         ProcessorName = task.ProcessorName,
-        Status = task.Status.ToString(),
+        Status = WorkflowTaskDto.ContractStatus(task.Status),
         RetryCount = task.RetryCount,
         ErrorMessage = task.ErrorMessage,
         StackTrace = task.StackTrace,

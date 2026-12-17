@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -58,7 +59,7 @@ public sealed class BackfillRecipeCategorizationProcessorTests
         await db.SaveChangesAsync();
 
         var orchestrator = new RecordingOrchestrator();
-        var processor = new BackfillRecipeCategorizationProcessor(db, orchestrator);
+        var processor = new BackfillRecipeCategorizationProcessor(db, orchestrator, new(new ConfigurationBuilder().Build()));
 
         var firstResult = await processor.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
         var firstMetrics = Assert.IsType<CategorizationBackfillMetrics>(firstResult);
@@ -110,7 +111,7 @@ public sealed class BackfillRecipeCategorizationProcessorTests
         await db.SaveChangesAsync();
 
         var orchestrator = new RecordingOrchestrator();
-        var processor = new BackfillRecipeCategorizationProcessor(db, orchestrator);
+        var processor = new BackfillRecipeCategorizationProcessor(db, orchestrator, new(new ConfigurationBuilder().Build()));
 
         var unforced = Assert.IsType<CategorizationBackfillMetrics>(
             await processor.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None));
@@ -142,7 +143,7 @@ public sealed class BackfillRecipeCategorizationProcessorTests
         await db.SaveChangesAsync();
 
         var orchestrator = new RecordingOrchestrator();
-        var processor = new BackfillRecipeCategorizationProcessor(db, orchestrator);
+        var processor = new BackfillRecipeCategorizationProcessor(db, orchestrator, new(new ConfigurationBuilder().Build()));
 
         var metrics = Assert.IsType<CategorizationBackfillMetrics>(
             await processor.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None));
@@ -186,7 +187,7 @@ public sealed class BackfillRecipeCategorizationProcessorTests
         }, CancellationToken.None);
 
         var orchestrator = new RecordingOrchestrator();
-        var backfill = new BackfillRecipeCategorizationProcessor(db, orchestrator);
+        var backfill = new BackfillRecipeCategorizationProcessor(db, orchestrator, new(new ConfigurationBuilder().Build()));
         await backfill.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
 
         var queued = Assert.Single(orchestrator.Calls, c => c.WorkflowId == "categorize-recipe");

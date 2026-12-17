@@ -1,10 +1,20 @@
+using System.Security.Cryptography;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using SkiaSharp;
 
 namespace RecipeApi.Services;
 
+public sealed record HeroImage(byte[] Bytes, string ContentType)
+{
+    public string ETag { get; } = $"\"{Convert.ToHexStringLower(SHA256.HashData(Bytes))}\"";
+}
+
 public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger)
 {
+    private const int HeroEdgePx = 400;
+    private const int HeroQuality = 85;
+
     public async Task<int> SaveImages(Guid recipeId, IFormFileCollection files)
     {
         logger.LogInformation("Saving {Count} images for recipe {RecipeId}", files.Count, recipeId);
@@ -42,6 +52,42 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
         if (result is null)
             throw new KeyNotFoundException($"Hero image not yet generated for recipe {recipeId}. Trigger an import first.");
         return result.Value;
+    }
+
+    public async Task<HeroImage> ReadHeroImageAsync(Guid recipeId)
+    {
+        var (stream, contentType) = await GetHeroImage(recipeId);
+        await using var source = stream;
+        using var buffer = new MemoryStream();
+        await source.CopyToAsync(buffer);
+        return new(buffer.ToArray(), contentType);
+    }
+
+    public async Task<HeroImage> ReplaceHeroImageAsync(Guid recipeId, byte[] generated, CancellationToken ct)
+    {
+        var hero = new HeroImage(NormalizeHero(generated), "image/webp");
+        using var source = new MemoryStream(hero.Bytes);
+        await recipeStore.SaveHeroImageAsync(recipeId, source, ct);
+        return hero;
+    }
+
+    private static byte[] NormalizeHero(byte[] generated)
+    {
+        using var data = SKData.CreateCopy(generated);
+        using var codec = SKCodec.Create(data) ?? throw new InvalidDataException("The generated hero image could not be decoded.");
+        var source = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var decoded = new SKBitmap(source);
+        if (codec.GetPixels(source, decoded.GetPixels()) != SKCodecResult.Success)
+            throw new InvalidDataException("The generated hero image could not be decoded.");
+
+        var edge = Math.Min(source.Width, source.Height);
+        var center = SKRectI.Create((source.Width - edge) / 2, (source.Height - edge) / 2, edge, edge);
+        using var square = new SKBitmap();
+        decoded.ExtractSubset(square, center);
+        using var resized = square.Resize(source.WithSize(HeroEdgePx, HeroEdgePx), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        using var image = SKImage.FromBitmap(resized);
+        using var encoded = image.Encode(SKEncodedImageFormat.Webp, HeroQuality);
+        return encoded.ToArray();
     }
 
     public Task<bool> HasHeroImage(Guid recipeId)

@@ -4,6 +4,7 @@ import {
   type RecipeShareBundleDto,
   RecipeDto_sourceTypeObject,
 } from '../../lib/api/generated/models/index';
+import type { CaptureActivityItem } from '../../lib/api/captures';
 import { MOCK_IDS } from '../mock-ids';
 import { REALISTIC_RECIPES } from '../realistic-recipes';
 
@@ -170,4 +171,26 @@ export const recipeBuilders = {
       ...restOverrides,
     };
   },
+
+  captureActivityItem: (overrides: Partial<CaptureActivityItem> = {}): CaptureActivityItem => ({
+    id: MOCK_IDS.CAPTURE_BATCH_WORKFLOW_01,
+    workflowInstanceId: MOCK_IDS.CAPTURE_BATCH_WORKFLOW_01,
+    recipeId: MOCK_IDS.CAPTURE_BATCH_RECIPE_01,
+    stage: 'queued_batch',
+    batchSubstate: 'collecting',
+    canProcessNow: true,
+    imageCount: 1,
+    title: 'Grandma’s Tourtière',
+    sourceWorkflowId: 'recipe-import',
+    sourceType: 'photos',
+    stepName: null,
+    stepLabel: null,
+    previewText: null,
+    friendlyReason: null,
+    retryCount: 0,
+    isReady: false,
+    isSuspectedDuplicate: false,
+    updatedAt: '2026-12-16T10:00:00Z',
+    ...overrides,
+  }),
 };

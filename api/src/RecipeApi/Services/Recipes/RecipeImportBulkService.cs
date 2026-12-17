@@ -18,7 +18,11 @@ public class RecipeImportBulkService(RecipeDbContext db, IWorkflowOrchestrator o
         {
             var instance = await orchestrator.TriggerAsync(
                 "recipe-import",
-                new Dictionary<string, string> { ["recipeId"] = id.ToString() });
+                new Dictionary<string, string>
+                {
+                    ["recipeId"] = id.ToString(),
+                    [CapturePace.ExecutionTierParameter] = CapturePace.Economy
+                });
             instanceIds.Add(instance.Id);
         }
 

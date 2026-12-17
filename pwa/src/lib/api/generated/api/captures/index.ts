@@ -8,6 +8,8 @@ import {
   type ActivityRequestBuilder,
 } from './activity/index';
 // @ts-ignore
+import { BatchRequestBuilderNavigationMetadata, type BatchRequestBuilder } from './batch/index';
+// @ts-ignore
 import {
   FailuresRequestBuilderNavigationMetadata,
   FailuresRequestBuilderRequestsMetadata,
@@ -15,7 +17,13 @@ import {
 } from './failures/index';
 // @ts-ignore
 import {
+  CapturesItemRequestBuilderNavigationMetadata,
+  type CapturesItemRequestBuilder,
+} from './item/index';
+// @ts-ignore
+import {
   type BaseRequestBuilder,
+  type Guid,
   type KeysToExcludeForNavigationMetadata,
   type NavigationMetadata,
 } from '@microsoft/kiota-abstractions';
@@ -29,9 +37,19 @@ export interface CapturesRequestBuilder extends BaseRequestBuilder<CapturesReque
    */
   get activity(): ActivityRequestBuilder;
   /**
+   * The batch property
+   */
+  get batch(): BatchRequestBuilder;
+  /**
    * The failures property
    */
   get failures(): FailuresRequestBuilder;
+  /**
+   * Gets an item from the ApiSdk.api.captures.item collection
+   * @param id Unique identifier of the item
+   * @returns {CapturesItemRequestBuilder}
+   */
+  byId(id: Guid): CapturesItemRequestBuilder;
 }
 /**
  * Uri template for the request builder.
@@ -44,8 +62,15 @@ export const CapturesRequestBuilderNavigationMetadata: Record<
   Exclude<keyof CapturesRequestBuilder, KeysToExcludeForNavigationMetadata>,
   NavigationMetadata
 > = {
+  byId: {
+    navigationMetadata: CapturesItemRequestBuilderNavigationMetadata,
+    pathParametersMappings: ['id'],
+  },
   activity: {
     requestsMetadata: ActivityRequestBuilderRequestsMetadata,
+  },
+  batch: {
+    navigationMetadata: BatchRequestBuilderNavigationMetadata,
   },
   failures: {
     requestsMetadata: FailuresRequestBuilderRequestsMetadata,

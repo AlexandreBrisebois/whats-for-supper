@@ -76,6 +76,15 @@ export async function setupCommonRoutes(
       ...ctx.servingMock,
       readFamilyCount: ctx.readFamilyCount,
       groceryRows: ctx.groceryRows,
+      captureState: {
+        getPace: () => ctx.capturePace,
+        getActivity: () => ctx.captureActivity,
+        getRecordedCaptures: () => ctx.recordedCaptures,
+        getBatchFlushCalls: () => ctx.batchFlushCalls,
+        getHeroRegenerateRequests: () => ctx.heroRegenerateRequests,
+        markCaptureReady: ctx.markCaptureReady,
+        emitHeroUpdated: ctx.emitHeroUpdated,
+      },
     };
   });
 }

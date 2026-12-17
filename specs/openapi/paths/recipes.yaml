@@ -96,6 +96,10 @@
                 rating: { type: integer, minimum: 0, maximum: 3, default: 0 }
                 finishedDishImageIndex: { type: integer, default: -1 }
                 notes: { type: [string, 'null'] }
+                processingPace:
+                  type: string
+                  enum: [fast, economy]
+                  description: Optional per-capture processing pace; omitted inherits household capture_pace (default economy).
                 images:
                   type: array
                   items:
@@ -807,7 +811,13 @@
     get:
       parameters:
         - $ref: '#/components/parameters/DemoMediaGeneration'
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: { type: string }
+          description: Optional ETag validator for conditional hero image revalidation.
       summary: Get recipe hero image
+      description: Returns the current plated AI hero asset with ETag and Cache-Control public, max-age=60, must-revalidate so batched hero regenerations refresh cleanly.
       responses:
         '412':
           description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
@@ -823,8 +833,18 @@
           headers:
             X-Demo-Generation:
               $ref: '#/components/headers/DemoGeneration'
+            ETag:
+              description: Entity tag derived from the current hero asset for conditional revalidation
+              schema: { type: string }
+            Cache-Control:
+              description: Revalidatable cache directive (public, max-age=60, must-revalidate)
+              schema: { type: string }
           description: Image binary data
           content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
             image/jpeg:
               schema:
                 type: string
@@ -833,6 +853,19 @@
               schema:
                 type: string
                 format: binary
+        '304':
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+            ETag:
+              description: Matching entity tag for the unchanged hero asset
+              schema: { type: string }
+            Cache-Control:
+              description: Revalidatable cache directive (public, max-age=60, must-revalidate)
+              schema: { type: string }
+          description: Hero image unchanged for the supplied If-None-Match ETag
+        '404':
+          description: Hero image not found
 
   /api/recipes/{id}/originals:
     parameters:
@@ -893,7 +926,8 @@
         required: true
         schema: { type: string, format: uuid }
     post:
-      summary: Force regeneration of the recipe hero image
+      summary: Queue batched regeneration of the recipe hero image
+      description: Dispatches recipe-hero-regeneration on batched economy execution by default. Keeps isReady true and retains the existing hero.webp until the replacement completes and broadcasts hero_updated.
       operationId: regenerateRecipeHero
       tags: [Recipes]
       responses:

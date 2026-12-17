@@ -129,7 +129,7 @@ public class HybridSearchTests : IAsyncLifetime
 
 
     [Fact]
-    public async Task BackfillAsync_ProcessesPendingDocuments()
+    public async Task SearchIndexWorkflow_ProcessesPendingDocuments()
     {
         using var scope = _factory.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();

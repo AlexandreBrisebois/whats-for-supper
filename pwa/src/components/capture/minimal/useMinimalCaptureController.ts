@@ -12,12 +12,16 @@ import { usePhotoCaptureFlow } from './usePhotoCaptureFlow';
 import { useBundleImportFlow } from './useBundleImportFlow';
 import { useUrlCaptureFlow } from './useUrlCaptureFlow';
 import { useDescribeCaptureFlow } from './useDescribeCaptureFlow';
+import { useSharedRapidCaptureSession } from './useRapidCaptureSession';
+import type { CapturePace } from '@/lib/api/settings';
 
 export interface CaptureCompletionOptions {
   gotoDescription?: string;
   recipeId?: string | null;
   pendingName?: string;
   addPending?: boolean;
+  stayOnCapture?: boolean;
+  processingPace?: CapturePace;
 }
 
 export interface MinimalCaptureProps {
@@ -93,6 +97,7 @@ export function useMinimalCaptureController({
   const isGoto = intent === 'goto';
   const memberId = useFamilyStore((state) => state.selectedFamilyMemberId);
   const pdfSelection = usePdfCaptureStore((state) => state.selection);
+  const session = useSharedRapidCaptureSession(!preparedOnly);
 
   const navigateTo = useCallback(
     (target: string) => {
@@ -133,12 +138,16 @@ export function useMinimalCaptureController({
     [familySettings, isGoto, loadGoTo, saveGoTo]
   );
 
+  const resetDraftsRef = useRef<() => void>(() => {});
+
   const onComplete = useCallback(
     async ({
       gotoDescription,
       recipeId,
       pendingName,
       addPending = false,
+      stayOnCapture = false,
+      processingPace,
     }: CaptureCompletionOptions = {}) => {
       if (gotoDescription !== undefined) {
         await appendGotoItem(gotoDescription, recipeId ?? undefined);
@@ -148,131 +157,109 @@ export function useMinimalCaptureController({
           .getState()
           .addPending(pendingName ? { recipeId, name: pendingName } : { recipeId });
       }
+      if (stayOnCapture && !isGoto && recipeId) {
+        session.recordSaved(processingPace ?? session.processingPace, true);
+        resetCapture?.();
+        resetDraftsRef.current();
+        return;
+      }
+      if (recipeId) {
+        session.recordSaved(processingPace ?? session.processingPace, false);
+      }
       navigateTo(returnTarget);
     },
-    [appendGotoItem, navigateTo, returnTarget]
+    [appendGotoItem, isGoto, navigateTo, resetCapture, returnTarget, session]
   );
 
-  const {
-    urlInput,
-    setUrlInput,
-    showUrlReview,
-    setShowUrlReview,
-    isUrlCapturing,
-    urlCaptureError,
-    handleUrlCapture,
-    resetUrlState,
-  } = useUrlCaptureFlow({
+  const urlFlow = useUrlCaptureFlow({
     locale,
     initialUrlInput: extractedUrl || '',
     initialShowUrlReview: !!extractedUrl,
     submitUrl,
+    processingPace: session.processingPace,
     onComplete,
   });
 
-  const {
-    describeName,
-    setDescribeName,
-    describeText,
-    setDescribeText,
-    showDescribe,
-    setShowDescribe,
-    isDescribing,
-    describeError,
-    handleDescribeSubmit,
-    resetDescribeState,
-  } = useDescribeCaptureFlow({
+  const describeFlow = useDescribeCaptureFlow({
     locale,
     initialShowDescribe: mode === 'describe',
+    processingPace: session.processingPace,
     onComplete,
   });
 
-  const {
-    duplicateRecipeId,
-    setDuplicateRecipeId,
-    fileDuplicate,
-    setFileDuplicate,
-    urlDuplicate,
-    describeDuplicate,
-    checkBundleDuplicate,
-    clearDuplicates,
-  } = useDuplicateRecipeCheck({ urlInput, describeName });
+  const duplicates = useDuplicateRecipeCheck({
+    urlInput: urlFlow.urlInput,
+    describeName: describeFlow.describeName,
+  });
 
-  const {
-    fileInputRef,
-    galleryInputRef,
-    photoEntries,
-    photoUrlMap,
-    isPhotoSubmitPending,
-    showPhotoUploadOverlay,
-    isDragging,
-    handleCapture,
-    handleGallery,
-    handleFileChange,
-    handleDragOver,
-    handleDragLeave,
-    handleDrop,
-    handleSave,
-  } = usePhotoCaptureFlow({
+  const { resetUrlState } = urlFlow;
+  const { resetDescribeState } = describeFlow;
+  const { clearDuplicates } = duplicates;
+
+  useEffect(() => {
+    resetDraftsRef.current = () => {
+      resetUrlState();
+      resetDescribeState();
+      clearDuplicates();
+    };
+  }, [resetUrlState, resetDescribeState, clearDuplicates]);
+
+  const photoFlow = usePhotoCaptureFlow({
     mode,
     preparedOnly,
+    isGoto,
     bundlePickerRequested,
     images,
     addImage,
+    resetCapture,
     isSubmitting,
     submitRecipe,
+    processingPace: session.processingPace,
+    recordSaved: session.recordSaved,
     appendGotoItem,
     returnTarget,
     onNavigate: navigateTo,
   });
 
-  const {
-    recipeFileInputRef,
-    parsedBundle,
-    selectedBundleFileName,
-    bundleImportError,
-    setBundleImportError,
-    isBundleSubmitting,
-    bundleRating,
-    setBundleRating,
-    bundleNotes,
-    setBundleNotes,
-    bundleStepsExpanded,
-    setBundleStepsExpanded,
-    handleRecipeFileImport,
-    handleRecipeBundleFileChange,
-    handleAcceptBundle,
-    resetBundleState,
-  } = useBundleImportFlow({
+  const bundleFlow = useBundleImportFlow({
     locale,
     preparedOnly,
     isGoto,
     memberId,
     bundlePickerRequestedRef: bundlePickerRequested,
     resetCapture,
-    checkBundleDuplicate,
-    setFileDuplicate,
-    setShowDescribe,
-    setShowUrlReview,
+    checkBundleDuplicate: duplicates.checkBundleDuplicate,
+    setFileDuplicate: duplicates.setFileDuplicate,
+    setShowDescribe: describeFlow.setShowDescribe,
+    setShowUrlReview: urlFlow.setShowUrlReview,
     returnTarget,
     onNavigate: navigateTo,
   });
 
   const isAnySubmitting =
-    isSubmitting || isPhotoSubmitPending || isUrlCapturing || isDescribing || isBundleSubmitting;
+    isSubmitting ||
+    photoFlow.isPhotoSubmitPending ||
+    urlFlow.isUrlCapturing ||
+    describeFlow.isDescribing ||
+    bundleFlow.isBundleSubmitting;
 
   const handleCancelCapture = () => {
     if (isAnySubmitting) return;
+    session.flushIfNeeded();
     resetCapture?.();
-    resetDescribeState();
-    resetUrlState();
-    resetBundleState();
-    clearDuplicates();
+    describeFlow.resetDescribeState();
+    urlFlow.resetUrlState();
+    bundleFlow.resetBundleState();
+    duplicates.clearDuplicates();
     navigateTo(returnTarget);
   };
 
   return {
     locale,
+    savedCount: session.savedCount,
+    isNoRush: session.isNoRush,
+    showPrepareNowHint: session.showPrepareNowHint,
+    setNoRush: session.setNoRush,
     ids: {
       photoNotesId,
       urlInputId,
@@ -282,24 +269,15 @@ export function useMinimalCaptureController({
       bundleNotesId,
     },
     refs: {
-      fileInputRef,
-      galleryInputRef,
-      recipeFileInputRef,
+      fileInputRef: photoFlow.fileInputRef,
+      galleryInputRef: photoFlow.galleryInputRef,
+      recipeFileInputRef: bundleFlow.recipeFileInputRef,
     },
     isGoto,
     pdfSelection,
     images,
-    photoEntries,
-    photoUrlMap,
     removeImage,
     isSubmitting,
-    isPhotoSubmitPending,
-    showPhotoUploadOverlay,
-    isUrlCapturing,
-    urlCaptureError,
-    isDescribing,
-    describeError,
-    isBundleSubmitting,
     isAnySubmitting,
     error,
     rating,
@@ -308,44 +286,11 @@ export function useMinimalCaptureController({
     setNotes,
     selectedDishPhotoIndex,
     setSelectedDishPhotoIndex,
-    urlInput,
-    setUrlInput,
-    describeName,
-    setDescribeName,
-    describeText,
-    setDescribeText,
-    showDescribe,
-    setShowDescribe,
-    showUrlReview,
-    setShowUrlReview,
-    isDragging,
-    parsedBundle,
-    selectedBundleFileName,
-    bundleImportError,
-    setBundleImportError,
-    bundleRating,
-    setBundleRating,
-    bundleNotes,
-    setBundleNotes,
-    bundleStepsExpanded,
-    setBundleStepsExpanded,
-    duplicateRecipeId,
-    setDuplicateRecipeId,
-    fileDuplicate,
-    urlDuplicate,
-    describeDuplicate,
-    handleUrlCapture,
-    handleCapture,
-    handleGallery,
-    handleRecipeFileImport,
-    handleFileChange,
-    handleRecipeBundleFileChange,
-    handleDragOver,
-    handleDragLeave,
-    handleDrop,
-    handleSave,
-    handleAcceptBundle,
-    handleDescribeSubmit,
+    ...photoFlow,
+    ...urlFlow,
+    ...describeFlow,
+    ...bundleFlow,
+    ...duplicates,
     handleCancelCapture,
   };
 }

@@ -551,7 +551,7 @@ public class RecipeControllerTests : IAsyncLifetime
             response.Headers.TryGetValues("Cache-Control", out var values),
             "Cache-Control header is absent — Bug 2 confirmed: hero endpoint does not set Cache-Control"
         );
-        Assert.Equal("public, max-age=31536000, immutable", string.Join(", ", values!));
+        Assert.Equal(CacheControlHeaderValue.Parse("public, max-age=60, must-revalidate"), CacheControlHeaderValue.Parse(string.Join(", ", values!)));
     }
 
     [Fact]

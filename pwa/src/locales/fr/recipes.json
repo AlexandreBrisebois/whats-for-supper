@@ -186,8 +186,13 @@
     "reindex": "Réindexer",
     "reindexQueued": "Ajoutée à la file d’indexation de recherche.",
     "reindexError": "Impossible de lancer la réindexation de cette recette. Réessayez.",
-    "regeneratingHero": "Régénération de l'image...",
-    "regenerateFailed": "Échec du lancement de la régénération",
+    "heroRefreshQueuedTitle": "Nouvelle image en file",
+    "heroRefreshQueuedDetail": "Mise à jour automatique d’ici 24 h",
+    "heroRefreshQueuedShort": "En file",
+    "heroRefreshFailed": "Impossible de mettre l’image en file. Réessayez.",
+    "regenerateHeroLabel": "Régénérer l’image",
+    "takeNewPhotoLabel": "Prendre une nouvelle photo",
+    "takePhotoForHero": "Prendre une photo pour l’image principale",
     "uploadFailed": "Échec de l'envoi de la photo",
     "name": "Nom",
     "notes": "Notes",
@@ -324,5 +329,19 @@
     "backgroundHint": "La recherche par mots-clés reste active pendant la réindexation en arrière-plan.",
     "queued": "Réindexation en arrière-plan… (mise à jour en direct)",
     "triggerError": "Impossible de démarrer la réindexation. La recherche par mots-clés fonctionne toujours ; réessayez."
+  },
+  "capturePace": {
+    "title": "Vitesse d’ajout",
+    "subtitle": "Choisissez la vitesse de préparation des nouvelles recettes.",
+    "fast": "Rapide",
+    "economy": "Sans presse",
+    "fastHelper": "Préparée tout de suite (~2 min). Idéal pour ce soir.",
+    "economyHelper": "Prête demain (coût IA réduit). Vous pouvez décocher Sans presse lors de l’ajout.",
+    "regenNote": "La régénération d’une photo se fait toujours durant la nuit.",
+    "loading": "Chargement de la vitesse d’ajout…",
+    "loadError": "Impossible de charger la vitesse d’ajout. Réessayez.",
+    "saveError": "Impossible d’enregistrer la vitesse d’ajout. Réessayez.",
+    "demoTitle": "Mode démo actif",
+    "demoBody": "La préparation IA est désactivée en mode démo. Votre choix est enregistré pour le mode réel."
   }
 }

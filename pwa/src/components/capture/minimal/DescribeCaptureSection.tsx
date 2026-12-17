@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
 import { CaptureHeader } from '../CaptureHeader';
+import { CaptureSaveDock, type CaptureDockAction } from './CaptureSaveDock';
 import {
   CAPTURE_ALERT_CLASS,
   CAPTURE_DUPLICATE_CARD_CLASS,
@@ -19,9 +19,14 @@ interface DescribeCaptureSectionProps {
   describeDuplicate: RecipeDto | null;
   describeError: string | null;
   isDescribing: boolean;
+  pendingDescribeAction?: CaptureDockAction | null;
   isAnySubmitting: boolean;
+  savedCount?: number;
+  isNoRush: boolean;
+  showPrepareNowHint: boolean;
+  onNoRushChange: (checked: boolean) => void;
   onCancel: () => void;
-  onSubmit: () => void;
+  onSubmit: (action?: CaptureDockAction) => void;
   onViewDuplicate: (id: string | null) => void;
   locale: 'en' | 'fr';
 }
@@ -36,7 +41,12 @@ export function DescribeCaptureSection({
   describeDuplicate,
   describeError,
   isDescribing,
+  pendingDescribeAction = null,
   isAnySubmitting,
+  savedCount = 0,
+  isNoRush,
+  showPrepareNowHint,
+  onNoRushChange,
   onCancel,
   onSubmit,
   onViewDuplicate,
@@ -51,6 +61,7 @@ export function DescribeCaptureSection({
           "Give it a name and we'll draft the full recipe with AI.",
           locale
         )}
+        savedCount={savedCount}
         onCancel={onCancel}
         cancelDisabled={isAnySubmitting}
       />
@@ -120,19 +131,19 @@ export function DescribeCaptureSection({
         </p>
       )}
 
-      <Button
-        variant="primary"
-        fullWidth
-        size="lg"
-        data-testid="capture-synthesize-btn"
+      <CaptureSaveDock
+        primaryTestId="capture-synthesize-btn"
+        onSave={() => onSubmit('save')}
+        onAddAnother={() => onSubmit('addAnother')}
+        isNoRush={isNoRush}
+        showPrepareNowHint={showPrepareNowHint}
+        onNoRushChange={onNoRushChange}
         isLoading={isDescribing}
+        loadingAction={pendingDescribeAction}
         loadingText={t('capture.buildingRecipe', 'Building your recipe…', locale)}
-        onClick={onSubmit}
         disabled={!describeName.trim() || isDescribing}
-        className="rounded-[2rem] py-6 text-lg font-bold shadow-sm"
-      >
-        {t('capture.saveAndBuild', 'Save & build recipe', locale)}
-      </Button>
+        locale={locale}
+      />
     </div>
   );
 }

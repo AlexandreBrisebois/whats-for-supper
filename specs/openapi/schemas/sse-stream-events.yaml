@@ -17,6 +17,8 @@
           fill_the_gap_invalidated: '#/components/schemas/FillTheGapInvalidatedEvent'
           recipe_ready: '#/components/schemas/RecipeReadyEvent'
           recipe_failed: '#/components/schemas/RecipeFailedEvent'
+          capture_step_updated: '#/components/schemas/CaptureStepUpdatedEvent'
+          hero_updated: '#/components/schemas/HeroUpdatedEvent'
           grocery_updated: '#/components/schemas/GroceryUpdatedEvent'
           grocery_extras_updated: '#/components/schemas/GroceryExtrasUpdatedEvent'
           discovery_nudge: '#/components/schemas/DiscoveryNudgeEvent'
@@ -133,6 +135,27 @@
               properties:
                 name: { type: string, nullable: true }
                 imageUrl: { type: string, nullable: true }
+
+    CaptureStepUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [workflowInstanceId, stepName]
+          properties:
+            workflowInstanceId: { type: string, format: uuid }
+            recipeId: { type: [string, 'null'], format: uuid }
+            stepName: { type: string }
+            stepLabel: { type: [string, 'null'] }
+
+    HeroUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [recipeId, updatedAt]
+          properties:
+            recipeId: { type: string, format: uuid }
+            etag: { type: [string, 'null'] }
+            updatedAt: { type: string, format: date-time }
 
     GroceryUpdatedEvent:
       allOf:

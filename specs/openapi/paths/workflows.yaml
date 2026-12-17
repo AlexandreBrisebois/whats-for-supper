@@ -132,6 +132,51 @@
                     updatedAt: '2026-04-26T09:45:00Z'
                     taskCount: 3
 
+  /api/workflows/resume-paused:
+    post:
+      summary: Resume every paused workflow as one batch
+      description: >-
+        Requeues the failed tasks of every Paused workflow instance with a fresh retry budget, keeping completed work.
+        Workflows that overwrite stored data (database, disk and demo restores, recipe imports from an export and demo
+        baseline capture) are never resumed here and are returned in skipped; reset their task individually instead.
+        A workflow that cannot be resumed does not stop the others.
+      operationId: resumePausedWorkflows
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '403':
+          description: Demo mode prohibits resuming paused workflows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Every resumable paused workflow was requeued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WorkflowResumeResultDto' }
+              example:
+                data:
+                  resumedWorkflows: 31
+                  resumedTasks: 31
+                  skipped:
+                    - instanceId: '550e8400-e29b-41d4-a716-446655440012'
+                      workflowId: 'db-restore'
+                      reason: 'overwrites_data'
+
   /api/workflows/tasks/{taskId}/diagnostics:
     get:
       summary: Get internal failure diagnostics for a workflow task

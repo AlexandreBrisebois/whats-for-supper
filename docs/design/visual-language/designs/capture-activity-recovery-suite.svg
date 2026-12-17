@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1760" viewBox="0 0 1440 1760" role="img" aria-labelledby="suite-title suite-desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2480" viewBox="0 0 1440 2480" role="img" aria-labelledby="suite-title suite-desc">
   <title id="suite-title">Capture Progress, Failure Recovery &amp; Success Visual Design Suite (Family Cookbook Era 3)</title>
-  <desc id="suite-desc">Complete Era 3 visual design specification for Journey 1: pure /capture entry, Home Capture Activity Bar with Sheet A progress bar supporting single and multiple parallel imports (no + Add another), Capture Activity Sheet across parallel imports, inline Delete confirmation, enrichment paused, neutral Details copied, and auto-close back to Home (zero global floating toasts or off-Home banners), plus French 320px reflow and High Contrast AAA adaptation.</desc>
+  <desc id="suite-desc">Complete Era 3 visual design specification for Journey 1: pure /capture entry, Home Capture Activity Bar with Sheet A progress bar supporting single and multiple parallel imports, calm non-spinning queued_batch stage with original card thumbnail, Process now live promotion, and Send batch now flush, Capture Activity Sheet across parallel imports, inline Delete confirmation, enrichment paused, neutral Details copied, and auto-close back to Home, plus French 320px reflow and High Contrast AAA adaptation.</desc>
 
   <defs>
     <filter id="sheetShadow" x="-12%" y="-10%" width="124%" height="126%">
@@ -21,7 +21,7 @@
   </style>
 
   <!-- Canvas -->
-  <rect x="0" y="0" width="1440" height="1760" fill="#FDFCF0"/>
+  <rect x="0" y="0" width="1440" height="2480" fill="#FDFCF0"/>
 
   <!-- ====================================================================== -->
   <!-- HEADER                                                                 -->
@@ -359,49 +359,186 @@
   </g>
 
   <!-- ====================================================================== -->
-  <!-- SECTION 3 · FRENCH EXPANSION PROOF & HIGH CONTRAST AAA (2 WIDE PANELS) -->
+  <!-- SECTION 3 · CALM BACKGROUND QUEUE (queued_batch · D1, D5, D6)         -->
   <!-- ====================================================================== -->
-  <text x="40" y="1256" font-size="18" font-weight="700" fill="#28231F" class="heading">3. Bilingual French Expansion Proof (320px reflow) &amp; High Contrast AAA Adaptation</text>
+  <text x="40" y="1254" font-size="18" font-weight="700" fill="#28231F" class="heading">3. Calm Background Queue (queued_batch Bar &amp; Sheet Group · Original Thumbnail · Process Now · Send Batch Now)</text>
+
+  <!-- Left Frame: Home CaptureActivityBar (queued_batch calm non-spinning states) -->
+  <g transform="translate(40, 1274)">
+    <rect x="0" y="0" width="668" height="634" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="318" height="26" rx="13" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="179" y="33.5" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Home Bar · Calm queued_batch (Zero spinner)</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">D5 · D6</text>
+
+    <!-- Variant A: Queue only -->
+    <text x="20" y="72" font-size="13" font-weight="700" fill="#28231F">Variant A · Background queue only</text>
+    <rect x="20" y="84" width="396" height="60" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.5" filter="url(#softShadow)"/>
+    <circle cx="50" cy="114" r="16" fill="#F9ECE9"/>
+    <g fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round">
+      <path d="M50 108 v12 M44 114 h12"/>
+    </g>
+    <text x="76" y="110" font-size="14" font-weight="800" fill="#28231F" class="heading">Capture a Recipe</text>
+    <text x="76" y="126" font-size="12" font-weight="500" fill="#6E645B">Snap, paste, upload, or describe</text>
+
+    <!-- Calm non-spinning queued_batch bar -->
+    <rect x="20" y="156" width="396" height="74" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <circle cx="48" cy="193" r="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <g transform="translate(40, 185) scale(0.6667)" fill="none" stroke="#4E6E52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+    </g>
+    <text x="72" y="188" font-size="14" font-weight="800" fill="#28231F" class="heading">14 recipes queued</text>
+    <text x="72" y="207" font-size="12" font-weight="500" fill="#6E645B">Usually ready overnight · Tap to inspect</text>
+    <path d="M392 187 L398 193 L392 199" fill="none" stroke="#9B9085" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Variant B: Mixed Live + Queue -->
+    <text x="20" y="266" font-size="13" font-weight="700" fill="#28231F">Variant B · Mixed Live + Background queue</text>
+    <rect x="20" y="278" width="396" height="114" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <circle cx="38" cy="302" r="4.5" fill="#B85542"/>
+    <text x="52" y="306" font-size="14" font-weight="800" fill="#28231F" class="heading">Preparing 2 recipes</text>
+    <path d="M392 296 L398 302 L392 308" fill="none" stroke="#9B9085" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="36" y="328" font-size="12" font-weight="600" fill="#6E645B">Step 2 of 3 · Indexing for search…</text>
+    <rect x="36" y="338" width="364" height="7" rx="3.5" fill="#F3EFEA"/>
+    <rect x="36" y="338" width="210" height="7" rx="3.5" fill="#B85542"/>
+    <line x1="36" y1="358" x2="400" y2="358" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="36" y="378" font-size="12" font-weight="700" fill="#4E6E52">12 queued overnight · Usually ready by morning</text>
+
+    <!-- Honest expectation summary -->
+    <rect x="20" y="416" width="396" height="194" rx="18" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.2"/>
+    <text x="36" y="444" font-size="14" font-weight="800" fill="#28231F" class="heading">Why non-spinning?</text>
+    <text x="36" y="468" font-size="12" fill="#28231F">• 12-hour spinners feel broken or stuck.</text>
+    <text x="36" y="488" font-size="12" fill="#28231F">• Static Garden clock icon + human-time copy</text>
+    <text x="46" y="505" font-size="12" fill="#6E645B">(“Usually ready overnight”) builds calm trust.</text>
+    <text x="36" y="528" font-size="12" fill="#28231F">• Recipes stay is_ready = false until batched</text>
+    <text x="46" y="545" font-size="12" fill="#6E645B">extraction + AI hero.webp finish (D5).</text>
+    <text x="36" y="568" font-size="12" font-weight="700" fill="#A44A37">• 1 tap opens CaptureActivitySheet to promote.</text>
+
+    <!-- Annotation column -->
+    <g transform="translate(432, 54)">
+      <rect x="0" y="0" width="216" height="556" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Bar Rules</text>
+      <text x="16" y="58" font-size="12" font-weight="700" fill="#4E6E52">1. Zero spinner anxiety</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">Never animate a progress</text>
+      <text x="16" y="93" font-size="12" fill="#6E645B">spinner for queued_batch.</text>
+      <line x1="16" y1="114" x2="200" y2="114" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="140" font-size="12" font-weight="700" fill="#A44A37">2. Priority order</text>
+      <text x="16" y="158" font-size="12" fill="#6E645B">1. Needs attention (failed)</text>
+      <text x="16" y="175" font-size="12" fill="#6E645B">2. Live preparing / indexing</text>
+      <text x="16" y="192" font-size="12" fill="#6E645B">3. Searchable · Enriching</text>
+      <text x="16" y="209" font-size="12" fill="#6E645B">4. Queued overnight</text>
+      <line x1="16" y1="230" x2="200" y2="230" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="256" font-size="12" font-weight="700" fill="#28231F">3. Zero billing jargon</text>
+      <text x="16" y="274" font-size="12" fill="#6E645B">Never say “Gemini Batch”</text>
+      <text x="16" y="291" font-size="12" fill="#6E645B">or “Flex tier” on Home.</text>
+    </g>
+  </g>
+
+  <!-- Right Frame: CaptureActivitySheet QueuedBatchCapturesGroup -->
+  <g transform="translate(732, 1274)">
+    <rect x="0" y="0" width="668" height="634" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="16" width="330" height="26" rx="13" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="185" y="33.5" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Sheet · QueuedBatchCapturesGroup</text>
+    <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Process now · Flush</text>
+
+    <rect x="20" y="54" width="396" height="556" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
+    <text x="38" y="88" font-size="20" font-weight="800" fill="#28231F" class="heading">Capture activity</text>
+    <rect x="352" y="61" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <path d="M370 79 L382 91 M382 79 L370 91" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
+    <line x1="38" y1="116" x2="398" y2="116" stroke="#E5DFD7" stroke-width="1"/>
+
+    <!-- Group Header + Start overnight run (clearly distinct from Process now ~2 min) -->
+    <text x="38" y="144" font-size="13" font-weight="800" fill="#4E6E52">Queued overnight (14)</text>
+    <rect x="196" y="122" width="202" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="297" y="143" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Start overnight run</text>
+    <text x="297" y="159" font-size="12" fill="#6E645B" text-anchor="middle">(up to 24h)</text>
+
+    <!-- Item 1: collecting (original photo thumbnail + Process now) -->
+    <rect x="38" y="182" width="360" height="142" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <rect x="52" y="196" width="48" height="48" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="76" y="224" font-size="12" font-weight="700" fill="#A44A37" text-anchor="middle">Card</text>
+    <text x="112" y="216" font-size="14.5" font-weight="800" fill="#28231F" class="heading">Aunt Marie’s Tourtière</text>
+    <text x="112" y="235" font-size="12" font-weight="600" fill="#6E645B">Waiting for next batch</text>
+    <rect x="52" y="260" width="332" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.3"/>
+    <text x="218" y="289" font-size="13" font-weight="700" fill="#A44A37" text-anchor="middle">Process now (~2 min)</text>
+
+    <!-- Item 2: submitted (original photo thumbnail + Process now) -->
+    <rect x="38" y="338" width="360" height="142" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <rect x="52" y="352" width="48" height="48" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="76" y="380" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Card</text>
+    <text x="112" y="372" font-size="14.5" font-weight="800" fill="#28231F" class="heading">Maple Glazed Salmon</text>
+    <text x="112" y="391" font-size="12" font-weight="600" fill="#4E6E52">Sent for background processing · Up to 24h</text>
+    <rect x="52" y="416" width="332" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.3"/>
+    <text x="218" y="445" font-size="13" font-weight="700" fill="#A44A37" text-anchor="middle">Process now (~2 min)</text>
+
+    <text x="38" y="512" font-size="12" fill="#6E645B">Original card photo stays visible inside this sheet</text>
+    <text x="38" y="529" font-size="12" fill="#6E645B">only; /recipes waits for plated AI hero.webp (D5).</text>
+
+    <!-- Annotation column -->
+    <g transform="translate(432, 54)">
+      <rect x="0" y="0" width="216" height="556" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">Escape Hatches</text>
+      <text x="16" y="58" font-size="12" font-weight="700" fill="#A44A37">1. Original thumbnail</text>
+      <text x="16" y="76" font-size="12" fill="#6E645B">48×48 rounded-xl card</text>
+      <text x="16" y="93" font-size="12" fill="#6E645B">photo proves work is saved</text>
+      <text x="16" y="110" font-size="12" fill="#6E645B">while is_ready = false.</text>
+      <line x1="16" y1="130" x2="200" y2="130" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="156" font-size="12" font-weight="700" fill="#A44A37">2. Process now (min-h-12)</text>
+      <text x="16" y="174" font-size="12" fill="#6E645B">POST /captures/{id}/</text>
+      <text x="16" y="191" font-size="12" fill="#6E645B">process-now promotes both</text>
+      <text x="16" y="208" font-size="12" fill="#6E645B">extraction + GenerateHero</text>
+      <text x="16" y="225" font-size="12" fill="#6E645B">to Fast Live immediately.</text>
+      <line x1="16" y1="246" x2="200" y2="246" stroke="#E5DFD7" stroke-width="1"/>
+      <text x="16" y="272" font-size="12" font-weight="700" fill="#4E6E52">3. Start overnight run (D6)</text>
+      <text x="16" y="290" font-size="12" fill="#6E645B">POST /captures/batch/flush</text>
+      <text x="16" y="307" font-size="12" fill="#6E645B">starts up-to-24h queue run</text>
+      <text x="16" y="324" font-size="12" fill="#6E645B">without waiting 10 min.</text>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- SECTION 4 · FRENCH EXPANSION PROOF & HIGH CONTRAST AAA (2 WIDE PANELS) -->
+  <!-- ====================================================================== -->
+  <text x="40" y="1940" font-size="18" font-weight="700" fill="#28231F" class="heading">4. Bilingual French Expansion Proof (320px reflow) &amp; High Contrast AAA Adaptation</text>
 
   <!-- Panel 1: French Expansion Proof -->
-  <g transform="translate(40, 1276)">
-    <rect x="0" y="0" width="668" height="448" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+  <g transform="translate(40, 1960)">
+    <rect x="0" y="0" width="668" height="492" rx="28" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
     <rect x="20" y="16" width="270" height="26" rx="13" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <text x="155" y="33.5" font-size="12" font-weight="700" fill="#28231F" text-anchor="middle">French Expansion · 320px Reflow</text>
     <text x="648" y="33.5" font-size="12" font-weight="600" fill="#4E6E52" text-anchor="end">min-h-12 wrapping · Zero truncation</text>
 
     <!-- 320px viewport column -->
-    <rect x="20" y="56" width="320" height="372" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
-    <text x="34" y="80" font-size="12" font-weight="700" fill="#6E645B">320px PHONE WIDTH</text>
+    <rect x="20" y="56" width="320" height="416" rx="20" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#softShadow)"/>
+    <text x="34" y="80" font-size="12" font-weight="700" fill="#6E645B">320px phone width (FR)</text>
 
     <!-- FR Home Bar (with progress bar) -->
-    <rect x="32" y="92" width="296" height="72" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <rect x="32" y="92" width="296" height="68" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
     <text x="46" y="114" font-size="12.5" font-weight="700" fill="#28231F">Préparation de 3 recettes</text>
     <text x="46" y="132" font-size="12" fill="#6E645B">1 indexée · 2 en préparation ›</text>
-    <rect x="46" y="144" width="268" height="7" rx="3.5" fill="#F3EFEA"/>
-    <rect x="46" y="144" width="146" height="7" rx="3.5" fill="#B85542"/>
+    <rect x="46" y="142" width="268" height="7" rx="3.5" fill="#F3EFEA"/>
+    <rect x="46" y="142" width="146" height="7" rx="3.5" fill="#B85542"/>
+
+    <!-- FR queued_batch Bar -->
+    <rect x="32" y="170" width="296" height="60" rx="14" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.2"/>
+    <text x="46" y="194" font-size="12.5" font-weight="700" fill="#28231F">14 recettes en file</text>
+    <text x="46" y="213" font-size="12" fill="#6E645B">Prêtes d’ici demain ›</text>
+
+    <!-- FR Process now & Send batch now -->
+    <rect x="32" y="240" width="296" height="48" rx="12" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="180" y="269" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">Traiter maintenant</text>
+    <rect x="32" y="296" width="296" height="48" rx="12" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="180" y="325" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">Lancer le traitement (24 h)</text>
 
     <!-- FR Inline Confirm Card -->
-    <rect x="32" y="176" width="296" height="142" rx="16" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
-    <text x="44" y="198" font-size="12" font-weight="700" fill="#A44A37">Confirmation · min-h-12 flex-wrap</text>
-    <text x="44" y="218" font-size="12" fill="#28231F">Supprimer cette capture échouée et</text>
-    <text x="44" y="234" font-size="12" fill="#28231F">ses fichiers inachevés?</text>
-    <rect x="44" y="250" width="118" height="52" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
-    <text x="103" y="280" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">Annuler</text>
-    <rect x="170" y="250" width="146" height="52" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
-    <text x="243" y="280" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">Supprimer</text>
-
-    <!-- FR Searchable Card (tappable ChevronRight + single Retry enrichment) -->
-    <rect x="32" y="328" width="296" height="86" rx="16" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1.2"/>
-    <rect x="44" y="340" width="248" height="24" rx="12" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-    <text x="168" y="356" font-size="12" font-weight="700" fill="#4E6E52" text-anchor="middle">Cherchable · Enrichissement</text>
-    <path d="M306 346 L312 352 L306 358" fill="none" stroke="#4E6E52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="44" y="372" width="272" height="34" rx="10" fill="#B85542"/>
-    <text x="180" y="393.5" font-size="12" font-weight="700" fill="#FDFCF0" text-anchor="middle">↻ Réessayer l’enrichissement</text>
+    <rect x="32" y="354" width="296" height="106" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="44" y="376" font-size="12" fill="#28231F">Supprimer cette capture échouée?</text>
+    <rect x="44" y="394" width="128" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
+    <text x="108" y="423" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">Annuler</text>
+    <rect x="180" y="394" width="136" height="48" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
+    <text x="248" y="423" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">Supprimer</text>
 
     <!-- FR Spec Notes Column -->
     <g transform="translate(358, 56)">
-      <rect x="0" y="0" width="290" height="372" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+      <rect x="0" y="0" width="290" height="416" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
       <text x="18" y="30" font-size="14" font-weight="800" fill="#28231F" class="heading">FR Copy &amp; Layout Rules</text>
       <text x="18" y="56" font-size="12" font-weight="700" fill="#A44A37">1. Natural multi-line wrapping</text>
       <text x="18" y="74" font-size="12" fill="#6E645B">Use min-h-12 on text buttons; Copy &amp;</text>
@@ -411,64 +548,68 @@
       <text x="18" y="140" font-size="12" fill="#6E645B">• Cherchable (lexical search ready)</text>
       <text x="18" y="157" font-size="12" fill="#6E645B">• Enrichissement en cours (embeddings)</text>
       <text x="18" y="174" font-size="12" fill="#6E645B">• Enrichissement en pause (retryable)</text>
+      <text x="18" y="191" font-size="12" fill="#4E6E52" font-weight="600">• 14 recettes en file (Prêtes d’ici demain)</text>
 
-      <text x="18" y="206" font-size="12" font-weight="700" fill="#28231F">3. Clean full-width titles</text>
-      <text x="18" y="224" font-size="12" fill="#6E645B">No source-type badges next to titles</text>
+      <text x="18" y="224" font-size="12" font-weight="700" fill="#28231F">3. Queue escape hatches</text>
+      <text x="18" y="242" font-size="12" fill="#6E645B">• Traiter maintenant (min-h-12)</text>
+      <text x="18" y="259" font-size="12" fill="#6E645B">• Lancer le traitement (24 h) (min-h-12)</text>
 
-      <text x="18" y="256" font-size="12" font-weight="700" fill="#28231F">4. Neutral Copy status</text>
-      <text x="18" y="274" font-size="12" fill="#6E645B">• Copy icon (48×48, inline with Retry)</text>
-      <text x="18" y="291" font-size="12" fill="#6E645B">• “Détails copiés” (neutral text, ~1.5s)</text>
-      <text x="18" y="320" font-size="12" font-weight="700" fill="#28231F">5. /capture stays untouched</text>
-      <text x="18" y="338" font-size="12" fill="#6E645B">Focus returns to Home bar on close.</text>
+      <text x="18" y="292" font-size="12" font-weight="700" fill="#28231F">4. Neutral Copy status</text>
+      <text x="18" y="310" font-size="12" fill="#6E645B">• Copy icon (48×48, inline with Retry)</text>
+      <text x="18" y="327" font-size="12" fill="#6E645B">• “Détails copiés” (neutral text, ~1.5s)</text>
+      <text x="18" y="358" font-size="12" font-weight="700" fill="#28231F">5. Focus returns on close</text>
+      <text x="18" y="376" font-size="12" fill="#6E645B">Focus returns to Home bar on close.</text>
     </g>
   </g>
 
   <!-- Panel 2: High Contrast AAA Adaptation -->
-  <g transform="translate(732, 1276)">
-    <rect x="0" y="0" width="668" height="448" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.5"/>
-    <rect x="20" y="16" width="290" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
-    <text x="165" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA (:root[data-contrast=“high”])</text>
+  <g transform="translate(732, 1960)">
+    <rect x="0" y="0" width="668" height="492" rx="28" fill="#FAF8F5" stroke="#6E645B" stroke-width="1.5"/>
+    <rect x="20" y="16" width="326" height="26" rx="13" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.2"/>
+    <text x="183" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="middle">High Contrast AAA (:root[data-contrast=“high”])</text>
     <text x="648" y="33.5" font-size="12" font-weight="700" fill="#191512" text-anchor="end">≥7.0:1 text &amp; icons · Crisp #6E645B chrome</text>
 
     <!-- AAA Home Bar (white surface + crisp Hearth border) -->
-    <rect x="20" y="58" width="628" height="68" rx="18" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.6"/>
-    <circle cx="50" cy="92" r="14" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.4"/>
-    <text x="50" y="97" font-size="14" font-weight="800" fill="#7B3829" text-anchor="middle">!</text>
-    <text x="76" y="88" font-size="14.5" font-weight="800" fill="#7B3829">1 needs attention · 2 preparing</text>
-    <text x="76" y="108" font-size="12.5" font-weight="600" fill="#191512">Grandma’s Chili · #7B3829 on white (8.61:1)</text>
-    <path d="M620 86 L626 92 L620 98" fill="none" stroke="#7B3829" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="20" y="54" width="628" height="64" rx="18" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.6"/>
+    <circle cx="50" cy="86" r="14" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.4"/>
+    <text x="50" y="91" font-size="14" font-weight="800" fill="#7B3829" text-anchor="middle">!</text>
+    <text x="76" y="82" font-size="14.5" font-weight="800" fill="#7B3829">1 needs attention · 2 preparing</text>
+    <text x="76" y="102" font-size="12.5" font-weight="600" fill="#191512">Grandma’s Chili · #7B3829 on white (8.61:1)</text>
+    <path d="M620 80 L626 86 L620 92" fill="none" stroke="#7B3829" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 
-    <!-- AAA Failure Row (single [Retry][Copy][Trash] row, no source badge) -->
-    <rect x="20" y="140" width="356" height="222" rx="20" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.6"/>
-    <text x="36" y="166" font-size="15.5" font-weight="800" fill="#191512" class="heading">Grandma’s Chili</text>
-    <text x="36" y="188" font-size="12" font-weight="600" fill="#524A43">Couldn’t write recipe — AI timed out.</text>
+    <!-- AAA queued_batch Bar -->
+    <rect x="20" y="128" width="628" height="62" rx="18" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.6"/>
+    <text x="38" y="154" font-size="14" font-weight="800" fill="#191512">14 recipes queued · Usually ready overnight</text>
+    <text x="38" y="174" font-size="12" font-weight="600" fill="#524A43">Waiting for next batch · #191512 / #524A43 (8.68:1)</text>
 
-    <!-- AAA Single Action Row: [ RotateCcw + Retry ] [ Copy 48x48 ] [ Trash2 48x48 ] -->
-    <rect x="36" y="204" width="204" height="48" rx="14" fill="#7B3829"/>
-    <g transform="translate(52, 220) scale(0.66)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- AAA Failure & Process Now Row -->
+    <rect x="20" y="202" width="356" height="224" rx="20" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.6"/>
+    <text x="36" y="228" font-size="15.5" font-weight="800" fill="#191512" class="heading">Grandma’s Chili</text>
+    <text x="36" y="250" font-size="12" font-weight="600" fill="#524A43">Couldn’t write recipe — AI timed out.</text>
+
+    <rect x="36" y="266" width="204" height="48" rx="14" fill="#7B3829"/>
+    <g transform="translate(52, 282) scale(0.66)" fill="none" stroke="#FDFCF0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5"/>
     </g>
-    <text x="74" y="233" font-size="13" font-weight="700" fill="#FDFCF0">Retry (8.34:1)</text>
-    <rect x="248" y="204" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
-    <g transform="translate(264, 220) scale(0.68)" fill="none" stroke="#191512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <text x="74" y="295" font-size="13" font-weight="700" fill="#FDFCF0">Retry (8.34:1)</text>
+    <rect x="248" y="266" width="48" height="48" rx="14" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <g transform="translate(264, 282) scale(0.68)" fill="none" stroke="#191512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2"/>
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
     </g>
-    <rect x="304" y="204" width="50" height="48" rx="14" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.5"/>
+    <rect x="304" y="266" width="50" height="48" rx="14" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.5"/>
     <g fill="none" stroke="#7B3829" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M322 222 h14 M326 222 v-2 h6 v2 M324 222 l1 13 h8 l1 -13"/>
+      <path d="M322 284 h14 M326 284 v-2 h6 v2 M324 284 l1 13 h8 l1 -13"/>
     </g>
-    <text x="36" y="280" font-size="12.5" font-weight="700" fill="#524A43">Details copied (#524A43 · 8.42:1)</text>
 
-    <!-- AAA Searchable & Sunlight pills -->
-    <rect x="36" y="310" width="154" height="44" rx="12" fill="#F1F3EB" stroke="#324D36" stroke-width="1.5"/>
-    <text x="113" y="336.5" font-size="12" font-weight="700" fill="#324D36" text-anchor="middle">Searchable (8.34:1)</text>
-    <rect x="200" y="310" width="154" height="44" rx="12" fill="#FFFBE6" stroke="#8F6D01" stroke-width="1.5"/>
-    <text x="277" y="336.5" font-size="12" font-weight="700" fill="#664E01" text-anchor="middle">! Enrich paused (7.9:1)</text>
+    <!-- AAA Process now button -->
+    <rect x="36" y="328" width="320" height="48" rx="14" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.5"/>
+    <text x="196" y="357" font-size="13" font-weight="700" fill="#7B3829" text-anchor="middle">Process now · #7B3829 (8.61:1)</text>
+    <text x="36" y="406" font-size="12" font-weight="700" fill="#324D36">Searchable (8.34:1) · Enrich paused (7.9:1)</text>
 
     <!-- AAA Token Map Table -->
-    <g transform="translate(392, 150)">
-      <rect x="0" y="0" width="256" height="274" rx="20" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.4"/>
+    <g transform="translate(392, 202)">
+      <rect x="0" y="0" width="256" height="224" rx="20" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.4"/>
       <text x="16" y="28" font-size="14" font-weight="800" fill="#191512" class="heading">AAA Role Token Map</text>
       <text x="16" y="54" font-size="12" font-weight="700" fill="#191512">ink-body: #191512 (17.59:1)</text>
       <text x="16" y="76" font-size="12" font-weight="700" fill="#524A43">ink-muted: #524A43 (8.42:1)</text>
@@ -476,15 +617,11 @@
       <text x="16" y="120" font-size="12" font-weight="700" fill="#A44A37">hearth-line: #A44A37</text>
       <text x="16" y="142" font-size="12" font-weight="700" fill="#324D36">garden-ink/line: #324D36</text>
       <text x="16" y="164" font-size="12" font-weight="700" fill="#664E01">sunlight-ink: #664E01</text>
-      <text x="16" y="186" font-size="12" font-weight="700" fill="#8F6D01">sunlight-line: #8F6D01</text>
-      <text x="16" y="208" font-size="12" font-weight="700" fill="#6E645B">chrome-line: #6E645B</text>
-      <line x1="16" y1="224" x2="240" y2="224" stroke="#6E645B" stroke-width="1"/>
-      <text x="16" y="246" font-size="12" fill="#191512">Focus ring: 2px #191512</text>
-      <text x="16" y="264" font-size="12" fill="#524A43">outline-offset: 4px</text>
+      <text x="16" y="186" font-size="12" font-weight="700" fill="#6E645B">chrome-line: #6E645B</text>
+      <text x="16" y="208" font-size="12" fill="#191512">Focus: 2px #191512 · 4px offset</text>
     </g>
 
-    <text x="20" y="378" font-size="12.5" font-weight="600" fill="#191512">Verified against visual-identity.md &amp; cookbook-surfaces-and-motion.md</text>
-    <text x="20" y="400" font-size="12" fill="#524A43">Zero raw hex overrides in components; dual-mode CSS custom properties switch automatically.</text>
-    <text x="20" y="420" font-size="12" fill="#524A43">Checked for Forced Colors Mode &amp; prefers-reduced-motion: reduce.</text>
+    <text x="20" y="454" font-size="12.5" font-weight="600" fill="#191512">Verified against visual-identity.md &amp; cookbook-surfaces-and-motion.md</text>
+    <text x="20" y="476" font-size="12" fill="#524A43">Zero raw hex overrides; dual-mode CSS custom properties switch automatically.</text>
   </g>
 </svg>

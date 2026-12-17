@@ -6,6 +6,7 @@ using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services.Ai;
+using RecipeApi.Services.Ai.Batch;
 using RecipeApi.Workflow;
 using RecipeApi.Workflow.Exceptions;
 using TaskStatus = RecipeApi.Models.TaskStatus;
@@ -118,6 +119,12 @@ public sealed class WorkflowTaskExecutor(
             }
 
             var result = await processor.ExecuteAsync(task, ct);
+            if (result is BatchDeferredResult deferred)
+            {
+                await ParkForBatchAsync(task, attempt, deferred, db, ct);
+                return;
+            }
+
             returnedResult = result is null ? null : JsonSerializer.Serialize(result, JsonDefaults.CamelCase);
             processorReturned = true;
 
@@ -258,12 +265,32 @@ public sealed class WorkflowTaskExecutor(
         }
     }
 
+    private async Task ParkForBatchAsync(WorkflowTask task, WorkflowProcessorAttempt attempt,
+        BatchDeferredResult deferred, RecipeDbContext db, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var recipeId = await db.AiBatchJobItems.Where(x => x.Id == deferred.ItemId).Select(x => x.RecipeId).SingleOrDefaultAsync(ct);
+        await AiBatchLocks.LockRecipeAsync(db, recipeId, ct);
+        var waiting = await db.AiBatchJobItems.AnyAsync(x => x.Id == deferred.ItemId && AiBatchItemStatus.Open.Contains(x.Status), ct);
+
+        task.Status = waiting ? TaskStatus.WaitingForBatch : TaskStatus.Pending;
+        task.ScheduledAt = null;
+        task.UpdatedAt = clock.UtcNow;
+        await WorkflowProcessorHistory.ObserveAsync(db, attempt, task, "deferred", false, null, clock.UtcNow, ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        logger.LogInformation("Deferred task {TaskId} ({ProcessorName}) to batch item {BatchItemId}: {Status}",
+            task.TaskId, task.ProcessorName, deferred.ItemId, task.Status);
+    }
+
     private async Task StaggerPendingTasksAsync(WorkflowTask failedTask, RecipeDbContext db, CancellationToken ct)
     {
         try
         {
             var otherTasks = await db.WorkflowTasks
                 .Where(t => t.ProcessorName == failedTask.ProcessorName && t.Status == TaskStatus.Pending && t.TaskId != failedTask.TaskId)
+                .Where(WorkflowThrottle.InTier(WorkflowThrottle.EconomyTaskId is not null))
                 .OrderBy(t => t.ScheduledAt)
                 .ToListAsync(ct);
 

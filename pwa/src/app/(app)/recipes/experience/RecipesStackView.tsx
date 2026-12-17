@@ -5,7 +5,7 @@ import { RecipeStackCard } from '@/components/recipes/RecipeStackCard';
 import { StackActionBar } from '@/components/recipes/StackActionBar';
 import { Button } from '@/components/ui/button';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
-import { getImageUrl } from '@/lib/imageUtils';
+import { getVersionedHeroUrl, useHeroMediaStore } from '@/store/heroMediaStore';
 import { t, tWithVars } from '@/locales';
 
 interface RecipesStackViewProps {
@@ -55,6 +55,8 @@ export function RecipesStackView({
   onToggleIndividualCuration,
   onRetryLoadMoreSearch,
 }: RecipesStackViewProps) {
+  const heroRevisions = useHeroMediaStore((s) => s.revisions);
+
   return (
     <div
       data-testid="browse-stack-layout"
@@ -69,8 +71,9 @@ export function RecipesStackView({
                 id={recipe.id!}
                 name={recipe.name!}
                 description={recipe.description || ''}
-                imageUrl={getImageUrl(
-                  searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`
+                imageUrl={getVersionedHeroUrl(
+                  searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`,
+                  recipe.id ? heroRevisions[recipe.id.toLowerCase()] : undefined
                 )}
                 totalTime={recipe.totalTime || ''}
                 cuisineType={recipe.cuisineType ?? null}

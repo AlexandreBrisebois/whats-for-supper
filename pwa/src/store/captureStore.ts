@@ -1,5 +1,11 @@
 import { create } from 'zustand';
-import { getCaptureActivity, type CaptureActivityItem } from '@/lib/api/captures';
+import {
+  flushCaptureBatch,
+  getCaptureActivity,
+  processQueuedCaptureNow,
+  type CaptureActivityItem,
+  type CaptureProcessNowResult,
+} from '@/lib/api/captures';
 
 interface PendingRecipe {
   recipeId: string;
@@ -20,7 +26,11 @@ interface CaptureState {
 
   getPending: (recipeId: string) => PendingRecipe | undefined;
 
-  hydrate: (options?: { silent?: boolean }) => Promise<void>;
+  hydrate: (options?: { silent?: boolean; force?: boolean }) => Promise<void>;
+
+  processQueuedCapture: (id: string) => Promise<CaptureProcessNowResult>;
+
+  flushQueuedBatch: () => Promise<{ flushedBuckets: number; flushedItems: number }>;
 
   applyActivityItems: (items: CaptureActivityItem[]) => void;
 
@@ -31,6 +41,7 @@ const HYDRATE_FRESHNESS_MS = 2_000;
 const HYDRATE_THROTTLE_MS = 500;
 
 let inflightHydrate: Promise<void> | null = null;
+let hydrateSeq = 0;
 let lastHydratedAt = 0;
 let lastSilentAttemptAt = 0;
 let hasSilentAttempt = false;
@@ -80,6 +91,7 @@ export function resetCaptureStoreTimersForTests(): void {
   }
   trailingPending = false;
   inflightHydrate = null;
+  hydrateSeq = 0;
   lastHydratedAt = 0;
   lastSilentAttemptAt = 0;
   hasSilentAttempt = false;
@@ -117,7 +129,7 @@ function scheduleTrailingHydrate(
           return;
         }
         trailingPending = false;
-        void executeHydrate(true, set, get).finally(resolvePendingTrailing);
+        void executeHydrate(true, false, set, get).finally(resolvePendingTrailing);
       },
       Math.max(0, delayMs)
     );
@@ -127,10 +139,11 @@ function scheduleTrailingHydrate(
 
 async function executeHydrate(
   silent: boolean,
+  force: boolean,
   set: SetCaptureState,
   get: GetCaptureState
 ): Promise<void> {
-  if (inflightHydrate) {
+  if (!force && inflightHydrate) {
     await inflightHydrate;
     return;
   }
@@ -142,11 +155,15 @@ async function executeHydrate(
 
   lastSilentAttemptAt = Date.now();
   hasSilentAttempt = true;
+  const seq = ++hydrateSeq;
 
   let pending!: Promise<void>;
   pending = (async () => {
     try {
       const items = await getCaptureActivity();
+      if (seq !== hydrateSeq) {
+        return;
+      }
       lastHydratedAt = Date.now();
       const current = get();
       const unchanged =
@@ -161,6 +178,9 @@ async function executeHydrate(
         activityError: null,
       });
     } catch (err) {
+      if (seq !== hydrateSeq) {
+        return;
+      }
       const message = err instanceof Error ? err.message : 'Failed to load capture activity';
       if (showLoading || !get().activityLoaded || get().activityLoading) {
         set({ activityLoading: false, activityError: message });
@@ -181,7 +201,7 @@ async function executeHydrate(
     const elapsed = Date.now() - lastSilentAttemptAt;
     if (elapsed >= HYDRATE_THROTTLE_MS) {
       trailingPending = false;
-      await executeHydrate(true, set, get);
+      await executeHydrate(true, false, set, get);
       resolvePendingTrailing();
     } else {
       scheduleTrailingHydrate(HYDRATE_THROTTLE_MS - elapsed, set, get);
@@ -218,6 +238,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
 
   applyActivityItems(items) {
     const now = Date.now();
+    hydrateSeq += 1;
     lastHydratedAt = now;
     lastSilentAttemptAt = now;
     hasSilentAttempt = true;
@@ -234,6 +255,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
   },
 
   removeActivityItem(id) {
+    hydrateSeq += 1;
     set((s) => ({
       activityItems: s.activityItems.filter(
         (item) => item.id !== id && item.workflowInstanceId !== id
@@ -241,8 +263,35 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
     }));
   },
 
+  async processQueuedCapture(id) {
+    const result = await processQueuedCaptureNow(id);
+    lastHydratedAt = 0;
+    hydrateSeq += 1;
+    await get().hydrate({ force: true });
+    return result;
+  },
+
+  async flushQueuedBatch() {
+    const result = await flushCaptureBatch();
+    lastHydratedAt = 0;
+    hydrateSeq += 1;
+    await get().hydrate({ force: true });
+    return result;
+  },
+
   async hydrate(options) {
+    const force = options?.force === true;
     const silent = options?.silent === true;
+    if (force) {
+      if (trailingTimer) {
+        clearTimeout(trailingTimer);
+        trailingTimer = null;
+      }
+      trailingPending = false;
+      await executeHydrate(true, true, set, get);
+      resolvePendingTrailing();
+      return;
+    }
     if (!silent) {
       if (inflightHydrate) return inflightHydrate;
       if (
@@ -257,7 +306,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
         trailingTimer = null;
       }
       trailingPending = false;
-      await executeHydrate(false, set, get);
+      await executeHydrate(false, false, set, get);
       resolvePendingTrailing();
       return;
     }
@@ -269,7 +318,7 @@ export const useCaptureStore = create<CaptureState>((set, get) => ({
     if (hasSilentAttempt && elapsed < HYDRATE_THROTTLE_MS) {
       return scheduleTrailingHydrate(HYDRATE_THROTTLE_MS - elapsed, set, get);
     }
-    return executeHydrate(true, set, get);
+    return executeHydrate(true, false, set, get);
   },
 }));
 

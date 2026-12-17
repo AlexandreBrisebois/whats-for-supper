@@ -15,6 +15,8 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
       '**/api/recipes/imports/bulk',
       '**/api/recipes/*/import-report',
       '**/api/captures/failures/*/retry',
+      '**/api/captures/*/process-now',
+      '**/api/captures/batch/flush',
     ]) {
       await page.route(pattern, async (route) => {
         if (route.request().method() !== 'POST') return route.fallback();
@@ -41,7 +43,7 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
         path.startsWith('/api/workflows/') ||
         (request.method() === 'POST' &&
           (path === '/api/recipes' ||
-            /\/(capture-pdf|capture-url|describe|originals|regenerate|import-report|retry)$/.test(
+            /\/(capture-pdf|capture-url|describe|originals|regenerate|import-report|retry|process-now|flush)$/.test(
               path
             ) ||
             path === '/api/recipes/imports/bulk'));
@@ -105,7 +107,7 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
     let resolvedDemoMode = Boolean(ctx.recoveryOptions.demoMode);
     let resolvedWeek0: any = null;
     let resolvedSession: any = ctx.readSession();
-    let resolvedCaptureActivity: any[] = [];
+    let resolvedCaptureActivity: any[] = [...ctx.captureActivity];
     let resolvedActiveGoto: any = null;
     let delegatedGeneration: string | undefined;
 

@@ -26,8 +26,10 @@ vi.mock('@/store/captureStore', () => ({
   ),
 }));
 
+let mockLocale: 'en' | 'fr' = 'en';
+
 vi.mock('@/components/common/LocaleProvider', () => ({
-  useLocale: () => ({ locale: 'en', setCurrentLocale: vi.fn() }),
+  useLocale: () => ({ locale: mockLocale, setCurrentLocale: vi.fn() }),
 }));
 
 vi.mock('@/components/home/CaptureActivitySheet', () => ({
@@ -49,6 +51,9 @@ function buildItem(overrides: Partial<CaptureActivityItem> = {}): CaptureActivit
     workflowInstanceId: 'wf-1',
     recipeId: 'rec-1',
     stage: 'preparing',
+    batchSubstate: null,
+    canProcessNow: false,
+    imageCount: 0,
     title: 'Grandma Chili',
     sourceWorkflowId: 'goto-synthesis',
     sourceType: 'description',
@@ -67,6 +72,7 @@ function buildItem(overrides: Partial<CaptureActivityItem> = {}): CaptureActivit
 describe('CaptureActivityBar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLocale = 'en';
     mockState = {
       ...mockState,
       pendingRecipes: [],
@@ -152,5 +158,171 @@ describe('CaptureActivityBar', () => {
     expect(screen.queryByTestId('capture-activity-sheet-mock')).toBeNull();
     fireEvent.click(screen.getByTestId('capture-activity-bar'));
     expect(screen.getByTestId('capture-activity-sheet-mock')).toBeInTheDocument();
+  });
+
+  it('renders calm static Garden bar with zero spinner or progress bar when only queued_batch items exist (plural & singular)', () => {
+    mockState.activityItems = Array.from({ length: 14 }, (_, idx) =>
+      buildItem({
+        id: `q-${idx}`,
+        stage: 'queued_batch',
+        batchSubstate: 'collecting',
+        canProcessNow: true,
+        imageCount: 1,
+        title: `Card ${idx}`,
+      })
+    );
+    const { container, rerender } = render(<CaptureActivityBar />);
+
+    const bar = screen.getByTestId('capture-activity-bar');
+    expect(bar).toHaveClass('bg-sage-50', 'border-garden-line', 'text-garden-ink');
+    expect(bar).toHaveTextContent('14 recipes queued');
+    expect(bar).toHaveTextContent('Usually ready overnight · Tap to inspect');
+    expect(screen.queryByTestId('capture-activity-progress')).toBeNull();
+    expect(container.querySelector('.animate-spin, .animate-ping, .animate-pulse')).toBeNull();
+
+    fireEvent.click(bar);
+    expect(screen.getByTestId('capture-activity-sheet-mock')).toBeInTheDocument();
+
+    mockState.activityItems = [
+      buildItem({
+        id: 'q-single',
+        stage: 'queued_batch',
+        batchSubstate: 'submitted',
+        canProcessNow: true,
+        imageCount: 1,
+        title: 'Tourtière',
+      }),
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent('1 recipe queued');
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
+      'Usually ready overnight · Tap to inspect'
+    );
+  });
+
+  it('keeps Hearth progress bar for active captures with calm Garden footer when mixed with queued_batch', () => {
+    mockState.activityItems = [
+      buildItem({ id: 'a1', stage: 'preparing', title: 'Chili' }),
+      buildItem({ id: 'a2', stage: 'indexing', title: 'Pasta', isReady: true }),
+      ...Array.from({ length: 12 }, (_, idx) =>
+        buildItem({
+          id: `q-${idx}`,
+          stage: 'queued_batch',
+          batchSubstate: 'collecting',
+          canProcessNow: true,
+          imageCount: 1,
+          title: `Card ${idx}`,
+        })
+      ),
+    ];
+    const { rerender } = render(<CaptureActivityBar />);
+
+    const bar = screen.getByTestId('capture-activity-bar');
+    expect(bar).toHaveTextContent('Preparing 2 recipes');
+    expect(bar).not.toHaveTextContent('Preparing 14 recipes');
+    expect(screen.getByTestId('capture-activity-progress')).toBeInTheDocument();
+
+    const footer = screen.getByTestId('capture-activity-queued-footer');
+    expect(footer).toHaveClass('text-garden-ink');
+    expect(footer).toHaveTextContent('12 queued overnight · Usually ready by morning');
+
+    mockState.activityItems = [
+      buildItem({ id: 'a1', stage: 'preparing', title: 'Chili' }),
+      buildItem({
+        id: 'q-one',
+        stage: 'queued_batch',
+        batchSubstate: 'submitted',
+        canProcessNow: true,
+        imageCount: 1,
+        title: 'Salmon',
+      }),
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent('Preparing Chili');
+    expect(screen.getByTestId('capture-activity-queued-footer')).toHaveTextContent(
+      '1 queued overnight · Usually ready by morning'
+    );
+  });
+
+  it('follows strict priority order failed > active > enrichment_paused > enriching > queued_batch and preserves unknown stage fallback', () => {
+    mockState.activityItems = [
+      buildItem({ id: 'e1', stage: 'enriching', title: 'Tacos', isReady: true }),
+      buildItem({
+        id: 'q1',
+        stage: 'queued_batch',
+        batchSubstate: 'collecting',
+        canProcessNow: true,
+      }),
+    ];
+    const { rerender } = render(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
+      /Searchable · Still enriching/
+    );
+
+    mockState.activityItems = [
+      buildItem({ id: 'p1', stage: 'enrichment_paused', title: 'Soup', isReady: true }),
+      ...mockState.activityItems,
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
+      /Searchable · Enrichment paused/
+    );
+
+    mockState.activityItems = [
+      buildItem({ id: 'a1', stage: 'preparing', title: 'Chili' }),
+      ...mockState.activityItems,
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(/Preparing 3 recipes/);
+
+    mockState.activityItems = [
+      buildItem({ id: 'f1', stage: 'failed', title: 'Burnt Tart', friendlyReason: 'Timed out' }),
+      ...mockState.activityItems,
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(/1 needs attention/);
+
+    mockState.activityItems = [
+      buildItem({ id: 'u1', stage: 'future_unknown_stage' as any, title: 'Future Recipe' }),
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
+      /Searchable · Still enriching/
+    );
+  });
+
+  it('renders natural Canadian French copy for queue-only bar and mixed footer', () => {
+    mockLocale = 'fr';
+    mockState.activityItems = Array.from({ length: 14 }, (_, idx) =>
+      buildItem({
+        id: `q-${idx}`,
+        stage: 'queued_batch',
+        batchSubstate: 'collecting',
+        canProcessNow: true,
+      })
+    );
+    const { rerender } = render(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent('14 recettes en file');
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
+      'Prêtes d’ici demain · Touchez pour voir'
+    );
+
+    mockState.activityItems = [
+      buildItem({ id: 'q-1', stage: 'queued_batch', batchSubstate: 'submitted' }),
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent('1 recette en file');
+    expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
+      'Prête d’ici demain · Touchez pour voir'
+    );
+
+    mockState.activityItems = [
+      buildItem({ id: 'a1', stage: 'preparing', title: 'Chili' }),
+      buildItem({ id: 'q-1', stage: 'queued_batch', batchSubstate: 'collecting' }),
+    ];
+    rerender(<CaptureActivityBar />);
+    expect(screen.getByTestId('capture-activity-queued-footer')).toHaveTextContent(
+      '1 en file · Prête d’ici demain'
+    );
   });
 });

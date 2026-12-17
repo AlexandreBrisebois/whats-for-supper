@@ -1,10 +1,14 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Google.GenAI;
 using Google.GenAI.Types;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services.Ai;
+using RecipeApi.Services.Ai.Batch;
 using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Agents;
@@ -12,6 +16,8 @@ namespace RecipeApi.Services.Agents;
 public class RecipeHeroAgent : IWorkflowProcessor
 {
     private readonly IRecipeStore recipeStore;
+    private readonly RecipeDbContext db;
+    private readonly AiBatchCoordinatorService batches;
     private readonly ILogger<RecipeHeroAgent> logger;
     private readonly IHttpClientFactory? httpClientFactory;
     private readonly DemoModeOptions _demoMode;
@@ -20,12 +26,16 @@ public class RecipeHeroAgent : IWorkflowProcessor
     [ActivatorUtilitiesConstructor]
     public RecipeHeroAgent(
         IRecipeStore recipeStore,
+        RecipeDbContext db,
+        AiBatchCoordinatorService batches,
         IConfiguration configuration,
         ILogger<RecipeHeroAgent> logger,
         IHttpClientFactory? httpClientFactory = null,
         IOptions<GeminiOptions>? geminiOptions = null)
     {
         this.recipeStore = recipeStore;
+        this.db = db;
+        this.batches = batches;
         this.logger = logger;
         this.httpClientFactory = httpClientFactory;
         _demoMode = new(configuration);
@@ -46,6 +56,8 @@ public class RecipeHeroAgent : IWorkflowProcessor
 
         var recipeId = idProp.GetGuid();
         var force = ReadForce(doc.RootElement);
+
+        if (await EnqueueAsync(task, recipeId, force, ct) is { } deferred) return deferred;
 
         await CreateHeroImageAsync(recipeId, force, ct);
         return new { Message = ReturnedMessage(recipeId, force) };
@@ -84,6 +96,50 @@ public class RecipeHeroAgent : IWorkflowProcessor
         return recipeId;
     }
 
+    private async Task<BatchDeferredResult?> EnqueueAsync(WorkflowTask task, Guid recipeId, bool force, CancellationToken ct)
+    {
+        var parameters = await db.WorkflowInstances.Where(x => x.Id == task.InstanceId).Select(x => x.Parameters).SingleAsync(ct);
+        var tier = JsonNode.Parse(parameters ?? "{}")?[CapturePace.ExecutionTierParameter]?.GetValue<string>();
+        if (tier != CapturePace.Economy && !force) return null;
+        if (!force && await recipeStore.HasHeroImageAsync(recipeId, ct)) return null;
+
+        var prompt = await BuildPromptAsync(recipeId, ct);
+        return await batches.EnqueueAsync(new(
+            AiBatchJobKind.HeroImage,
+            GetModelId(),
+            force ? AiBatchCoalescingProfile.Bulk : AiBatchCoalescingProfile.DeferredCapture,
+            recipeId,
+            prompt.Text)
+        {
+            OriginalImageIndex = prompt.OriginalImageIndex,
+            WorkflowInstanceId = task.InstanceId,
+            WorkflowTaskId = task.TaskId
+        }, ct);
+    }
+
+    private async Task<HeroPrompt> BuildPromptAsync(Guid recipeId, CancellationToken ct)
+    {
+        var info = await recipeStore.ReadInfoAsync(recipeId, ct)
+            ?? throw new InvalidDataException($"Recipe metadata is missing for {recipeId}.");
+
+        if (info.FinishedDishImageIndex >= 0 && info.FinishedDishImageIndex < info.ImageCount
+            && await recipeStore.ReadOriginalImageAsync(recipeId, info.FinishedDishImageIndex, ct) is { } finishedDish)
+        {
+            await finishedDish.Stream.DisposeAsync();
+            logger.LogInformation("Generating hero image using designated finished dish image at index {Index}", info.FinishedDishImageIndex);
+            return new("Generate a high-quality 400x400 WebP hero image based on the provided finished dish image. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.",
+                info.FinishedDishImageIndex);
+        }
+
+        logger.LogInformation("No designated finished dish image found for recipe {RecipeId}. Attempting to generate from recipe summary.", recipeId);
+        var recipeJson = await recipeStore.ReadRecipeJsonAsync(recipeId, ct);
+        if (string.IsNullOrWhiteSpace(recipeJson))
+            throw new InvalidDataException($"No dish photo or recipe.json is available to plate a hero for recipe {recipeId}.");
+        return new($"Generate a high-quality 400x400 WebP hero image of the finished dish for this recipe based on its summary. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.\n\nRecipe Summary (JSON):\n{CompactRecipePromptSummaryBuilder.Build(recipeJson)}");
+    }
+
+    private sealed record HeroPrompt(string Text, int? OriginalImageIndex = null);
+
     private string GetApiKey() => _geminiOptions.ApiKey;
 
     private string GetModelId() => _geminiOptions.ImageModelId;
@@ -98,15 +154,9 @@ public class RecipeHeroAgent : IWorkflowProcessor
             return;
         }
 
-        var info = await recipeStore.ReadInfoAsync(recipeId, ct)
-            ?? throw new InvalidDataException($"Recipe metadata is missing for {recipeId}.");
-
         var apiKey = GetApiKey();
         if (string.IsNullOrEmpty(apiKey))
-        {
-            logger.LogWarning("GEMINI_API_KEY is not configured. Hero image generation for recipe {RecipeId} will be skipped.", recipeId);
-            return;
-        }
+            throw new InvalidOperationException($"GEMINI_API_KEY is not configured; recipe {recipeId} cannot get a hero image.");
 
         var httpOptions = new HttpOptions { Timeout = 600000 };
         using var client = new Client(apiKey: apiKey, httpOptions: httpOptions,
@@ -119,47 +169,16 @@ public class RecipeHeroAgent : IWorkflowProcessor
                     return httpClient;
                 }
             });
-        var content = new Content { Role = "user", Parts = new List<Part>() };
-
-        (Stream Stream, string ContentType)? finishedDish = null;
-        if (info.FinishedDishImageIndex >= 0 && info.FinishedDishImageIndex < info.ImageCount)
+        var prompt = await BuildPromptAsync(recipeId, ct);
+        var content = new Content { Role = "user", Parts = [new Part { Text = prompt.Text }] };
+        if (prompt.OriginalImageIndex is { } index)
         {
-            finishedDish = await recipeStore.ReadOriginalImageAsync(recipeId, info.FinishedDishImageIndex, ct);
-        }
-
-        if (finishedDish is not null)
-        {
-            const string taskPrompt = "Generate a high-quality 400x400 WebP hero image based on the provided finished dish image. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.";
-            content.Parts.Add(new Part { Text = taskPrompt });
-            await using (finishedDish.Value.Stream)
-            {
-                using var ms = new MemoryStream();
-                await finishedDish.Value.Stream.CopyToAsync(ms, ct);
-                content.Parts.Add(new Part
-                {
-                    InlineData = new Blob
-                    {
-                        Data = ms.ToArray(),
-                        MimeType = finishedDish.Value.ContentType
-                    }
-                });
-            }
-            logger.LogInformation("Generating hero image using designated finished dish image at index {Index}", info.FinishedDishImageIndex);
-        }
-        else
-        {
-            logger.LogInformation("No designated finished dish image found for recipe {RecipeId}. Attempting to generate from recipe summary.", recipeId);
-            var recipeJson = await recipeStore.ReadRecipeJsonAsync(recipeId, ct);
-            if (!string.IsNullOrWhiteSpace(recipeJson))
-            {
-                var taskPrompt = $"Generate a high-quality 400x400 WebP hero image of the finished dish for this recipe based on its summary. Focus on a beautiful, plated presentation. Do not include any text, logos, or recipe names in the image.\n\nRecipe Summary (JSON):\n{CompactRecipePromptSummaryBuilder.Build(recipeJson)}";
-                content.Parts.Add(new Part { Text = taskPrompt });
-            }
-            else
-            {
-                logger.LogWarning("No recipe.json found for recipe {RecipeId}. Cannot generate fallback image.", recipeId);
-                return;
-            }
+            var dish = await recipeStore.ReadOriginalImageAsync(recipeId, index, ct)
+                ?? throw new InvalidDataException($"Original image {index} is missing for recipe {recipeId}.");
+            await using var source = dish.Stream;
+            using var ms = new MemoryStream();
+            await source.CopyToAsync(ms, ct);
+            content.Parts.Add(new Part { InlineData = new Blob { Data = ms.ToArray(), MimeType = dish.ContentType } });
         }
 
         try
@@ -186,6 +205,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
             {
                 var textResponse = candidate?.Content?.Parts?.FirstOrDefault(p => !string.IsNullOrEmpty(p.Text))?.Text;
                 logger.LogWarning("Gemini did not return an image for recipe {RecipeId}. Response: {Text}", recipeId, textResponse);
+                throw new InvalidDataException("Gemini did not return a hero image.");
             }
         }
         catch (Exception ex)

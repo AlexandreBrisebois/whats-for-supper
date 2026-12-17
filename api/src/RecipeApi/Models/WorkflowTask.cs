@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RecipeApi.Models;
 
-public enum TaskStatus { Waiting, Pending, Processing, Completed, Failed }
+public enum TaskStatus { Waiting, Pending, Processing, Completed, Failed, WaitingForBatch }
 
 [Table("workflow_tasks")]
 public class WorkflowTask

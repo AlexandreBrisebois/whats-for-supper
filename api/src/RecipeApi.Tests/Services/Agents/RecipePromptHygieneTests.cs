@@ -107,8 +107,8 @@ public class RecipePromptHygieneTests
         store.Setup(s => s.ReadRecipeJsonAsync(recipeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(CompactRecipePromptSummaryBuilderTests.V3RecipeJson);
         using var handler = new CapturingHandler();
-        var agent = new RecipeHeroAgent(store.Object, DemoAiBoundaryTests.Config(demo: false),
-            NullLogger<RecipeHeroAgent>.Instance, new DemoAiBoundaryTests.ClientFactory(handler));
+        using var db = TestDbContextFactory.Create();
+        var agent = TestHeroAgent.Create(db, store.Object, DemoAiBoundaryTests.Config(demo: false), handler);
 
         await agent.CreateHeroImageAsync(recipeId);
 

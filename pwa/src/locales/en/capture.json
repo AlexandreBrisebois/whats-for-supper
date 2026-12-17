@@ -1,8 +1,12 @@
 {
   "capture": {
     "buildingRecipe": "Building your recipe…",
-    "saveAndBuild": "Save & build recipe",
-    "saveRecipe": "Save Recipe",
+    "save": "Save",
+    "addAnother": "+ Add",
+    "noRushLabel": "No rush (ready overnight)",
+    "noRushUncheckHint": "Uncheck to prepare now (~2 min)",
+    "savedCountOne": "1 saved",
+    "savedCount": "{{count}} saved",
     "choosePhotos": "Choose Photos",
     "addRecipe": "Add a Recipe",
     "clearAll": "Clear All",

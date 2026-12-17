@@ -2,12 +2,32 @@ import { builders } from '../../../../src/testing/builders';
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
 import type { MockCommonContext } from '../../context';
 
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+  'base64'
+);
+
 export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise<void> {
   const { page } = ctx;
 
   await page.route('**/api/recipes/describe', async (route) => {
     if (route.request().method() === 'POST') {
-      const body = route.request().postDataJSON() as { name?: string; description?: string };
+      const body = route.request().postDataJSON() as {
+        name?: string;
+        description?: string;
+        processingPace?: unknown;
+      };
+      const rawPace =
+        typeof body?.processingPace === 'string' && body.processingPace.trim().length > 0
+          ? body.processingPace.trim()
+          : null;
+      if (rawPace !== null && rawPace !== 'fast' && rawPace !== 'economy') {
+        return ctx.fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid processingPace. Expected fast or economy.' },
+        });
+      }
+      ctx.recordIntake('describe', rawPace, 0, body?.name ?? 'Described Recipe');
       await ctx.fulfill(route, {
         status: 202,
         contentType: 'application/json',
@@ -49,17 +69,30 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  await page.route('**/api/recipes/*/hero', async (route) => {
+  const handleGetHero = async (route: Parameters<Parameters<typeof page.route>[1]>[0]) => {
+    if (route.request().method() !== 'GET') return route.fallback();
     const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+    const etag = ctx.heroEtags.get(id) ?? '"hero-v1"';
+    const headers = {
+      ETag: etag,
+      'Cache-Control': 'public, max-age=60, must-revalidate',
+    };
+    const ifNoneMatch = route.request().headers()['if-none-match'];
+    if (ifNoneMatch && ifNoneMatch === etag) {
+      return ctx.fulfill(route, { status: 304, headers, body: Buffer.from([]) });
+    }
     const hero = ctx.importedShares.get(id)?.hero;
-    if (route.request().method() === 'GET' && hero?.base64)
+    if (hero?.base64)
       return ctx.fulfill(route, {
         status: 200,
+        headers,
         contentType: hero.mimeType ?? 'image/jpeg',
         body: Buffer.from(hero.base64, 'base64'),
       });
-    await ctx.fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
-  });
+    await ctx.fulfill(route, { status: 200, headers, contentType: 'image/png', body: TINY_PNG });
+  };
+  await page.route('**/api/recipes/*/hero', handleGetHero);
+  await page.route('**/api/recipes/*/hero?*', handleGetHero);
 
   await page.route('**/api/recipes/*/originals', async (route) => {
     if (route.request().method() === 'POST') {
@@ -88,6 +121,8 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
 
   await page.route('**/api/recipes/*/hero/regenerate', async (route) => {
     if (route.request().method() === 'POST') {
+      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+      if (id) ctx.heroRegenerateRequests.push(id);
       await ctx.fulfill(route, {
         status: 202,
         contentType: 'application/json',
@@ -99,23 +134,36 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
   });
 
   await page.route('**/api/recipes/*/original/*', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
     const [, , , id = '', , index] = new URL(route.request().url()).pathname.split('/');
     const original = ctx.importedShares.get(id)?.originals?.[Number(index)];
-    if (route.request().method() === 'GET' && original?.base64)
+    if (original?.base64)
       return ctx.fulfill(route, {
         status: 200,
         contentType: original.mimeType ?? 'image/jpeg',
         body: Buffer.from(original.base64, 'base64'),
       });
-    await ctx.fulfill(route, { status: 200, contentType: 'image/jpeg', body: Buffer.from([]) });
+    await ctx.fulfill(route, { status: 200, contentType: 'image/png', body: TINY_PNG });
   });
 
   await page.route('**/api/recipes/capture-url', async (route) => {
     if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON() as { processingPace?: unknown } | null;
+      const rawPace =
+        typeof body?.processingPace === 'string' && body.processingPace.trim().length > 0
+          ? body.processingPace.trim()
+          : null;
+      if (rawPace !== null && rawPace !== 'fast' && rawPace !== 'economy') {
+        return ctx.fulfill(route, {
+          status: 400,
+          json: { message: 'Invalid processingPace. Expected fast or economy.' },
+        });
+      }
+      const { recipeId } = ctx.recordIntake('url', rawPace, 0);
       await ctx.fulfill(route, {
         status: 202,
         contentType: 'application/json',
-        body: JSON.stringify({ data: { id: MOCK_IDS.RECIPE_LASAGNA } }),
+        body: JSON.stringify({ data: { id: recipeId } }),
       });
     } else {
       await route.fallback();
@@ -158,10 +206,18 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
       )
         return reject(415, 'Choose a PDF file.');
       if (
-        [...form.keys()].some((key) => !['file', 'rating', 'notes'].includes(key)) ||
+        [...form.keys()].some(
+          (key) => !['file', 'rating', 'notes', 'processingPace'].includes(key)
+        ) ||
         form.getAll('rating').length > 1 ||
-        form.getAll('notes').length > 1
+        form.getAll('notes').length > 1 ||
+        form.getAll('processingPace').length > 1
       )
+        return reject(400, 'The upload metadata is invalid.');
+      const rawPace = form.get('processingPace');
+      const processingPace =
+        typeof rawPace === 'string' && rawPace.trim().length > 0 ? rawPace.trim() : null;
+      if (processingPace !== null && processingPace !== 'fast' && processingPace !== 'economy')
         return reject(400, 'The upload metadata is invalid.');
       const raw = form.get('rating');
       if (
@@ -172,10 +228,11 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
           Number(raw) > 3)
       )
         return reject(400, 'Choose a rating between 0 and 3.');
+      const { recipeId } = ctx.recordIntake('pdf', processingPace, 1, file.name);
       return route.fulfill({
         status: 202,
         contentType: 'application/json',
-        body: JSON.stringify({ data: { id: MOCK_IDS.RECIPE_LASAGNA } }),
+        body: JSON.stringify({ data: { id: recipeId } }),
       });
     } catch {
       return reject(400, 'The upload form is invalid.');

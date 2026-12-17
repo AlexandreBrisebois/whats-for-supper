@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Processors;
@@ -15,7 +16,7 @@ public class BackfillVegetarianClassificationProcessorTests
         for (var index = 0; index < 26; index++) db.Recipes.Add(new Recipe { Id = Guid.NewGuid(), Name = $"Recipe {index}" });
         await db.SaveChangesAsync();
         var orchestrator = new RecordingOrchestrator();
-        var processor = new BackfillVegetarianClassificationProcessor(db, orchestrator);
+        var processor = new BackfillVegetarianClassificationProcessor(db, orchestrator, new(new ConfigurationBuilder().Build()));
 
         var result = await processor.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
 
@@ -34,7 +35,7 @@ public class BackfillVegetarianClassificationProcessorTests
         db.Recipes.Add(new Recipe { Id = Guid.NewGuid(), IsVegetarian = false });
         await db.SaveChangesAsync();
         var orchestrator = new RecordingOrchestrator();
-        var processor = new BackfillVegetarianClassificationProcessor(db, orchestrator);
+        var processor = new BackfillVegetarianClassificationProcessor(db, orchestrator, new(new ConfigurationBuilder().Build()));
 
         await processor.ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
         Assert.Empty(orchestrator.Calls);
@@ -55,7 +56,7 @@ public class BackfillVegetarianClassificationProcessorTests
         await db.SaveChangesAsync();
         var orchestrator = new RecordingOrchestrator();
 
-        await new BackfillVegetarianClassificationProcessor(db, orchestrator)
+        await new BackfillVegetarianClassificationProcessor(db, orchestrator, new(new ConfigurationBuilder().Build()))
             .ExecuteAsync(new WorkflowTask { Payload = "{}" }, CancellationToken.None);
 
         var classification = Assert.Single(orchestrator.Calls);

@@ -7,6 +7,13 @@ let mockLocale: 'en' | 'fr' = 'en';
 vi.mock('@/locales', () => ({
   t: (_key: string, fallback: string, localeArg?: 'en' | 'fr') =>
     localeArg === 'fr' ? `fr:${_key}:${fallback}` : fallback,
+  tWithVars: (_key: string, fallback: string, vars: Record<string, string | number>) => {
+    let result = fallback;
+    Object.entries(vars).forEach(([k, v]) => {
+      result = result.replace(`{{${k}}}`, String(v));
+    });
+    return result;
+  },
   getLocale: () => mockLocale,
   setLocale: vi.fn(),
 }));

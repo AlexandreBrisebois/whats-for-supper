@@ -1,6 +1,7 @@
 import { useFamilyStore } from '@/store/familyStore';
 import { apiClient, requestAdapter } from '../api-client';
 import { demoFetch } from '../demo-session';
+import type { CapturePace } from '../settings';
 import type { UpdateRecipeDto, UpdateRecipeDto_mealTypes } from '../generated/models/index';
 import { structuredIngredientLinesForTransport } from '../structured-edit-wire';
 import { mapToRecipe } from './mappers';
@@ -40,12 +41,14 @@ export async function deleteRecipe(id: string): Promise<void> {
 export async function captureUrl(
   url: string,
   notes?: string,
-  rating?: number
+  rating?: number,
+  processingPace?: CapturePace
 ): Promise<{ id: string }> {
   const result = await apiClient.api.recipes.captureUrl.post({
     url,
     notes,
     rating,
+    ...(processingPace ? { processingPace } : {}),
   });
   return {
     id: (result?.data as any)?.id || '',
@@ -90,14 +93,15 @@ export async function createPdfRecipe(
   file: File,
   rating: number,
   notes: string,
-  memberId: string
+  memberId: string,
+  processingPace?: CapturePace
 ): Promise<string> {
   const { pdfCaptureForm } = await import('@/lib/pdfCapture');
   const { t } = await import('@/locales');
   const response = await demoFetch(`${requestAdapter.baseUrl}/api/recipes/capture-pdf`, {
     method: 'POST',
     credentials: 'same-origin',
-    body: pdfCaptureForm(file, rating, notes),
+    body: pdfCaptureForm(file, rating, notes, processingPace),
     headers: { 'X-Family-Member-Id': memberId },
   });
   if (!response.ok) {

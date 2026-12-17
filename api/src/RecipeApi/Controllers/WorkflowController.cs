@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
+using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Services.Workflow;
 
 namespace RecipeApi.Controllers;
 
@@ -61,6 +63,11 @@ public class WorkflowController(
         var summaries = active.Select(WorkflowInstanceSummaryDto.FromModel).ToList();
         return Ok(summaries);
     }
+
+    [HttpPost("resume-paused")]
+    [DemoManagementAction]
+    public async Task<IActionResult> ResumePaused([FromServices] WorkflowResumeService resume, CancellationToken ct) =>
+        Accepted(await resume.ResumePausedAsync(ct));
 
     [HttpGet("tasks/{taskId:guid}/diagnostics")]
     public async Task<IActionResult> GetTaskDiagnostics(Guid taskId)

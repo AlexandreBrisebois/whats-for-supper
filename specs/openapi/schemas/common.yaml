@@ -108,6 +108,10 @@
         notes:
           type: string
           description: Optional text; trimmed, with blank text stored as null.
+        processingPace:
+          type: string
+          enum: [fast, economy]
+          description: Optional per-capture processing pace; omitted inherits household capture_pace (default economy).
     PdfCaptureAccepted:
       type: object
       required: [data]

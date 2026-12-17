@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
 import { CaptureHeader } from '../CaptureHeader';
+import { CaptureSaveDock, type CaptureDockAction } from './CaptureSaveDock';
 import {
   AppreciationFieldset,
   CAPTURE_ALERT_CLASS,
@@ -22,10 +22,15 @@ interface UrlCaptureSectionProps {
   notes: string;
   setNotes: (value: string) => void;
   isUrlCapturing: boolean;
+  pendingUrlAction?: CaptureDockAction | null;
   isAnySubmitting: boolean;
   urlCaptureError: string | null;
+  savedCount?: number;
+  isNoRush: boolean;
+  showPrepareNowHint: boolean;
+  onNoRushChange: (checked: boolean) => void;
   onCancel: () => void;
-  onSaveUrl: (url: string) => void;
+  onSaveUrl: (url: string, action?: CaptureDockAction) => void;
   onViewDuplicate: (id: string | null) => void;
   locale: 'en' | 'fr';
 }
@@ -41,8 +46,13 @@ export function UrlCaptureSection({
   notes,
   setNotes,
   isUrlCapturing,
+  pendingUrlAction = null,
   isAnySubmitting,
   urlCaptureError,
+  savedCount = 0,
+  isNoRush,
+  showPrepareNowHint,
+  onNoRushChange,
   onCancel,
   onSaveUrl,
   onViewDuplicate,
@@ -54,6 +64,7 @@ export function UrlCaptureSection({
         title={t('capture.pasteRecipeLink', 'Paste recipe link', locale)}
         subtitle={t('capture.fetchOnceSaved', "We'll fetch the details once you save.", locale)}
         headingTestId="capture-url-review-heading"
+        savedCount={savedCount}
         onCancel={onCancel}
         cancelDisabled={isAnySubmitting}
       />
@@ -115,18 +126,18 @@ export function UrlCaptureSection({
           </div>
         </div>
 
-        <Button
-          variant="primary"
-          fullWidth
-          size="lg"
-          data-testid="capture-url-save-btn"
+        <CaptureSaveDock
+          primaryTestId="capture-url-save-btn"
+          onSave={() => onSaveUrl(urlInput.trim(), 'save')}
+          onAddAnother={() => onSaveUrl(urlInput.trim(), 'addAnother')}
+          isNoRush={isNoRush}
+          showPrepareNowHint={showPrepareNowHint}
+          onNoRushChange={onNoRushChange}
           isLoading={isUrlCapturing}
-          onClick={() => onSaveUrl(urlInput.trim())}
+          loadingAction={pendingUrlAction}
           disabled={!urlInput.trim() || isUrlCapturing}
-          className="rounded-[2rem] py-6 text-lg font-bold"
-        >
-          {t('capture.saveRecipe', 'Save Recipe', locale)}
-        </Button>
+          locale={locale}
+        />
       </div>
 
       {urlCaptureError && (

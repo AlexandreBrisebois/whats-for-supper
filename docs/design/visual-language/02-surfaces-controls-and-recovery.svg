@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1912" viewBox="0 0 920 1912" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="2050" viewBox="0 0 920 2050" role="img" aria-labelledby="title desc">
 <title id="title">Functional patterns: surfaces, controls, settings and recovery (Era 3)</title><desc id="desc">Layer 2 shipped cross-cutting functional patterns for WFS Family Cookbook Era 3.</desc>
 <!-- Icon outlines reused from Lucide 1.60.0. ISC License
 
@@ -54,7 +54,7 @@ SOFTWARE.
   </linearGradient>
 </defs>
 <style>text { font-family: Inter, "DejaVu Sans", sans-serif; } .heading { font-family: Outfit, Inter, "DejaVu Sans", sans-serif; }</style>
-<rect x="0" y="0" width="920" height="1912" rx="0" fill="#FDFCF0"/>
+<rect x="0" y="0" width="920" height="2050" rx="0" fill="#FDFCF0"/>
 <rect x="0" y="0" width="920" height="140" rx="0" fill="#FDFCF0"/>
 <text x="32" y="42" font-size="14" fill="#A44A37" font-weight="700">WFS / Shared Table · Family Cookbook Era 3</text>
 <rect x="660" y="26" width="228" height="24" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
@@ -174,7 +174,7 @@ SOFTWARE.
 </g>
 <text x="626" y="716" font-size="12" fill="#6E645B" font-weight="400">bg-sage-50 border-garden-line + Check</text>
 
-<!-- Section 3: Profile, Binary Controls & 7-section Settings Stack -->
+<!-- Section 3: Profile, Binary Controls & 8-section Settings Stack -->
 <text x="32" y="772" font-size="18" fill="#28231F" font-weight="700" class="heading">3 · Profile (4 cards incl. Pass the phone), Binary Controls &amp; Settings stack</text>
 
 <!-- Profile card -->
@@ -252,9 +252,9 @@ SOFTWARE.
 <text x="102" y="1493" font-size="13" fill="#28231F" font-weight="700">Form Checkbox (Use family size)</text>
 <text x="102" y="1513" font-size="12" fill="#6E645B" font-weight="400">24px box in &gt;= 48px row · auto-saves immediately</text>
 
-<!-- Settings Section Stack card (all 7 shipped sections) -->
-<rect x="460" y="788" width="428" height="754" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="478" y="818" font-size="18" fill="#28231F" font-weight="700" class="heading">Settings · 7-Section Stack</text>
+<!-- Settings Section Stack card (all 8 shipped sections) -->
+<rect x="460" y="788" width="428" height="892" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="478" y="818" font-size="18" fill="#28231F" font-weight="700" class="heading">Settings · 8-Section Stack</text>
 
 <!-- 1 Manage Family -->
 <rect x="478" y="834" width="392" height="60" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
@@ -277,83 +277,95 @@ SOFTWARE.
 <text x="724" y="969" font-size="13" fill="#28231F" font-weight="400">Use family size</text>
 <text x="494" y="1008" font-size="12" fill="#6E645B" font-weight="400">Auto-saves on toggle, blur, Enter, 450ms pause (no Save btn).</text>
 
-<!-- 3 Quick Votes -->
-<rect x="478" y="1028" width="392" height="106" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="494" y="1052" font-size="13.5" fill="#28231F" font-weight="700">3 · Quick Votes</text>
-<text x="494" y="1070" font-size="12" fill="#6E645B" font-weight="400">Pause gently after a short batch of likes</text>
-<rect x="802" y="1040" width="52" height="30" rx="15" fill="#4E6E52"/>
-<circle cx="839" cy="1055" r="11" fill="#FFFFFF"/>
-<text x="494" y="1108" font-size="12.5" fill="#28231F" font-weight="600">Likes per turn</text>
-<rect x="698" y="1080" width="156" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<line x1="746" y1="1080" x2="746" y2="1128" stroke="#E5DFD7" stroke-width="1"/>
-<line x1="806" y1="1080" x2="806" y2="1128" stroke="#E5DFD7" stroke-width="1"/>
-<text x="722" y="1110" font-size="16" fill="#28231F" font-weight="700" text-anchor="middle">−</text>
-<text x="776" y="1110" font-size="15" fill="#28231F" font-weight="700" text-anchor="middle">5</text>
-<text x="830" y="1110" font-size="16" fill="#28231F" font-weight="700" text-anchor="middle">+</text>
-
-<!-- 4 Search index -->
-<rect x="478" y="1144" width="392" height="96" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="494" y="1168" font-size="13.5" fill="#28231F" font-weight="700">4 · Search index · 42 of 48 searchable</text>
-<rect x="494" y="1180" width="360" height="10" rx="5" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<rect x="494" y="1180" width="315" height="10" rx="5" fill="#C7CFB0"/>
-<rect x="494" y="1180" width="240" height="10" rx="5" fill="#4E6E52"/>
-<text x="494" y="1210" font-size="12" fill="#A44A37" font-weight="600">Index missing recipes (6)</text>
-<text x="688" y="1210" font-size="12" fill="#6E645B" font-weight="400">· Rebuild full index</text>
-<text x="494" y="1229" font-size="12" fill="#4E6E52" font-weight="400">Garden live status · Hearth confirm on full rebuild</text>
-
-<!-- 5 Discovery -->
-<rect x="478" y="1250" width="392" height="94" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="494" y="1274" font-size="13.5" fill="#28231F" font-weight="700">5 · Discovery</text>
-<rect x="494" y="1286" width="124" height="46" rx="10" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-<text x="556" y="1306" font-size="12" fill="#4E6E52" font-weight="700" text-anchor="middle">18 In discovery</text>
-<text x="556" y="1323" font-size="12" fill="#4E6E52" font-weight="400" text-anchor="middle">Ready to vote</text>
-<rect x="628" y="1286" width="124" height="46" rx="10" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-<text x="690" y="1306" font-size="12" fill="#28231F" font-weight="700" text-anchor="middle">4 In cooldown</text>
-<text x="690" y="1323" font-size="12" fill="#6E645B" font-weight="400" text-anchor="middle">Resting</text>
-<rect x="762" y="1286" width="92" height="46" rx="12" fill="#4E6E52"/>
-<text x="808" y="1313" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">View →</text>
-
-<!-- 6 Failed captures -->
-<rect x="478" y="1354" width="392" height="66" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="494" y="1378" font-size="13.5" fill="#28231F" font-weight="700">6 · Failed captures (shown only when non-empty)</text>
-<text x="494" y="1402" font-size="12" fill="#6E645B" font-weight="400">48px Hearth Retry · Copy details · Trash2 inline confirm</text>
-
-<!-- 7 Preview features -->
-<rect x="478" y="1430" width="392" height="82" rx="14" fill="#FDFCF0" stroke="#FFE666" stroke-width="1"/>
-<text x="494" y="1454" font-size="13.5" fill="#28231F" font-weight="700">7 · Preview features (opt-in)</text>
-<rect x="786" y="1438" width="36" height="24" rx="12" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
-<text x="804" y="1454" font-size="12" fill="#856400" font-weight="700" text-anchor="middle">2</text>
-<text x="494" y="1478" font-size="12" fill="#6E645B" font-weight="400">role=&quot;switch&quot; · inline Saving… / Couldn&apos;t save</text>
-<text x="494" y="1498" font-size="12" fill="#A44A37" font-weight="600">Try again inline if request fails</text>
-
-<text x="478" y="1532" font-size="12" fill="#6E645B" font-weight="400">Build {version} renders below Settings stack when configured.</text>
-
-<!-- Section 4: Cooled Herb celebration & pull-forward inline recovery -->
-<text x="32" y="1584" font-size="18" fill="#28231F" font-weight="700" class="heading">4 · Honest celebration (Cooled Herb) &amp; pull-forward inline recovery</text>
-<rect x="32" y="1600" width="416" height="250" rx="28" fill="url(#herbGrad)"/>
-<rect x="210" y="1620" width="60" height="60" rx="30" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.45"/>
-<g transform="translate(224 1634) scale(1.3333)" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+<!-- 3 Capture speed (auto-save, aria-pressed) -->
+<rect x="478" y="1028" width="392" height="128" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="494" y="1052" font-size="13.5" fill="#28231F" font-weight="700">3 · Capture speed</text>
+<rect x="494" y="1064" width="174" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="581" y="1093" font-size="13.5" fill="#28231F" font-weight="600" text-anchor="middle">Fast</text>
+<rect x="680" y="1064" width="174" height="48" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<g transform="translate(712 1080) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M20 6 9 17l-5-5"/>
 </g>
-<text x="240" y="1712" font-size="24" fill="#FFFFFF" font-weight="700" class="heading" text-anchor="middle">Enjoy your meal!</text>
-<text x="240" y="1738" font-size="14" fill="#FDFCF0" font-weight="500" text-anchor="middle">Recipe marked as cooked</text>
-<rect x="130" y="1760" width="220" height="48" rx="16" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
-<text x="240" y="1789.25" font-size="15" fill="#4E6E52" font-weight="600" text-anchor="middle">Dismiss</text>
+<text x="774" y="1093" font-size="13.5" fill="#A44A37" font-weight="700" text-anchor="middle">No rush</text>
+<text x="494" y="1132" font-size="12" fill="#6E645B" font-weight="400">Auto-saves immediately · Demo mode saves for live mode.</text>
 
-<rect x="472" y="1600" width="416" height="250" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="492" y="1628" font-size="15.5" fill="#28231F" font-weight="700" class="heading">Planner Portions &amp; Inline Recovery (Pull-Forward)</text>
+<!-- 4 Quick Votes -->
+<rect x="478" y="1166" width="392" height="106" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="494" y="1190" font-size="13.5" fill="#28231F" font-weight="700">4 · Quick Votes</text>
+<text x="494" y="1208" font-size="12" fill="#6E645B" font-weight="400">Pause gently after a short batch of likes</text>
+<rect x="802" y="1178" width="52" height="30" rx="15" fill="#4E6E52"/>
+<circle cx="839" cy="1193" r="11" fill="#FFFFFF"/>
+<text x="494" y="1246" font-size="12.5" fill="#28231F" font-weight="600">Likes per turn</text>
+<rect x="698" y="1218" width="156" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<line x1="746" y1="1218" x2="746" y2="1266" stroke="#E5DFD7" stroke-width="1"/>
+<line x1="806" y1="1218" x2="806" y2="1266" stroke="#E5DFD7" stroke-width="1"/>
+<text x="722" y="1248" font-size="16" fill="#28231F" font-weight="700" text-anchor="middle">−</text>
+<text x="776" y="1248" font-size="15" fill="#28231F" font-weight="700" text-anchor="middle">5</text>
+<text x="830" y="1248" font-size="16" fill="#28231F" font-weight="700" text-anchor="middle">+</text>
 
-<rect x="492" y="1642" width="376" height="110" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
-<text x="506" y="1664" font-size="13" fill="#A44A37" font-weight="700">Could not confirm your save · Hearth recovery card</text>
-<text x="506" y="1684" font-size="12" fill="#28231F" font-weight="400">Saved vs. Your edits shown inline; edits stay intact.</text>
-<rect x="506" y="1694" width="144" height="48" rx="12" fill="#B85542"/>
-<text x="578" y="1722.5" font-size="13" fill="#FDFCF0" font-weight="600" text-anchor="middle">Save portions</text>
-<text x="666" y="1722.5" font-size="13" fill="#A44A37" font-weight="600">Discard changes (ghost)</text>
+<!-- 5 Search index -->
+<rect x="478" y="1282" width="392" height="96" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="494" y="1306" font-size="13.5" fill="#28231F" font-weight="700">5 · Search index · 42 of 48 searchable</text>
+<rect x="494" y="1318" width="360" height="10" rx="5" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<rect x="494" y="1318" width="315" height="10" rx="5" fill="#C7CFB0"/>
+<rect x="494" y="1318" width="240" height="10" rx="5" fill="#4E6E52"/>
+<text x="494" y="1348" font-size="12" fill="#A44A37" font-weight="600">Index missing recipes (6)</text>
+<text x="688" y="1348" font-size="12" fill="#6E645B" font-weight="400">· Rebuild full index</text>
+<text x="494" y="1367" font-size="12" fill="#4E6E52" font-weight="400">Garden live status · Hearth confirm on full rebuild</text>
 
-<rect x="492" y="1764" width="376" height="44" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
-<text x="506" y="1791" font-size="12" fill="#4E6E52" font-weight="600">Garden status · Saved / restored (auto-dismisses ~5s)</text>
+<!-- 6 Discovery -->
+<rect x="478" y="1388" width="392" height="94" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="494" y="1412" font-size="13.5" fill="#28231F" font-weight="700">6 · Discovery</text>
+<rect x="494" y="1424" width="124" height="46" rx="10" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="556" y="1444" font-size="12" fill="#4E6E52" font-weight="700" text-anchor="middle">18 In discovery</text>
+<text x="556" y="1461" font-size="12" fill="#4E6E52" font-weight="400" text-anchor="middle">Ready to vote</text>
+<rect x="628" y="1424" width="124" height="46" rx="10" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+<text x="690" y="1444" font-size="12" fill="#28231F" font-weight="700" text-anchor="middle">4 In cooldown</text>
+<text x="690" y="1461" font-size="12" fill="#6E645B" font-weight="400" text-anchor="middle">Resting</text>
+<rect x="762" y="1424" width="92" height="46" rx="12" fill="#4E6E52"/>
+<text x="808" y="1451" font-size="12" fill="#FFFFFF" font-weight="600" text-anchor="middle">View →</text>
 
-<text x="492" y="1832" font-size="12" fill="#6E645B" font-weight="400">Planner Portions save on exit; Settings uses PortionsRecoveryBanner.</text>
+<!-- 7 Failed captures -->
+<rect x="478" y="1492" width="392" height="66" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="494" y="1516" font-size="13.5" fill="#28231F" font-weight="700">7 · Failed captures (shown only when non-empty)</text>
+<text x="494" y="1540" font-size="12" fill="#6E645B" font-weight="400">48px Hearth Retry · Copy details · Trash2 inline confirm</text>
 
-<text x="32" y="1886" font-size="13" fill="#6E645B" font-weight="400">Companion domain boards apply these exact patterns: 03 Supper Plan &amp; Week · 04 Recipe Cards &amp; Detail.</text>
+<!-- 8 Preview features -->
+<rect x="478" y="1568" width="392" height="82" rx="14" fill="#FDFCF0" stroke="#FFE666" stroke-width="1"/>
+<text x="494" y="1592" font-size="13.5" fill="#28231F" font-weight="700">8 · Preview features (opt-in)</text>
+<rect x="786" y="1576" width="36" height="24" rx="12" fill="#FFF7CC" stroke="#FFE666" stroke-width="1"/>
+<text x="804" y="1592" font-size="12" fill="#856400" font-weight="700" text-anchor="middle">2</text>
+<text x="494" y="1616" font-size="12" fill="#6E645B" font-weight="400">role=&quot;switch&quot; · inline Saving… / Couldn&apos;t save</text>
+<text x="494" y="1636" font-size="12" fill="#A44A37" font-weight="600">Try again inline if request fails</text>
+
+<text x="478" y="1670" font-size="12" fill="#6E645B" font-weight="400">Build {version} renders below Settings stack when configured.</text>
+
+<!-- Section 4: Cooled Herb celebration & pull-forward inline recovery -->
+<text x="32" y="1722" font-size="18" fill="#28231F" font-weight="700" class="heading">4 · Honest celebration (Cooled Herb) &amp; pull-forward inline recovery</text>
+<rect x="32" y="1738" width="416" height="250" rx="28" fill="url(#herbGrad)"/>
+<rect x="210" y="1758" width="60" height="60" rx="30" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.45"/>
+<g transform="translate(224 1772) scale(1.3333)" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 6 9 17l-5-5"/>
+</g>
+<text x="240" y="1850" font-size="24" fill="#FFFFFF" font-weight="700" class="heading" text-anchor="middle">Enjoy your meal!</text>
+<text x="240" y="1876" font-size="14" fill="#FDFCF0" font-weight="500" text-anchor="middle">Recipe marked as cooked</text>
+<rect x="130" y="1898" width="220" height="48" rx="16" fill="#FFFFFF" stroke="#C7CFB0" stroke-width="1"/>
+<text x="240" y="1927.25" font-size="15" fill="#4E6E52" font-weight="600" text-anchor="middle">Dismiss</text>
+
+<rect x="472" y="1738" width="416" height="250" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="492" y="1766" font-size="15.5" fill="#28231F" font-weight="700" class="heading">Planner Portions &amp; Inline Recovery (Pull-Forward)</text>
+
+<rect x="492" y="1780" width="376" height="110" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="506" y="1802" font-size="13" fill="#A44A37" font-weight="700">Could not confirm your save · Hearth recovery card</text>
+<text x="506" y="1822" font-size="12" fill="#28231F" font-weight="400">Saved vs. Your edits shown inline; edits stay intact.</text>
+<rect x="506" y="1832" width="144" height="48" rx="12" fill="#B85542"/>
+<text x="578" y="1860.5" font-size="13" fill="#FDFCF0" font-weight="600" text-anchor="middle">Save portions</text>
+<text x="666" y="1860.5" font-size="13" fill="#A44A37" font-weight="600">Discard changes (ghost)</text>
+
+<rect x="492" y="1902" width="376" height="44" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+<text x="506" y="1929" font-size="12" fill="#4E6E52" font-weight="600">Garden status · Saved / restored (auto-dismisses ~5s)</text>
+
+<text x="492" y="1970" font-size="12" fill="#6E645B" font-weight="400">Planner Portions save on exit; Settings uses PortionsRecoveryBanner.</text>
+
+<text x="32" y="2024" font-size="13" fill="#6E645B" font-weight="400">Companion domain boards apply these exact patterns: 03 Supper Plan &amp; Week · 04 Recipe Cards &amp; Detail.</text>
 </svg>

@@ -214,7 +214,8 @@ public class ManagementController(
         bool? RegenerateHero = null,
         bool? IncludeSynthesized = null,
         bool? SyncToDisk = null,
-        int? BatchSize = null);
+        int? BatchSize = null,
+        string? ExecutionTier = null);
 
     [HttpPost("recipes/rebuild")]
     [DemoManagementAction]
@@ -251,6 +252,11 @@ public class ManagementController(
             return BadRequest(new { message = "batchSize must be between 1 and 100." });
         }
 
+        if (body?.ExecutionTier is not (null or CapturePace.Economy or RecipeCorpusRebuildService.LiveTier))
+        {
+            return BadRequest(new { message = "executionTier must be 'economy' or 'live'." });
+        }
+
         var parameters = new Dictionary<string, string>
         {
             ["mode"] = mode,
@@ -258,7 +264,8 @@ public class ManagementController(
             ["regenerateHero"] = (body?.RegenerateHero == true) ? "true" : "false",
             ["includeSynthesized"] = (body?.IncludeSynthesized ?? true) ? "true" : "false",
             ["syncToDisk"] = (body?.SyncToDisk == true) ? "true" : "false",
-            ["batchSize"] = batchSize.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            ["batchSize"] = batchSize.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            [CapturePace.ExecutionTierParameter] = RecipeCorpusRebuildService.ResolveExecutionTier(body?.ExecutionTier)
         };
 
         var instance = await orchestrator.TriggerAsync("recipe-corpus-rebuild", parameters);

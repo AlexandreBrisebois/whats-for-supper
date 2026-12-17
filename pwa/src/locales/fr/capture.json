@@ -1,8 +1,12 @@
 {
   "capture": {
     "buildingRecipe": "Préparation de votre recette…",
-    "saveAndBuild": "Enregistrer et préparer la recette",
-    "saveRecipe": "Sauvegarder la recette",
+    "save": "Enregistrer",
+    "addAnother": "+ Ajouter",
+    "noRushLabel": "Sans presse (prête demain)",
+    "noRushUncheckHint": "Décocher pour préparer (~2 min)",
+    "savedCountOne": "1 enregistrée",
+    "savedCount": "{{count}} enregistrées",
     "choosePhotos": "Choisir des photos",
     "addRecipe": "Ajouter une recette",
     "clearAll": "Tout effacer",

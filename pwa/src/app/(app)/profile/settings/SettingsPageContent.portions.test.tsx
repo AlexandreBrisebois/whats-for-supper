@@ -24,6 +24,9 @@ vi.mock('@/components/profile/FamilyManagement', () => ({
 vi.mock('@/components/profile/QuickVotesSettingsSection', () => ({
   QuickVotesSettingsSection: () => <div data-testid="quick-votes-stub" />,
 }));
+vi.mock('@/components/profile/CapturePaceSection', () => ({
+  CapturePaceSection: () => <div data-testid="capture-pace-stub" />,
+}));
 vi.mock('@/components/profile/SearchIndexSection', () => ({
   SearchIndexSection: () => <div data-testid="search-index-stub" />,
 }));

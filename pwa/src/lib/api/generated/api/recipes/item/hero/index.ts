@@ -36,17 +36,16 @@ export interface HeroRequestBuilder extends BaseRequestBuilder<HeroRequestBuilde
    */
   get regenerate(): RegenerateRequestBuilder;
   /**
-   * Get recipe hero image
+   * Returns the current plated AI hero asset with ETag and Cache-Control public, max-age=60, must-revalidate so batched hero regenerations refresh cleanly.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
-   * @returns {Promise<ArrayBuffer>}
    * @throws {DemoResetRequiredError} error when the service returns a 412 status code
    * @throws {RecoveryBusyError} error when the service returns a 503 status code
    */
   get(
     requestConfiguration?: RequestConfiguration<HeroRequestBuilderGetQueryParameters> | undefined
-  ): Promise<ArrayBuffer | undefined>;
+  ): Promise<void>;
   /**
-   * Get recipe hero image
+   * Returns the current plated AI hero asset with ETag and Cache-Control public, max-age=60, must-revalidate so batched hero regenerations refresh cleanly.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */
@@ -55,7 +54,7 @@ export interface HeroRequestBuilder extends BaseRequestBuilder<HeroRequestBuilde
   ): RequestInformation;
 }
 /**
- * Get recipe hero image
+ * Returns the current plated AI hero asset with ETag and Cache-Control public, max-age=60, must-revalidate so batched hero regenerations refresh cleanly.
  */
 export interface HeroRequestBuilderGetQueryParameters {
   /**
@@ -85,13 +84,12 @@ export const HeroRequestBuilderNavigationMetadata: Record<
 export const HeroRequestBuilderRequestsMetadata: RequestsMetadata = {
   get: {
     uriTemplate: HeroRequestBuilderUriTemplate,
-    responseBodyContentType: 'image/jpeg, image/png, application/json',
+    responseBodyContentType: 'image/webp, image/jpeg, image/png, application/json',
     errorMappings: {
       412: createDemoResetRequiredErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
       503: createRecoveryBusyErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
     },
-    adapterMethodName: 'sendPrimitive',
-    responseBodyFactory: 'ArrayBuffer',
+    adapterMethodName: 'sendNoResponseContent',
   },
 };
 /* tslint:enable */

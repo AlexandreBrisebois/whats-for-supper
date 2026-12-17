@@ -365,12 +365,13 @@ public class SseEventPublisherTests
         await publisher.PublishRecipeReadyAsync(recipeId, "Tomato Soup", "/img/soup.jpg");
         await publisher.PublishRecipeSearchableAsync(recipeId, "Tomato Soup");
         await publisher.PublishRecipeFailedAsync(recipeId, workflowId, "Extraction failed", "extract_recipe", null);
+        await publisher.PublishHeroUpdatedAsync(recipeId, "\"0a1b\"", DateTimeOffset.UnixEpoch);
 
         Assert.Equal(0, spyScopeFactory.ScopeCount);
 
         var frames = ParseAllSseFrames(ReadBody(body));
         Assert.Equal(
-            ["recipe_ready", "recipe_searchable", "recipe_failed"],
+            ["recipe_ready", "recipe_searchable", "recipe_failed", "hero_updated"],
             frames.Select(f => f.EventType).ToArray());
         Assert.DoesNotContain(frames, f => f.EventType is "voting_session_updated" or "smart_defaults_updated");
     }

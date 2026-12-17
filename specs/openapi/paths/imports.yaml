@@ -39,7 +39,8 @@
 
   /api/recipes/imports/bulk:
     post:
-      summary: Bulk-trigger recipe-import for all unimported recipes
+      summary: Bulk-trigger economy recipe-import for all unimported recipes
+      description: Selects nondeleted recipes whose name is null and dispatches recipe-import workflows using the economy execution tier by default.
       responses:
         '403':
           $ref: '#/components/responses/DemoAiUnavailable'

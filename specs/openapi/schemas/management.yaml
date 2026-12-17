@@ -132,6 +132,11 @@
           minimum: 1
           maximum: 100
           default: 15
+        executionTier:
+          type: string
+          enum: [economy, live]
+          default: economy
+          description: AI execution tier for rebuild workflows requiring AI. economy (default) uses Flex/Batch; live runs synchronous endpoints. Zero-AI v3 fast path is unchanged when force is false.
 
     CorpusRebuildAcceptedResponse:
       type: object

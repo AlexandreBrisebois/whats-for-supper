@@ -28,6 +28,10 @@ vi.mock('@/components/profile/UsualPortionsSection', () => ({
   UsualPortionsSection: () => <div data-testid="usual-portions-stub" />,
 }));
 
+vi.mock('@/components/profile/CapturePaceSection', () => ({
+  CapturePaceSection: () => <div data-testid="capture-pace-stub" />,
+}));
+
 vi.mock('@/components/profile/QuickVotesSettingsSection', () => ({
   QuickVotesSettingsSection: () => <div data-testid="quick-votes-stub" />,
 }));
@@ -77,6 +81,7 @@ describe('SettingsPage', () => {
     const expectedOrder = [
       'family-management-stub',
       'usual-portions-stub',
+      'capture-pace-stub',
       'quick-votes-stub',
       'search-index-stub',
       'discovery-settings-stub',

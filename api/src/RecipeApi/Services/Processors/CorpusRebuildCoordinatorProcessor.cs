@@ -39,7 +39,9 @@ public sealed class CorpusRebuildCoordinatorProcessor(
         Guid? cursor = Guid.TryParse(cursorText, out var parsedCursor) ? parsedCursor : null;
         var batchSize = ReadInt(root, "batchSize", defaultValue: 15);
 
-        return new CorpusRebuildBatchOptions(mode, force, regenerateHero, includeSynthesized, syncToDisk, cursor, batchSize);
+        var executionTier = RecipeCorpusRebuildService.ResolveExecutionTier(ReadString(root, CapturePace.ExecutionTierParameter));
+
+        return new CorpusRebuildBatchOptions(mode, force, regenerateHero, includeSynthesized, syncToDisk, cursor, batchSize, executionTier);
     }
 
     private static string? ReadString(JsonElement root, string name) =>

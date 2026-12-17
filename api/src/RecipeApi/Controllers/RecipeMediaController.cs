@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services.Recipes;
@@ -25,9 +26,9 @@ public class RecipeMediaController(
     [AllowAnonymous]
     public async Task<IActionResult> GetHero(Guid id)
     {
-        var (stream, contentType) = await imageService.GetHeroImage(id);
-        Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-        return File(stream, contentType);
+        var hero = await imageService.ReadHeroImageAsync(id);
+        Response.Headers.CacheControl = "public, max-age=60, must-revalidate";
+        return File(hero.Bytes, hero.ContentType, lastModified: null, new EntityTagHeaderValue(hero.ETag));
     }
 
     [HttpPost("{id:guid}/originals")]

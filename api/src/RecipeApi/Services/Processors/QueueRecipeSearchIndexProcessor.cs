@@ -50,11 +50,21 @@ public sealed class QueueRecipeSearchIndexProcessor(
         if (!recipe.IsReady)
             throw new InvalidOperationException("Search indexing must be queued after recipe import is ready.");
 
-        var instance = await orchestrator.TriggerChildAsync(task, "index-recipe-search", new()
+        var parameters = new Dictionary<string, string>
         {
             ["recipeId"] = recipeId.ToString(),
             ["fingerprint"] = SearchFingerprintService.ComputeSourceFingerprint(recipe)
-        }, ct: ct);
+        };
+        if (await ReadExecutionTierAsync(task.InstanceId, ct) is { } executionTier)
+            parameters[CapturePace.ExecutionTierParameter] = executionTier;
+        var instance = await orchestrator.TriggerChildAsync(task, "index-recipe-search", parameters, ct: ct);
         return new { RecipeId = recipeId, WorkflowInstanceId = instance.Id };
+    }
+
+    private async Task<string?> ReadExecutionTierAsync(Guid instanceId, CancellationToken ct)
+    {
+        var parameters = await db.WorkflowInstances.Where(x => x.Id == instanceId).Select(x => x.Parameters).SingleOrDefaultAsync(ct);
+        using var json = JsonDocument.Parse(parameters ?? "{}");
+        return json.RootElement.TryGetProperty(CapturePace.ExecutionTierParameter, out var tier) ? tier.GetString() : null;
     }
 }

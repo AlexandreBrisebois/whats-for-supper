@@ -64,6 +64,10 @@ export function RecipeDetailReadingBody({
         messageTone={messageTone}
         failedHero={actions.failedHero}
         onFailedHero={actions.setFailedHero}
+        heroRevision={actions.heroRevision}
+        isHeroRefreshQueued={actions.isHeroRefreshQueued}
+        isRequestingHeroRefresh={actions.isRequestingHeroRefresh}
+        heroRegenerateError={actions.heroRegenerateError}
         readyTime={readyTime}
         shareError={actions.shareError}
         originalButtonRef={originalButtonRef}

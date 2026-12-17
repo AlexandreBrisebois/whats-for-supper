@@ -5,6 +5,7 @@ using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services.Ai;
+using RecipeApi.Services.Ai.Batch;
 using RecipeApi.Workflow;
 
 namespace RecipeApi.Services;
@@ -12,6 +13,7 @@ namespace RecipeApi.Services;
 public class SearchIndexWorkflow(
     IClock clock,
     RecipeDbContext db,
+    AiBatchCoordinatorService batches,
     IEmbeddingProvider? embeddingProvider = null,
     ILogger<SearchIndexWorkflow>? logger = null,
     ISearchTelemetry? telemetry = null,
@@ -27,20 +29,22 @@ public class SearchIndexWorkflow(
 
     public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
     {
-        var (recipeId, jobFingerprint) = ReadInput(task.Payload);
-        await IndexRecipeInternalAsync(recipeId, jobFingerprint, ct);
+        var (recipeId, jobFingerprint, executionTier) = ReadInput(task.Payload);
+        await IndexRecipeInternalAsync(recipeId, jobFingerprint, executionTier, ct);
         return new { Message = CompletionMessage(recipeId) };
     }
 
-    private static (Guid RecipeId, string Fingerprint) ReadInput(string? payload)
+    private static (Guid RecipeId, string Fingerprint, string? ExecutionTier) ReadInput(string? payload)
     {
         if (string.IsNullOrEmpty(payload))
             throw new ArgumentException("Task payload is empty.");
         using var input = JsonDocument.Parse(payload);
         if (!input.RootElement.TryGetProperty("recipeId", out var id))
             throw new ArgumentException("Task payload does not contain recipeId.");
-        return (id.GetGuid(), input.RootElement.TryGetProperty("fingerprint", out var fingerprint)
-            ? fingerprint.GetString() ?? string.Empty : string.Empty);
+        return (
+            id.GetGuid(),
+            input.RootElement.TryGetProperty("fingerprint", out var fingerprint) ? fingerprint.GetString() ?? string.Empty : string.Empty,
+            input.RootElement.TryGetProperty(CapturePace.ExecutionTierParameter, out var tier) ? tier.GetString() : null);
     }
 
     private static string CompletionMessage(Guid recipeId) => $"Indexed recipe {recipeId}";
@@ -48,7 +52,7 @@ public class SearchIndexWorkflow(
     internal static Guid ValidateOriginalHistory(string? payload, string? returned, string? parameters)
     {
         WorkflowProcessorHistory.ReadObservation<JsonElement>(payload ?? "null");
-        var (recipeId, fingerprint) = ReadInput(payload);
+        var (recipeId, fingerprint, _) = ReadInput(payload);
         var original = WorkflowProcessorHistory.ReadObservation<Dictionary<string, string?>>(parameters ?? "null");
         var result = WorkflowProcessorHistory.ReadObservation<JsonElement>(returned ?? "null");
         if (recipeId == Guid.Empty || fingerprint != (original.GetValueOrDefault("fingerprint") ?? string.Empty)
@@ -58,7 +62,7 @@ public class SearchIndexWorkflow(
         return recipeId;
     }
 
-    private async Task IndexRecipeInternalAsync(Guid recipeId, string jobFingerprint, CancellationToken ct)
+    private async Task IndexRecipeInternalAsync(Guid recipeId, string jobFingerprint, string? executionTier, CancellationToken ct)
     {
         var recipe = await db.Recipes.AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == recipeId, ct);
@@ -90,16 +94,17 @@ public class SearchIndexWorkflow(
 
         var doc = await db.RecipeSearchDocuments.FindAsync([recipeId], ct);
         if (doc is null) return;
-        PopulateLexicalDocument(doc, content, currentFingerprint);
 
-        if (demoMode?.Enabled == true)
+        var demo = demoMode?.Enabled == true;
+        if (demo || executionTier == CapturePace.Economy)
         {
-            HandleDemoEmbedding(doc, currentFingerprint);
-            await db.SaveChangesAsync(ct);
+            await SaveLexicalDocumentAsync(doc, content, currentFingerprint, ct);
             await PublishSearchableSafeAsync(recipe, ct);
+            if (!demo) await QueueEmbeddingAsync(recipeId, content, currentFingerprint, ct);
             return;
         }
 
+        PopulateLexicalDocument(doc, content, currentFingerprint);
         doc.EmbeddingStatus = "indexing";
         await db.SaveChangesAsync(ct);
         await PublishSearchableSafeAsync(recipe, ct);
@@ -137,6 +142,37 @@ public class SearchIndexWorkflow(
             throw;
         }
     }
+
+    internal async Task SaveLexicalDocumentAsync(
+        RecipeSearchDocument doc,
+        RecipeSearchContent content,
+        string currentFingerprint,
+        CancellationToken ct)
+    {
+        PopulateLexicalDocument(doc, content, currentFingerprint);
+        if (demoMode?.Enabled == true) HandleDemoEmbedding(doc, currentFingerprint);
+        else doc.EmbeddingStatus = HasReadyVector(doc, currentFingerprint) ? "ready" : "pending";
+        await db.SaveChangesAsync(ct);
+    }
+
+    internal Task QueueEmbeddingAsync(Guid recipeId, RecipeSearchContent content, string currentFingerprint, CancellationToken ct) =>
+        batches.EnqueueAsync(
+            new(AiBatchJobKind.Embeddings, _geminiOptions.EmbeddingModelId, AiBatchCoalescingProfile.Bulk, recipeId, content.DocumentText)
+            {
+                SourceFingerprint = currentFingerprint
+            },
+            ct);
+
+    internal bool HasReadyVector(RecipeSearchDocument doc, string fingerprint) =>
+        doc.EmbeddingStatus == "ready" && HasCurrentVector(doc, fingerprint, _geminiOptions.EmbeddingModelId);
+
+    internal static async Task<RecipeSearchDocument?> LockDocumentAsync(RecipeDbContext db, Guid recipeId, CancellationToken ct) =>
+        (await db.RecipeSearchDocuments
+            .FromSql($"SELECT * FROM recipe_search_documents WHERE recipe_id = {recipeId} FOR UPDATE")
+            .ToListAsync(ct)).SingleOrDefault();
+
+    internal static bool HasCurrentVector(RecipeSearchDocument doc, string? fingerprint, string modelId) =>
+        doc.EmbeddingJson is not null && doc.EmbeddingFingerprint == fingerprint && doc.EmbeddingModel == modelId;
 
     private void PopulateLexicalDocument(
         RecipeSearchDocument doc,
@@ -217,7 +253,7 @@ public class SearchIndexWorkflow(
         }
     }
 
-    private async Task PublishSearchableSafeAsync(Recipe recipe, CancellationToken ct)
+    internal async Task PublishSearchableSafeAsync(Recipe recipe, CancellationToken ct)
     {
         if (publisher is null) return;
         var isDuplicate = await db.RecipeImportReports
@@ -239,29 +275,6 @@ public class SearchIndexWorkflow(
         catch (Exception ex)
         {
             logger?.LogWarning(ex, "Failed to broadcast search-stage SSE event");
-        }
-    }
-
-    public async Task BackfillAsync(IWorkflowOrchestrator orchestrator, CancellationToken ct = default)
-    {
-        var demo = demoMode?.Enabled == true;
-        var pendingIds = await db.RecipeSearchDocuments
-            .AsNoTracking()
-            .Where(d => d.IndexStatus != "ready" || (!demo && (d.EmbeddingStatus == "failed" || d.EmbeddingStatus == "pending")))
-            .Select(d => new { d.RecipeId, d.SourceFingerprint })
-            .ToListAsync(ct);
-
-        logger?.LogInformation("BackfillAsync: Found {Count} pending documents to trigger workflows for.", pendingIds.Count);
-
-        foreach (var item in pendingIds)
-        {
-            if (ct.IsCancellationRequested) break;
-
-            await orchestrator.TriggerAsync("index-recipe-search", new Dictionary<string, string>
-            {
-                ["recipeId"] = item.RecipeId.ToString(),
-                ["fingerprint"] = item.SourceFingerprint ?? string.Empty
-            });
         }
     }
 }

@@ -26,7 +26,7 @@ import {
  */
 export interface RegenerateRequestBuilder extends BaseRequestBuilder<RegenerateRequestBuilder> {
   /**
-   * Force regeneration of the recipe hero image
+   * Dispatches recipe-hero-regeneration on batched economy execution by default. Keeps isReady true and retains the existing hero.webp until the replacement completes and broadcasts hero_updated.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<ManagementTaskAcceptedResponse>}
    * @throws {DemoAiUnavailableError} error when the service returns a 403 status code
@@ -36,7 +36,7 @@ export interface RegenerateRequestBuilder extends BaseRequestBuilder<RegenerateR
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<ManagementTaskAcceptedResponse | undefined>;
   /**
-   * Force regeneration of the recipe hero image
+   * Dispatches recipe-hero-regeneration on batched economy execution by default. Keeps isReady true and retains the existing hero.webp until the replacement completes and broadcasts hero_updated.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */

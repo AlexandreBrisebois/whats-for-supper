@@ -13,7 +13,7 @@ public sealed class PdfCaptureService(
 {
     public const long MaxFileBytes = 20 * 1024 * 1024;
 
-    public async Task<Guid> AcceptAsync(Guid memberId, IFormFile file, int rating, string? notes, CancellationToken ct)
+    public async Task<Guid> AcceptAsync(Guid memberId, IFormFile file, int rating, string? notes, string? processingPace, CancellationToken ct)
     {
         await using var source = file.OpenReadStream();
         using var buffer = new MemoryStream();
@@ -28,6 +28,7 @@ public sealed class PdfCaptureService(
         if (buffer.Length == 0) throw new ArgumentException("Choose a PDF file.");
         buffer.Position = 0;
 
+        var executionTier = await CapturePace.ResolveExecutionTierAsync(db, processingPace, ct);
         var id = Guid.NewGuid();
         var now = clock.UtcNow;
         notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
@@ -64,7 +65,8 @@ public sealed class PdfCaptureService(
         {
             await orchestrator.TriggerAsync("recipe-import", new Dictionary<string, string>
             {
-                ["recipeId"] = id.ToString()
+                ["recipeId"] = id.ToString(),
+                [CapturePace.ExecutionTierParameter] = executionTier
             });
         }
         catch (Exception ex)

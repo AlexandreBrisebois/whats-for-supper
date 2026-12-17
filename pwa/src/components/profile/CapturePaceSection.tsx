@@ -1,0 +1,209 @@
+'use client';
+
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { useDemoMode } from '@/components/demo/DemoModeProvider';
+import { Button } from '@/components/ui/button';
+import { readCapturePace, saveCapturePace, type CapturePace } from '@/lib/api/settings';
+import { t } from '@/locales';
+
+const CHOICES: readonly CapturePace[] = ['fast', 'economy'];
+
+export function CapturePaceSection() {
+  const headingId = useId();
+  const { locale } = useLocale();
+  const { mode: demoMode } = useDemoMode();
+
+  const [pace, setPace] = useState<CapturePace | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [failedPace, setFailedPace] = useState<CapturePace | null>(null);
+
+  const lastSavedPaceRef = useRef<CapturePace>('economy');
+  const requestSeqRef = useRef(0);
+  const lastConfirmedSeqRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    void readCapturePace()
+      .then((loaded) => {
+        if (!active) return;
+        lastSavedPaceRef.current = loaded;
+        setPace(loaded);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoadError(true);
+      })
+      .finally(() => {
+        if (!active) return;
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadAttempt]);
+
+  const retryLoad = useCallback(() => {
+    setLoading(true);
+    setLoadError(false);
+    setLoadAttempt((attempt) => attempt + 1);
+  }, []);
+
+  const submitPace = useCallback(async (next: CapturePace) => {
+    const seq = ++requestSeqRef.current;
+    setPace(next);
+    setFailedPace(null);
+
+    try {
+      const confirmed = await saveCapturePace(next);
+      if (seq < lastConfirmedSeqRef.current) return;
+      lastConfirmedSeqRef.current = seq;
+      lastSavedPaceRef.current = confirmed;
+      if (seq === requestSeqRef.current) {
+        setPace(confirmed);
+      }
+    } catch {
+      if (seq !== requestSeqRef.current) return;
+      setPace(lastSavedPaceRef.current);
+      setFailedPace(next);
+    }
+  }, []);
+
+  return (
+    <section
+      data-testid="capture-pace-section"
+      aria-labelledby={headingId}
+      className="min-w-0 rounded-3xl border border-chrome-line bg-white p-6 shadow-sm"
+    >
+      <h2 id={headingId} className="font-heading text-lg font-bold text-ink-body">
+        {t('capturePace.title', 'Capture speed', locale)}
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">
+        {t('capturePace.subtitle', 'Choose how fast new recipes are prepared.', locale)}
+      </p>
+
+      {loading && pace === null && (
+        <p role="status" className="mt-4 text-sm text-ink-body">
+          {t('capturePace.loading', 'Loading capture speed…', locale)}
+        </p>
+      )}
+
+      {loadError && pace === null && (
+        <div
+          role="alert"
+          data-testid="capture-pace-load-error"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-hearth-ink"
+        >
+          <p className="min-w-0 font-semibold">
+            {t('capturePace.loadError', "Couldn't load capture speed. Try again.", locale)}
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            data-testid="capture-pace-load-retry"
+            onClick={retryLoad}
+          >
+            {t('common.retry', 'Retry', locale)}
+          </Button>
+        </div>
+      )}
+
+      {pace !== null && (
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap gap-3">
+            {CHOICES.map((choice) => {
+              const isSelected = pace === choice;
+              return (
+                <button
+                  key={choice}
+                  type="button"
+                  data-testid={`capture-pace-${choice}`}
+                  aria-pressed={isSelected}
+                  onClick={() => void submitPace(choice)}
+                  className={[
+                    'flex min-h-12 min-w-0 flex-1 basis-[7.5rem] items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body',
+                    isSelected
+                      ? 'border-hearth-line bg-terracotta-50 text-hearth-ink hover:border-hearth-ink'
+                      : 'border-chrome-line bg-white text-ink-body hover:bg-cream active:bg-terracotta-50',
+                  ].join(' ')}
+                >
+                  {isSelected && <Check aria-hidden="true" className="h-5 w-5 shrink-0" />}
+                  <span>
+                    {choice === 'fast'
+                      ? t('capturePace.fast', 'Fast', locale)
+                      : t('capturePace.economy', 'No rush', locale)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {pace === 'fast'
+              ? t(
+                  'capturePace.fastHelper',
+                  'Prepared right away (~2 min). Best for tonight.',
+                  locale
+                )
+              : t(
+                  'capturePace.economyHelper',
+                  'Ready overnight (lower AI cost). You can uncheck No rush when adding a recipe.',
+                  locale
+                )}
+          </p>
+
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {t(
+              'capturePace.regenNote',
+              'Regenerating a recipe photo always runs overnight.',
+              locale
+            )}
+          </p>
+
+          {failedPace !== null && (
+            <div
+              role="alert"
+              data-testid="capture-pace-save-error"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-hearth-ink"
+            >
+              <p className="min-w-0 font-semibold">
+                {t('capturePace.saveError', "Couldn't save capture speed. Try again.", locale)}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                data-testid="capture-pace-save-retry"
+                onClick={() => void submitPace(failedPace)}
+              >
+                {t('common.retry', 'Retry', locale)}
+              </Button>
+            </div>
+          )}
+
+          {demoMode === true && (
+            <div
+              data-testid="capture-pace-demo-note"
+              className="rounded-2xl border border-chrome-line bg-cream px-4 py-3 text-xs leading-relaxed text-ink-muted"
+            >
+              <p className="font-semibold text-ink-body">
+                {t('capturePace.demoTitle', 'Demo mode active', locale)}
+              </p>
+              <p className="mt-0.5">
+                {t(
+                  'capturePace.demoBody',
+                  'AI preparation is off in Demo mode. Your choice is saved for when live mode is active.',
+                  locale
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

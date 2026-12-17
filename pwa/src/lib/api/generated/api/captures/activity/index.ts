@@ -34,7 +34,7 @@ export interface ActivityGetResponse extends AdditionalDataHolder, Parsable {
  */
 export interface ActivityRequestBuilder extends BaseRequestBuilder<ActivityRequestBuilder> {
   /**
-   * List household capture activity across active, indexing, enriching, enrichment-paused, and failed items
+   * List household capture activity across active, indexing, enriching, enrichment-paused, queued-batch, and failed items
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<ActivityGetResponse>}
    * @throws {RecoveryBusyError} error when the service returns a 503 status code
@@ -43,7 +43,7 @@ export interface ActivityRequestBuilder extends BaseRequestBuilder<ActivityReque
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<ActivityGetResponse | undefined>;
   /**
-   * List household capture activity across active, indexing, enriching, enrichment-paused, and failed items
+   * List household capture activity across active, indexing, enriching, enrichment-paused, queued-batch, and failed items
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */

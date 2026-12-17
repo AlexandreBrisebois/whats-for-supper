@@ -1,3 +1,66 @@
+  /api/settings/capture-pace:
+    get:
+      summary: Get the household default capture speed
+      operationId: getCapturePaceSetting
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Household capture speed (defaults to economy when unset)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CapturePaceDto' }
+              example:
+                data:
+                  pace: economy
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Update the household default capture speed
+      operationId: updateCapturePaceSetting
+      description: Persists fast (live ~2 min) or economy (overnight batch/flex) default capture speed. Allowed in Demo Mode under X-Demo-Generation coordination without triggering AI calls.
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCapturePaceRequest' }
+            example:
+              pace: economy
+      responses:
+        '400':
+          description: Invalid capture pace value
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Updated household capture speed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CapturePaceDto' }
+              example:
+                data:
+                  pace: economy
+
   /api/settings/{key}:
     parameters:
       - name: key
@@ -30,6 +93,7 @@
       description: >-
         supper_servings_default is reserved; use the typed PUT /api/schedule/servings operation with its captured version.
         food_vocabulary_publication is reserved for the reviewed vocabulary publication owner and cannot be written through generic settings.
+        capture_pace is reserved; use the typed PUT /api/settings/capture-pace operation.
         Reserved-key rejection saves no setting; GET remains available and unrelated settings retain their existing behavior.
       security: [{ FamilyMemberId: [] }]
       requestBody:
@@ -38,7 +102,7 @@
           application/json:
             schema: { $ref: '#/components/schemas/SettingsDto' }
       responses:
-        '400': { description: Reserved supper_servings_default or food_vocabulary_publication key. Use its typed owner. No setting is saved. }
+        '400': { description: 'Reserved supper_servings_default, food_vocabulary_publication, or capture_pace key. Use its typed owner. No setting is saved.' }
         '412':
           description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
           content:

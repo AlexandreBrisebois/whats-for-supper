@@ -173,6 +173,10 @@ components:
         notes:
           type: string
           description: Optional text; trimmed, with blank text stored as null.
+        processingPace:
+          type: string
+          enum: [fast, economy]
+          description: Optional per-capture processing pace; omitted inherits household capture_pace (default economy).
     PdfCaptureAccepted:
       type: object
       required: [data]
@@ -1227,6 +1231,7 @@ components:
       properties:
         name: { type: string, description: 'Short name for the recipe (e.g. "Our family spaghetti")' }
         description: { type: [string, 'null'], description: 'Free-text description used to synthesize the full recipe via AI' }
+        processingPace: { type: [string, 'null'], enum: [fast, economy, null], description: 'Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).' }
 
     CaptureUrlDto:
       type: object
@@ -1235,6 +1240,7 @@ components:
         url: { type: string, format: uri, description: 'The recipe URL to capture' }
         notes: { type: [string, 'null'] }
         rating: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        processingPace: { type: [string, 'null'], enum: [fast, economy, null], description: 'Optional per-capture processing pace; null or omitted inherits household capture_pace (default economy).' }
 
     HowToStepDto:
       type: object
@@ -1457,6 +1463,24 @@ components:
       properties:
         enabled: { type: boolean }
 
+    CapturePaceDto:
+      type: object
+      required: [pace]
+      properties:
+        pace:
+          type: string
+          enum: [fast, economy]
+          description: Household default capture speed. fast prepares recipes live (~2 min); economy queues overnight batch/flex execution.
+
+    UpdateCapturePaceRequest:
+      type: object
+      additionalProperties: false
+      required: [pace]
+      properties:
+        pace:
+          type: string
+          enum: [fast, economy]
+
     # --- SSE Stream Events ---
     # Base discriminated union for all SSE event payloads.
     # EventSource delivers these as JSON in the `data:` field of each SSE frame.
@@ -1476,6 +1500,8 @@ components:
           fill_the_gap_invalidated: '#/components/schemas/FillTheGapInvalidatedEvent'
           recipe_ready: '#/components/schemas/RecipeReadyEvent'
           recipe_failed: '#/components/schemas/RecipeFailedEvent'
+          capture_step_updated: '#/components/schemas/CaptureStepUpdatedEvent'
+          hero_updated: '#/components/schemas/HeroUpdatedEvent'
           grocery_updated: '#/components/schemas/GroceryUpdatedEvent'
           grocery_extras_updated: '#/components/schemas/GroceryExtrasUpdatedEvent'
           discovery_nudge: '#/components/schemas/DiscoveryNudgeEvent'
@@ -1592,6 +1618,27 @@ components:
               properties:
                 name: { type: string, nullable: true }
                 imageUrl: { type: string, nullable: true }
+
+    CaptureStepUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [workflowInstanceId, stepName]
+          properties:
+            workflowInstanceId: { type: string, format: uuid }
+            recipeId: { type: [string, 'null'], format: uuid }
+            stepName: { type: string }
+            stepLabel: { type: [string, 'null'] }
+
+    HeroUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [recipeId, updatedAt]
+          properties:
+            recipeId: { type: string, format: uuid }
+            etag: { type: [string, 'null'] }
+            updatedAt: { type: string, format: date-time }
 
     GroceryUpdatedEvent:
       allOf:
@@ -1791,6 +1838,11 @@ components:
           minimum: 1
           maximum: 100
           default: 15
+        executionTier:
+          type: string
+          enum: [economy, live]
+          default: economy
+          description: AI execution tier for rebuild workflows requiring AI. economy (default) uses Flex/Batch; live runs synchronous endpoints. Zero-AI v3 fast path is unchanged when force is false.
 
     CorpusRebuildAcceptedResponse:
       type: object
@@ -1924,6 +1976,24 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         taskCount: { type: integer }
+
+    WorkflowResumeResultDto:
+      type: object
+      required: [resumedWorkflows, resumedTasks, skipped]
+      properties:
+        resumedWorkflows: { type: integer, minimum: 0 }
+        resumedTasks: { type: integer, minimum: 0 }
+        skipped:
+          type: array
+          items: { $ref: '#/components/schemas/WorkflowResumeSkippedDto' }
+
+    WorkflowResumeSkippedDto:
+      type: object
+      required: [instanceId, workflowId, reason]
+      properties:
+        instanceId: { type: string, format: uuid }
+        workflowId: { type: string }
+        reason: { type: string, enum: [overwrites_data, no_failed_task, busy, not_resumable] }
 
     # --- Grocery ---
     GroceryRational:
@@ -2231,12 +2301,15 @@ components:
 
     CaptureActivityItemDto:
       type: object
-      required: [id, stage, title, retryCount, isReady, isSuspectedDuplicate, updatedAt]
+      required: [id, stage, title, retryCount, isReady, isSuspectedDuplicate, canProcessNow, imageCount, updatedAt]
       properties:
         id: { type: string, format: uuid }
         workflowInstanceId: { type: [string, 'null'], format: uuid }
         recipeId: { type: [string, 'null'], format: uuid }
-        stage: { type: string, enum: [failed, preparing, indexing, enriching, enrichment_paused] }
+        stage: { type: string, enum: [failed, preparing, indexing, enriching, enrichment_paused, queued_batch] }
+        batchSubstate: { type: [string, 'null'], enum: [collecting, submitted, null], description: 'Batch queue substate when stage is queued_batch; null otherwise.' }
+        canProcessNow: { type: boolean, description: 'True when a queued_batch capture can be promoted immediately to live processing.' }
+        imageCount: { type: integer, minimum: 0, description: 'Persisted original photo count available for sheet preview thumbnails while pending.' }
         title: { type: string }
         sourceWorkflowId: { type: [string, 'null'] }
         sourceType: { type: [string, 'null'], enum: [url, photos, description] }
@@ -2248,6 +2321,21 @@ components:
         isReady: { type: boolean }
         isSuspectedDuplicate: { type: boolean }
         updatedAt: { type: string, format: date-time }
+
+    CaptureProcessNowResponse:
+      type: object
+      required: [promoted, workflowInstanceId]
+      properties:
+        promoted: { type: boolean }
+        workflowInstanceId: { type: string, format: uuid }
+        recipeId: { type: [string, 'null'], format: uuid }
+
+    CaptureBatchFlushResponse:
+      type: object
+      required: [flushedBuckets, flushedItems]
+      properties:
+        flushedBuckets: { type: integer, minimum: 0 }
+        flushedItems: { type: integer, minimum: 0 }
 
     CaptureActivityListResponse:
       type: object
@@ -3633,6 +3721,10 @@ paths:
                 rating: { type: integer, minimum: 0, maximum: 3, default: 0 }
                 finishedDishImageIndex: { type: integer, default: -1 }
                 notes: { type: [string, 'null'] }
+                processingPace:
+                  type: string
+                  enum: [fast, economy]
+                  description: Optional per-capture processing pace; omitted inherits household capture_pace (default economy).
                 images:
                   type: array
                   items:
@@ -4344,7 +4436,13 @@ paths:
     get:
       parameters:
         - $ref: '#/components/parameters/DemoMediaGeneration'
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: { type: string }
+          description: Optional ETag validator for conditional hero image revalidation.
       summary: Get recipe hero image
+      description: Returns the current plated AI hero asset with ETag and Cache-Control public, max-age=60, must-revalidate so batched hero regenerations refresh cleanly.
       responses:
         '412':
           description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
@@ -4360,8 +4458,18 @@ paths:
           headers:
             X-Demo-Generation:
               $ref: '#/components/headers/DemoGeneration'
+            ETag:
+              description: Entity tag derived from the current hero asset for conditional revalidation
+              schema: { type: string }
+            Cache-Control:
+              description: Revalidatable cache directive (public, max-age=60, must-revalidate)
+              schema: { type: string }
           description: Image binary data
           content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
             image/jpeg:
               schema:
                 type: string
@@ -4370,6 +4478,19 @@ paths:
               schema:
                 type: string
                 format: binary
+        '304':
+          headers:
+            X-Demo-Generation:
+              $ref: '#/components/headers/DemoGeneration'
+            ETag:
+              description: Matching entity tag for the unchanged hero asset
+              schema: { type: string }
+            Cache-Control:
+              description: Revalidatable cache directive (public, max-age=60, must-revalidate)
+              schema: { type: string }
+          description: Hero image unchanged for the supplied If-None-Match ETag
+        '404':
+          description: Hero image not found
 
   /api/recipes/{id}/originals:
     parameters:
@@ -4430,7 +4551,8 @@ paths:
         required: true
         schema: { type: string, format: uuid }
     post:
-      summary: Force regeneration of the recipe hero image
+      summary: Queue batched regeneration of the recipe hero image
+      description: Dispatches recipe-hero-regeneration on batched economy execution by default. Keeps isReady true and retains the existing hero.webp until the replacement completes and broadcasts hero_updated.
       operationId: regenerateRecipeHero
       tags: [Recipes]
       responses:
@@ -5887,7 +6009,8 @@ paths:
 
   /api/recipes/imports/bulk:
     post:
-      summary: Bulk-trigger recipe-import for all unimported recipes
+      summary: Bulk-trigger economy recipe-import for all unimported recipes
+      description: Selects nondeleted recipes whose name is null and dispatches recipe-import workflows using the economy execution tier by default.
       responses:
         '403':
           $ref: '#/components/responses/DemoAiUnavailable'
@@ -6137,6 +6260,51 @@ paths:
                     updatedAt: '2026-04-26T09:45:00Z'
                     taskCount: 3
 
+  /api/workflows/resume-paused:
+    post:
+      summary: Resume every paused workflow as one batch
+      description: >-
+        Requeues the failed tasks of every Paused workflow instance with a fresh retry budget, keeping completed work.
+        Workflows that overwrite stored data (database, disk and demo restores, recipe imports from an export and demo
+        baseline capture) are never resumed here and are returned in skipped; reset their task individually instead.
+        A workflow that cannot be resumed does not stop the others.
+      operationId: resumePausedWorkflows
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      responses:
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '403':
+          description: Demo mode prohibits resuming paused workflows
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoManagementUnavailableError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Every resumable paused workflow was requeued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WorkflowResumeResultDto' }
+              example:
+                data:
+                  resumedWorkflows: 31
+                  resumedTasks: 31
+                  skipped:
+                    - instanceId: '550e8400-e29b-41d4-a716-446655440012'
+                      workflowId: 'db-restore'
+                      reason: 'overwrites_data'
+
   /api/workflows/tasks/{taskId}/diagnostics:
     get:
       summary: Get internal failure diagnostics for a workflow task
@@ -6205,6 +6373,69 @@ paths:
         '404':
           description: Task not found
 
+  /api/settings/capture-pace:
+    get:
+      summary: Get the household default capture speed
+      operationId: getCapturePaceSetting
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Household capture speed (defaults to economy when unset)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CapturePaceDto' }
+              example:
+                data:
+                  pace: economy
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Update the household default capture speed
+      operationId: updateCapturePaceSetting
+      description: Persists fast (live ~2 min) or economy (overnight batch/flex) default capture speed. Allowed in Demo Mode under X-Demo-Generation coordination without triggering AI calls.
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCapturePaceRequest' }
+            example:
+              pace: economy
+      responses:
+        '400':
+          description: Invalid capture pace value
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Updated household capture speed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CapturePaceDto' }
+              example:
+                data:
+                  pace: economy
+
   /api/settings/{key}:
     parameters:
       - name: key
@@ -6237,6 +6468,7 @@ paths:
       description: >-
         supper_servings_default is reserved; use the typed PUT /api/schedule/servings operation with its captured version.
         food_vocabulary_publication is reserved for the reviewed vocabulary publication owner and cannot be written through generic settings.
+        capture_pace is reserved; use the typed PUT /api/settings/capture-pace operation.
         Reserved-key rejection saves no setting; GET remains available and unrelated settings retain their existing behavior.
       security: [{ FamilyMemberId: [] }]
       requestBody:
@@ -6245,7 +6477,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/SettingsDto' }
       responses:
-        '400': { description: Reserved supper_servings_default or food_vocabulary_publication key. Use its typed owner. No setting is saved. }
+        '400': { description: 'Reserved supper_servings_default, food_vocabulary_publication, or capture_pace key. Use its typed owner. No setting is saved.' }
         '412':
           description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
           content:
@@ -6403,7 +6635,7 @@ paths:
 
   /api/captures/activity:
     get:
-      summary: List household capture activity across active, indexing, enriching, enrichment-paused, and failed items
+      summary: List household capture activity across active, indexing, enriching, enrichment-paused, queued-batch, and failed items
       responses:
         '503':
           description: Online recovery coordination is busy; retry after Retry-After seconds
@@ -6544,6 +6776,84 @@ paths:
                 properties:
                   errorCode: { type: string }
                   message: { type: string }
+
+  /api/captures/{id}/process-now:
+    post:
+      summary: Promote a queued overnight batch capture to immediate live processing
+      operationId: promoteQueuedCaptureToLive
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Capture promoted to live processing; open batch items marked promoted_live and unfinished tasks dispatched immediately
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CaptureProcessNowResponse' }
+              example:
+                data:
+                  promoted: true
+                  workflowInstanceId: '550e8400-e29b-41d4-a716-446655440040'
+                  recipeId: '550e8400-e29b-41d4-a716-446655440041'
+        '404':
+          description: Capture workflow not found
+        '409':
+          description: Capture workflow is not in a promotable queued-batch state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errorCode: { type: string }
+                  message: { type: string }
+
+  /api/captures/batch/flush:
+    post:
+      summary: Seal and submit all waiting collecting AI batch buckets immediately
+      operationId: flushCaptureBatchQueue
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Waiting collecting batch buckets sealed for immediate submission
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/CaptureBatchFlushResponse' }
+              examples:
+                flushed:
+                  summary: Waiting buckets sealed
+                  value:
+                    data:
+                      flushedBuckets: 1
+                      flushedItems: 14
+                empty:
+                  summary: No waiting buckets
+                  value:
+                    data:
+                      flushedBuckets: 0
+                      flushedItems: 0
 
   /api/hosting/setup-defaults:
     get:

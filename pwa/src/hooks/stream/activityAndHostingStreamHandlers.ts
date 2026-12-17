@@ -5,6 +5,7 @@ import { useCaptureStore } from '@/store/captureStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { useGotoStore } from '@/store/gotoStore';
+import { useHeroMediaStore, type HeroUpdatedPayload } from '@/store/heroMediaStore';
 import { useWeekStore } from '@/store/weekStore';
 import { parseStreamPayload } from './parseStreamPayload';
 
@@ -44,6 +45,13 @@ export const activityAndHostingStreamHandlers = {
       captureStore.removePending(recipeId);
     }
     void captureStore.hydrate({ silent: true });
+  },
+
+  hero_updated: (e: MessageEvent) => {
+    if (demoSession.resetRequired) return;
+    const payload = parseStreamPayload<HeroUpdatedPayload>(e);
+    if (!payload?.recipeId) return;
+    useHeroMediaStore.getState().applyHeroUpdated(payload);
   },
 
   hosting_updated: (e: MessageEvent) => {

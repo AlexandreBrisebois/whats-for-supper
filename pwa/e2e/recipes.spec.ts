@@ -524,7 +524,7 @@ test.describe('Recipe Hero Actions', () => {
     await page.getByTestId('action-edit-recipe').click();
     await page.getByTestId('hero-action-regenerate').click();
 
-    await expect(page.getByText('Regenerating hero image...')).toBeVisible();
+    await expect(page.getByText('Hero refresh queued · Updates within 24h')).toBeVisible();
     expect(regenerateCalled).toBe(true);
   });
 
@@ -550,7 +550,7 @@ test.describe('Recipe Hero Actions', () => {
     });
 
     await expect(page.getByText('Uploading photo...')).toHaveCount(0);
-    await expect(page.getByText('Regenerating hero image...')).toBeVisible();
+    await expect(page.getByText('Hero refresh queued · Updates within 24h')).toBeVisible();
     expect(uploadCalled).toBe(true);
   });
 });
