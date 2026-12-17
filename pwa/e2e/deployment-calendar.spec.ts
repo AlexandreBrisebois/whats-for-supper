@@ -99,7 +99,7 @@ test('Tonight uses Toronto Sunday in a Tokyo browser and pins assignment', async
 
 test('Sunday day chooser preserves deployment next Monday in Search', async ({ page, baseURL }) => {
   await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
-  await setupCommonRoutes(page);
+  await setupCommonRoutes(page, undefined, { sseMode: 'connected-once' });
   await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   const calendar = builders.deploymentCalendar({
     timeZone: 'America/Toronto',
@@ -158,7 +158,7 @@ test('Sunday day chooser preserves deployment next Monday in Search', async ({ p
 
 test('order_in submission uses deployment Sunday in Tokyo', async ({ page, baseURL }) => {
   await page.clock.setFixedTime(new Date('2026-10-12T01:30:00Z'));
-  await setupCommonRoutes(page);
+  await setupCommonRoutes(page, undefined, { sseMode: 'connected-once' });
   await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   const calendar = builders.deploymentCalendar({
     timeZone: 'America/Toronto',
