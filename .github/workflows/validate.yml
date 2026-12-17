@@ -169,7 +169,7 @@ jobs:
         working-directory: api
         env:
           POSTGRES_CONNECTION_STRING: postgres://recipe_app:ci_password@localhost:5432/recipe_app_test
-          WFS_TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=recipe_app_test;Username=recipe_app;Password=ci_password
+          WFS_TEST_POSTGRES_CONNECTION: Host=localhost;Port=5432;Database=recipe_app_test;Username=recipe_app;Password=ci_password;Command Timeout=180
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
