@@ -11,7 +11,13 @@ Operator reference for the lower-cost processing tier. Family-facing behavior is
 | Hero images (No rush captures, forced rebuilds, every hero regeneration) | Economy | Gemini Batch API (`Files` + `Batches`) |
 | Bulk search embeddings (reconciliation, `backfill-search`, economy captures) | Economy | `asyncBatchEmbedContent` |
 
-Google advertises about 50% off for Flex and Batch. The discount was not visible in any API response, so confirm it in your Google billing console. Cost is relative: the hero image is the largest per-recipe cost, and Flash pricing is scheduled to change, so check [Google's pricing](https://ai.google.dev/gemini-api/docs/pricing).
+Google advertises about 50% off for Flex and Batch. The discount was not visible in any API response, so confirm it in your Google billing console. Cost is relative: the hero image is still the largest per-recipe cost, and Flash pricing is scheduled to change, so check [Google's pricing](https://ai.google.dev/gemini-api/docs/pricing).
+
+## Hero model
+
+Heroes use `gemini-nano-banana-2.1` (`GEMINI_MODEL_ID_HERO`), which replaced `models/gemini-3-pro-image`. Set the ID without the `models/` prefix; Gemini adds it. Published paid-tier prices per 2K image are about $0.050 live and $0.025 in a batch, against about $0.165 live for the previous model. A live 2K hero with thinking measured about $0.06, including thinking tokens.
+
+The request asks for a `1:1` image at 2K with `thinkingBudget` 4000 and `includeThoughts`, and caps output at 8192 tokens (live and batch). Thinking tokens count against that cap: at 2048 a live call stopped with `MAX_TOKENS` and no final image. The response leads with interim `thought: true` image parts, which are skipped and were not billed; the final image is billed as 1,680 output tokens.
 
 ## Household default
 
@@ -53,4 +59,4 @@ Demo Mode makes no Gemini calls and queues no batch work. The Capture speed choi
 
 ## Not established
 
-Billing tier, the discount itself, and behavior with full-size extraction prompts, image inputs or very large batches were not verified against a live key. No live batch ran in automated tests (the batch client is doubled).
+Batch discount on `gemini-nano-banana-2.1` (the batch response reports a standard service tier), billing tier, the discount itself, and behavior with full-size extraction prompts, image inputs or very large batches were not verified against a live key. No live batch ran in automated tests (the batch client is doubled).
