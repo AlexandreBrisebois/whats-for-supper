@@ -6,6 +6,7 @@ vi.mock('next/navigation', () => ({
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { getImageUrl } from '@/lib/imageUtils';
 import { RecipeDetailSheet } from './RecipeDetailSheet';
 import { RecipesListView } from '@/app/(app)/recipes/experience/RecipesListView';
 import { RecipesStackView } from '@/app/(app)/recipes/experience/RecipesStackView';
@@ -122,7 +123,7 @@ describe('RecipeDetailSheet queued hero refresh & hero_updated', () => {
     );
 
     const img = await screen.findByRole('img', { name: 'Rigatoni Bolognese' });
-    expect(img).toHaveAttribute('src', `/api/recipes/${RECIPE_ID}/hero`);
+    expect(img).toHaveAttribute('src', getImageUrl(`/api/recipes/${RECIPE_ID}/hero`));
 
     fireEvent.click(screen.getByTestId('action-gear-menu'));
     fireEvent.click(screen.getByTestId('action-edit-recipe'));
@@ -247,7 +248,10 @@ describe('RecipeDetailSheet queued hero refresh & hero_updated', () => {
 
     await waitFor(() => {
       const recovered = screen.getByRole('img', { name: 'Rigatoni Bolognese' });
-      expect(recovered).toHaveAttribute('src', `/api/recipes/${RECIPE_ID}/hero?v=new-etag`);
+      expect(recovered).toHaveAttribute(
+        'src',
+        getImageUrl(`/api/recipes/${RECIPE_ID}/hero?v=new-etag`)
+      );
     });
     expect(screen.queryByTestId('hero-refresh-queued-banner')).not.toBeInTheDocument();
     expect(screen.getByTestId('hero-action-regenerate')).toBeEnabled();
@@ -349,11 +353,17 @@ describe('RecipeDetailSheet queued hero refresh & hero_updated', () => {
     const listCards = screen.getAllByTestId('browse-list-recipe-card');
     const firstImg = listCards[0]!.querySelector('img');
     const secondImg = listCards[1]!.querySelector('img');
-    expect(firstImg).toHaveAttribute('src', `/api/recipes/${RECIPE_ID}/hero?v=browse-rev`);
-    expect(secondImg).toHaveAttribute('src', `/api/recipes/${OTHER_RECIPE_ID}/hero`);
+    expect(firstImg).toHaveAttribute(
+      'src',
+      getImageUrl(`/api/recipes/${RECIPE_ID}/hero?v=browse-rev`)
+    );
+    expect(secondImg).toHaveAttribute('src', getImageUrl(`/api/recipes/${OTHER_RECIPE_ID}/hero`));
 
     const stackCard = screen.getByTestId('stack-card-front');
     const stackImg = stackCard.querySelector('img');
-    expect(stackImg).toHaveAttribute('src', `/api/recipes/${RECIPE_ID}/hero?v=browse-rev`);
+    expect(stackImg).toHaveAttribute(
+      'src',
+      getImageUrl(`/api/recipes/${RECIPE_ID}/hero?v=browse-rev`)
+    );
   });
 });

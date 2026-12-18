@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { ExternalLink, File, Flag, Images, Layers3, UtensilsCrossed, X } from 'lucide-react';
+import {
+  ExternalLink,
+  File,
+  Flag,
+  Images,
+  Layers3,
+  Maximize2,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
 import type { Recipe, RecipeImportIssueReason } from '@/lib/api/recipes';
 import { getImageUrl } from '@/lib/imageUtils';
 import { t, tWithVars } from '@/locales';
@@ -68,6 +77,35 @@ export function CookingViewToggle({
   );
 }
 
+function HeroPhotoOpenButton({
+  buttonRef,
+  onOpen,
+  cueClassName,
+}: {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  onOpen: () => void;
+  cueClassName: string;
+}) {
+  const label = t('recipes.viewPhoto', 'View photo');
+  return (
+    <button
+      type="button"
+      ref={buttonRef}
+      data-testid="cooks-mode-photo-open"
+      aria-label={label}
+      onClick={onOpen}
+      className="absolute inset-0 z-[1] block cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white/95 text-ink-body shadow-md ${cueClassName}`}
+      >
+        <Maximize2 size={20} />
+      </span>
+    </button>
+  );
+}
+
 export interface CooksModeHeroHeaderProps {
   initialRecipe: CooksModeRecipeSummary;
   recipeDetails: Recipe | null;
@@ -82,11 +120,13 @@ export interface CooksModeHeroHeaderProps {
   ingredientsPane?: ReactNode;
   originalPending: boolean;
   originalActionRef: RefObject<HTMLButtonElement | null>;
+  photoOpenRef: RefObject<HTMLButtonElement | null>;
   showDetailId: string | null;
   supperDishCount?: number;
   onOpenDishes?: () => void;
   onChooseCookingView: (mode: CookingViewMode) => void;
   onOpenOriginals: () => void;
+  onOpenPhoto: () => void;
   onOpenReport: (reason: RecipeImportIssueReason) => void;
   onClose: () => void;
 }
@@ -105,16 +145,19 @@ export function CooksModeHeroHeader({
   ingredientsPane,
   originalPending,
   originalActionRef,
+  photoOpenRef,
   showDetailId,
   supperDishCount = 0,
   onOpenDishes,
   onChooseCookingView,
   onOpenOriginals,
+  onOpenPhoto,
   onOpenReport,
   onClose,
 }: CooksModeHeroHeaderProps) {
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const originalUrl = recipeDetails?.sourceType === 'url' ? recipeDetails.sourceUrl : null;
+  const hasUsablePhoto = Boolean(initialRecipe.image) && failedPhoto !== initialRecipe.image;
   const hasOriginal = !!originalUrl || (recipeDetails?.imageCount ?? 0) > 0;
 
   if (!stackedLayout) {
@@ -141,8 +184,15 @@ export function CooksModeHeroHeader({
               </div>
             )}
             <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-charcoal/90 via-charcoal/40 to-charcoal/15" />
-            <div className="relative z-10 flex h-full flex-col justify-between p-3">
-              <div className="flex items-start justify-between gap-2">
+            {hasUsablePhoto && (
+              <HeroPhotoOpenButton
+                buttonRef={photoOpenRef}
+                onOpen={onOpenPhoto}
+                cueClassName="bottom-3 right-3"
+              />
+            )}
+            <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between p-3">
+              <div className="pointer-events-auto flex items-start justify-between gap-2">
                 {hasOriginal && (
                   <button
                     type="button"
@@ -172,7 +222,7 @@ export function CooksModeHeroHeader({
               </div>
               <h2
                 data-testid="cooks-mode-recipe-name"
-                className="font-heading break-words text-xl lg:text-2xl font-bold leading-tight text-white drop-shadow-sm"
+                className="min-w-0 pr-14 font-heading break-words text-xl lg:text-2xl font-bold leading-tight text-white drop-shadow-sm"
               >
                 {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
               </h2>
@@ -211,6 +261,13 @@ export function CooksModeHeroHeader({
           </div>
         )}
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-charcoal/95 via-charcoal/80 via-[calc(100%_-_4rem)] to-charcoal/20 md:via-50% md:via-charcoal/35 md:to-transparent" />
+        {hasUsablePhoto && (
+          <HeroPhotoOpenButton
+            buttonRef={photoOpenRef}
+            onOpen={onOpenPhoto}
+            cueClassName="bottom-2.5 right-3 md:bottom-auto md:right-8 md:top-20"
+          />
+        )}
       </div>
       <div className="pointer-events-none relative z-20 col-start-1 row-start-1 flex flex-col justify-between gap-2 p-3 pb-2.5 md:min-h-0 md:flex-1 md:gap-4 md:px-8 md:pb-0 md:pt-4">
         <div className="pointer-events-auto flex flex-wrap items-start justify-between gap-2">
@@ -280,7 +337,7 @@ export function CooksModeHeroHeader({
             )}
           </div>
         </div>
-        <div className="md:mt-auto md:min-h-0 md:overflow-y-auto">
+        <div className="min-w-0 pr-14 md:mt-auto md:min-h-0 md:overflow-y-auto md:pr-0">
           <p className="mb-2 hidden text-xs font-semibold text-white/90 md:block">
             {t('cook.cooksMode', "Cook's mode")}
           </p>

@@ -20,6 +20,7 @@ interface RecipeDetailReadingBodyProps {
   hasBeginPlanning: boolean;
   readingRef: RefObject<HTMLDivElement | null>;
   originalButtonRef: RefObject<HTMLButtonElement | null>;
+  heroPhotoButtonRef: RefObject<HTMLButtonElement | null>;
   portionsHeadingRef: RefObject<HTMLHeadingElement | null>;
   servingsInputRef: RefObject<HTMLInputElement | null>;
 }
@@ -34,6 +35,7 @@ export function RecipeDetailReadingBody({
   hasBeginPlanning,
   readingRef,
   originalButtonRef,
+  heroPhotoButtonRef,
   portionsHeadingRef,
   servingsInputRef,
 }: RecipeDetailReadingBodyProps) {
@@ -71,8 +73,10 @@ export function RecipeDetailReadingBody({
         readyTime={readyTime}
         shareError={actions.shareError}
         originalButtonRef={originalButtonRef}
+        heroPhotoButtonRef={heroPhotoButtonRef}
         fileInputRef={actions.fileInputRef}
         onOpenOriginalPhotos={() => actions.setShowOriginals(true)}
+        onOpenHeroPhoto={() => actions.setShowHeroPhoto(true)}
         onOpenIssueReview={importIssues.openIssueReview}
         onHeroRegenerate={() => void actions.handleHeroRegenerateClick()}
         onHeroCameraClick={actions.handleHeroCameraClick}

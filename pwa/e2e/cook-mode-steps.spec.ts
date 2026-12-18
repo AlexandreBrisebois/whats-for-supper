@@ -286,6 +286,110 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', bookmark!);
   });
 
+  test('Hero photo opens a photo-only viewer on the phone and one tap closes it with the cook place unchanged', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOriginalCooking(page);
+    await page.getByTestId('ingredient-toggle').first().click();
+    await page.getByTestId('cooks-mode-step-next').click();
+    const overlay = page.getByTestId('cooks-mode-overlay');
+    const before = await overlay.innerText();
+    const bookmark = await page.getByRole('progressbar').getAttribute('aria-valuenow');
+
+    const opener = page.getByTestId('cooks-mode-photo-open');
+    await expect(opener).toHaveAccessibleName('View photo');
+    await opener.click();
+
+    const viewer = page.getByTestId('hero-photo-viewer');
+    await expect(viewer).toBeVisible();
+    await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(0);
+    await expect(overlay).toHaveAttribute('inert', '');
+    const imageBox = await page.getByTestId('hero-photo-viewer-image').boundingBox();
+    expect(imageBox?.x).toBe(0);
+    expect(imageBox?.width).toBe(390);
+    const closeBox = await page.getByTestId('hero-photo-viewer-close').boundingBox();
+    expect(closeBox?.width ?? 0).toBeGreaterThanOrEqual(48);
+    expect(closeBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+    await expect(page.getByTestId('hero-photo-viewer-close')).toBeFocused();
+    await assertCookbookVisualA11y(page, {
+      rootSelector: '[data-testid="hero-photo-viewer"]',
+      contrastLevel: 'aa',
+    });
+    await page.evaluate(() => {
+      document.documentElement.dataset.contrast = 'high';
+    });
+    await assertCookbookVisualA11y(page, {
+      rootSelector: '[data-testid="hero-photo-viewer"]',
+      contrastLevel: 'aaa',
+    });
+    await page.evaluate(() => {
+      delete document.documentElement.dataset.contrast;
+    });
+
+    await viewer.click({ position: { x: 20, y: 400 } });
+    await expect(viewer).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(await overlay.innerText()).toBe(before);
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', bookmark!);
+
+    await opener.click();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+    await expect(overlay).toBeVisible();
+  });
+
+  test('Hero photo on the iPad card caps at 640 CSS px with rounded corners', async ({ page }) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await openOriginalCooking(page);
+
+    await page.getByTestId('cooks-mode-photo-open').click();
+
+    await expect(page.getByTestId('hero-photo-viewer')).toBeVisible();
+    const imageBox = await page.getByTestId('hero-photo-viewer-image').boundingBox();
+    expect(imageBox?.width).toBe(640);
+    expect(imageBox?.height).toBe(640);
+    expect(imageBox?.x).toBe((1180 - 640) / 2);
+    await expect(page.getByTestId('hero-photo-viewer-image')).toHaveCSS('border-radius', '16px');
+    const closeBox = await page.getByTestId('hero-photo-viewer-close').boundingBox();
+    expect(closeBox!.x + closeBox!.width).toBeGreaterThan(1180 - 20);
+    expect(closeBox!.y).toBeLessThan(20);
+    await page.getByTestId('hero-photo-viewer-close').click();
+    await expect(page.getByTestId('hero-photo-viewer')).toHaveCount(0);
+  });
+
+  for (const [locale, label] of [
+    ['en', 'View photo'],
+    ['fr', 'Voir la photo'],
+  ] as const) {
+    test.describe(`Hero photo cue at 320 px (${locale})`, () => {
+      test.use({ appLocale: locale });
+
+      test('stays 48 px and clear of other controls', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await openOriginalCooking(page);
+        const opener = page.getByTestId('cooks-mode-photo-open');
+        await expect(opener).toHaveAccessibleName(label);
+        const cue = await opener.locator('span').boundingBox();
+        expect(cue?.width ?? 0).toBeGreaterThanOrEqual(48);
+        expect(cue?.height ?? 0).toBeGreaterThanOrEqual(48);
+        for (const other of ['cooks-mode-original', 'close-cooks-mode', 'cooks-mode-recipe-name']) {
+          const box = await page.getByTestId(other).boundingBox();
+          const overlaps =
+            box !== null &&
+            cue !== null &&
+            box.x < cue.x + cue.width &&
+            cue.x < box.x + box.width &&
+            box.y < cue.y + cue.height &&
+            cue.y < box.y + box.height;
+          expect(overlaps, `${other} overlaps the cue in ${locale}`).toBe(false);
+        }
+        await page.getByTestId('cooks-mode-original').click();
+        await expect(page.getByTestId('hero-photo-viewer')).toHaveCount(0);
+      });
+    });
+  }
+
   test('changes and remembers the selected member cooking view without a preview flag', async ({
     page,
   }) => {

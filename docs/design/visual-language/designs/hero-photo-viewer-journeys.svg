@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1500" viewBox="0 0 1440 1500" role="img" aria-labelledby="t d">
+  <title id="t">Hero Photo Viewer Journeys (Era 3)</title>
+  <desc id="d">Entry from cook's mode and recipe detail, the open and close paths, stacked back behavior when detail is opened from cook's mode, edit-mode and missing-photo recoveries, and a hero update while the viewer is open. Every path ends back on the surface the person came from.</desc>
+  <defs>
+    <linearGradient id="photo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97E54"/>
+      <stop offset="55%" stop-color="#B85542"/>
+      <stop offset="100%" stop-color="#524A43"/>
+    </linearGradient>
+    <linearGradient id="scrim" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#28231F" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="#28231F" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#28231F" stop-opacity="0.15"/>
+    </linearGradient>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#28231F" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+  <rect x="0" y="0" width="1440" height="1500" fill="#FDFCF0"/>
+<text x="40" y="44" font-size="14" font-weight="700" fill="#A44A37" text-anchor="start">WFS / Shared Table · Family Cookbook · Hero Photo Viewer Journeys</text>
+<text x="40" y="84" font-size="28" font-weight="700" fill="#28231F" text-anchor="start" class="heading">One tap in, one tap out, nothing lost</text>
+<text x="40" y="112" font-size="15" font-weight="400" fill="#6E645B" text-anchor="start">Every path returns to the exact surface it left, with focus on the photo button.</text>
+<text x="40" y="160" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">A · From cook's mode</text>
+<rect x="40" y="180" width="300" height="110" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="56" y="210" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Cook's mode</text>
+<text x="56" y="234" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Phone banner or tablet card</text>
+<text x="56" y="254" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Step, checks and scroll in place</text>
+<rect x="400" y="180" width="300" height="110" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="416" y="210" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Tap the photo or cue</text>
+<text x="416" y="234" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Photo is a real button</text>
+<text x="416" y="254" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Controls above it act alone</text>
+<rect x="760" y="180" width="300" height="110" rx="16" fill="#28231F" stroke="#28231F" stroke-width="2"/>
+<text x="776" y="210" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="start">Photo viewer</text>
+<text x="776" y="234" font-size="13" font-weight="400" fill="#CFC6BC" text-anchor="start">Photo only, uncropped</text>
+<text x="776" y="254" font-size="13" font-weight="400" fill="#CFC6BC" text-anchor="start">Focus on Close</text>
+<rect x="1100" y="180" width="300" height="110" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="2"/>
+<text x="1116" y="210" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Back in cook's mode</text>
+<text x="1116" y="234" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Same step, checks, scroll</text>
+<text x="1116" y="254" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Focus on the photo button</text>
+<path d="M340 235L396 235" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M396 235L387.9 238.9M396 235L387.9 231.1" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M700 235L756 235" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M756 235L747.9 238.9M756 235L747.9 231.1" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M1060 235L1096 235" stroke="#4E6E52" stroke-width="2" fill="none"/>
+<path d="M1096 235L1087.9 238.9M1096 235L1087.9 231.1" stroke="#4E6E52" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="760" y="312" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Close with a tap anywhere, Close,</text>
+<text x="760" y="332" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Escape or back: one level only.</text>
+<text x="40" y="400" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">B · From recipe detail</text>
+<rect x="40" y="420" width="300" height="110" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="56" y="450" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Detail · reading</text>
+<text x="56" y="474" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Cue at the lower left</text>
+<text x="56" y="494" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">View Original keeps lower right</text>
+<rect x="400" y="420" width="300" height="110" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="416" y="450" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Tap the photo or cue</text>
+<text x="416" y="474" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Flag, Ready in and View Original</text>
+<text x="416" y="494" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">act on their own</text>
+<rect x="760" y="420" width="300" height="110" rx="16" fill="#28231F" stroke="#28231F" stroke-width="2"/>
+<text x="776" y="450" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="start">Photo viewer</text>
+<text x="776" y="474" font-size="13" font-weight="400" fill="#CFC6BC" text-anchor="start">Same versioned hero</text>
+<text x="776" y="494" font-size="13" font-weight="400" fill="#CFC6BC" text-anchor="start">Focus on Close</text>
+<rect x="1100" y="420" width="300" height="110" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="2"/>
+<text x="1116" y="450" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Back in detail</text>
+<text x="1116" y="474" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Draft and scroll intact</text>
+<text x="1116" y="494" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Focus on the photo button</text>
+<path d="M340 475L396 475" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M396 475L387.9 478.9M396 475L387.9 471.1" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M700 475L756 475" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M756 475L747.9 478.9M756 475L747.9 471.1" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M1060 475L1096 475" stroke="#4E6E52" stroke-width="2" fill="none"/>
+<path d="M1096 475L1087.9 478.9M1096 475L1087.9 471.1" stroke="#4E6E52" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="40" y="640" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">C · Detail opened from cook's mode: back closes one level</text>
+<rect x="40" y="660" width="270" height="110" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="56" y="690" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Cook's mode</text>
+<text x="56" y="714" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">No-steps recovery</text>
+<text x="56" y="734" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Recipe details</text>
+<rect x="350" y="660" width="270" height="110" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="366" y="690" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Recipe detail</text>
+<text x="366" y="714" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Opens over cook's mode</text>
+<rect x="660" y="660" width="270" height="110" rx="16" fill="#28231F" stroke="#28231F" stroke-width="2"/>
+<text x="676" y="690" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="start">Photo viewer</text>
+<text x="676" y="714" font-size="13" font-weight="400" fill="#CFC6BC" text-anchor="start">Opens over detail</text>
+<path d="M310 715L346 715" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M346 715L337.9 718.9M346 715L337.9 711.1" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M620 715L656 715" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M656 715L647.9 718.9M656 715L647.9 711.1" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="660" y="800" width="270" height="90" rx="16" fill="#F3EFEA" stroke="#E5DFD7" stroke-width="2"/>
+<text x="676" y="830" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Back once</text>
+<text x="676" y="854" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Viewer closes, detail stays</text>
+<rect x="350" y="800" width="270" height="90" rx="16" fill="#F3EFEA" stroke="#E5DFD7" stroke-width="2"/>
+<text x="366" y="830" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Back twice</text>
+<text x="366" y="854" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Detail closes</text>
+<rect x="40" y="800" width="270" height="90" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="2"/>
+<text x="56" y="830" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Cook's mode</text>
+<text x="56" y="854" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Same place as before</text>
+<path d="M795 772L795 796" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M795 796L791.1 787.9M795 796L798.9 787.9" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M656 845L624 845" stroke="#6E645B" stroke-width="2" fill="none"/>
+<path d="M624 845L632.1 841.1M624 845L632.1 848.9" stroke="#6E645B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M346 845L314 845" stroke="#4E6E52" stroke-width="2" fill="none"/>
+<path d="M314 845L322.1 841.1M314 845L322.1 848.9" stroke="#4E6E52" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="40" y="960" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">D · Recoveries and edges</text>
+<rect x="40" y="980" width="420" height="130" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="56" y="1010" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Detail in edit mode</text>
+<text x="56" y="1034" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">No cue, no tap</text>
+<text x="56" y="1054" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Regenerate and camera stay operable</text>
+<text x="56" y="1074" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Leaving edit mode brings the cue back</text>
+<rect x="500" y="980" width="420" height="130" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="516" y="1010" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">No photo, or the image failed</text>
+<text x="516" y="1034" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">No cue; the fallback is inert</text>
+<text x="516" y="1054" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Tapping it does nothing</text>
+<text x="516" y="1074" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Failure while open closes the viewer</text>
+<rect x="960" y="980" width="440" height="130" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="976" y="1010" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Hero updates while open</text>
+<text x="976" y="1034" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">A new revision swaps the photo in place</text>
+<text x="976" y="1054" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">The viewer stays open</text>
+<text x="976" y="1074" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Close still returns to the same surface</text>
+<text x="40" y="1160" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">E · Accessible paths</text>
+<rect x="40" y="1180" width="420" height="130" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="56" y="1210" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Keyboard and screen reader</text>
+<text x="56" y="1234" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Photo button is named View photo / Voir la photo</text>
+<text x="56" y="1254" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Focus moves to Close, Tab stays inside</text>
+<text x="56" y="1274" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Escape closes and returns focus</text>
+<rect x="500" y="1180" width="420" height="130" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="516" y="1210" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Touch and reach</text>
+<text x="516" y="1234" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Cue and Close are at least 48 × 48</text>
+<text x="516" y="1254" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Tap anywhere on the dark ground closes</text>
+<text x="516" y="1274" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Back gesture closes one level</text>
+<rect x="960" y="1180" width="440" height="130" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<text x="976" y="1210" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">Contrast and motion</text>
+<text x="976" y="1234" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Standard AA and High Contrast AAA</text>
+<text x="976" y="1254" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Close has a visible ring on dark ground</text>
+<text x="976" y="1274" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Fade of 150 ms or less; none with reduced motion</text>
+<text x="40" y="1360" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">No dead ends: every state has a visible Close and the same surface waits underneath.</text>
+<text x="40" y="1382" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Out of scope here: zoom, pinch, sharing, download, multiple photos, and serving the stored 2K master.</text>
+</svg>

@@ -165,3 +165,45 @@ test('missing steps reuse the report form to launch reimport and Retry reads rec
     'Recovered cooking instruction'
   );
 });
+
+test('detail opened from cook mode stacks the hero photo viewer and back closes one level at a time', async ({
+  page,
+}) => {
+  await page.route(`**/api/recipes/${id}`, async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      json: {
+        recipe: {
+          ...builders.recipe({ id, name: 'Recovery pasta' }),
+          imageUrl: `/api/recipes/${id}/hero`,
+          recipeInstructions: [],
+        },
+        updatedAt: new Date().toISOString(),
+      },
+    });
+  });
+  await page.goto('/browse-all-stack');
+  await page.getByTestId('stack-card-front').click();
+  await page.getByTestId('action-cooks-mode').click();
+  await expect(page.getByTestId('cooks-mode-no-steps')).toBeVisible();
+  await expect(page.getByTestId('cooks-mode-overlay')).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Recipe details', exact: true }).click();
+  await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(2);
+
+  await page.getByTestId('detail-hero-photo-open').last().click();
+  const viewer = page.getByTestId('hero-photo-viewer');
+  await expect(viewer).toBeVisible();
+
+  await page.goBack();
+  await expect(viewer).toHaveCount(0);
+  await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(2);
+  await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
+
+  await page.goBack();
+  await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(1);
+  await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
+});

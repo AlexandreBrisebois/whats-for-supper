@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2330" viewBox="0 0 1440 2330" role="img" aria-labelledby="t d">
+  <title id="t">Hero Photo Viewer Visual Design Suite (Era 3)</title>
+  <desc id="d">Photo-only viewer opened from the cook's mode hero (phone banner and tablet card) and the recipe detail reading hero: phone and tablet sizing, expand cue placement, 320px English and French reflow, edit-mode inert state, missing-photo fallback, and High Contrast AAA Close control.</desc>
+  <defs>
+    <linearGradient id="photo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97E54"/>
+      <stop offset="55%" stop-color="#B85542"/>
+      <stop offset="100%" stop-color="#524A43"/>
+    </linearGradient>
+    <linearGradient id="scrim" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#28231F" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="#28231F" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#28231F" stop-opacity="0.15"/>
+    </linearGradient>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#28231F" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+  <rect x="0" y="0" width="1440" height="2330" fill="#FDFCF0"/>
+<text x="40" y="44" font-size="14" font-weight="700" fill="#A44A37" text-anchor="start">WFS / Shared Table · Family Cookbook · Hero Photo Viewer</text>
+<text x="40" y="84" font-size="28" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Tap the photo, see the whole dish, tap again to close</text>
+<text x="40" y="112" font-size="15" font-weight="400" fill="#6E645B" text-anchor="start">Photo only: no title, counter, arrows or zoom. The cook's place and the detail draft stay mounted underneath.</text>
+<text x="40" y="160" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Cook's mode · phone · Standard AA</text>
+<rect x="40" y="174" width="390" height="450" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+<g transform="translate(40 174)">
+<rect x="0" y="0" width="390" height="148" rx="0" fill="url(#photo)"/>
+<rect x="0" y="0" width="390" height="148" rx="0" fill="url(#scrim)"/>
+<rect x="12" y="12" width="150" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="87.0" y="41" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">View Original</text>
+<circle cx="354" cy="36" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M347 29l14 14M361 29l-14 14" fill="none" stroke="#28231F" stroke-width="2.4" stroke-linecap="round"/>
+<text x="16" y="128" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="start" class="heading">Lemon Chicken Orzo</text>
+<circle cx="354" cy="114" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M346 112v-6h6M356 106h6v6M362 116v6h-6M352 122h-6v-6" fill="none" stroke="#28231F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="0" y="148" width="390" height="56" rx="0" fill="#FDFCF0"/>
+<rect x="16" y="150" width="156" height="52" rx="26" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="54" y="181" font-size="14" font-weight="600" fill="#6E645B" text-anchor="middle">Steps</text>
+<rect x="100" y="152" width="68" height="48" rx="24" fill="#F1F3EB"/>
+<text x="134" y="181" font-size="14" font-weight="600" fill="#4E6E52" text-anchor="middle">All</text>
+</g>
+<rect x="56" y="404" width="358" height="44" rx="10" fill="#F3EFEA"/>
+<text x="68" y="431" font-size="14" font-weight="400" fill="#28231F" text-anchor="start">1  Toast the orzo</text>
+<rect x="56" y="456" width="358" height="44" rx="10" fill="#F3EFEA"/>
+<text x="68" y="483" font-size="14" font-weight="400" fill="#28231F" text-anchor="start">2  Add stock and lemon</text>
+<rect x="56" y="508" width="358" height="44" rx="10" fill="#F3EFEA"/>
+<text x="68" y="535" font-size="14" font-weight="400" fill="#28231F" text-anchor="start">3  Nest the chicken</text>
+<text x="470" y="160" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Tapped · viewer on phone</text>
+<g transform="translate(470 174)">
+<rect x="0" y="0" width="390" height="450" rx="24" fill="#28231F"/>
+<rect x="0" y="30.0" width="390" height="390" rx="0" fill="url(#photo)"/>
+<circle cx="354" cy="38" r="24" fill="#28231F" stroke="#FFFFFF" stroke-width="2"/>
+<path d="M347 31l14 14M361 31l-14 14" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<text x="665" y="646" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">No text over the photo; a tap anywhere closes.</text>
+<text x="900" y="160" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">320 px · French</text>
+<rect x="900" y="174" width="320" height="450" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+<g transform="translate(900 174)">
+<rect x="0" y="0" width="320" height="148" rx="0" fill="url(#photo)"/>
+<rect x="0" y="0" width="320" height="148" rx="0" fill="url(#scrim)"/>
+<rect x="12" y="12" width="170" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="97.0" y="41" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Voir l’original</text>
+<circle cx="284" cy="36" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M277 29l14 14M291 29l-14 14" fill="none" stroke="#28231F" stroke-width="2.4" stroke-linecap="round"/>
+<text x="16" y="128" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="start" class="heading">Poulet citron et orzo</text>
+<circle cx="284" cy="114" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M276 112v-6h6M286 106h6v6M292 116v6h-6M282 122h-6v-6" fill="none" stroke="#28231F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="0" y="148" width="320" height="56" rx="0" fill="#FDFCF0"/>
+<rect x="16" y="150" width="156" height="52" rx="26" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="54" y="181" font-size="14" font-weight="600" fill="#6E645B" text-anchor="middle">Steps</text>
+<rect x="100" y="152" width="68" height="48" rx="24" fill="#F1F3EB"/>
+<text x="134" y="181" font-size="14" font-weight="600" fill="#4E6E52" text-anchor="middle">All</text>
+</g>
+<rect x="916" y="404" width="288" height="44" rx="10" fill="#F3EFEA"/>
+<text x="928" y="431" font-size="14" font-weight="400" fill="#28231F" text-anchor="start">1  Toast the orzo</text>
+<rect x="916" y="456" width="288" height="44" rx="10" fill="#F3EFEA"/>
+<text x="928" y="483" font-size="14" font-weight="400" fill="#28231F" text-anchor="start">2  Add stock and lemon</text>
+<rect x="916" y="508" width="288" height="44" rx="10" fill="#F3EFEA"/>
+<text x="928" y="535" font-size="14" font-weight="400" fill="#28231F" text-anchor="start">3  Nest the chicken</text>
+<text x="1236" y="292" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Voir la photo</text>
+<text x="1236" y="314" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Cue label (aria-label)</text>
+<path d="M1232 300L1190 288" stroke="#A44A37" stroke-width="2" fill="none"/>
+<path d="M1190 288L1198.9 286.5M1190 288L1196.7 294.0" stroke="#A44A37" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="40" y="662" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Phone: the square photo touches both sides, dark above and below; Close sits top-right (48 × 48).</text>
+<text x="40" y="684" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Cue: a 48 px expand button at the banner's bottom-right. The whole photo is the real button beneath the controls.</text>
+<text x="40" y="706" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">View Original, the report flag, Close and the view toggle sit above the photo and act on their own.</text>
+<text x="40" y="728" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">At 320 px the title wraps (min-w-0) and keeps clear of the cue in English and French.</text>
+<text x="40" y="800" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Cook's mode · iPad landscape card</text>
+<g transform="translate(40 818) scale(0.5)">
+<rect x="0" y="0" width="1180" height="820" rx="44" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<rect x="0" y="0" width="472" height="820" rx="0" fill="#FDFCF0"/>
+<rect x="16" y="16" width="440" height="190" rx="28" fill="url(#photo)"/>
+<rect x="16" y="16" width="440" height="190" rx="28" fill="url(#scrim)"/>
+<rect x="28" y="28" width="200" height="96" rx="48" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="128" y="86" font-size="28" font-weight="600" fill="#28231F" text-anchor="middle">View Original</text>
+<text x="36" y="176" font-size="34" font-weight="700" fill="#FFFFFF" text-anchor="start" class="heading">Lemon Chicken Orzo</text>
+<circle cx="416" cy="160" r="48" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="2"/>
+<path d="M408 158v-6h6M418 152h6v6M424 162v6h-6M414 168h-6v-6" fill="none" stroke="#28231F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="226" width="440" height="68" rx="16" fill="#F3EFEA"/>
+<rect x="16" y="306" width="440" height="68" rx="16" fill="#F3EFEA"/>
+<rect x="16" y="386" width="440" height="68" rx="16" fill="#F3EFEA"/>
+<rect x="16" y="466" width="440" height="68" rx="16" fill="#F3EFEA"/>
+<rect x="520" y="32" width="220" height="96" rx="48" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<text x="630" y="92" font-size="28" font-weight="600" fill="#28231F" text-anchor="middle">Steps | All</text>
+<rect x="520" y="150" width="600" height="84" rx="20" fill="#F3EFEA"/>
+<rect x="520" y="250" width="600" height="84" rx="20" fill="#F3EFEA"/>
+<rect x="520" y="350" width="600" height="84" rx="20" fill="#F3EFEA"/>
+<rect x="520" y="450" width="600" height="84" rx="20" fill="#F3EFEA"/>
+</g>
+<text x="660" y="800" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Tapped · viewer on iPad</text>
+<g transform="translate(660 818) scale(0.5)">
+<rect x="0" y="0" width="1180" height="820" rx="44" fill="#28231F"/>
+<rect x="270" y="90" width="640" height="640" rx="16" fill="url(#photo)"/>
+<circle cx="1130" cy="70" r="48" fill="#28231F" stroke="#FFFFFF" stroke-width="4"/>
+<path d="M1116 56l28 28M1144 56l-28 28" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<text x="1290" y="860" font-size="22" font-weight="700" fill="#28231F" text-anchor="start">640 px</text>
+<text x="1290" y="886" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">longest side, centered</text>
+<text x="40" y="1270" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">iPad: photo capped at min(100vw, 100vh, 640px) with 16 px corners, centered; Close stays in the screen corner.</text>
+<text x="40" y="1292" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Capped because the hero is a 1024 px square; the stored 2K master is not served in this slice.</text>
+<text x="40" y="1314" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">The tablet card shows the cue at its bottom-right and the title keeps clear of it.</text>
+<text x="40" y="1370" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Recipe detail · reading</text>
+<rect x="40" y="1384" width="390" height="470" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+<rect x="60" y="1404" width="350" height="224" rx="24" fill="url(#photo)"/>
+<rect x="76" y="1420" width="160" height="36" rx="18" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="156" y="1444" font-size="13" font-weight="600" fill="#28231F" text-anchor="middle">Ready in 45 min</text>
+<circle cx="370" cy="1444" r="24" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
+<text x="370" y="1451" font-size="18" font-weight="700" fill="#A44A37" text-anchor="middle">!</text>
+<circle cx="100" cy="1580" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+<path d="M92 1578v-6h6M102 1572h6v6M108 1582v6h-6M98 1588h-6v-6" fill="none" stroke="#28231F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="250" y="1556" width="148" height="48" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+<text x="324.0" y="1585" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">View Original</text>
+<text x="60" y="1670" font-size="24" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Lemon Chicken Orzo</text>
+<rect x="60" y="1694" width="350" height="40" rx="10" fill="#F3EFEA"/>
+<rect x="60" y="1746" width="350" height="40" rx="10" fill="#F3EFEA"/>
+<rect x="60" y="1798" width="350" height="40" rx="10" fill="#F3EFEA"/>
+<text x="470" y="1370" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Tapped · same viewer</text>
+<g transform="translate(470 1384)">
+<rect x="0" y="0" width="390" height="470" rx="24" fill="#28231F"/>
+<rect x="0" y="40.0" width="390" height="390" rx="0" fill="url(#photo)"/>
+<circle cx="354" cy="38" r="24" fill="#28231F" stroke="#FFFFFF" stroke-width="2"/>
+<path d="M347 31l14 14M361 31l-14 14" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+</g>
+<text x="900" y="1370" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Recipe detail · editing</text>
+<rect x="900" y="1384" width="390" height="470" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+<rect x="920" y="1404" width="350" height="224" rx="24" fill="url(#photo)"/>
+<circle cx="956" cy="1580" r="24" fill="#F3EFEA" stroke="#E5DFD7" stroke-width="1"/>
+<text x="956" y="1587" font-size="16" font-weight="700" fill="#28231F" text-anchor="middle">R</text>
+<circle cx="1234" cy="1580" r="24" fill="#F3EFEA" stroke="#E5DFD7" stroke-width="1"/>
+<text x="1234" y="1587" font-size="16" font-weight="700" fill="#28231F" text-anchor="middle">C</text>
+<text x="920" y="1670" font-size="24" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Lemon Chicken Orzo</text>
+<rect x="920" y="1694" width="350" height="40" rx="10" fill="#F3EFEA"/>
+<rect x="920" y="1746" width="350" height="40" rx="10" fill="#F3EFEA"/>
+<rect x="920" y="1798" width="350" height="40" rx="10" fill="#F3EFEA"/>
+<text x="40" y="1886" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Reading: cue bottom-left, so View Original keeps bottom-right. Tapping the photo or the cue opens the viewer.</text>
+<text x="40" y="1908" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">The viewer shows the same versioned hero, so a new hero revision swaps in place without closing.</text>
+<text x="40" y="1930" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Editing: no cue and no tap, so a stray touch never opens a viewer over a photo about to change.</text>
+<text x="40" y="1952" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Regenerate (R) and camera (C) stay operable.</text>
+<text x="40" y="2010" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">No usable photo</text>
+<rect x="40" y="2024" width="390" height="200" rx="24" fill="#F3EFEA" stroke="#E5DFD7" stroke-width="1"/>
+<circle cx="235" cy="2118" r="28" fill="none" stroke="#CFC6BC" stroke-width="4"/>
+<circle cx="235" cy="2118" r="14" fill="none" stroke="#CFC6BC" stroke-width="4"/>
+<text x="235" y="2190" font-size="14" font-weight="400" fill="#6E645B" text-anchor="middle">Fallback is inert: no cue, no tap</text>
+<text x="470" y="2010" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">High Contrast AAA · Close</text>
+<rect x="470" y="2024" width="390" height="200" rx="24" fill="#191512"/>
+<rect x="470" y="2074" width="390" height="100" rx="0" fill="url(#photo)"/>
+<circle cx="824" cy="2062" r="24" fill="#191512" stroke="#FFFFFF" stroke-width="3"/>
+<path d="M817 2055l14 14M831 2055l-14 14" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+<text x="665" y="2244" font-size="13" font-weight="400" fill="#6E645B" text-anchor="middle">White ring on near-black ground</text>
+<text x="900" y="2010" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">Motion and focus</text>
+<text x="900" y="2040" font-size="13" font-weight="400" fill="#28231F" text-anchor="start">Entrance: fade of 150 ms or less.</text>
+<text x="900" y="2062" font-size="13" font-weight="400" fill="#28231F" text-anchor="start">Reduced motion: no animation.</text>
+<text x="900" y="2084" font-size="13" font-weight="400" fill="#28231F" text-anchor="start">Focus moves to Close on open and</text>
+<text x="900" y="2106" font-size="13" font-weight="400" fill="#28231F" text-anchor="start">returns to the photo button on close.</text>
+<text x="900" y="2128" font-size="13" font-weight="400" fill="#28231F" text-anchor="start">Escape, back and a tap close one level.</text>
+</svg>

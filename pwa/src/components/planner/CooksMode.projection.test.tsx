@@ -360,6 +360,7 @@ describe('CooksMode projection', () => {
       screen.getByTestId('cooks-mode-dishes-btn')
     );
     expect(screen.queryByRole('button', { name: 'Open recipe details' })).toBeNull();
+    expect(screen.getByTestId('cooks-mode-photo-open')).toHaveAccessibleName('View photo');
     expect(screen.queryByText('VEGGIE')).toBeNull();
 
     expect(screen.queryByTestId('cooking-context-chip')).toBeNull();
