@@ -25,6 +25,24 @@ public class RecipeExtractionParserTests
         Assert.False(missingIngredients.IsSemanticallyComplete);
     }
 
+    [Theory]
+    [InlineData("\"Dinner\"", "Dinner")]
+    [InlineData("[\"Dinner\",\"Pasta\"]", "Dinner, Pasta")]
+    [InlineData("[\"Dinner\",2,null]", "Dinner")]
+    [InlineData("[]", null)]
+    [InlineData("{}", null)]
+    [InlineData("2", null)]
+    [InlineData("null", null)]
+    public void CategoryAndCuisine_AcceptTextOrList(string value, string? expected)
+    {
+        var result = RecipeExtractionParser.ParseAndNormalize($$"""
+            {"name":"Radiatore","recipeCategory":{{value}},"recipeCuisine":{{value}},"recipeIngredient":["510 g beef"],"recipeInstructions":["Cook the pasta."]}
+            """);
+        Assert.True(result.IsSemanticallyComplete);
+        Assert.Equal(expected, result.Recipe!.RecipeCategory);
+        Assert.Equal(expected, result.Recipe.RecipeCuisine);
+    }
+
     [Fact]
     public void ParseAndNormalize_CanonicalSections_PreservesSectionAndStepText()
     {

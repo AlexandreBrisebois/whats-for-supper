@@ -52,7 +52,7 @@ public sealed partial class WorkflowWorkerAuthorityTests
         if (db.Database.IsRelational())
         {
             var query = typeof(WorkflowWorker).GetMethod("QueryBatchWithSkipLocked", BindingFlags.NonPublic | BindingFlags.Static)!;
-            var selected = await (Task<List<WorkflowTask>>)query.Invoke(null, [db, fixture.Clock.UtcNow, Array.Empty<Guid>(), false, CancellationToken.None])!;
+            var selected = await (Task<List<WorkflowTask>>)query.Invoke(null, [db, fixture.Clock.UtcNow, Array.Empty<Guid>(), Array.Empty<string>(), false, CancellationToken.None])!;
             Assert.Equal(executes ? new[] { task.TaskId } : [], selected.Select(t => t.TaskId).ToArray());
         }
         var picked = await fixture.Worker.ProcessPendingTasksAsync(default);
