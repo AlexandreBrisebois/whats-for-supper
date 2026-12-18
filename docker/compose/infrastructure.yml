@@ -17,6 +17,7 @@ services:
     container_name: whats-for-supper-postgres
     image: pgvector/pgvector:0.8.7-pg18-trixie
     restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=300"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-recipe_app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_dev_password}
