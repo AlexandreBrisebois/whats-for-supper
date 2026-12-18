@@ -146,11 +146,8 @@ jobs:
           overwrite: true
           name: api-build
           retention-days: 1
-          path: |
-            api/bin/Release
-            api/obj
-            api/src/RecipeApi.Tests/bin/Release
-            api/src/RecipeApi.Tests/obj
+          compression-level: 1
+          path: api/src/RecipeApi.Tests/bin/Release
 
   api-test:
     name: API — test (${{ matrix.suite.name }})
@@ -187,7 +184,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: api-build
-          path: api
+          path: api/src/RecipeApi.Tests/bin/Release
       - name: Test
         run: >
           dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-build --configuration Release
