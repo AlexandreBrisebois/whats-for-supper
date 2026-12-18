@@ -124,6 +124,18 @@ test.describe('Supper Planner — Drag & Movement', () => {
     expect(moves).toHaveLength(0);
     expect(await page.getByTestId('reorder-group').innerText()).toBe(before);
 
+    let settled = await scrollPosition();
+    await expect
+      .poll(
+        async () => {
+          const current = await scrollPosition();
+          const stable = current === settled;
+          settled = current;
+          return stable;
+        },
+        { intervals: [150] }
+      )
+      .toBe(true);
     await handle.scrollIntoViewIfNeeded();
     const heldBox = await handle.boundingBox();
     if (!heldBox) throw new Error('Missing drag handle');
