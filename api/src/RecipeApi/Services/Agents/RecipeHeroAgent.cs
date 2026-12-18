@@ -193,10 +193,8 @@ public class RecipeHeroAgent : IWorkflowProcessor
             {
                 ThinkingConfig = new ThinkingConfig
                 {
-                    IncludeThoughts = true,
-                    ThinkingBudget = 4000
+                    ThinkingLevel = ThinkingLevel.Minimal
                 },
-                MaxOutputTokens = 2048,
                 ImageConfig = new ImageConfig { AspectRatio = ImageAspectRatio, ImageSize = ImageSize }
             }, cancellationToken: ct);
             var candidate = response.Candidates?.FirstOrDefault();

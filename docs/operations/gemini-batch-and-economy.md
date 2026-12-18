@@ -11,7 +11,13 @@ Operator reference for the lower-cost processing tier. Family-facing behavior is
 | Hero images (No rush captures, forced rebuilds, every hero regeneration) | Economy | Gemini Batch API (`Files` + `Batches`) |
 | Bulk search embeddings (reconciliation, `backfill-search`, economy captures) | Economy | `asyncBatchEmbedContent` |
 
-Google advertises about 50% off for Flex and Batch. The discount was not visible in any API response, so confirm it in your Google billing console. Cost is relative: the hero image is the largest per-recipe cost, and Flash pricing is scheduled to change, so check [Google's pricing](https://ai.google.dev/gemini-api/docs/pricing).
+Google advertises about 50% off for Flex and Batch. The discount was not visible in any API response, so confirm it in your Google billing console. Cost is relative: the hero image is still the largest per-recipe cost, and Flash pricing is scheduled to change, so check [Google's pricing](https://ai.google.dev/gemini-api/docs/pricing).
+
+## Hero model
+
+Heroes use `gemini-nano-banana-3` (`GEMINI_MODEL_ID_HERO`), which replaced `models/gemini-3-pro-image` (briefly `gemini-nano-banana-2.1`, which has the same prices). Set the ID without the `models/` prefix; Gemini adds it. Published paid-tier prices per 2K image are about $0.050 live and $0.025 in a batch, against about $0.165 live for the previous model. A live 2K hero with thinking measured about $0.06, including thinking tokens.
+
+The request asks for a `1:1` image at 2K with `thinkingLevel` `minimal` (live and batch), no `thinkingBudget` and no `includeThoughts`, and sends no `maxOutputTokens`: `gemini-nano-banana-3` rejects it with HTTP 400 (`max_output_tokens is not supported for this model`). Do not add it back; on `gemini-nano-banana-2.1`, thinking tokens counted against it and a 2048 cap ended a live call with `MAX_TOKENS` and no final image. Thinking tokens (about 440 at `minimal`) are billed as text even though thoughts are not returned; the final image is billed as 1,680 output tokens. Any `thought: true` part is still skipped.
 
 ## Household default
 
@@ -53,4 +59,4 @@ Demo Mode makes no Gemini calls and queues no batch work. The Capture speed choi
 
 ## Not established
 
-Billing tier, the discount itself, and behavior with full-size extraction prompts, image inputs or very large batches were not verified against a live key. No live batch ran in automated tests (the batch client is doubled).
+Batch discount on `gemini-nano-banana-3` (the batch response reports a standard service tier), billing tier, the discount itself, and behavior with full-size extraction prompts, image inputs or very large batches were not verified against a live key. No live batch ran in automated tests (the batch client is doubled).

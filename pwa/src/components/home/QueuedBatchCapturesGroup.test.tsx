@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { getImageUrl } from '@/lib/imageUtils';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { CaptureActivityItem } from '@/lib/api/captures';
 import { demoSession } from '@/lib/api/demo-session';
@@ -125,7 +126,7 @@ describe('QueuedBatchCapturesGroup (with real captureStore)', () => {
     expect(container.querySelector('.animate-spin')).toBeNull();
 
     const thumb = screen.getByTestId('queued-batch-thumb-rec-photo');
-    expect(thumb).toHaveAttribute('src', '/api/recipes/rec-photo/original/0');
+    expect(thumb).toHaveAttribute('src', getImageUrl('/api/recipes/rec-photo/original/0'));
     expect(screen.queryByTestId('queued-batch-thumb-rec-url')).toBeNull();
 
     expect(screen.getByTestId('queued-batch-row-wf-photo')).toHaveTextContent(
@@ -144,7 +145,7 @@ describe('QueuedBatchCapturesGroup (with real captureStore)', () => {
 
     expect(screen.getByTestId('queued-batch-thumb-rec-demo')).toHaveAttribute(
       'src',
-      '/api/recipes/rec-demo/original/0?demoGeneration=demo-gen-7'
+      getImageUrl('/api/recipes/rec-demo/original/0?demoGeneration=demo-gen-7')
     );
   });
 

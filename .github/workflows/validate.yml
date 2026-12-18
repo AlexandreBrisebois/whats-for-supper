@@ -140,12 +140,28 @@ jobs:
       - uses: ./.github/actions/setup-api
         with:
           lint: 'true'
+      - name: Upload build output
+        uses: actions/upload-artifact@v7
+        with:
+          overwrite: true
+          name: api-build
+          retention-days: 1
+          compression-level: 1
+          path: api/src/RecipeApi.Tests/bin/Release
 
   api-test:
-    name: API — test
+    name: API — test (${{ matrix.suite.name }})
     needs: [changes, api-validate]
     if: needs.changes.outputs.api == 'true' && needs.api-validate.result == 'success'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - name: integration
+            filter: FullyQualifiedName~RecipeApi.Tests.Integration.
+          - name: unit
+            filter: FullyQualifiedName!~RecipeApi.Tests.Integration.
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
@@ -162,9 +178,17 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
       - uses: ./.github/actions/setup-api
+        with:
+          build: 'false'
+      - name: Download build output
+        uses: actions/download-artifact@v8
+        with:
+          name: api-build
+          path: api/src/RecipeApi.Tests/bin/Release
       - name: Test
         run: >
           dotnet test src/RecipeApi.Tests/RecipeApi.Tests.csproj --no-build --configuration Release
+          --filter "${{ matrix.suite.filter }}"
           --logger "trx;LogFileName=test-results.trx" --results-directory ./test-results
         working-directory: api
         env:
@@ -175,7 +199,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           overwrite: true
-          name: api-test-results
+          name: api-test-results-${{ matrix.suite.name }}
           path: api/test-results/*.trx
 
   pwa-validate:

@@ -2,6 +2,7 @@ import { useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Sparkles, Utensils, X } from 'lucide-react';
+import { HeroPhotoViewer } from '@/components/recipes/HeroPhotoViewer';
 import { OriginalPhotosViewer } from '@/components/recipes/OriginalPhotosViewer';
 import { RecipeDetailSheet } from '@/components/recipes/RecipeDetailSheet';
 import { RecipeImportIssueSheet } from '@/components/recipes/RecipeImportIssueSheet';
@@ -53,6 +54,11 @@ export interface CooksModeOverlaysProps {
   reportContext: RecipeImportIssueReason | null;
   showOriginals: boolean;
   originalActionRef: RefObject<HTMLButtonElement | null>;
+  showHeroPhoto: boolean;
+  heroPhotoSrc: string | null;
+  heroPhotoAlt: string;
+  photoOpenRef: RefObject<HTMLButtonElement | null>;
+  onCloseHeroPhoto: () => void;
   onSelectDish: (dish: SupperDish) => void;
   onCloseDishesSheet: () => void;
   onLeaveForNow: () => void;
@@ -285,6 +291,11 @@ export function CooksModeOverlays({
   reportContext,
   showOriginals,
   originalActionRef,
+  showHeroPhoto,
+  heroPhotoSrc,
+  heroPhotoAlt,
+  photoOpenRef,
+  onCloseHeroPhoto,
   onSelectDish,
   onCloseDishesSheet,
   onLeaveForNow,
@@ -341,6 +352,14 @@ export function CooksModeOverlays({
           onClose={onCloseReport}
           onSave={onSaveImportIssue}
           onResolve={onResolveImportIssue}
+        />
+      )}
+      {showHeroPhoto && heroPhotoSrc && (
+        <HeroPhotoViewer
+          src={heroPhotoSrc}
+          alt={heroPhotoAlt}
+          returnFocus={photoOpenRef}
+          onClose={onCloseHeroPhoto}
         />
       )}
       {showOriginals &&

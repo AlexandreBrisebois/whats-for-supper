@@ -49,6 +49,7 @@ export function useRecipeDetailActions({
   } | null>(null);
   const [isSavingGoto, setIsSavingGoto] = useState(false);
   const [showOriginals, setShowOriginals] = useState(false);
+  const [showHeroPhoto, setShowHeroPhoto] = useState(false);
   const [isSharingRecipe, setIsSharingRecipe] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
   const [showCooksMode, setShowCooksMode] = useState(false);
@@ -328,6 +329,8 @@ export function useRecipeDetailActions({
     isCurrentGoto,
     showOriginals,
     setShowOriginals,
+    showHeroPhoto,
+    setShowHeroPhoto,
     isSharingRecipe,
     shareError,
     showCooksMode,

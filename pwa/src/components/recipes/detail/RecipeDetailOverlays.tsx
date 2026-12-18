@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'framer-motion';
 import { getImageUrl } from '@/lib/imageUtils';
 import { CooksMode } from '../../planner/CooksMode';
+import { HeroPhotoViewer } from '../HeroPhotoViewer';
 import { OriginalPhotosViewer } from '../OriginalPhotosViewer';
 import { RecipeImportIssueSheet } from '../RecipeImportIssueSheet';
 import { PairedDuplicateReviewSheet } from '../PairedDuplicateReviewSheet';
@@ -12,8 +13,12 @@ export interface RecipeDetailOverlaysProps {
   projection?: IngredientProjection;
   ingredientContext?: IngredientContext;
   originalButtonRef: React.RefObject<HTMLButtonElement | null>;
+  heroPhotoButtonRef: React.RefObject<HTMLButtonElement | null>;
   showOriginals: boolean;
   onCloseOriginals: () => void;
+  showHeroPhoto: boolean;
+  heroPhotoSrc: string | null;
+  onCloseHeroPhoto: () => void;
   showCooksMode: boolean;
   onCloseCooksMode: () => void;
   showImportIssueSheet: boolean;
@@ -33,8 +38,12 @@ export function RecipeDetailOverlays({
   projection,
   ingredientContext,
   originalButtonRef,
+  heroPhotoButtonRef,
   showOriginals,
   onCloseOriginals,
+  showHeroPhoto,
+  heroPhotoSrc,
+  onCloseHeroPhoto,
   showCooksMode,
   onCloseCooksMode,
   showImportIssueSheet,
@@ -52,6 +61,14 @@ export function RecipeDetailOverlays({
 
   return (
     <>
+      {showHeroPhoto && heroPhotoSrc && (
+        <HeroPhotoViewer
+          src={heroPhotoSrc}
+          alt={recipe.name}
+          returnFocus={heroPhotoButtonRef}
+          onClose={onCloseHeroPhoto}
+        />
+      )}
       {showOriginals && (
         <OriginalPhotosViewer
           modal

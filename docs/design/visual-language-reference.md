@@ -33,6 +33,8 @@ New surfaces start here: author paired `*-suite.svg` and `*-journeys.svg` boards
 - [Design · Household Pivot & Recovery Journeys](visual-language/designs/pivot-recovery-journeys.svg)
 - [Design · Cook’s Mode Prep, Steps & Completion Suite](visual-language/designs/cooks-mode-suite.svg)
 - [Design · Cook’s Mode Entry, Cooking & Recovery Journeys](visual-language/designs/cooks-mode-journeys.svg)
+- [Design · Hero Photo Viewer Suite](visual-language/designs/hero-photo-viewer-suite.svg)
+- [Design · Hero Photo Viewer Journeys](visual-language/designs/hero-photo-viewer-journeys.svg)
 
 ### Capture, Async Progress & Import Recovery
 

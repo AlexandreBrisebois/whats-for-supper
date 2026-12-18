@@ -670,27 +670,110 @@ describe('CooksMode', () => {
     expect(screen.getByText('Bring a large pot of salted water to a boil.')).toBeInTheDocument();
   });
 
-  it('retains the dish photo and opens detail from its accessible action', async () => {
-    getRecipeMock.mockResolvedValue({
-      id: 'recipe-1',
-      name: 'Pasta Night',
-      recipeInstructions: [{ name: 'Step 1', text: 'Instruction 1' }],
-    });
+  describe('hero photo viewer', () => {
+    const renderWithPhoto = async (image = '/img/pasta.jpg') => {
+      getRecipeMock.mockResolvedValue({
+        id: 'recipe-1',
+        name: 'Pasta Night',
+        recipeInstructions: [{ name: 'Step 1', text: 'Instruction 1' }],
+      });
+      const onClose = vi.fn();
+      render(
+        <CooksMode recipe={{ id: 'recipe-1', name: 'Pasta Night', image }} onClose={onClose} />
+      );
+      if (image) await screen.findByAltText('Pasta Night');
+      else await screen.findByTestId('cooks-mode-hero');
+      return onClose;
+    };
 
-    render(
-      <CooksMode
-        recipe={{ id: 'recipe-1', name: 'Pasta Night', image: '/img/pasta.jpg' }}
-        onClose={vi.fn()}
-      />
+    it.each([true, false])(
+      'opens the photo viewer from the hero photo and closes it with one tap (stacked: %s)',
+      async (stacked) => {
+        layoutMocks.stacked = stacked;
+        await renderWithPhoto();
+        const opener = screen.getByTestId('cooks-mode-photo-open');
+
+        expect(screen.getByTestId('cooks-mode-photo')).toContainElement(opener);
+        expect(opener).toHaveAccessibleName('View photo');
+        expect(screen.queryByRole('button', { name: 'Open recipe details' })).toBeNull();
+        expect(screen.queryByTestId('hero-photo-viewer')).toBeNull();
+
+        fireEvent.click(opener);
+
+        const viewer = screen.getByTestId('hero-photo-viewer');
+        expect(within(viewer).getByRole('img')).toHaveAttribute('src', '/img/pasta.jpg');
+        expect(screen.queryByTestId('recipe-detail-sheet')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+        fireEvent.click(viewer);
+
+        expect(screen.queryByTestId('hero-photo-viewer')).toBeNull();
+        expect(screen.getByTestId('cooks-mode-photo-open')).toHaveFocus();
+        expect(screen.queryByTestId('recipe-detail-sheet')).toBeNull();
+      }
     );
 
-    const heroImage = await screen.findByAltText('Pasta Night');
-    const heroContainer = screen.getByTestId('cooks-mode-hero');
+    it("closes the viewer with the Close control and Escape without closing cook's mode", async () => {
+      const onClose = await renderWithPhoto();
 
-    expect(heroContainer).toContainElement(heroImage);
-    expect(screen.getByTestId('cooks-mode-photo')).toContainElement(heroImage);
-    expect(screen.queryByRole('button', { name: 'Open recipe details' })).toBeNull();
-    expect(screen.queryByText('VEGGIE')).toBeNull();
+      fireEvent.click(screen.getByTestId('cooks-mode-photo-open'));
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(screen.queryByTestId('hero-photo-viewer')).toBeNull();
+
+      fireEvent.click(screen.getByTestId('cooks-mode-photo-open'));
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: 'Escape' });
+      expect(screen.queryByTestId('hero-photo-viewer')).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('leaves View Original, the flag and the view toggle acting on their own', async () => {
+      getRecipeMock.mockResolvedValue({
+        id: 'recipe-1',
+        name: 'Pasta Night',
+        sourceType: 'url',
+        sourceUrl: 'https://example.com/pasta',
+        recipeInstructions: [{ name: 'Step 1', text: 'Instruction 1' }],
+      });
+      const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+      render(
+        <CooksMode
+          recipe={{ id: 'recipe-1', name: 'Pasta Night', image: '/img/pasta.jpg' }}
+          onClose={vi.fn()}
+        />
+      );
+
+      fireEvent.click(await screen.findByTestId('cooks-mode-original'));
+      fireEvent.click(screen.getByTestId('cooking-view-all-steps'));
+
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('hero-photo-viewer')).toBeNull();
+      open.mockRestore();
+    });
+
+    it('offers no photo control when the recipe has no usable photo', async () => {
+      await renderWithPhoto('');
+
+      expect(screen.queryByTestId('cooks-mode-photo-open')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'View photo' })).toBeNull();
+    });
+
+    it('drops the photo control when the image fails to load', async () => {
+      await renderWithPhoto();
+
+      fireEvent.error(screen.getByAltText('Pasta Night'));
+
+      expect(screen.queryByTestId('cooks-mode-photo-open')).toBeNull();
+    });
+
+    it('keeps the step and scroll state across opening and closing the viewer', async () => {
+      await renderWithPhoto();
+      const before = screen.getByTestId('cooks-mode-overlay').textContent;
+
+      fireEvent.click(screen.getByTestId('cooks-mode-photo-open'));
+      fireEvent.click(screen.getByTestId('hero-photo-viewer'));
+
+      expect(screen.getByTestId('cooks-mode-overlay').textContent).toBe(before);
+    });
   });
 
   it.each([true, false])(

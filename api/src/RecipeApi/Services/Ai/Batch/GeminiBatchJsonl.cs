@@ -4,8 +4,7 @@ namespace RecipeApi.Services.Ai.Batch;
 
 internal static class GeminiBatchJsonl
 {
-    private const int ThinkingBudget = 4000;
-    private const int MaxOutputTokens = 2048;
+    private const string ThinkingLevel = "minimal";
 
     public static void WriteRequest(Stream destination, GeminiBatchRequest request)
     {
@@ -35,10 +34,8 @@ internal static class GeminiBatchJsonl
             json.WriteEndArray();
             json.WriteStartObject("generationConfig");
             json.WriteStartObject("thinkingConfig");
-            json.WriteBoolean("includeThoughts", true);
-            json.WriteNumber("thinkingBudget", ThinkingBudget);
+            json.WriteString("thinkingLevel", ThinkingLevel);
             json.WriteEndObject();
-            json.WriteNumber("maxOutputTokens", MaxOutputTokens);
             json.WriteStartObject("imageConfig");
             json.WriteString("aspectRatio", Agents.RecipeHeroAgent.ImageAspectRatio);
             json.WriteString("imageSize", Agents.RecipeHeroAgent.ImageSize);

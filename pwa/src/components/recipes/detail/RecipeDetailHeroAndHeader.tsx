@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Flag,
   Images,
+  Maximize2,
   RefreshCw,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -33,8 +34,10 @@ export interface RecipeDetailHeroAndHeaderProps {
   readyTime: string | null;
   shareError: string | null;
   originalButtonRef: React.RefObject<HTMLButtonElement | null>;
+  heroPhotoButtonRef: React.RefObject<HTMLButtonElement | null>;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   onOpenOriginalPhotos: () => void;
+  onOpenHeroPhoto: () => void;
   onOpenIssueReview: () => void;
   onHeroRegenerate: () => void;
   onHeroCameraClick: () => void;
@@ -57,8 +60,10 @@ export function RecipeDetailHeroAndHeader({
   readyTime,
   shareError,
   originalButtonRef,
+  heroPhotoButtonRef,
   fileInputRef,
   onOpenOriginalPhotos,
+  onOpenHeroPhoto,
   onOpenIssueReview,
   onHeroRegenerate,
   onHeroCameraClick,
@@ -67,6 +72,7 @@ export function RecipeDetailHeroAndHeader({
 }: RecipeDetailHeroAndHeaderProps) {
   const mealTypesForDisplay = (recipe.mealTypes ?? []).filter(Boolean);
   const heroSrc = getVersionedHeroUrl(recipe.imageUrl, heroRevision);
+  const hasUsableHero = Boolean(heroSrc) && failedHero !== heroSrc;
   const regenerateLabel = isHeroRefreshQueued
     ? t('recipes.heroRefreshQueuedShort', 'Queued')
     : t('recipes.regenerateHeroLabel', 'Regenerate hero image');
@@ -107,6 +113,23 @@ export function RecipeDetailHeroAndHeader({
           <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
             <UtensilsCrossed size={40} className="text-icon-affordance" />
           </div>
+        )}
+        {!isEditing && hasUsableHero && (
+          <button
+            type="button"
+            ref={heroPhotoButtonRef}
+            data-testid="detail-hero-photo-open"
+            aria-label={t('recipes.viewPhoto', 'View photo')}
+            onClick={onOpenHeroPhoto}
+            className="absolute inset-0 block cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink-body"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute bottom-4 left-4 inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-cream/90 text-ink-body shadow-sm backdrop-blur-md"
+            >
+              <Maximize2 size={20} />
+            </span>
+          </button>
         )}
         {!isEditing &&
           (recipe.imageCount > 0 ||

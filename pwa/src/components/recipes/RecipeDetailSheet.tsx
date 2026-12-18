@@ -1,5 +1,6 @@
 'use client';
 
+import { getVersionedHeroUrl } from '@/store/heroMediaStore';
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import type { IngredientContext, Recipe } from '@/lib/api/recipes';
@@ -57,6 +58,7 @@ export function RecipeDetailSheet({
   const portionsHeadingRef = useRef<HTMLHeadingElement>(null);
   const servingsInputRef = useRef<HTMLInputElement>(null);
   const originalButtonRef = useRef<HTMLButtonElement>(null);
+  const heroPhotoButtonRef = useRef<HTMLButtonElement>(null);
   const readingRef = useRef<HTMLDivElement>(null);
 
   const controller = useRecipeDetailController({
@@ -104,8 +106,10 @@ export function RecipeDetailSheet({
       />
 
       <div
-        inert={actions.showOriginals || actions.showCooksMode || undefined}
-        aria-hidden={actions.showOriginals || actions.showCooksMode || undefined}
+        inert={actions.showOriginals || actions.showHeroPhoto || actions.showCooksMode || undefined}
+        aria-hidden={
+          actions.showOriginals || actions.showHeroPhoto || actions.showCooksMode || undefined
+        }
         ref={panelRef as React.RefObject<HTMLDivElement>}
         role="dialog"
         aria-modal="true"
@@ -186,6 +190,7 @@ export function RecipeDetailSheet({
             hasBeginPlanning={Boolean(planning?.onBeginPlanning)}
             readingRef={readingRef}
             originalButtonRef={originalButtonRef}
+            heroPhotoButtonRef={heroPhotoButtonRef}
             portionsHeadingRef={portionsHeadingRef}
             servingsInputRef={servingsInputRef}
           />
@@ -229,8 +234,12 @@ export function RecipeDetailSheet({
         projection={portions.projection}
         ingredientContext={ingredientContext}
         originalButtonRef={originalButtonRef}
+        heroPhotoButtonRef={heroPhotoButtonRef}
         showOriginals={actions.showOriginals}
         onCloseOriginals={() => actions.setShowOriginals(false)}
+        showHeroPhoto={actions.showHeroPhoto}
+        heroPhotoSrc={getVersionedHeroUrl(recipe?.imageUrl, actions.heroRevision)}
+        onCloseHeroPhoto={() => actions.setShowHeroPhoto(false)}
         showCooksMode={actions.showCooksMode}
         onCloseCooksMode={() => actions.setShowCooksMode(false)}
         showImportIssueSheet={importIssues.showImportIssueSheet}

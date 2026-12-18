@@ -47,7 +47,7 @@ services:
       ELEVATED_ACTIONS_PIN: ${ELEVATED_ACTIONS_PIN:?ELEVATED_ACTIONS_PIN must be set}
       GEMINI_API_KEY: ${GEMINI_API_KEY:?GEMINI_API_KEY must be set}
       GEMINI_MODEL_ID: ${GEMINI_MODEL_ID:-gemini-3.8-flash}
-      GEMINI_MODEL_ID_HERO: ${GEMINI_MODEL_ID_HERO:-models/gemini-3-pro-image}
+      GEMINI_MODEL_ID_HERO: ${GEMINI_MODEL_ID_HERO:-gemini-nano-banana-3}
       GEMINI_ENDPOINT: ${GEMINI_ENDPOINT:-https://generativelanguage.googleapis.com/v1beta/openai/}
       GEMINI_MAX_OUTPUT_TOKENS: ${GEMINI_MAX_OUTPUT_TOKENS:-16384}
       IMPORT_TARGET_LANGUAGE: ${IMPORT_TARGET_LANGUAGE:-NONE}
@@ -108,6 +108,7 @@ services:
   postgres:
     image: pgvector/pgvector:0.8.7-pg18-trixie
     restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=300"]
     environment:
       POSTGRES_USER: recipe_app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}

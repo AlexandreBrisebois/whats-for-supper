@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { getImageUrl } from '@/lib/imageUtils';
 import { Flag, UtensilsCrossed, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { SolarLoader } from '@/components/ui/SolarLoader';
@@ -52,12 +53,14 @@ export function CooksMode({
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const instructionScrollRef = useRef<HTMLDivElement>(null);
   const originalActionRef = useRef<HTMLButtonElement>(null);
+  const photoOpenRef = useRef<HTMLButtonElement>(null);
   const ingredientsTriggerRef = useRef<HTMLButtonElement>(null);
 
   const [activeRecipe, setActiveRecipe] = useState<CooksModeRecipeSummary>(initialRecipe);
   const [prevInitialRecipeId, setPrevInitialRecipeId] = useState(initialRecipe.id);
   const [isEditing, setIsEditing] = useState(false);
   const [showDishesSheet, setShowDishesSheet] = useState(false);
+  const [showHeroPhoto, setShowHeroPhoto] = useState(false);
   const [showIngredientsSheet, setShowIngredientsSheet] = useState(false);
   const [showOriginalAmounts, setShowOriginalAmounts] = useState(false);
 
@@ -239,8 +242,8 @@ export function CooksMode({
       animate={{ opacity: 1 }}
       transition={reducedMotion ? { duration: 0 } : { duration: 0.15, ease: 'easeOut' }}
       data-testid="cooks-mode-overlay"
-      inert={completion.showOriginals || sheetOpen || undefined}
-      aria-hidden={completion.showOriginals || sheetOpen || undefined}
+      inert={completion.showOriginals || showHeroPhoto || sheetOpen || undefined}
+      aria-hidden={completion.showOriginals || showHeroPhoto || sheetOpen || undefined}
       className="fixed inset-0 z-[100] bg-cream flex flex-col md:flex-row overflow-hidden pt-[env(safe-area-inset-top)]"
     >
       <CooksModeCelebrationOverlay showCelebration={completion.showCelebration} />
@@ -271,11 +274,13 @@ export function CooksMode({
         }
         originalPending={originalPending}
         originalActionRef={originalActionRef}
+        photoOpenRef={photoOpenRef}
         showDetailId={completion.showDetailId}
         supperDishCount={supperDishes.length}
         onOpenDishes={() => setShowDishesSheet(true)}
         onChooseCookingView={navigation.chooseCookingView}
         onOpenOriginals={() => completion.setShowOriginals(true)}
+        onOpenPhoto={() => setShowHeroPhoto(true)}
         onOpenReport={(reason) => completion.setReportContext(reason)}
         onClose={onClose}
       />
@@ -482,6 +487,11 @@ export function CooksMode({
         reportContext={completion.reportContext}
         showOriginals={completion.showOriginals}
         originalActionRef={originalActionRef}
+        showHeroPhoto={showHeroPhoto}
+        heroPhotoSrc={activeRecipe.image ? getImageUrl(activeRecipe.image) : null}
+        heroPhotoAlt={activeRecipe.name || 'Recipe'}
+        photoOpenRef={photoOpenRef}
+        onCloseHeroPhoto={() => setShowHeroPhoto(false)}
         onSelectDish={handleSelectDish}
         onCloseDishesSheet={() => setShowDishesSheet(false)}
         onLeaveForNow={() => {

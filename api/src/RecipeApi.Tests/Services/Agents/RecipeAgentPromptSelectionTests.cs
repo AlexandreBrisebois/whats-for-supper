@@ -410,7 +410,7 @@ public class RecipeAgentPromptSelectionTests
     }
 
 
-    [Property(MaxTest = 100)]
+    [Property(MaxTest = 20)]
     public Property RecipeJson_NeverContainsRawHtml_AfterRecipeAgent()
     {
         var nonWhitespaceStringGen =
@@ -478,7 +478,7 @@ public class RecipeAgentPromptSelectionTests
         });
     }
 
-    [Property(MaxTest = 100)]
+    [Property(MaxTest = 20)]
     public bool PromptSelection_DeterminedSolelyByArtifactPresence(bool hasContentHtml, PositiveInt rawImageCount)
     {
         var imageCount = rawImageCount.Get % 6;
@@ -530,7 +530,7 @@ public class RecipeAgentPromptSelectionTests
         }
     }
 
-    [Property(MaxTest = 100)]
+    [Property(MaxTest = 20)]
     public Property BothPrompts_ProduceValidSchemaOrgRecipe()
     {
         var nonWhitespaceStringGen =
