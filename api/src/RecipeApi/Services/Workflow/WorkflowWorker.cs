@@ -19,11 +19,19 @@ public class WorkflowWorker : BackgroundService
     private readonly WorkflowZombieReaper _zombieReaper;
     private readonly WorkflowTaskExecutor _taskExecutor;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _processorThrottles = new();
+    private readonly ConcurrentDictionary<string, int> _processorLimits = new();
+    private readonly ConcurrentDictionary<Guid, InFlightTask> _inFlight = new();
     private int _initialized;
+    private int _defaultLimit = DefaultProcessorLimit;
     private DateTimeOffset _lastReapTime = DateTimeOffset.MinValue;
     private const int MinDelayMs = 500;
     private const int MaxDelayMs = 60_000;
     private const int ReapIntervalMinutes = 5;
+    private const int LaneCapacity = 20;
+    private const int PageSize = 10;
+    private const int DefaultProcessorLimit = 20;
+
+    private sealed record InFlightTask(string ProcessorName, bool Economy);
 
     [ActivatorUtilitiesConstructor]
     public WorkflowWorker(
@@ -95,9 +103,9 @@ public class WorkflowWorker : BackgroundService
                     await ReconcileAcceptedWorkAsync(stoppingToken);
                 }
 
-                var taskCount = await ProcessPendingTasksAsync(economy, stoppingToken);
+                var taskCount = await StartPendingTasksAsync(economy, awaitCompletion: false, stoppingToken);
 
-                if (taskCount > 0)
+                if (taskCount > 0 || InFlightCount(economy) > 0)
                 {
                     idleCount = 0;
                     await Task.Delay(MinDelayMs, stoppingToken);
@@ -128,17 +136,18 @@ public class WorkflowWorker : BackgroundService
         var configuration = services.GetRequiredService<IConfiguration>();
 
         var throttleConfig = configuration.GetSection("WorkflowThrottle");
-        var defaultThrottle = Math.Max(1, throttleConfig.GetValue<int>("Default", 5));
+        var defaultThrottle = Math.Max(1, throttleConfig.GetValue<int>("Default", DefaultProcessorLimit));
+        _defaultLimit = defaultThrottle;
 
-        var extractLimit = Math.Max(1, throttleConfig.GetValue<int>("ExtractRecipe", 1));
-        var generateHeroLimit = Math.Max(1, throttleConfig.GetValue<int>("GenerateHero", 2));
+        var extractLimit = Math.Max(1, throttleConfig.GetValue<int>("ExtractRecipe", defaultThrottle));
+        var generateHeroLimit = Math.Max(1, throttleConfig.GetValue<int>("GenerateHero", defaultThrottle));
         var syncRecipeLimit = Math.Max(1, throttleConfig.GetValue<int>("SyncRecipe", defaultThrottle));
 
         foreach (var economy in new[] { false, true })
         {
-            _processorThrottles[WorkflowThrottle.SlotName("ExtractRecipe", economy)] = new SemaphoreSlim(extractLimit, extractLimit);
-            _processorThrottles[WorkflowThrottle.SlotName("GenerateHero", economy)] = new SemaphoreSlim(generateHeroLimit, generateHeroLimit);
-            _processorThrottles[WorkflowThrottle.SlotName("SyncRecipe", economy)] = new SemaphoreSlim(syncRecipeLimit, syncRecipeLimit);
+            RegisterThrottle("ExtractRecipe", economy, extractLimit);
+            RegisterThrottle("GenerateHero", economy, generateHeroLimit);
+            RegisterThrottle("SyncRecipe", economy, syncRecipeLimit);
         }
 
         _logger.LogInformation("WorkflowWorker throttles initialized: ExtractRecipe={ExtractRecipe}, GenerateHero={GenerateHero}, SyncRecipe={SyncRecipe}",
@@ -171,8 +180,17 @@ public class WorkflowWorker : BackgroundService
     public async Task<int> ProcessPendingTasksAsync(CancellationToken ct)
     {
         await ReconcileAcceptedWorkAsync(ct);
-        var picked = await Task.WhenAll(ProcessPendingTasksAsync(economy: false, ct), ProcessPendingTasksAsync(economy: true, ct));
+        var picked = await Task.WhenAll(
+            ProcessPendingTasksAsync(economy: false, ct),
+            ProcessPendingTasksAsync(economy: true, ct));
         return picked.Sum();
+    }
+
+    private void RegisterThrottle(string processorName, bool economy, int limit)
+    {
+        var slot = WorkflowThrottle.SlotName(processorName, economy);
+        _processorThrottles[slot] = new SemaphoreSlim(limit, limit);
+        _processorLimits[slot] = limit;
     }
 
     private Task ReapStaleTasksAsync(CancellationToken ct) => _zombieReaper.ReapStaleTasksAsync(ct);
@@ -181,8 +199,9 @@ public class WorkflowWorker : BackgroundService
     {
         return _processorThrottles.GetOrAdd(processorName, name =>
         {
-            _logger.LogInformation("Created default throttle for processor {ProcessorName} with limit 5", name);
-            return new SemaphoreSlim(5, 5);
+            _logger.LogInformation("Created default throttle for processor {ProcessorName} with limit {Limit}", name, _defaultLimit);
+            _processorLimits[name] = _defaultLimit;
+            return new SemaphoreSlim(_defaultLimit, _defaultLimit);
         });
     }
 
@@ -208,26 +227,31 @@ public class WorkflowWorker : BackgroundService
         }
     }
 
-    private async Task<int> ProcessPendingTasksAsync(bool economy, CancellationToken ct)
+    private Task<int> ProcessPendingTasksAsync(bool economy, CancellationToken ct) =>
+        StartPendingTasksAsync(economy, awaitCompletion: true, ct);
+
+    private async Task<int> StartPendingTasksAsync(bool economy, bool awaitCompletion, CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var now = _clock.UtcNow;
         List<WorkflowTask> pendingTasks = [];
 
-        var considered = new HashSet<Guid>();
-        while (pendingTasks.Count < 10)
+        var considered = new HashSet<Guid>(_inFlight.Keys);
+        var room = LaneCapacity - InFlightCount(economy);
+        while (pendingTasks.Count < room)
         {
-            var candidates = await ReadPendingBatchAsync(db, now, considered.ToArray(), economy, ct);
+            var candidates = await ReadPendingBatchAsync(db, now, considered.ToArray(), SaturatedProcessors(economy), economy, ct);
             if (candidates.Count == 0) break;
             foreach (var candidate in candidates)
             {
                 considered.Add(candidate.TaskId);
-                if (candidate.Instance is null) continue;
+                if (candidate.Instance is null || IsSaturated(candidate.ProcessorName, economy)) continue;
+                _inFlight[candidate.TaskId] = new(candidate.ProcessorName, economy);
                 pendingTasks.Add(candidate);
-                if (pendingTasks.Count == 10) break;
+                if (pendingTasks.Count == room) break;
             }
-            if (candidates.Count < 10) break;
+            if (candidates.Count < PageSize) break;
         }
 
         if (!pendingTasks.Any())
@@ -238,10 +262,35 @@ public class WorkflowWorker : BackgroundService
 
         _logger.LogInformation("Picked up {TaskCount} pending tasks", pendingTasks.Count);
 
-        await Task.WhenAll(pendingTasks.Select(task => ExecuteInLaneAsync(task, economy, ct)));
+        var running = pendingTasks.Select(task => RunTrackedAsync(task, economy, awaitCompletion, ct)).ToArray();
+        if (awaitCompletion) await Task.WhenAll(running);
 
         return pendingTasks.Count;
     }
+
+    private async Task RunTrackedAsync(WorkflowTask task, bool economy, bool observeFailures, CancellationToken ct)
+    {
+        try { await ExecuteInLaneAsync(task, economy, ct); }
+        catch (OperationCanceledException) when (!observeFailures && ct.IsCancellationRequested) { }
+        catch (Exception ex) when (!observeFailures) { _logger.LogError(ex, "Task {TaskId} ended with an unhandled error", task.TaskId); }
+        finally { _inFlight.TryRemove(task.TaskId, out _); }
+    }
+
+    private int InFlightCount(bool economy) => _inFlight.Values.Count(x => x.Economy == economy);
+
+    private bool IsSaturated(string processorName, bool economy)
+    {
+        var slot = WorkflowThrottle.SlotName(processorName, economy);
+        var limit = _processorLimits.GetValueOrDefault(slot, _defaultLimit);
+        return _inFlight.Values.Count(x => x.Economy == economy && x.ProcessorName == processorName) >= limit;
+    }
+
+    private string[] SaturatedProcessors(bool economy) => _inFlight.Values
+        .Where(x => x.Economy == economy)
+        .Select(x => x.ProcessorName)
+        .Distinct()
+        .Where(name => IsSaturated(name, economy))
+        .ToArray();
 
     private Task ExecuteInLaneAsync(WorkflowTask task, bool economy, CancellationToken ct)
     {
@@ -252,11 +301,11 @@ public class WorkflowWorker : BackgroundService
     }
 
     private async Task<List<WorkflowTask>> ReadPendingBatchAsync(RecipeDbContext db,
-        DateTimeOffset now, Guid[] excludedTaskIds, bool economy, CancellationToken ct)
+        DateTimeOffset now, Guid[] excludedTaskIds, string[] excludedProcessors, bool economy, CancellationToken ct)
     {
         try
         {
-            return await QueryBatchWithSkipLocked(db, now, excludedTaskIds, economy, ct);
+            return await QueryBatchWithSkipLocked(db, now, excludedTaskIds, excludedProcessors, economy, ct);
         }
         catch (Exception ex)
         {
@@ -264,6 +313,7 @@ public class WorkflowWorker : BackgroundService
             return await db.WorkflowTasks
                 .Where(t => t.Status == TaskStatus.Pending &&
                             !excludedTaskIds.Contains(t.TaskId) &&
+                            !excludedProcessors.Contains(t.ProcessorName) &&
                             t.Instance != null &&
                             t.Instance.Status != WorkflowStatus.Paused &&
                             !db.WorkflowResetIntents.Any(r => r.TaskId == t.TaskId && r.AppliedAt == null) &&
@@ -279,7 +329,7 @@ public class WorkflowWorker : BackgroundService
     }
 
     private static async Task<List<WorkflowTask>> QueryBatchWithSkipLocked(
-        RecipeDbContext db, DateTimeOffset now, Guid[] excludedTaskIds, bool economy, CancellationToken ct)
+        RecipeDbContext db, DateTimeOffset now, Guid[] excludedTaskIds, string[] excludedProcessors, bool economy, CancellationToken ct)
     {
         return await db.WorkflowTasks
             .FromSql($@"
@@ -290,6 +340,7 @@ public class WorkflowWorker : BackgroundService
                 FROM workflow_tasks t
                 WHERE t.status = {(int)TaskStatus.Pending}
                   AND NOT (t.task_id = ANY({excludedTaskIds}))
+                  AND NOT (t.processor_name = ANY({excludedProcessors}))
                   AND EXISTS (SELECT 1 FROM workflow_instances i
                               WHERE i.id = t.instance_id
                                 AND i.status <> {(int)WorkflowStatus.Paused}

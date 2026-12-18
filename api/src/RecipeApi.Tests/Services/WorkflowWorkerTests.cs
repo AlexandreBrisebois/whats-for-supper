@@ -688,6 +688,99 @@ public class WorkflowWorkerTests : WorkflowWorkerTestBase
         Assert.Equal(TaskStatus.Pending, updatedD.Status);
     }
 
+    [Fact]
+    public async Task Worker_SlowSaturatedProcessor_DoesNotBlockOtherProcessors()
+    {
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["WorkflowThrottle:ExtractRecipe"] = "1",
+                ["WorkflowRetry:RetryScheduleMinutes:0"] = "1",
+                ["WorkflowRetry:MaxRetries"] = "10"
+            })
+            .Build();
+        services.AddSingleton<IConfiguration>(config);
+        var dbName = $"HeadOfLineTest_{Guid.NewGuid():N}";
+        services.AddDbContext<RecipeDbContext>(opts => opts.UseTestDatabase(dbName));
+
+        var slowExtract = new BlockingProcessor("ExtractRecipe");
+        var hero = new ConcurrencyTrackingProcessor("GenerateHero", expectedExecutions: 1);
+        services.AddSingleton<IWorkflowProcessor>(slowExtract);
+        services.AddSingleton<IWorkflowProcessor>(hero);
+        services.AddLogging(opts => opts.SetMinimumLevel(LogLevel.Debug));
+
+        await using var serviceProvider = services.BuildServiceProvider();
+        await using var db = serviceProvider.GetRequiredService<RecipeDbContext>();
+        var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+        var scopeFactory = serviceProvider.GetRequiredService<IServiceScopeFactory>();
+        await db.Database.EnsureCreatedAsync();
+
+        using var testWorker = new WorkflowWorker(
+            _clock,
+            scopeFactory,
+            loggerFactory.CreateLogger<WorkflowWorker>(),
+            new AiExceptionHandler(_clock, new Mock<ILogger<AiExceptionHandler>>().Object),
+            Options.Create(new WorkflowRetryOptions { RetryScheduleMinutes = [1], MaxRetries = 10, QuietWindowStartHour = 1, QuietWindowEndHour = 5 }));
+
+        var instance = new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "test", Status = WorkflowStatus.Processing };
+        db.WorkflowInstances.Add(instance);
+        for (var i = 0; i < 12; i++)
+            db.WorkflowTasks.Add(NewPendingTask(instance, $"extract_{i}", "ExtractRecipe", _clock.UtcNow.AddSeconds(-60 + i)));
+        db.WorkflowTasks.Add(NewPendingTask(instance, "hero", "GenerateHero", _clock.UtcNow.AddSeconds(-1)));
+        await AcceptLaunchAsync(db);
+
+        using var cts = new CancellationTokenSource();
+        var workerTask = testWorker.StartAsync(cts.Token);
+        try
+        {
+            await slowExtract.Entered.WaitAsync(TimeSpan.FromSeconds(10));
+            await hero.AllCompleted.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(1, slowExtract.Started);
+        }
+        finally
+        {
+            slowExtract.Release();
+            cts.Cancel();
+            try { await workerTask; } catch (OperationCanceledException) { }
+            await testWorker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private WorkflowTask NewPendingTask(WorkflowInstance instance, string name, string processor, DateTimeOffset scheduledAt) => new()
+    {
+        TaskId = Guid.NewGuid(),
+        InstanceId = instance.Id,
+        TaskName = name,
+        ProcessorName = processor,
+        Status = TaskStatus.Pending,
+        ScheduledAt = scheduledAt,
+        Instance = instance,
+        CreatedAt = _clock.UtcNow,
+        UpdatedAt = _clock.UtcNow
+    };
+
+    private sealed class BlockingProcessor(string processorName) : IWorkflowProcessor
+    {
+        private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _started;
+
+        public string ProcessorName => processorName;
+        public int Started => Volatile.Read(ref _started);
+        public Task Entered => _entered.Task;
+
+        public void Release() => _gate.TrySetResult();
+
+        public async Task<object?> ExecuteAsync(WorkflowTask task, CancellationToken ct)
+        {
+            Interlocked.Increment(ref _started);
+            _entered.TrySetResult();
+            await _gate.Task.WaitAsync(ct);
+            return new { Message = $"Executed {processorName}" };
+        }
+    }
+
     private sealed class ConcurrencyTrackingProcessor(string processorName, int expectedExecutions) : IWorkflowProcessor
     {
         private int _activeCount;
