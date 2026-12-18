@@ -5,7 +5,7 @@ namespace RecipeApi.Services.Ai.Batch;
 internal static class GeminiBatchJsonl
 {
     private const int ThinkingBudget = 4000;
-    private const int MaxOutputTokens = 2048;
+    private const int MaxOutputTokens = 8192;
 
     public static void WriteRequest(Stream destination, GeminiBatchRequest request)
     {

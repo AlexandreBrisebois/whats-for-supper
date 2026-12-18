@@ -196,7 +196,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
                     IncludeThoughts = true,
                     ThinkingBudget = 4000
                 },
-                MaxOutputTokens = 2048,
+                MaxOutputTokens = 8192,
                 ImageConfig = new ImageConfig { AspectRatio = ImageAspectRatio, ImageSize = ImageSize }
             }, cancellationToken: ct);
             var candidate = response.Candidates?.FirstOrDefault();

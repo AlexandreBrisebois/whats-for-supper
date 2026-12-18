@@ -18,7 +18,7 @@ from taskfile_loader import load_taskfile_data
 EXPECTED_EMBEDDING_MODEL = "gemini-embedding-2"
 EXPECTED_EMBEDDING_DIMENSIONS = 1536
 EXPECTED_GEMINI_MODEL = "gemini-3.8-flash"
-EXPECTED_HERO_MODEL = "models/gemini-3-pro-image"
+EXPECTED_HERO_MODEL = "gemini-nano-banana-2.1"
 EXPECTED_GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/"
 EXPECTED_TIMEZONE = "America/Toronto"
 

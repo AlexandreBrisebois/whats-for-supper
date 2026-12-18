@@ -26,7 +26,7 @@ services:
       EMBEDDING_MODEL_ID: ${EMBEDDING_MODEL_ID:-gemini-embedding-2}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       GEMINI_MODEL_ID: ${GEMINI_MODEL_ID:-gemini-3.8-flash}
-      GEMINI_MODEL_ID_HERO: ${GEMINI_MODEL_ID_HERO:-models/gemini-3-pro-image}
+      GEMINI_MODEL_ID_HERO: ${GEMINI_MODEL_ID_HERO:-gemini-nano-banana-2.1}
       GEMINI_ENDPOINT: ${GEMINI_ENDPOINT:-https://generativelanguage.googleapis.com/v1beta/openai/}
       IMPORT_TARGET_LANGUAGE: ${IMPORT_TARGET_LANGUAGE:-NONE}
       HEARTH_SECRET: ${HEARTH_SECRET}

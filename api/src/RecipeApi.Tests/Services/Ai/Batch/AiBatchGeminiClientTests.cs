@@ -44,7 +44,7 @@ public sealed class AiBatchGeminiClientTests : IDisposable
         Assert.Equal("Plate \"it\"\nnicely", parts[0].GetProperty("text").GetString());
         Assert.Equal("image/jpeg", parts[1].GetProperty("inlineData").GetProperty("mimeType").GetString());
         Assert.Equal([1, 2, 3], parts[1].GetProperty("inlineData").GetProperty("data").GetBytesFromBase64());
-        Assert.Equal(2048, request.GetProperty("generationConfig").GetProperty("maxOutputTokens").GetInt32());
+        Assert.Equal(8192, request.GetProperty("generationConfig").GetProperty("maxOutputTokens").GetInt32());
         Assert.Equal(1, JsonDocument.Parse(lines[1]).RootElement.GetProperty("request").GetProperty("contents")[0].GetProperty("parts").GetArrayLength());
     }
 
@@ -53,7 +53,7 @@ public sealed class AiBatchGeminiClientTests : IDisposable
     {
         _wire.Reply(HttpMethod.Post, ":batchGenerateContent", """{"name":"batches/hero-1","metadata":{"state":"BATCH_STATE_PENDING"}}""");
 
-        Assert.Equal("batches/hero-1", await _client.CreateContentJobAsync("models/gemini-3-pro-image", "files/in-1", "job-1", CancellationToken.None));
+        Assert.Equal("batches/hero-1", await _client.CreateContentJobAsync("gemini-nano-banana-2.1", "files/in-1", "job-1", CancellationToken.None));
 
         var batch = JsonDocument.Parse(_wire.Requests.Single().Body).RootElement.GetProperty("batch");
         Assert.Equal("files/in-1", batch.GetProperty("inputConfig").GetProperty("fileName").GetString());

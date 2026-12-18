@@ -9,7 +9,7 @@ public sealed class GeminiOptions
 {
     public const string DefaultEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";
     public const string DefaultModelId = "gemini-3.8-flash";
-    public const string DefaultImageModelId = "models/gemini-3-pro-image";
+    public const string DefaultImageModelId = "gemini-nano-banana-2.1";
     public const string DefaultEmbeddingModelId = "gemini-embedding-2";
     public const int DefaultEmbeddingDimensions = 1536;
     public const int MaxEmbeddingDimensions = 4096;
