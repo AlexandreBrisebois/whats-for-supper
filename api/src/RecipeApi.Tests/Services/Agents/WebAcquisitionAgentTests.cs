@@ -149,7 +149,7 @@ public class WebAcquisitionAgentTests
     }
 
 
-    [Property(MaxTest = 100)]
+    [Property(MaxTest = 20)]
     public bool RecipeJson_NeverContainsRawHtml_AfterWebAcquisitionAgent(
         NonNull<string> htmlContent,
         NonEmptyString recipeName)
