@@ -225,24 +225,24 @@
     <g transform="translate(20, 56)">
       <rect x="0" y="0" width="290" height="154" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
       <text x="16" y="24" font-size="12" font-weight="700" fill="#6E645B">1 · Household Capture speed</text>
-      <text x="16" y="46" font-size="15.5" font-weight="800" fill="#28231F" class="heading">Fast or No rush default</text>
-      <text x="16" y="68" font-size="12" fill="#28231F">• Settings defaults to Fast (~2 min)</text>
-      <text x="16" y="86" font-size="12" fill="#28231F">• Or No rush (50% lower AI cost)</text>
+      <text x="16" y="46" font-size="15.5" font-weight="800" fill="#28231F" class="heading">Prepare recipes overnight</text>
+      <text x="16" y="68" font-size="12" fill="#28231F">• Settings switch ON (default) = overnight</text>
+      <text x="16" y="86" font-size="12" fill="#28231F">• Switch OFF = right away (~2 min)</text>
       <text x="16" y="106" font-size="12" fill="#6E645B">• Inherited cleanly on /capture</text>
       <text x="16" y="128" font-size="12" font-weight="600" fill="#4E6E52">• Zero billing jargon shown in capture</text>
     </g>
 
     <line x1="310" y1="133" x2="346" y2="133" stroke="#B85542" stroke-width="2" marker-end="url(#arrowHearth)"/>
 
-    <!-- Node 2: Rapid-Scan Loop -->
+    <!-- Node 2: Single-Save Dock -->
     <g transform="translate(350, 56)">
-      <rect x="0" y="0" width="320" height="154" rx="18" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1.3" filter="url(#cardShadow)"/>
-      <text x="16" y="24" font-size="12" font-weight="700" fill="#A44A37">2 · /capture rapid-scan loop</text>
-      <text x="16" y="46" font-size="15.5" font-weight="800" fill="#28231F" class="heading">Save + + Add side-by-side</text>
-      <text x="16" y="68" font-size="12" fill="#28231F">• + Add stays on /capture (“3 saved” pill)</text>
-      <text x="16" y="86" font-size="12" fill="#28231F">• “No rush” checkbox (preselected if</text>
-      <text x="24" y="104" font-size="12" fill="#28231F">set in Settings; uncheck for ~2 min)</text>
-      <text x="16" y="128" font-size="12" font-weight="600" fill="#A44A37">• Single × exits &amp; flushes</text>
+      <rect x="0" y="0" width="320" height="154" rx="18" fill="#FDFCF0" stroke="#C7CFB0" stroke-width="1.3" filter="url(#cardShadow)"/>
+      <text x="16" y="24" font-size="12" font-weight="700" fill="#4E6E52">2 · /capture single-Save dock</text>
+      <text x="16" y="46" font-size="15.5" font-weight="800" fill="#28231F" class="heading">Need this tonight? above Save</text>
+      <text x="16" y="68" font-size="12" fill="#28231F">• Checkbox off by default (Garden when on)</text>
+      <text x="16" y="86" font-size="12" fill="#28231F">• Full-width Save anchored last at bottom</text>
+      <text x="24" y="104" font-size="12" fill="#28231F">(fixed label, no spinner, disabled on press)</text>
+      <text x="16" y="128" font-size="12" font-weight="600" fill="#4E6E52">• Android Camera Share opens staged</text>
     </g>
 
     <line x1="670" y1="133" x2="706" y2="133" stroke="#4E6E52" stroke-width="2" marker-end="url(#arrowGarden)"/>

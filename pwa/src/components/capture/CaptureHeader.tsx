@@ -1,14 +1,13 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { t, tWithVars } from '@/locales';
+import { t } from '@/locales';
 import { useLocale } from '@/components/common/LocaleProvider';
 
 export interface CaptureHeaderProps {
   title: string;
   subtitle?: string;
   headingTestId?: string;
-  savedCount?: number;
   onCancel: () => void;
   cancelDisabled?: boolean;
 }
@@ -17,15 +16,10 @@ export function CaptureHeader({
   title,
   subtitle,
   headingTestId,
-  savedCount = 0,
   onCancel,
   cancelDisabled = false,
 }: CaptureHeaderProps) {
   const { locale } = useLocale();
-  const savedLabel =
-    savedCount === 1
-      ? t('capture.savedCountOne', '1 saved', locale)
-      : tWithVars('capture.savedCount', '{{count}} saved', { count: savedCount }, locale);
 
   return (
     <header className="flex items-start justify-between gap-3 pt-2">
@@ -37,14 +31,6 @@ export function CaptureHeader({
           >
             {title}
           </h1>
-          {savedCount > 0 && (
-            <span
-              data-testid="capture-saved-count"
-              className="inline-flex min-h-7 items-center rounded-full border border-garden-line bg-sage-50 px-3 py-0.5 text-xs font-bold text-garden-ink whitespace-nowrap"
-            >
-              {savedLabel}
-            </span>
-          )}
         </div>
         {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
       </div>

@@ -332,12 +332,10 @@
     "triggerError": "Could not start search reindex. Existing keyword search still works; try again."
   },
   "capturePace": {
-    "title": "Capture speed",
-    "subtitle": "Choose how fast new recipes are prepared.",
-    "fast": "Fast",
-    "economy": "No rush",
-    "fastHelper": "Prepared right away (~2 min). Best for tonight.",
-    "economyHelper": "Ready overnight (lower AI cost). You can uncheck No rush when adding a recipe.",
+    "title": "Prepare recipes overnight",
+    "subtitle": "Save on AI cost by queuing new recipes for overnight.",
+    "fastHelper": "Off: new recipes are prepared right away (~2 min). Uncheck “Need this tonight?” when adding a recipe to save it for overnight.",
+    "economyHelper": "On: new recipes are ready overnight (lower AI cost). Check “Need this tonight?” when adding a recipe to prepare it right away.",
     "regenNote": "Regenerating a recipe photo always runs overnight.",
     "loading": "Loading capture speed…",
     "loadError": "Couldn't load capture speed. Try again.",

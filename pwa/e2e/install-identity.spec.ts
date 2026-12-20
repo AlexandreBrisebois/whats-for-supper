@@ -59,7 +59,7 @@ test('public install metadata agrees in initial HTML and retains access policy',
       title: 'title',
       text: 'text',
       url: 'url',
-      files: [{ name: 'files', accept: ['application/pdf', '.pdf'] }],
+      files: [{ name: 'files', accept: ['application/pdf', '.pdf', 'image/*'] }],
     },
   };
   expect(manifest).toEqual({

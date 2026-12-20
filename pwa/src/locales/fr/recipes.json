@@ -332,12 +332,10 @@
     "triggerError": "Impossible de démarrer la réindexation. La recherche par mots-clés fonctionne toujours ; réessayez."
   },
   "capturePace": {
-    "title": "Vitesse d’ajout",
-    "subtitle": "Choisissez la vitesse de préparation des nouvelles recettes.",
-    "fast": "Rapide",
-    "economy": "Sans presse",
-    "fastHelper": "Préparée tout de suite (~2 min). Idéal pour ce soir.",
-    "economyHelper": "Prête demain (coût IA réduit). Vous pouvez décocher Sans presse lors de l’ajout.",
+    "title": "Préparer les recettes durant la nuit",
+    "subtitle": "Réduisez le coût IA en préparant les nouvelles recettes durant la nuit.",
+    "fastHelper": "Désactivé : préparées tout de suite (~2 min). Décochez « Besoin ce soir ? » lors de l’ajout pour la préparer durant la nuit.",
+    "economyHelper": "Activé : prêtes demain (coût IA réduit). Cochez « Besoin ce soir ? » lors de l’ajout pour la préparer tout de suite.",
     "regenNote": "La régénération d’une photo se fait toujours durant la nuit.",
     "loading": "Chargement de la vitesse d’ajout…",
     "loadError": "Impossible de charger la vitesse d’ajout. Réessayez.",

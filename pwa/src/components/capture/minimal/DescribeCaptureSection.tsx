@@ -1,5 +1,5 @@
 import { CaptureHeader } from '../CaptureHeader';
-import { CaptureSaveDock, type CaptureDockAction } from './CaptureSaveDock';
+import { CaptureSaveDock } from './CaptureSaveDock';
 import {
   CAPTURE_ALERT_CLASS,
   CAPTURE_DUPLICATE_CARD_CLASS,
@@ -19,14 +19,11 @@ interface DescribeCaptureSectionProps {
   describeDuplicate: RecipeDto | null;
   describeError: string | null;
   isDescribing: boolean;
-  pendingDescribeAction?: CaptureDockAction | null;
   isAnySubmitting: boolean;
-  savedCount?: number;
-  isNoRush: boolean;
-  showPrepareNowHint: boolean;
-  onNoRushChange: (checked: boolean) => void;
+  isPrepareNow: boolean;
+  onPrepareNowChange: (checked: boolean) => void;
   onCancel: () => void;
-  onSubmit: (action?: CaptureDockAction) => void;
+  onSubmit: () => void;
   onViewDuplicate: (id: string | null) => void;
   locale: 'en' | 'fr';
 }
@@ -41,12 +38,9 @@ export function DescribeCaptureSection({
   describeDuplicate,
   describeError,
   isDescribing,
-  pendingDescribeAction = null,
   isAnySubmitting,
-  savedCount = 0,
-  isNoRush,
-  showPrepareNowHint,
-  onNoRushChange,
+  isPrepareNow,
+  onPrepareNowChange,
   onCancel,
   onSubmit,
   onViewDuplicate,
@@ -61,7 +55,6 @@ export function DescribeCaptureSection({
           "Give it a name and we'll draft the full recipe with AI.",
           locale
         )}
-        savedCount={savedCount}
         onCancel={onCancel}
         cancelDisabled={isAnySubmitting}
       />
@@ -133,14 +126,10 @@ export function DescribeCaptureSection({
 
       <CaptureSaveDock
         primaryTestId="capture-synthesize-btn"
-        onSave={() => onSubmit('save')}
-        onAddAnother={() => onSubmit('addAnother')}
-        isNoRush={isNoRush}
-        showPrepareNowHint={showPrepareNowHint}
-        onNoRushChange={onNoRushChange}
+        onSave={() => onSubmit()}
+        isPrepareNow={isPrepareNow}
+        onPrepareNowChange={onPrepareNowChange}
         isLoading={isDescribing}
-        loadingAction={pendingDescribeAction}
-        loadingText={t('capture.buildingRecipe', 'Building your recipe…', locale)}
         disabled={!describeName.trim() || isDescribing}
         locale={locale}
       />

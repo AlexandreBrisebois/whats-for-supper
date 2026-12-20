@@ -35,7 +35,7 @@ Every request title starts with one of these:
 | Check the API is up                                             | `00-health.rest`          |
 | Manage family members                                           | `02-family.rest`          |
 | Read, edit, create, delete or restore a recipe                  | `03-recipes.rest`         |
-| Back up, restore, or take a recovery snapshot                   | `04-management.rest`      |
+| Back up, restore, take a recovery snapshot, or export/import recipes | `04-management.rest`      |
 | Look at or vote in Discovery                                    | `05-discovery.rest`       |
 | Plan, move, defer or lock suppers                               | `06-schedule.rest`        |
 | Reindex, regenerate, backfill; check or retry a job             | `07-workflow.rest`        |

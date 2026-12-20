@@ -18,58 +18,62 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
     await setMemberCookie(page, MOCK_IDS.MEMBER_ALEX, { baseUrl: baseURL });
   });
 
-  test('(a) rapid scan in No rush saves 3 cards without leaving /capture, flushes once on ×, and lands on calm Home queue bar', async ({
+  test('(a) default overnight capture saves via single Save dock (no + Add), lands on calm Home queue bar below Tonight card', async ({
     page,
   }) => {
     const mock = await setupCommonRoutes(page);
 
     await page.goto('/capture');
 
-    for (let i = 1; i <= 3; i++) {
-      await page.getByTestId('capture-gallery-input').setInputFiles({
-        name: `card-${i}.jpg`,
-        mimeType: 'image/jpeg',
-        buffer: TINY_JPEG_BYTES,
-      });
-      await expect(page.getByTestId('capture-photos-count')).toBeVisible();
-      const noRushCheckbox = page.getByTestId('capture-no-rush-checkbox');
-      await expect(noRushCheckbox).toBeChecked();
-      if (i === 1) {
-        await expect(page.getByTestId('capture-no-rush-hint')).toBeVisible();
-      }
-      await page.getByTestId('capture-add-another-btn').click();
-      await expect(page.getByTestId('capture-saved-count')).toHaveText(
-        i === 1 ? '1 saved' : `${i} saved`
-      );
-      await expect(page).toHaveURL(/\/capture/);
-    }
+    await page.getByTestId('capture-gallery-input').setInputFiles({
+      name: 'card-1.jpg',
+      mimeType: 'image/jpeg',
+      buffer: TINY_JPEG_BYTES,
+    });
+    await expect(page.getByTestId('capture-photos-count')).toBeVisible();
+    await expect(page.getByTestId('capture-add-another-btn')).toHaveCount(0);
 
-    expect(mock.captureState.getRecordedCaptures()).toHaveLength(3);
-    expect(
-      mock.captureState.getRecordedCaptures().every((c) => c.processingPace === 'economy')
-    ).toBe(true);
-    expect(mock.captureState.getBatchFlushCalls()).toBe(0);
+    const prepareNowCheckbox = page.getByTestId('capture-prepare-now-checkbox');
+    await expect(prepareNowCheckbox).not.toBeChecked();
+    await expect(page.getByTestId('capture-prepare-now-hint')).toBeVisible();
 
-    const flushPromise = page.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname.endsWith('/api/captures/batch/flush') &&
-        res.request().method() === 'POST'
-    );
-    await page.getByTestId('capture-cancel-btn').click();
-    const flushRes = await flushPromise;
-    expect(flushRes.status()).toBe(202);
-    expect(mock.captureState.getBatchFlushCalls()).toBe(1);
+    const saveIsLast = await page.evaluate(() => {
+      const checkbox = document.querySelector('[data-testid="capture-prepare-now-checkbox"]');
+      const saveBtn = document.querySelector('[data-testid="capture-save-btn"]');
+      if (!checkbox || !saveBtn) return false;
+      return Boolean(checkbox.compareDocumentPosition(saveBtn) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(saveIsLast).toBe(true);
 
+    await page.getByTestId('capture-save-btn').click();
     await expect(page).toHaveURL(/\/home/);
+
+    expect(mock.captureState.getRecordedCaptures()).toHaveLength(1);
+    expect(mock.captureState.getRecordedCaptures()[0]?.processingPace).toBe('economy');
+
     const bar = page.getByTestId('capture-activity-bar');
     await expect(bar).toBeVisible();
-    await expect(bar).toContainText('3 recipes queued');
+    await expect(bar).toContainText('1 recipe queued');
     await expect(bar).toContainText('Usually ready overnight');
     await expect(page.getByTestId('capture-activity-progress')).toHaveCount(0);
     await expect(bar.locator('.animate-spin, .animate-ping, .animate-pulse')).toHaveCount(0);
 
+    const homeOrderOk = await page.evaluate(() => {
+      const tonight =
+        document.querySelector('[data-testid="tonight-menu-card"]') ??
+        document.querySelector('[data-testid="tonight-pivot-card"]');
+      const activity = document.querySelector('[data-testid="capture-activity-bar"]');
+      const trigger = document.querySelector('[data-testid="quick-capture-trigger"]');
+      if (!tonight || !activity || !trigger) return false;
+      return (
+        Boolean(tonight.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        Boolean(activity.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING)
+      );
+    });
+    expect(homeOrderOk).toBe(true);
+
     await page.reload();
-    await expect(page.getByTestId('capture-activity-bar')).toContainText('3 recipes queued');
+    await expect(page.getByTestId('capture-activity-bar')).toContainText('1 recipe queued');
 
     const homeText = (await page.locator('body').innerText()) ?? '';
     expect(homeText).not.toMatch(/batches\/|gemini-|workflowInstance|\$|%/i);
@@ -216,7 +220,7 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
     await expect(footer).toContainText('2 queued overnight · Usually ready by morning');
   });
 
-  test('(d) Settings Capture speed auto-saves, reverts with Retry on failure, and unchecking No rush on /capture sends fast', async ({
+  test('(d) Settings Prepare recipes overnight switch auto-saves, reverts with Retry on failure, and checking Need this tonight? on /capture sends fast', async ({
     page,
   }) => {
     let failPut = false;
@@ -227,7 +231,8 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
     await page.goto('/profile/settings');
     const paceSection = page.getByTestId('capture-pace-section');
     await expect(paceSection).toBeVisible();
-    await expect(page.getByTestId('capture-pace-economy')).toHaveAttribute('aria-pressed', 'true');
+    const paceSwitch = page.getByTestId('capture-pace-switch');
+    await expect(paceSwitch).toHaveAttribute('aria-checked', 'true');
 
     const ordering = await page.evaluate(() => {
       const portions = document.querySelector('[data-testid="usual-portions-section"]');
@@ -245,21 +250,21 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
       (req) =>
         new URL(req.url()).pathname.endsWith('/api/settings/capture-pace') && req.method() === 'PUT'
     );
-    await page.getByTestId('capture-pace-fast').click();
+    await paceSwitch.click();
     const putReq = await putReqPromise;
     expect(putReq.postDataJSON()).toEqual({ pace: 'fast' });
-    await expect(page.getByTestId('capture-pace-fast')).toHaveAttribute('aria-pressed', 'true');
+    await expect(paceSwitch).toHaveAttribute('aria-checked', 'false');
 
     failPut = true;
-    await page.getByTestId('capture-pace-economy').click();
+    await paceSwitch.click();
     const saveError = page.getByTestId('capture-pace-save-error');
     await expect(saveError).toBeVisible();
     await expect(saveError).toHaveAttribute('role', 'alert');
-    await expect(page.getByTestId('capture-pace-fast')).toHaveAttribute('aria-pressed', 'true');
+    await expect(paceSwitch).toHaveAttribute('aria-checked', 'false');
 
     failPut = false;
     await page.getByTestId('capture-pace-save-retry').click();
-    await expect(page.getByTestId('capture-pace-economy')).toHaveAttribute('aria-pressed', 'true');
+    await expect(paceSwitch).toHaveAttribute('aria-checked', 'true');
 
     await page.goto('/capture');
     await page.getByTestId('capture-gallery-input').setInputFiles({
@@ -268,12 +273,12 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
       buffer: TINY_JPEG_BYTES,
     });
     await expect(page.getByTestId('capture-photos-count')).toBeVisible();
-    const noRush = page.getByTestId('capture-no-rush-checkbox');
-    await expect(noRush).toBeChecked();
-    await expect(page.getByTestId('capture-no-rush-hint')).toBeVisible();
+    const prepareNow = page.getByTestId('capture-prepare-now-checkbox');
+    await expect(prepareNow).not.toBeChecked();
+    await expect(page.getByTestId('capture-prepare-now-hint')).toBeVisible();
 
-    await noRush.uncheck();
-    await expect(noRush).not.toBeChecked();
+    await prepareNow.check();
+    await expect(prepareNow).toBeChecked();
 
     await page.getByTestId('capture-save-btn').click();
     await expect(page).toHaveURL(/\/home/);
@@ -283,7 +288,7 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
     expect(recorded[0]?.processingPace).toBe('fast');
   });
 
-  test('(d-demo) Settings Capture speed shows Demo Mode honesty note and saves with X-Demo-Generation', async ({
+  test('(d-demo) Settings Prepare recipes overnight shows Demo Mode honesty note and saves with X-Demo-Generation', async ({
     page,
   }) => {
     await setupCommonRoutes(page, undefined, {
@@ -293,17 +298,18 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
 
     await page.goto('/profile/settings');
     await expect(page.getByTestId('capture-pace-demo-note')).toBeVisible();
-    await expect(page.getByTestId('capture-pace-economy')).toHaveAttribute('aria-pressed', 'true');
+    const paceSwitch = page.getByTestId('capture-pace-switch');
+    await expect(paceSwitch).toHaveAttribute('aria-checked', 'true');
 
     const putPromise = page.waitForResponse(
       (res) =>
         new URL(res.url()).pathname.endsWith('/api/settings/capture-pace') &&
         res.request().method() === 'PUT'
     );
-    await page.getByTestId('capture-pace-fast').click();
+    await paceSwitch.click();
     const putRes = await putPromise;
     expect(putRes.status()).toBe(200);
-    await expect(page.getByTestId('capture-pace-fast')).toHaveAttribute('aria-pressed', 'true');
+    await expect(paceSwitch).toHaveAttribute('aria-checked', 'false');
   });
 
   test('(e) Recipe Detail queues hero refresh, supports ETag/304, and refreshes image on hero_updated SSE', async ({

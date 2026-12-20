@@ -1,5 +1,10 @@
 # Recovery exports
 
+This runbook covers **in-place operational disk sync** (`sync/to-disk` and `sync/from-disk`). It is separate from:
+
+- **Exact household recovery snapshots** (`POST /api/management/recovery/snapshots` and `restore/{snapshotId}`) — see [Online exact household recovery](exact-recovery.md).
+- **Disconnected recipe library export & import** (`POST /api/management/recipes/export` and `POST /api/management/recipes/import`), which write a scrubbed, portable recipe bundle under `DATA_ROOT/exports/<exportId>/` for another household without touching the live store — see [DEPLOY.md](../../DEPLOY.md) and [`api/src/RestClient/04-management.rest`](../../api/src/RestClient/04-management.rest).
+
 The existing authenticated `POST /api/management/sync/to-disk` operation queues an in-place operational disk sync. Whenever that workflow runs, it now refreshes current member names/preferences and membership, supported recipe content, weekly plans, calendar events, and the versioned `grocery-extras.json` occurrence history. Empty member, planning, or grocery-extra collections replace older files with empty arrays. This prevents an older export from replaying values that have since changed or been cleared. The existing workflow/task status reports completion separately from request acceptance; no new schedule is introduced.
 
 Recipe content files use current Schema.org Recipe v3 structured recipe content (`contentSchemaVersion: 2..3`); retired transitional wrapper envelopes (`backupContentVersion` and `format`) are rejected (`InvalidDataException`) rather than unwrapped. Category CSV supports quoted multiline fields and invariant confidence values across machine cultures.

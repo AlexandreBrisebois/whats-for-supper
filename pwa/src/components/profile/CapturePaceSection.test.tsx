@@ -60,24 +60,22 @@ beforeEach(() => {
 });
 
 describe('CapturePaceSection', () => {
-  it('loads GET /api/settings/capture-pace and renders No rush selected with no Save button', async () => {
+  it('loads GET /api/settings/capture-pace and renders overnight switch ON with no Save button', async () => {
     const pending = deferred<CapturePace>();
     readPace.mockReturnValueOnce(pending.promise);
 
     renderSection();
-    expect(screen.getByRole('heading', { name: 'Capture speed' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Prepare recipes overnight' })).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Loading capture speed…');
 
     await act(async () => pending.resolve('economy'));
 
-    const fastBtn = await screen.findByTestId('capture-pace-fast');
-    const economyBtn = screen.getByTestId('capture-pace-economy');
-
-    expect(economyBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(fastBtn).toHaveAttribute('aria-pressed', 'false');
+    const toggle = await screen.findByTestId('capture-pace-switch');
+    expect(toggle).toHaveAttribute('role', 'switch');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
     expect(
       screen.getByText(
-        'Ready overnight (lower AI cost). You can uncheck No rush when adding a recipe.'
+        'On: new recipes are ready overnight (lower AI cost). Check “Need this tonight?” when adding a recipe to prepare it right away.'
       )
     ).toBeVisible();
     expect(screen.getByText('Regenerating a recipe photo always runs overnight.')).toBeVisible();
@@ -94,23 +92,23 @@ describe('CapturePaceSection', () => {
 
     fireEvent.click(screen.getByTestId('capture-pace-load-retry'));
 
-    const economyBtn = await screen.findByTestId('capture-pace-economy');
-    expect(economyBtn).toHaveAttribute('aria-pressed', 'true');
+    const toggle = await screen.findByTestId('capture-pace-switch');
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
     expect(readPace).toHaveBeenCalledTimes(2);
   });
 
-  it('auto-saves immediately when tapping No rush without a Save button', async () => {
+  it('auto-saves immediately when toggling switch ON for overnight without a Save button', async () => {
     renderSection();
-    await screen.findByTestId('capture-pace-fast');
+    const toggle = await screen.findByTestId('capture-pace-switch');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    fireEvent.click(screen.getByTestId('capture-pace-economy'));
+    fireEvent.click(toggle);
 
     await waitFor(() => expect(savePace).toHaveBeenCalledWith('economy'));
-    expect(screen.getByTestId('capture-pace-economy')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('capture-pace-fast')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('capture-pace-switch')).toHaveAttribute('aria-checked', 'true');
     expect(
       screen.getByText(
-        'Ready overnight (lower AI cost). You can uncheck No rush when adding a recipe.'
+        'On: new recipes are ready overnight (lower AI cost). Check “Need this tonight?” when adding a recipe to prepare it right away.'
       )
     ).toBeVisible();
   });
@@ -121,16 +119,16 @@ describe('CapturePaceSection', () => {
     savePace.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 
     renderSection();
-    await screen.findByTestId('capture-pace-fast');
+    const toggle = await screen.findByTestId('capture-pace-switch');
 
-    fireEvent.click(screen.getByTestId('capture-pace-economy'));
-    fireEvent.click(screen.getByTestId('capture-pace-fast'));
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
 
     await act(async () => second.resolve('fast'));
-    expect(screen.getByTestId('capture-pace-fast')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('capture-pace-switch')).toHaveAttribute('aria-checked', 'false');
 
     await act(async () => first.reject(new Error('Stale failure')));
-    expect(screen.getByTestId('capture-pace-fast')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('capture-pace-switch')).toHaveAttribute('aria-checked', 'false');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -138,20 +136,19 @@ describe('CapturePaceSection', () => {
     savePace.mockRejectedValueOnce(new Error('Save failed')).mockResolvedValueOnce('economy');
 
     renderSection();
-    await screen.findByTestId('capture-pace-fast');
+    const toggle = await screen.findByTestId('capture-pace-switch');
 
-    fireEvent.click(screen.getByTestId('capture-pace-economy'));
+    fireEvent.click(toggle);
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent("Couldn't save capture speed. Try again.");
-    expect(screen.getByTestId('capture-pace-fast')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('capture-pace-economy')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('capture-pace-switch')).toHaveAttribute('aria-checked', 'false');
 
     fireEvent.click(screen.getByTestId('capture-pace-save-retry'));
 
     await waitFor(() => expect(savePace).toHaveBeenCalledTimes(2));
     expect(savePace).toHaveBeenLastCalledWith('economy');
-    expect(screen.getByTestId('capture-pace-economy')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('capture-pace-switch')).toHaveAttribute('aria-checked', 'true');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -163,8 +160,8 @@ describe('CapturePaceSection', () => {
     });
 
     renderSection();
-    const economyBtn = await screen.findByTestId('capture-pace-economy');
-    expect(economyBtn).toBeEnabled();
+    const toggle = await screen.findByTestId('capture-pace-switch');
+    expect(toggle).toBeEnabled();
     expect(screen.queryByTestId('demo-ai-unavailable')).not.toBeInTheDocument();
     expect(screen.getByText('Demo mode active')).toBeVisible();
     expect(
@@ -173,7 +170,7 @@ describe('CapturePaceSection', () => {
       )
     ).toBeVisible();
 
-    fireEvent.click(economyBtn);
+    fireEvent.click(toggle);
     await waitFor(() => expect(savePace).toHaveBeenCalledWith('economy'));
   });
 
@@ -186,11 +183,12 @@ describe('CapturePaceSection', () => {
     });
 
     renderSection();
-    await screen.findByTestId('capture-pace-fast');
+    const toggle = await screen.findByTestId('capture-pace-switch');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    expect(screen.getByRole('heading', { name: 'Vitesse d’ajout' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Rapide' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Sans presse' })).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Préparer les recettes durant la nuit' })
+    ).toBeVisible();
     expect(screen.getByText('Mode démo actif')).toBeVisible();
   });
 });

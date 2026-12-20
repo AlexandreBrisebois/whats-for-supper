@@ -1,7 +1,8 @@
 (function (scope) {
   'use strict';
   const MAX_FILE = 20 * 1024 * 1024;
-  const MAX_ENVELOPE = MAX_FILE + 65536;
+  const MAX_PHOTOS = 20;
+  const MAX_ENVELOPE = 50 * 1024 * 1024 + 65536;
   const ORPHAN_MS = 10 * 60 * 1000;
   const DB = 'wfs-pdf-share-v1';
   function open() {
@@ -39,11 +40,32 @@
       file.size <= MAX_FILE
     );
   }
+  function validImage(file) {
+    return (
+      file &&
+      typeof file !== 'string' &&
+      typeof file.type === 'string' &&
+      file.type.toLowerCase().startsWith('image/') &&
+      file.size > 0 &&
+      file.size <= MAX_FILE
+    );
+  }
   async function stage(file) {
     if (!valid(file)) throw new Error('Invalid shared PDF.');
     const token = scope.crypto.randomUUID();
     await transaction((store) => {
       store.put({ token, file, createdAt: Date.now() }, 'pending');
+    });
+    return token;
+  }
+  async function stagePhotos(files) {
+    if (!Array.isArray(files) || files.length === 0 || files.length > MAX_PHOTOS) {
+      throw new Error('Invalid shared photos.');
+    }
+    if (!files.every(validImage)) throw new Error('Invalid shared photos.');
+    const token = scope.crypto.randomUUID();
+    await transaction((store) => {
+      store.put({ token, files, createdAt: Date.now() }, 'pending-photos');
     });
     return token;
   }
@@ -59,6 +81,25 @@
       };
     });
   }
+  async function claimPhotos(token) {
+    return transaction((store, result) => {
+      const read = store.get('pending-photos');
+      read.onsuccess = () => {
+        const entry = read.result;
+        if (!entry || entry.token !== token) return;
+        store.delete('pending-photos');
+        if (
+          Date.now() - entry.createdAt <= ORPHAN_MS &&
+          Array.isArray(entry.files) &&
+          entry.files.length > 0 &&
+          entry.files.length <= MAX_PHOTOS &&
+          entry.files.every(validImage)
+        ) {
+          result({ token, files: entry.files });
+        }
+      };
+    });
+  }
   async function discard(token) {
     await transaction((store) => {
       const read = store.get('pending');
@@ -67,12 +108,22 @@
       };
     });
   }
+  async function discardPhotos(token) {
+    await transaction((store) => {
+      const read = store.get('pending-photos');
+      read.onsuccess = () => {
+        if (read.result?.token === token) store.delete('pending-photos');
+      };
+    });
+  }
   async function cleanup() {
     await transaction((store) => {
-      const read = store.get('pending');
-      read.onsuccess = () => {
-        if (read.result && Date.now() - read.result.createdAt > ORPHAN_MS) store.delete('pending');
-      };
+      for (const key of ['pending', 'pending-photos']) {
+        const read = store.get(key);
+        read.onsuccess = () => {
+          if (read.result && Date.now() - read.result.createdAt > ORPHAN_MS) store.delete(key);
+        };
+      }
     });
   }
   async function formWithinBound(request) {
@@ -104,8 +155,11 @@
   }
   const api = {
     stage,
+    stagePhotos,
     claim,
+    claimPhotos,
     discard,
+    discardPhotos,
     cleanup,
     matches(request) {
       const url = new URL(request.url);
@@ -116,6 +170,7 @@
       );
     },
     async handle(request) {
+      let sawImage = false;
       try {
         const form = await formWithinBound(request);
         const files = [...form.values()].filter((value) => typeof value !== 'string');
@@ -130,17 +185,33 @@
             headers: { Location: '/capture?' + params.toString() },
           });
         }
-        if (files.length !== 1 || form.getAll('files').length !== 1 || !valid(files[0]))
-          throw new Error('Choose one PDF.');
-        const token = await api.stage(files[0]);
-        return new Response(null, {
-          status: 303,
-          headers: { Location: '/capture?share=' + encodeURIComponent(token) },
-        });
+        sawImage = files.some(
+          (file) => typeof file.type === 'string' && file.type.toLowerCase().startsWith('image/')
+        );
+        const namedFiles = form.getAll('files').filter((value) => typeof value !== 'string');
+        if (namedFiles.length !== files.length) {
+          throw new Error('Unexpected share field.');
+        }
+        if (files.length === 1 && valid(files[0])) {
+          const token = await api.stage(files[0]);
+          return new Response(null, {
+            status: 303,
+            headers: { Location: '/capture?share=' + encodeURIComponent(token) },
+          });
+        }
+        if (files.length <= MAX_PHOTOS && files.every(validImage)) {
+          const token = await api.stagePhotos(files);
+          return new Response(null, {
+            status: 303,
+            headers: { Location: '/capture?photoShare=' + encodeURIComponent(token) },
+          });
+        }
+        throw new Error('Unsupported shared file.');
       } catch {
+        const errorParam = sawImage ? 'photoShareError=restart' : 'pdfShareError=restart';
         return new Response(null, {
           status: 303,
-          headers: { Location: '/capture?pdfShareError=restart' },
+          headers: { Location: '/capture?' + errorParam },
         });
       }
     },

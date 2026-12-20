@@ -626,7 +626,7 @@ describe('HomeCommandCenter', () => {
     { state: 'planned', recipe: { id: 'planned-recipe', name: 'Pasta' }, target: 'skip-btn' },
     { state: 'pivot', recipe: null, target: 'tonight-pivot-card' },
   ])(
-    'places the single Capture link before the $state decision in DOM order',
+    'places Tonight $state decision before the single Capture link in DOM order',
     ({ recipe, target }) => {
       mocks.plan = recipe ? mealPlan(recipe) : emptyPlan();
       const view = render(<HomeCommandCenter todaysRecipe={recipe} todayStatus={0} />);
@@ -637,7 +637,7 @@ describe('HomeCommandCenter', () => {
         1
       );
       expect(
-        capture.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING
+        decision.compareDocumentPosition(capture) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
     }
   );

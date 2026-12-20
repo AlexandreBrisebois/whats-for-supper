@@ -148,18 +148,18 @@ When photo, link, PDF, or description capture returns a valid recipe ID (`202` o
 
 ### Requirement: Present ambient in-flight capture status on Home
 
-While captures are preparing, indexing, enriching, enrichment-paused, `queued_batch`, or failed, `/home` SHALL show a tappable Capture Activity Bar beneath `QuickCaptureTrigger` (`no + Add another`), prioritizing failed, active, enrichment-paused, enriching, then `queued_batch`. Queue-only bars SHALL show a calm static Garden summary with zero spinner and open the sheet on tap.
+While captures are preparing, indexing, enriching, enrichment-paused, `queued_batch`, or failed, `/home` SHALL show a tappable Capture Activity Bar below Tonight's meal card (above `QuickCaptureTrigger`), prioritizing failed, active, enrichment-paused, enriching, then `queued_batch`. Tonight's meal card SHALL render first with zero async layout shift above it, and queue-only bars SHALL show a calm static Garden summary with zero spinner.
 
 #### Scenario: Pending background capture displays ambient Home ribbon
 
 - **WHEN** a person views `/home` while 1 or N parallel captures are preparing or indexing with no failures
-- **THEN** Home renders the Capture Activity Bar directly beneath `QuickCaptureTrigger` with no `+ Add another` button, displaying the single item or parallel summary with a Hearth progress bar (`motion-reduce:animate-none` when `prefers-reduced-motion: reduce` is active)
+- **THEN** Home renders Tonight's meal card first, followed by the Capture Activity Bar and `QuickCaptureTrigger` below it, displaying the single item or parallel summary with a Hearth progress bar (`motion-reduce:animate-none` when `prefers-reduced-motion: reduce` is active)
 - **AND** activating the bar opens the Capture Activity Sheet listing each parallel capture individually and making `Searchable` items tappable (`ChevronRight`) to open `/recipes?open=<recipeId>` (or `&reviewDuplicate=1` if suspected duplicate)
 
 #### Scenario: Queued overnight batch renders calm static bar without spinner
 
 - **WHEN** a person views `/home` while one or more captures are in `queued_batch` and no failed, active, or enriching items exist
-- **THEN** Home renders a static Garden summary bar (`N recipes queued` / `Usually ready overnight · Tap to inspect`) with a non-animated clock icon, zero spinner or indeterminate progress animation, and opens the Capture Activity Sheet on tap
+- **THEN** Home renders a static Garden summary bar (`N recipes queued` / `Usually ready overnight · Tap to inspect`) below Tonight's meal card with a non-animated clock icon, zero spinner or indeterminate progress animation, and opens the Capture Activity Sheet on tap
 
 #### Scenario: Mixed live and overnight queue displays active bar with calm footer
 
@@ -169,7 +169,7 @@ While captures are preparing, indexing, enriching, enrichment-paused, `queued_ba
 #### Scenario: Failure prioritizes compact 2-line Hearth alert on Home
 
 - **WHEN** at least one capture failure exists alongside or without parallel active or queued-batch imports
-- **THEN** Home renders a compact 2-line Hearth recovery bar (`bg-white border-hearth-line`, `bg-terracotta-50` alert icon well, `text-hearth-ink` heading, no progress bar) that stays visually lighter than `QuickCaptureTrigger` above `TonightMenuCard`, and tapping it opens the Capture Activity Sheet
+- **THEN** Home renders a compact 2-line Hearth recovery bar (`bg-white border-hearth-line`, `bg-terracotta-50` alert icon well, `text-hearth-ink` heading, no progress bar) below Tonight's meal card, and tapping it opens the Capture Activity Sheet
 
 #### Scenario: Ribbon disappears once pending captures settle
 
@@ -884,17 +884,17 @@ When `/capture` is opened with a `returnTo` query parameter, the capture workflo
 
 ### Requirement: Configure household default capture speed in Settings
 
-The system SHALL expose typed `GET/PUT /api/settings/capture-pace` (`fast | economy`, default `economy`) and reject `POST /api/settings/capture_pace` with HTTP 400. `/profile/settings` SHALL render an auto-saving `Capture speed` card below `Usual portions` and above `Search index` with `aria-pressed` choices (`Fast`, `No rush`, `>= 48 CSS px`), Demo Mode note, and inline `Retry` alert on error.
+The system SHALL expose typed `GET/PUT /api/settings/capture-pace` (`fast | economy`, default `economy`) and reject `POST /api/settings/capture_pace` with HTTP 400. `/profile/settings` SHALL render an auto-saving `Prepare recipes overnight` (`Préparer les recettes durant la nuit`) card below `Usual portions` and above `Search index` with a Garden green `role="switch"` toggle (`>= 48 CSS px`, ON = `economy` by default, OFF = `fast`), Demo Mode note, and inline `Retry` alert on error.
 
-#### Scenario: Fresh household defaults to No rush capture speed
+#### Scenario: Fresh household defaults to overnight capture speed
 
 - **WHEN** `GET /api/settings/capture-pace` is called before any pace preference has been saved
-- **THEN** the API returns HTTP 200 with `{ data: { pace: "economy" } }`
+- **THEN** the API returns HTTP 200 with `{ data: { pace: "economy" } }` and Settings renders `Prepare recipes overnight` with `aria-checked="true"`
 
-#### Scenario: Tapping a Capture speed option auto-saves immediately
+#### Scenario: Toggling Prepare recipes overnight auto-saves immediately
 
-- **WHEN** a household member selects `No rush` (`Sans presse`) in Settings
-- **THEN** the client sends `PUT /api/settings/capture-pace` with `{ pace: "economy" }` without requiring a separate Save button and marks the selected choice active with `aria-pressed="true"`
+- **WHEN** a household member toggles `Prepare recipes overnight` (`Préparer les recettes durant la nuit`) in Settings
+- **THEN** the client sends `PUT /api/settings/capture-pace` with `{ pace: "fast" }` (when toggled OFF) or `{ pace: "economy" }` (when toggled ON) without requiring a separate Save button and updates `aria-checked` accordingly
 
 #### Scenario: Demo Mode saves Capture speed honestly without faking AI
 
@@ -925,24 +925,34 @@ Photo (`POST /api/recipes`), PDF (`POST /api/recipes/capture-pdf`), URL (`POST /
 - **WHEN** household `capture_pace` is `economy` and a capture omits `processingPace`
 - **THEN** the workflow resolves `economy` execution automatically
 
-### Requirement: Support rapid-scan dock, session-sticky pace, and exit auto-flush on Capture
+### Requirement: Render single-Save CaptureSaveDock with opt-in Need this tonight? checkbox above Save
 
-`/capture` SHALL render `CaptureSaveDock` with side-by-side `>= 48 CSS px` primary `Save` and secondary `+ Add` actions plus a session-sticky `No rush (ready overnight)` checkbox (`>= 48 CSS px` row) initialized from household `capture_pace`, with zero billing jargon. When preselected, the row SHALL explain `Uncheck to prepare now (~2 min)`. Exiting via `Done` or top-right `×` after queuing economy items SHALL trigger a best-effort batch flush before leaving `/capture`.
+`/capture` SHALL render `CaptureSaveDock` with an opt-in `Need this tonight?` (`Besoin ce soir ?`) checkbox (`>= 48 CSS px`, unchecked by default for `economy`, Garden-styled when checked) above a single full-width `Save` (`Enregistrer`) button anchored last at the bottom, with no `+ Add` button or billing jargon. Pressing `Save` SHALL keep its label fixed with no inline spinner and disable the button (`aria-busy="true"`).
 
-#### Scenario: Rapid-scan session saves multiple cards in No rush and flushes on exit
+#### Scenario: Default overnight capture saves via single Save button
 
-- **WHEN** a member checks `No rush (ready overnight)`, saves three cards via `+ Add`, and activates `×` or `Done`
-- **THEN** each card submits with `processingPace: "economy"`, the header displays `3 saved` (`3 enregistrées`), and exit issues a best-effort `POST /api/captures/batch/flush` before returning Home
+- **WHEN** household default is `economy` and a member stages a recipe and activates `Save` without checking `Need this tonight?`
+- **THEN** the submission sends `processingPace: "economy"`, keeps the `Save` label fixed without an inline spinner while pending, and navigates to the return target (default `/home`)
 
-#### Scenario: Unchecking No rush overrides one capture to Fast
+#### Scenario: Checking Need this tonight? overrides one capture to Fast
 
-- **WHEN** household default is `economy` (`No rush` preselected) and a member unchecks `No rush (ready overnight)` before saving
-- **THEN** that submission sends `processingPace: "fast"` for ~2-minute live preparation
+- **WHEN** household default is `economy` (`Need this tonight?` unchecked) and a member checks `Need this tonight?` before saving
+- **THEN** the row highlights with Garden tokens (`bg-sage-50`, `border-garden-line`, `text-garden-ink`, `accent-garden-fill`) and that submission sends `processingPace: "fast"` for ~2-minute live preparation
 
 #### Scenario: Narrow 320px French and High Contrast AAA ergonomics
 
 - **WHEN** `/capture` is viewed in French at `320 CSS px` / `200%` zoom or in High Contrast AAA mode
-- **THEN** `Enregistrer`, `+ Ajouter`, `Sans presse (prête demain)`, `3 enregistrées`, and `Terminer` / `×` keep `>= 48 CSS px` tap heights, `>= 12 CSS px` text, AAA contrast (`>= 7.0:1`), and zero horizontal overflow
+- **THEN** `Besoin ce soir ?`, `Prépare maintenant (~2 min). Sinon prête demain.`, `Enregistrer`, and `×` keep `>= 48 CSS px` tap heights, `>= 12 CSS px` text, AAA contrast (`>= 7.0:1`), and zero horizontal overflow
+
+### Requirement: Accept shared photos from Android Web Share Target
+
+The PWA manifest `share_target` SHALL accept `image/*` alongside `application/pdf` on `POST /share-target`. For 1..20 valid images (`<= 20 MiB` each, `<= 50 MiB` total), the Service Worker SHALL stage them locally in IndexedDB and redirect `303 /capture?photoShare=<token>`. `/capture` SHALL claim them once into Photo Capture ready for more photos or `Save`, clean the URL, and show a recovery alert on failure or expiry.
+
+#### Scenario: Sharing a camera photo from Android stages it in Photo Capture
+
+- **WHEN** an installed Android PWA receives 1 or more images on `POST /share-target`
+- **THEN** the Service Worker stages the images in IndexedDB and redirects `303` to `/capture?photoShare=<token>`
+- **AND** `/capture` claims the photos into `PhotoCaptureSection` ready for `Take another photo` / `+ Add photo` and `Save`
 
 ### Requirement: Require AI hero generation before finalizing capture readiness
 

@@ -91,7 +91,7 @@ SOFTWARE.
 </g>
 <text x="211" y="449.25" font-size="15" fill="#A44A37" font-weight="600">Take Out</text>
 
-<text x="472" y="236" font-size="13" fill="#6E645B" font-weight="400">• Above Tonight: QuickCaptureTrigger + CaptureActivityBar</text>
+<text x="472" y="236" font-size="13" fill="#6E645B" font-weight="400">• Below Tonight: CaptureActivityBar + QuickCaptureTrigger</text>
 <text x="472" y="256" font-size="13" fill="#6E645B" font-weight="400">  (Preparing / Searchable · Still enriching → ActivitySheet).</text>
 <text x="472" y="284" font-size="13" fill="#6E645B" font-weight="400">• Search + Take Out stack vertically when no GOTO is ready;</text>
 <text x="472" y="304" font-size="13" fill="#6E645B" font-weight="400">  ready GOTO adds Make this tonight above side-by-side row.</text>

@@ -11,7 +11,7 @@ export function pdfManifest() {
         title: 'title',
         text: 'text',
         url: 'url',
-        files: [{ name: 'files', accept: ['application/pdf', '.pdf'] }],
+        files: [{ name: 'files', accept: ['application/pdf', '.pdf', 'image/*'] }],
       },
     },
   };

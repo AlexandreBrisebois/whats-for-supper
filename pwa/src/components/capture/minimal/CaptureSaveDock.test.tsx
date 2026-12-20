@@ -8,112 +8,88 @@ vi.mock('@/locales', () => ({
 }));
 
 describe('CaptureSaveDock', () => {
-  it('renders dominant Save, outlined + Add, and accessible No rush checkbox with min-h-12 targets', () => {
+  it('renders opt-in Need this tonight? checkbox above full-width Save with no + Add button', () => {
     const onSave = vi.fn();
-    const onAddAnother = vi.fn();
-    const onNoRushChange = vi.fn();
+    const onPrepareNowChange = vi.fn();
 
     render(
       <CaptureSaveDock
         onSave={onSave}
-        onAddAnother={onAddAnother}
-        isNoRush={false}
-        showPrepareNowHint={false}
-        onNoRushChange={onNoRushChange}
+        isPrepareNow={false}
+        onPrepareNowChange={onPrepareNowChange}
         locale="en"
       />
     );
 
     const saveBtn = screen.getByTestId('capture-save-btn');
-    const addBtn = screen.getByTestId('capture-add-another-btn');
-    const checkbox = screen.getByRole('checkbox', { name: /no rush \(ready overnight\)/i });
+    const checkbox = screen.getByRole('checkbox', { name: /need this tonight\?/i });
 
-    expect(saveBtn).toHaveClass('min-h-12', 'bg-hearth-fill');
-    expect(addBtn).toHaveClass('min-h-12', 'border-hearth-line', 'bg-white', 'text-hearth-ink');
+    expect(screen.queryByTestId('capture-add-another-btn')).not.toBeInTheDocument();
+    expect(saveBtn).toHaveClass('min-h-12', 'w-full', 'bg-hearth-fill');
     expect(saveBtn).toHaveTextContent('Save');
-    expect(addBtn).toHaveTextContent('+ Add');
     expect(checkbox).not.toBeChecked();
-    expect(screen.queryByTestId('capture-no-rush-hint')).not.toBeInTheDocument();
+    expect(screen.getByTestId('capture-prepare-now-hint')).toHaveTextContent(
+      'Prepares now (~2 min). Otherwise ready overnight.'
+    );
+
+    expect(
+      checkbox.compareDocumentPosition(saveBtn) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 
     const checkboxLabel = checkbox.closest('label');
-    expect(checkboxLabel).toHaveClass('min-h-12');
-    expect(checkboxLabel?.querySelector('.animate-spin')).toBeNull();
+    expect(checkboxLabel).toHaveClass('min-h-12', 'border-chrome-line', 'bg-warm-paper');
 
     fireEvent.click(saveBtn);
     expect(onSave).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(addBtn);
-    expect(onAddAnother).toHaveBeenCalledTimes(1);
-
     fireEvent.click(checkbox);
-    expect(onNoRushChange).toHaveBeenCalledWith(true);
+    expect(onPrepareNowChange).toHaveBeenCalledWith(true);
   });
 
-  it('shows Uncheck to prepare now (~2 min) hint only when showPrepareNowHint is true', () => {
+  it('uses Garden green tokens when Need this tonight? is checked', () => {
     render(
-      <CaptureSaveDock
-        onSave={vi.fn()}
-        onAddAnother={vi.fn()}
-        isNoRush
-        showPrepareNowHint
-        onNoRushChange={vi.fn()}
-        locale="en"
-      />
+      <CaptureSaveDock onSave={vi.fn()} isPrepareNow onPrepareNowChange={vi.fn()} locale="en" />
     );
 
-    expect(screen.getByRole('checkbox')).toBeChecked();
-    expect(screen.getByTestId('capture-no-rush-hint')).toHaveTextContent(
-      'Uncheck to prepare now (~2 min)'
-    );
+    const checkbox = screen.getByTestId('capture-prepare-now-checkbox');
+    expect(checkbox).toBeChecked();
+    expect(checkbox).toHaveClass('accent-garden-fill');
+    const label = checkbox.closest('label');
+    expect(label).toHaveClass('border-garden-line', 'bg-sage-50');
   });
 
-  it('disables both Save and + Add when loading or disabled', () => {
+  it('keeps fixed Save label without spinner and deactivates button when loading', () => {
     const onSave = vi.fn();
-    const onAddAnother = vi.fn();
 
     render(
       <CaptureSaveDock
         onSave={onSave}
-        onAddAnother={onAddAnother}
-        isNoRush={false}
-        showPrepareNowHint={false}
-        onNoRushChange={vi.fn()}
+        isPrepareNow={false}
+        onPrepareNowChange={vi.fn()}
         isLoading
-        loadingAction="addAnother"
-        loadingText="Saving…"
         locale="en"
       />
     );
 
     const saveBtn = screen.getByTestId('capture-save-btn');
-    const addBtn = screen.getByTestId('capture-add-another-btn');
     expect(saveBtn).toBeDisabled();
-    expect(addBtn).toBeDisabled();
+    expect(saveBtn).toHaveAttribute('aria-busy', 'true');
+    expect(saveBtn).toHaveTextContent('Save');
+    expect(saveBtn.querySelector('.animate-spin')).toBeNull();
+    expect(screen.getByTestId('capture-prepare-now-checkbox')).toBeDisabled();
 
     fireEvent.click(saveBtn);
-    fireEvent.click(addBtn);
     expect(onSave).not.toHaveBeenCalled();
-    expect(onAddAnother).not.toHaveBeenCalled();
   });
 
   it('renders French copy without billing or API jargon', () => {
     render(
-      <CaptureSaveDock
-        onSave={vi.fn()}
-        onAddAnother={vi.fn()}
-        isNoRush
-        showPrepareNowHint
-        onNoRushChange={vi.fn()}
-        locale="fr"
-      />
+      <CaptureSaveDock onSave={vi.fn()} isPrepareNow onPrepareNowChange={vi.fn()} locale="fr" />
     );
 
     expect(screen.getByTestId('capture-save-btn')).toHaveTextContent('fr:capture.save:Save');
-    expect(screen.getByTestId('capture-add-another-btn')).toHaveTextContent(
-      'fr:capture.addAnother:+ Add'
-    );
-    expect(screen.getByTestId('capture-no-rush-hint')).toHaveTextContent(
-      'fr:capture.noRushUncheckHint:Uncheck to prepare now (~2 min)'
+    expect(screen.getByTestId('capture-prepare-now-hint')).toHaveTextContent(
+      'fr:capture.prepareNowHint:Prepares now (~2 min). Otherwise ready overnight.'
     );
   });
 });

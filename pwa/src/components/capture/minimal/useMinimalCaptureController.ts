@@ -13,15 +13,13 @@ import { useBundleImportFlow } from './useBundleImportFlow';
 import { useUrlCaptureFlow } from './useUrlCaptureFlow';
 import { useDescribeCaptureFlow } from './useDescribeCaptureFlow';
 import { useSharedRapidCaptureSession } from './useRapidCaptureSession';
-import type { CapturePace } from '@/lib/api/settings';
+import { useSharedPhotoClaim } from './useSharedPhotoClaim';
 
 export interface CaptureCompletionOptions {
   gotoDescription?: string;
   recipeId?: string | null;
   pendingName?: string;
   addPending?: boolean;
-  stayOnCapture?: boolean;
-  processingPace?: CapturePace;
 }
 
 export interface MinimalCaptureProps {
@@ -99,6 +97,23 @@ export function useMinimalCaptureController({
   const pdfSelection = usePdfCaptureStore((state) => state.selection);
   const session = useSharedRapidCaptureSession(!preparedOnly);
 
+  const cleanPhotoShareUrl = useCallback(() => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete('photoShare');
+    next.delete('photoShareError');
+    const query = next.toString();
+    router.replace((query ? `/capture?${query}` : '/capture') as any);
+  }, [router, searchParams]);
+
+  const { photoShareError, clearPhotoShareError } = useSharedPhotoClaim({
+    photoShareToken: searchParams.get('photoShare'),
+    photoShareErrorParam: searchParams.get('photoShareError'),
+    preparedOnly,
+    locale,
+    addImage,
+    onCleanUrl: cleanPhotoShareUrl,
+  });
+
   const navigateTo = useCallback(
     (target: string) => {
       router.push(target as any);
@@ -138,16 +153,12 @@ export function useMinimalCaptureController({
     [familySettings, isGoto, loadGoTo, saveGoTo]
   );
 
-  const resetDraftsRef = useRef<() => void>(() => {});
-
   const onComplete = useCallback(
     async ({
       gotoDescription,
       recipeId,
       pendingName,
       addPending = false,
-      stayOnCapture = false,
-      processingPace,
     }: CaptureCompletionOptions = {}) => {
       if (gotoDescription !== undefined) {
         await appendGotoItem(gotoDescription, recipeId ?? undefined);
@@ -157,18 +168,9 @@ export function useMinimalCaptureController({
           .getState()
           .addPending(pendingName ? { recipeId, name: pendingName } : { recipeId });
       }
-      if (stayOnCapture && !isGoto && recipeId) {
-        session.recordSaved(processingPace ?? session.processingPace, true);
-        resetCapture?.();
-        resetDraftsRef.current();
-        return;
-      }
-      if (recipeId) {
-        session.recordSaved(processingPace ?? session.processingPace, false);
-      }
       navigateTo(returnTarget);
     },
-    [appendGotoItem, isGoto, navigateTo, resetCapture, returnTarget, session]
+    [appendGotoItem, navigateTo, returnTarget]
   );
 
   const urlFlow = useUrlCaptureFlow({
@@ -192,18 +194,6 @@ export function useMinimalCaptureController({
     describeName: describeFlow.describeName,
   });
 
-  const { resetUrlState } = urlFlow;
-  const { resetDescribeState } = describeFlow;
-  const { clearDuplicates } = duplicates;
-
-  useEffect(() => {
-    resetDraftsRef.current = () => {
-      resetUrlState();
-      resetDescribeState();
-      clearDuplicates();
-    };
-  }, [resetUrlState, resetDescribeState, clearDuplicates]);
-
   const photoFlow = usePhotoCaptureFlow({
     mode,
     preparedOnly,
@@ -211,11 +201,9 @@ export function useMinimalCaptureController({
     bundlePickerRequested,
     images,
     addImage,
-    resetCapture,
     isSubmitting,
     submitRecipe,
     processingPace: session.processingPace,
-    recordSaved: session.recordSaved,
     appendGotoItem,
     returnTarget,
     onNavigate: navigateTo,
@@ -245,7 +233,7 @@ export function useMinimalCaptureController({
 
   const handleCancelCapture = () => {
     if (isAnySubmitting) return;
-    session.flushIfNeeded();
+    clearPhotoShareError();
     resetCapture?.();
     describeFlow.resetDescribeState();
     urlFlow.resetUrlState();
@@ -256,10 +244,8 @@ export function useMinimalCaptureController({
 
   return {
     locale,
-    savedCount: session.savedCount,
-    isNoRush: session.isNoRush,
-    showPrepareNowHint: session.showPrepareNowHint,
-    setNoRush: session.setNoRush,
+    isPrepareNow: session.isPrepareNow,
+    setPrepareNow: session.setPrepareNow,
     ids: {
       photoNotesId,
       urlInputId,
@@ -279,7 +265,7 @@ export function useMinimalCaptureController({
     removeImage,
     isSubmitting,
     isAnySubmitting,
-    error,
+    error: error ?? photoShareError,
     rating,
     setRating,
     notes,

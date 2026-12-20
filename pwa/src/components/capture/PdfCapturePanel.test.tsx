@@ -106,7 +106,7 @@ describe('PDF capture draft ownership', () => {
     expect(mockPush).toHaveBeenCalledWith('/home');
   });
 
-  it('supports + Add on PDF without leaving /capture, passes processingPace, and flushes on X after economy save', async () => {
+  it('defaults Need this tonight? unchecked (economy), omits + Add, and saves via Save', async () => {
     const { createPdfRecipe } = await import('@/lib/api/recipes');
     vi.mocked(createPdfRecipe).mockResolvedValue('pdf-recipe-1');
     mockReadCapturePace.mockResolvedValue('economy');
@@ -114,22 +114,16 @@ describe('PDF capture draft ownership', () => {
 
     render(<PdfCapturePanel isGoto={false} resetPhotos={resetPhotos} />);
 
-    await waitFor(() => expect(screen.getByTestId('capture-no-rush-checkbox')).toBeChecked());
+    await waitFor(() => expect(mockReadCapturePace).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('capture-prepare-now-checkbox')).not.toBeChecked();
+    expect(screen.queryByTestId('capture-add-another-btn')).not.toBeInTheDocument();
 
     await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
+      fireEvent.click(screen.getByTestId('pdf-save'));
     });
 
     expect(createPdfRecipe).toHaveBeenCalledWith(file, 0, '', member, 'economy');
-    expect(mockPush).not.toHaveBeenCalled();
     expect(usePdfCaptureStore.getState().selection).toBeNull();
-
-    act(() => {
-      usePdfCaptureStore.getState().select(file, member);
-    });
-    fireEvent.click(screen.getByTestId('capture-cancel-btn'));
-
-    expect(mockFlushCaptureBatch).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/home');
   });
 });

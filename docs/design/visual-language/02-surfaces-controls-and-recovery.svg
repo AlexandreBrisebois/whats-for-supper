@@ -277,16 +277,12 @@ SOFTWARE.
 <text x="724" y="969" font-size="13" fill="#28231F" font-weight="400">Use family size</text>
 <text x="494" y="1008" font-size="12" fill="#6E645B" font-weight="400">Auto-saves on toggle, blur, Enter, 450ms pause (no Save btn).</text>
 
-<!-- 3 Capture speed (auto-save, aria-pressed) -->
+<!-- 3 Prepare recipes overnight (auto-save, Garden switch) -->
 <rect x="478" y="1028" width="392" height="128" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="494" y="1052" font-size="13.5" fill="#28231F" font-weight="700">3 · Capture speed</text>
-<rect x="494" y="1064" width="174" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
-<text x="581" y="1093" font-size="13.5" fill="#28231F" font-weight="600" text-anchor="middle">Fast</text>
-<rect x="680" y="1064" width="174" height="48" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
-<g transform="translate(712 1080) scale(0.6667)" fill="none" stroke="#A44A37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M20 6 9 17l-5-5"/>
-</g>
-<text x="774" y="1093" font-size="13.5" fill="#A44A37" font-weight="700" text-anchor="middle">No rush</text>
+<text x="494" y="1052" font-size="13.5" fill="#28231F" font-weight="700">3 · Prepare recipes overnight</text>
+<text x="494" y="1072" font-size="12" fill="#6E645B" font-weight="400">ON (default) = overnight · OFF = right away (~2 min)</text>
+<rect x="802" y="1040" width="52" height="30" rx="15" fill="#4E6E52"/>
+<circle cx="839" cy="1055" r="11" fill="#FFFFFF"/>
 <text x="494" y="1132" font-size="12" fill="#6E645B" font-weight="400">Auto-saves immediately · Demo mode saves for live mode.</text>
 
 <!-- 4 Quick Votes -->

@@ -7,27 +7,21 @@ import type { CaptureRating } from '@/hooks/useCapture';
 import { SheetMealContext } from '@/components/ui/PivotSheetShell';
 import { RecipeRatingControl } from '@/components/recipes/RecipeRatingControl';
 import { CaptureHeader } from './CaptureHeader';
-import { CaptureSaveDock, type CaptureDockAction } from './minimal/CaptureSaveDock';
+import { CaptureSaveDock } from './minimal/CaptureSaveDock';
 
 export function PdfCaptureConfirmation({
   file,
   enabled,
-  savedCount = 0,
-  isNoRush = false,
-  showPrepareNowHint = false,
-  onNoRushChange = () => {},
+  isPrepareNow = false,
+  onPrepareNowChange = () => {},
   onSave,
-  onSaveAndAddAnother,
   onCancel,
 }: {
   file: File;
   enabled: boolean;
-  savedCount?: number;
-  isNoRush?: boolean;
-  showPrepareNowHint?: boolean;
-  onNoRushChange?: (checked: boolean) => void;
+  isPrepareNow?: boolean;
+  onPrepareNowChange?: (checked: boolean) => void;
   onSave: (rating: CaptureRating, notes: string) => Promise<void>;
-  onSaveAndAddAnother?: (rating: CaptureRating, notes: string) => Promise<void>;
   onCancel: () => void;
 }) {
   const { locale } = useLocale();
@@ -35,21 +29,15 @@ export function PdfCaptureConfirmation({
   const [rating, setRating] = useState<CaptureRating>(0);
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
-  const [pendingAction, setPendingAction] = useState<CaptureDockAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lock = useRef(false);
-  const submit = async (action: CaptureDockAction) => {
+  const submit = async () => {
     if (!enabled || lock.current) return;
     lock.current = true;
     setSaving(true);
-    setPendingAction(action);
     setError(null);
     try {
-      if (action === 'addAnother' && onSaveAndAddAnother) {
-        await onSaveAndAddAnother(rating, notes.trim());
-      } else {
-        await onSave(rating, notes.trim());
-      }
+      await onSave(rating, notes.trim());
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -63,7 +51,6 @@ export function PdfCaptureConfirmation({
     } finally {
       lock.current = false;
       setSaving(false);
-      setPendingAction(null);
     }
   };
 
@@ -71,7 +58,6 @@ export function PdfCaptureConfirmation({
     <section data-testid="pdf-confirmation" className="flex flex-col gap-6 pb-10">
       <CaptureHeader
         title={t('capture.pdf.importHeading', 'Import PDF', locale)}
-        savedCount={savedCount}
         onCancel={onCancel}
         cancelDisabled={saving}
       />
@@ -122,15 +108,10 @@ export function PdfCaptureConfirmation({
 
       <CaptureSaveDock
         primaryTestId="pdf-save"
-        onSave={() => submit('save')}
-        onAddAnother={() => submit('addAnother')}
-        isNoRush={isNoRush}
-        showPrepareNowHint={showPrepareNowHint}
-        onNoRushChange={onNoRushChange}
+        onSave={() => submit()}
+        isPrepareNow={isPrepareNow}
+        onPrepareNowChange={onPrepareNowChange}
         isLoading={saving}
-        loadingAction={pendingAction}
-        hideSpinner
-        loadingText={t('capture.pdf.preparing', 'Preparing your PDF…', locale)}
         disabled={!enabled || saving}
         locale={locale}
       />

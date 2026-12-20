@@ -149,20 +149,42 @@ Reads all `recipe.info` files from `DATA_ROOT` and reconstructs the database. Ol
 
 **Disconnected recipe export & import (gifting a clean recipe library to a new household):**
 
-```
+Ready-to-run requests are in `api/src/RestClient/04-management.rest`.
+
+```http
 POST /api/management/recipes/export
 Content-Type: application/json
+Accept: application/json
+X-Hearth-Secret: <HEARTH_SECRET>
 
 { "includeEmbeddings": true, "includeNotes": false }
 ```
 
-Writes a clean, scrubbed copy of ready, non-deleted recipes (media, `recipe.json`, scrubbed `recipe.info`, `ingredient-categories.csv`, `manifest.json`, and optional `search.index.json`) into `DATA_ROOT/exports/<exportId>/`. Set `"includeEmbeddings": false` to omit embeddings so the destination household recomputes them.
+- `includeEmbeddings` (default `true`): includes qualified `search.index.json` sidecars so the destination household can import without recomputing embeddings. Set to `false` to omit them.
+- `includeNotes` (default `false`): omits household notes by default; set to `true` to preserve them.
+- `exportId` (optional): if omitted, the server generates `recipes-yyyyMMdd-HHmmss-<6-hex>`. If provided, use letters, digits, dots, hyphens, or underscores only (max 128 chars, no `..`).
+
+The endpoint enqueues the `recipes-export` workflow and returns `202 Accepted`:
+
+```json
+{
+  "message": "Recipe export task enqueued.",
+  "taskId": "<workflow-instance-id>",
+  "exportId": "recipes-20261220-092500-abc123"
+}
+```
+
+Poll completion with `GET /api/management/status` or `GET /api/workflows/instances/{taskId}` (using the returned `taskId`). The workflow writes atomically to `DATA_ROOT/exports/<exportId>/` on the server (it does not stream a download) and leaves the live recipe store untouched.
+
+The bundle contains ready, non-deleted recipes (media, `recipe.json`, scrubbed `recipe.info`, and optional `search.index.json`), `ingredient-categories.csv`, and `manifest.json`, with personal household fields scrubbed (`addedBy`, `rating`, `lastCookedDate`, `cookedSuppressed`, `rotationHumanOff`, and `notes` unless `includeNotes: true`).
 
 Copy `DATA_ROOT/exports/<exportId>/` to the destination server's `DATA_ROOT/exports/`, then import:
 
-```
+```http
 POST /api/management/recipes/import
 Content-Type: application/json
+Accept: application/json
+X-Hearth-Secret: <HEARTH_SECRET>
 
 { "exportId": "<exportId>", "conflictPolicy": "skip", "recomputeEmbeddings": false }
 ```

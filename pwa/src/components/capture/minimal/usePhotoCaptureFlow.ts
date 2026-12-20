@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { useCaptureStore } from '@/store/captureStore';
 import type { CapturePace } from '@/lib/api/settings';
-import type { CaptureDockAction } from './CaptureSaveDock';
 
 const PHOTO_UPLOAD_OVERLAY_DELAY_MS = 800;
 
@@ -30,11 +29,9 @@ interface UsePhotoCaptureFlowOptions {
   bundlePickerRequested: MutableRefObject<boolean>;
   images: File[];
   addImage: (file: File) => void;
-  resetCapture: () => void;
   isSubmitting: boolean;
   submitRecipe: (processingPace?: CapturePace) => Promise<string | null>;
   processingPace: CapturePace;
-  recordSaved: (pace: CapturePace, incrementCounter: boolean) => void;
   appendGotoItem: (description: string, recipeId: string | undefined) => Promise<void>;
   returnTarget: string;
   onNavigate: (target: string) => void;
@@ -47,11 +44,9 @@ export function usePhotoCaptureFlow({
   bundlePickerRequested,
   images,
   addImage,
-  resetCapture,
   isSubmitting,
   submitRecipe,
   processingPace,
-  recordSaved,
   appendGotoItem,
   returnTarget,
   onNavigate,
@@ -63,7 +58,6 @@ export function usePhotoCaptureFlow({
   const photoUrlsRef = useRef<Map<string, string>>(new Map());
 
   const [isPhotoSubmitPending, setIsPhotoSubmitPending] = useState(false);
-  const [pendingPhotoAction, setPendingPhotoAction] = useState<CaptureDockAction | null>(null);
   const [showPhotoUploadOverlay, setShowPhotoUploadOverlay] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [photoUrlMap, setPhotoUrlMap] = useState<Record<string, string>>({});
@@ -178,7 +172,7 @@ export function usePhotoCaptureFlow({
     }
   };
 
-  const handleSave = async (action: CaptureDockAction = 'save') => {
+  const handleSave = async () => {
     if (photoSubmitLockRef.current || isPhotoSubmitPending || isSubmitting) {
       return;
     }
@@ -186,7 +180,6 @@ export function usePhotoCaptureFlow({
     photoSubmitLockRef.current = true;
     setShowPhotoUploadOverlay(false);
     setIsPhotoSubmitPending(true);
-    setPendingPhotoAction(action);
     try {
       const id = await submitRecipe(processingPace);
       if (id) {
@@ -194,19 +187,12 @@ export function usePhotoCaptureFlow({
           await appendGotoItem('Your captured recipe', id);
         }
         useCaptureStore.getState().addPending({ recipeId: id });
-        if (action === 'addAnother' && !isGoto) {
-          recordSaved(processingPace, true);
-          resetCapture();
-        } else {
-          recordSaved(processingPace, false);
-          onNavigate(returnTarget);
-        }
+        onNavigate(returnTarget);
       }
     } finally {
       photoSubmitLockRef.current = false;
       setShowPhotoUploadOverlay(false);
       setIsPhotoSubmitPending(false);
-      setPendingPhotoAction(null);
     }
   };
 
@@ -216,7 +202,6 @@ export function usePhotoCaptureFlow({
     photoEntries,
     photoUrlMap,
     isPhotoSubmitPending,
-    pendingPhotoAction,
     showPhotoUploadOverlay,
     isDragging,
     handleCapture,

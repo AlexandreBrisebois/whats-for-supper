@@ -97,8 +97,6 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
           </button>
         </div>
       )}
-      <QuickCaptureTrigger />
-      <CaptureActivityBar />
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-20" data-testid="home-loader">
           <SolarLoader label={t('home.aligningDay', 'Aligning your day...')} />
@@ -168,6 +166,9 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
             )}
         </>
       )}
+
+      <CaptureActivityBar />
+      <QuickCaptureTrigger />
 
       <HomeCommandOverlays
         showCooksMode={tonightActions.showCooksMode}

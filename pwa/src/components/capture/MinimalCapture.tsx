@@ -54,9 +54,8 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
   const hasPhotos = !preparedOnly && ctrl.images.length > 0;
 
   const paceProps = {
-    isNoRush: ctrl.isNoRush,
-    showPrepareNowHint: ctrl.showPrepareNowHint,
-    onNoRushChange: ctrl.setNoRush,
+    isPrepareNow: ctrl.isPrepareNow,
+    onPrepareNowChange: ctrl.setPrepareNow,
   };
 
   return (
@@ -155,7 +154,6 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
             ctrl.setShowDescribe(true);
             ctrl.setBundleImportError(null);
           }}
-          savedCount={ctrl.savedCount}
           locale={locale}
         />
       )}
@@ -172,10 +170,8 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
           notes={ctrl.notes}
           setNotes={ctrl.setNotes}
           isUrlCapturing={ctrl.isUrlCapturing}
-          pendingUrlAction={ctrl.pendingUrlAction}
           isAnySubmitting={ctrl.isAnySubmitting}
           urlCaptureError={ctrl.urlCaptureError}
-          savedCount={ctrl.savedCount}
           {...paceProps}
           onCancel={ctrl.handleCancelCapture}
           onSaveUrl={ctrl.handleUrlCapture}
@@ -195,9 +191,7 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
           describeDuplicate={ctrl.describeDuplicate}
           describeError={ctrl.describeError}
           isDescribing={ctrl.isDescribing}
-          pendingDescribeAction={ctrl.pendingDescribeAction}
           isAnySubmitting={ctrl.isAnySubmitting}
-          savedCount={ctrl.savedCount}
           {...paceProps}
           onCancel={ctrl.handleCancelCapture}
           onSubmit={ctrl.handleDescribeSubmit}
@@ -209,12 +203,9 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
       {hasPhotos && !ctrl.showDescribe && !ctrl.showUrlReview && (
         <CaptureSaveDock
           isFixed
-          onSave={() => ctrl.handleSave('save')}
-          onAddAnother={() => ctrl.handleSave('addAnother')}
+          onSave={() => ctrl.handleSave()}
           {...paceProps}
           isLoading={ctrl.isSubmitting || ctrl.isPhotoSubmitPending}
-          loadingAction={ctrl.pendingPhotoAction}
-          loadingText={t('capture.uploadingPhotos', 'Uploading Photos...', locale)}
           locale={locale}
         />
       )}

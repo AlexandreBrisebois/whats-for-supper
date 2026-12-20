@@ -575,186 +575,93 @@ describe('MinimalCapture — safe returnTo navigation', () => {
   );
 });
 
-describe('MinimalCapture — rapid scan, session-sticky pace, and exit auto-flush', () => {
-  it('stays on /capture, increments saved pill, resets draft, and sticks No rush across + Add and mode switches', async () => {
+describe('MinimalCapture — inverted Need this tonight? pace and single Save dock', () => {
+  it('defaults to unchecked Need this tonight? (economy) and omits + Add', async () => {
+    mockReadCapturePace.mockResolvedValue('economy');
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-photo');
     mockCaptureImages = [new File(['img'], 'card1.jpg', { type: 'image/jpeg' })];
-    mockResetCapture.mockImplementation(() => {
-      mockCaptureImages = [];
-    });
     mockSubmitRecipe.mockResolvedValueOnce('photo-1');
-    mockSubmitUrl.mockResolvedValueOnce('url-2');
-    mockDescribePost.mockResolvedValueOnce({ data: { id: 'desc-3' } });
 
-    const view = render(<MinimalCapture />);
-    const noRush = await waitFor(() => {
-      const el = screen.getByTestId('capture-no-rush-checkbox');
-      expect(el).not.toBeChecked();
-      return el;
-    });
-    fireEvent.click(noRush);
-    expect(noRush).toBeChecked();
+    render(<MinimalCapture />);
+    await waitFor(() => expect(mockReadCapturePace).toHaveBeenCalledTimes(1));
+
+    const prepareNow = screen.getByTestId('capture-prepare-now-checkbox');
+    expect(prepareNow).not.toBeChecked();
+    expect(screen.queryByTestId('capture-add-another-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('capture-saved-count')).not.toBeInTheDocument();
+    expect(screen.getByTestId('capture-prepare-now-hint')).toHaveTextContent(
+      'Prepares now (~2 min). Otherwise ready overnight.'
+    );
 
     await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
+      fireEvent.click(screen.getByTestId('capture-save-btn'));
     });
 
     expect(mockSubmitRecipe).toHaveBeenCalledWith('economy');
-    expect(mockResetCapture).toHaveBeenCalledTimes(1);
-    expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getByTestId('capture-saved-count')).toHaveTextContent('1 saved');
-
-    view.rerender(<MinimalCapture />);
-    fireEvent.click(screen.getByTestId('capture-secondary-action-link'));
-    expect(screen.getByTestId('capture-no-rush-checkbox')).toBeChecked();
-    fireEvent.change(screen.getByTestId('capture-url-input'), {
-      target: { value: 'https://example.com/tart' },
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
-    });
-
-    expect(mockSubmitUrl).toHaveBeenCalledWith('https://example.com/tart', 'economy');
-    expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getByTestId('capture-saved-count')).toHaveTextContent('2 saved');
-
-    fireEvent.click(screen.getByTestId('capture-secondary-action-describe'));
-    expect(screen.getByTestId('capture-no-rush-checkbox')).toBeChecked();
-    fireEvent.change(screen.getByPlaceholderText(/our family spaghetti/i), {
-      target: { value: 'Quick Crepes' },
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
-    });
-
-    expect(mockDescribePost).toHaveBeenCalledWith({
-      name: 'Quick Crepes',
-      description: 'Quick Crepes',
-      processingPace: 'economy',
-    });
-    expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getByTestId('capture-saved-count')).toHaveTextContent('3 saved');
-
-    fireEvent.click(screen.getByTestId('capture-cancel-btn'));
-    expect(mockFlushCaptureBatch).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/home');
   });
 
-  it('keeps draft and counter unchanged when + Add fails, and does not flush when only fast items were saved', async () => {
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-photo');
-    mockCaptureImages = [new File(['img'], 'card1.jpg', { type: 'image/jpeg' })];
-    mockSubmitRecipe.mockResolvedValueOnce(null);
-
-    render(<MinimalCapture />);
-    await waitFor(() => expect(screen.getByTestId('capture-no-rush-checkbox')).not.toBeChecked());
-
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
-    });
-
-    expect(mockResetCapture).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('capture-saved-count')).not.toBeInTheDocument();
-
-    mockSubmitRecipe.mockResolvedValueOnce('fast-photo-1');
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
-    });
-    expect(mockSubmitRecipe).toHaveBeenLastCalledWith('fast');
-    expect(screen.getByTestId('capture-saved-count')).toHaveTextContent('1 saved');
-
-    fireEvent.click(screen.getByTestId('capture-cancel-btn'));
-    expect(mockFlushCaptureBatch).not.toHaveBeenCalled();
-    expect(mockPush).toHaveBeenCalledWith('/home');
-  });
-
-  it('preselects No rush when household default is economy, allows unchecking for fast, and does not flush from primary Save', async () => {
+  it('allows checking Need this tonight? to override economy default to fast', async () => {
     mockReadCapturePace.mockResolvedValue('economy');
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-photo');
     mockCaptureImages = [new File(['img'], 'tonight.jpg', { type: 'image/jpeg' })];
     mockSubmitRecipe.mockResolvedValueOnce('tonight-id');
 
     render(<MinimalCapture />);
-    const noRush = await waitFor(() => {
-      const el = screen.getByTestId('capture-no-rush-checkbox');
-      expect(el).toBeChecked();
-      return el;
-    });
-    expect(screen.getByTestId('capture-no-rush-hint')).toHaveTextContent(
-      'Uncheck to prepare now (~2 min)'
-    );
+    await waitFor(() => expect(mockReadCapturePace).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(noRush);
-    expect(noRush).not.toBeChecked();
-    expect(screen.queryByTestId('capture-no-rush-hint')).not.toBeInTheDocument();
+    const prepareNow = screen.getByTestId('capture-prepare-now-checkbox');
+    expect(prepareNow).not.toBeChecked();
+
+    fireEvent.click(prepareNow);
+    expect(prepareNow).toBeChecked();
 
     await act(async () => {
       fireEvent.click(screen.getByTestId('capture-save-btn'));
     });
 
     expect(mockSubmitRecipe).toHaveBeenCalledWith('fast');
-    expect(mockFlushCaptureBatch).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith('/home');
   });
 
-  it('still navigates on X even when flushCaptureBatch rejects', async () => {
-    mockFlushCaptureBatch.mockRejectedValueOnce(new Error('Flush failed'));
+  it('starts checked when household default is fast and allows unchecking for overnight', async () => {
+    mockReadCapturePace.mockResolvedValue('fast');
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-photo');
     mockCaptureImages = [new File(['img'], 'card.jpg', { type: 'image/jpeg' })];
     mockSubmitRecipe.mockResolvedValueOnce('econ-1');
 
     render(<MinimalCapture />);
-    await waitFor(() => expect(screen.getByTestId('capture-no-rush-checkbox')).not.toBeChecked());
-
-    fireEvent.click(screen.getByTestId('capture-no-rush-checkbox'));
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
+    const prepareNow = await waitFor(() => {
+      const el = screen.getByTestId('capture-prepare-now-checkbox');
+      expect(el).toBeChecked();
+      return el;
     });
 
-    fireEvent.click(screen.getByTestId('capture-cancel-btn'));
-    expect(mockFlushCaptureBatch).toHaveBeenCalledTimes(1);
+    fireEvent.click(prepareNow);
+    expect(prepareNow).not.toBeChecked();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('capture-save-btn'));
+    });
+
+    expect(mockSubmitRecipe).toHaveBeenCalledWith('economy');
     expect(mockPush).toHaveBeenCalledWith('/home');
   });
 
-  it('saves pending GOTO and returns Home even from + Add when intent=goto', async () => {
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-photo');
-    mockCaptureImages = [new File(['img'], 'goto.jpg', { type: 'image/jpeg' })];
-    mockSubmitRecipe.mockResolvedValueOnce('goto-photo-1');
-
-    render(<MinimalCapture intent="goto" />);
-    await waitFor(() => expect(mockReadCapturePace).toHaveBeenCalledTimes(1));
-
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
-    });
-
-    expect(mockSaveGoTo).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith('/home');
-  });
-
-  it('renders French saved counter and dock copy', async () => {
+  it('renders French dock copy with no + Add button', async () => {
     mockCaptureLocale = 'fr';
     mockReadCapturePace.mockResolvedValue('economy');
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-photo');
     mockCaptureImages = [new File(['img'], 'fr.jpg', { type: 'image/jpeg' })];
-    mockSubmitRecipe.mockResolvedValueOnce('fr-1');
 
     render(<MinimalCapture />);
-    await waitFor(() => expect(screen.getByTestId('capture-no-rush-checkbox')).toBeChecked());
+    await waitFor(() => expect(mockReadCapturePace).toHaveBeenCalledTimes(1));
 
+    expect(screen.getByTestId('capture-prepare-now-checkbox')).not.toBeChecked();
     expect(screen.getByTestId('capture-save-btn')).toHaveTextContent('fr:capture.save:Save');
-    expect(screen.getByTestId('capture-add-another-btn')).toHaveTextContent(
-      'fr:capture.addAnother:+ Add'
+    expect(screen.queryByTestId('capture-add-another-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('capture-prepare-now-hint')).toHaveTextContent(
+      'fr:capture.prepareNowHint:Prepares now (~2 min). Otherwise ready overnight.'
     );
-    expect(screen.getByTestId('capture-no-rush-hint')).toHaveTextContent(
-      'fr:capture.noRushUncheckHint:Uncheck to prepare now (~2 min)'
-    );
-
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('capture-add-another-btn'));
-    });
-
-    expect(screen.getByTestId('capture-saved-count')).toHaveTextContent('fr:capture.savedCountOne');
   });
 });

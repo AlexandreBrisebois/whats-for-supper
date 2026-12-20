@@ -37,7 +37,7 @@
   <!-- ====================================================================== -->
   <!-- SECTION 1 · HOME CAPTURE ACTIVITY BAR STATES (4 COLUMNS)               -->
   <!-- ====================================================================== -->
-  <text x="40" y="168" font-size="18" font-weight="700" fill="#28231F" class="heading">1. Home Capture Activity Bar States (Directly beneath QuickCaptureTrigger · NO “+ Add another” · Parallel Imports)</text>
+  <text x="40" y="168" font-size="18" font-weight="700" fill="#28231F" class="heading">1. Home Capture Activity Bar States (Below Tonight’s meal card · Above QuickCaptureTrigger · Parallel Imports)</text>
 
   <!-- Col 1: Single In-Progress (Sheet A Progress Bar style) -->
   <g transform="translate(40, 186)">

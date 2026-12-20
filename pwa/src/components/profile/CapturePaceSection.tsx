@@ -1,17 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 import { Button } from '@/components/ui/button';
 import { readCapturePace, saveCapturePace, type CapturePace } from '@/lib/api/settings';
 import { t } from '@/locales';
 
-const CHOICES: readonly CapturePace[] = ['fast', 'economy'];
-
 export function CapturePaceSection() {
   const headingId = useId();
+  const subtitleId = useId();
   const { locale } = useLocale();
   const { mode: demoMode } = useDemoMode();
 
@@ -72,18 +70,54 @@ export function CapturePaceSection() {
     }
   }, []);
 
+  const isOvernight = pace === 'economy';
+
   return (
     <section
       data-testid="capture-pace-section"
       aria-labelledby={headingId}
       className="min-w-0 rounded-3xl border border-chrome-line bg-white p-6 shadow-sm"
     >
-      <h2 id={headingId} className="font-heading text-lg font-bold text-ink-body">
-        {t('capturePace.title', 'Capture speed', locale)}
-      </h2>
-      <p className="mt-1 text-sm text-ink-muted">
-        {t('capturePace.subtitle', 'Choose how fast new recipes are prepared.', locale)}
-      </p>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 id={headingId} className="font-heading text-lg font-bold text-ink-body">
+            {t('capturePace.title', 'Prepare recipes overnight', locale)}
+          </h2>
+          <p id={subtitleId} className="mt-1 text-sm text-ink-muted">
+            {t(
+              'capturePace.subtitle',
+              'Save on AI cost by queuing new recipes for overnight.',
+              locale
+            )}
+          </p>
+        </div>
+
+        {pace !== null && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isOvernight}
+            aria-labelledby={headingId}
+            aria-describedby={subtitleId}
+            data-testid="capture-pace-switch"
+            onClick={() => void submitPace(isOvernight ? 'fast' : 'economy')}
+            className="inline-flex min-h-12 min-w-14 shrink-0 items-center justify-end rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+          >
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors motion-reduce:transition-none ${
+                isOvernight ? 'bg-garden-fill' : 'bg-charcoal-200'
+              }`}
+            >
+              <span
+                className={`inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none ${
+                  isOvernight ? 'translate-x-7' : 'translate-x-1'
+                }`}
+              />
+            </span>
+          </button>
+        )}
+      </div>
 
       {loading && pace === null && (
         <p role="status" className="mt-4 text-sm text-ink-body">
@@ -114,44 +148,16 @@ export function CapturePaceSection() {
 
       {pace !== null && (
         <div className="mt-4 space-y-3">
-          <div className="flex flex-wrap gap-3">
-            {CHOICES.map((choice) => {
-              const isSelected = pace === choice;
-              return (
-                <button
-                  key={choice}
-                  type="button"
-                  data-testid={`capture-pace-${choice}`}
-                  aria-pressed={isSelected}
-                  onClick={() => void submitPace(choice)}
-                  className={[
-                    'flex min-h-12 min-w-0 flex-1 basis-[7.5rem] items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body',
-                    isSelected
-                      ? 'border-hearth-line bg-terracotta-50 text-hearth-ink hover:border-hearth-ink'
-                      : 'border-chrome-line bg-white text-ink-body hover:bg-cream active:bg-terracotta-50',
-                  ].join(' ')}
-                >
-                  {isSelected && <Check aria-hidden="true" className="h-5 w-5 shrink-0" />}
-                  <span>
-                    {choice === 'fast'
-                      ? t('capturePace.fast', 'Fast', locale)
-                      : t('capturePace.economy', 'No rush', locale)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
           <p className="text-xs leading-relaxed text-ink-muted">
-            {pace === 'fast'
+            {isOvernight
               ? t(
-                  'capturePace.fastHelper',
-                  'Prepared right away (~2 min). Best for tonight.',
+                  'capturePace.economyHelper',
+                  'On: new recipes are ready overnight (lower AI cost). Check “Need this tonight?” when adding a recipe to prepare it right away.',
                   locale
                 )
               : t(
-                  'capturePace.economyHelper',
-                  'Ready overnight (lower AI cost). You can uncheck No rush when adding a recipe.',
+                  'capturePace.fastHelper',
+                  'Off: new recipes are prepared right away (~2 min). Uncheck “Need this tonight?” when adding a recipe to save it for overnight.',
                   locale
                 )}
           </p>

@@ -42,7 +42,6 @@ interface PhotoCaptureSectionProps {
   onRecipeBundleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onOpenUrlReview: () => void;
   onOpenDescribe: () => void;
-  savedCount?: number;
   locale: 'en' | 'fr';
 }
 
@@ -79,7 +78,6 @@ export function PhotoCaptureSection({
   onRecipeBundleFileChange,
   onOpenUrlReview,
   onOpenDescribe,
-  savedCount = 0,
   locale,
 }: PhotoCaptureSectionProps) {
   const hasPhotos = !preparedOnly && images.length > 0;
@@ -89,7 +87,6 @@ export function PhotoCaptureSection({
       {(preparedOnly || !pdfSelection) && (
         <CaptureHeader
           title={t('capture.addRecipe', 'Add a recipe', locale)}
-          savedCount={savedCount}
           onCancel={onCancel}
           cancelDisabled={isAnySubmitting}
         />

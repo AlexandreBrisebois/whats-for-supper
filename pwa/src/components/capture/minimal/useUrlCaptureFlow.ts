@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import type { useLocale } from '@/components/common/LocaleProvider';
 import type { CapturePace } from '@/lib/api/settings';
 import { t } from '@/locales';
-import type { CaptureDockAction } from './CaptureSaveDock';
 import type { CaptureCompletionOptions } from './useMinimalCaptureController';
 
 type AppLocale = ReturnType<typeof useLocale>['locale'];
@@ -27,16 +26,14 @@ export function useUrlCaptureFlow({
   const [urlInput, setUrlInput] = useState(initialUrlInput);
   const [showUrlReview, setShowUrlReview] = useState(initialShowUrlReview);
   const [isUrlCapturing, setIsUrlCapturing] = useState(false);
-  const [pendingUrlAction, setPendingUrlAction] = useState<CaptureDockAction | null>(null);
   const [urlCaptureError, setUrlCaptureError] = useState<string | null>(null);
   const submitLockRef = useRef(false);
 
   const handleUrlCapture = useCallback(
-    async (url: string, action: CaptureDockAction = 'save') => {
+    async (url: string) => {
       if (submitLockRef.current) return;
       submitLockRef.current = true;
       setIsUrlCapturing(true);
-      setPendingUrlAction(action);
       setUrlCaptureError(null);
       try {
         const id = await submitUrl(url, processingPace);
@@ -44,8 +41,6 @@ export function useUrlCaptureFlow({
           gotoDescription: 'Recipe from link',
           recipeId: id,
           addPending: Boolean(id),
-          stayOnCapture: action === 'addAnother',
-          processingPace,
         });
       } catch (err) {
         setUrlCaptureError(
@@ -56,7 +51,6 @@ export function useUrlCaptureFlow({
       } finally {
         submitLockRef.current = false;
         setIsUrlCapturing(false);
-        setPendingUrlAction(null);
       }
     },
     [locale, onComplete, processingPace, submitUrl]
@@ -74,7 +68,6 @@ export function useUrlCaptureFlow({
     showUrlReview,
     setShowUrlReview,
     isUrlCapturing,
-    pendingUrlAction,
     urlCaptureError,
     handleUrlCapture,
     resetUrlState,

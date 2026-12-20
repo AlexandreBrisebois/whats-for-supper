@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 
-function helper(stage = async () => 'opaque') {
+function helper(stage = async () => 'opaque', stagePhotos = async () => 'photo-opaque') {
   const context = vm.createContext({
     URL,
     URLSearchParams,
@@ -17,6 +17,7 @@ function helper(stage = async () => 'opaque') {
   });
   vm.runInContext(fs.readFileSync(new URL('./pdf-share.js', import.meta.url), 'utf8'), context);
   context.WfsPdfShare.stage = stage;
+  context.WfsPdfShare.stagePhotos = stagePhotos;
   return context.WfsPdfShare;
 }
 function request(file, extra = false) {
@@ -72,6 +73,49 @@ test('invalid count/type/bytes and staging failure require restart', async () =>
     '/capture?pdfShareError=restart'
   );
 });
+test('shared photos (single or multiple) stage and redirect to /capture?photoShare=', async () => {
+  let stagedPhotos;
+  const share = helper(
+    async () => {
+      throw new Error('must not stage PDF');
+    },
+    async (files) => {
+      stagedPhotos = files;
+      return 'photo-token-1';
+    }
+  );
+  const form = new FormData();
+  form.append('files', new File(['img1'], 'page1.jpg', { type: 'image/jpeg' }));
+  form.append('files', new File(['img2'], 'page2.png', { type: 'image/png' }));
+  const result = await share.handle(
+    new Request('https://supper.example/share-target', { method: 'POST', body: form })
+  );
+  assert.equal(stagedPhotos.length, 2);
+  assert.equal(stagedPhotos[0].name, 'page1.jpg');
+  assert.equal(stagedPhotos[1].name, 'page2.png');
+  assert.equal(result.status, 303);
+  assert.equal(result.headers.get('Location'), '/capture?photoShare=photo-token-1');
+});
+
+test('oversized or mixed image share redirects to photoShareError=restart', async () => {
+  const mixed = new FormData();
+  mixed.append('files', new File(['img1'], 'page1.jpg', { type: 'image/jpeg' }));
+  mixed.append('files', new File(['pdf'], 'doc.pdf', { type: 'application/pdf' }));
+  const share = helper(
+    async () => {
+      throw new Error('must not stage');
+    },
+    async () => {
+      throw new Error('must not stage');
+    }
+  );
+  const res = await share.handle(
+    new Request('https://supper.example/share-target', { method: 'POST', body: mixed })
+  );
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('Location'), '/capture?photoShareError=restart');
+});
+
 test('text-only POST keeps link review', async () => {
   const form = new FormData();
   form.append('text', 'https://recipes.example/supper');

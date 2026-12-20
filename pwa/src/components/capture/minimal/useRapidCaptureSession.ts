@@ -6,28 +6,20 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { flushCaptureBatch } from '@/lib/api/captures';
 import { readCapturePace, type CapturePace } from '@/lib/api/settings';
 
 export interface RapidCaptureSession {
   processingPace: CapturePace;
-  isNoRush: boolean;
-  showPrepareNowHint: boolean;
-  savedCount: number;
-  setNoRush: (checked: boolean) => void;
-  recordSaved: (pace: CapturePace, incrementCounter: boolean) => void;
-  flushIfNeeded: () => void;
+  isPrepareNow: boolean;
+  setPrepareNow: (checked: boolean) => void;
 }
 
 export function useRapidCaptureSession(enabled = true): RapidCaptureSession {
   const [defaultPace, setDefaultPace] = useState<CapturePace>('economy');
   const [userOverride, setUserOverride] = useState<CapturePace | null>(null);
-  const [savedCount, setSavedCount] = useState(0);
-  const hasEconomySavesRef = useRef(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -45,36 +37,16 @@ export function useRapidCaptureSession(enabled = true): RapidCaptureSession {
   }, [enabled]);
 
   const processingPace: CapturePace = userOverride ?? defaultPace;
-  const isNoRush = processingPace === 'economy';
-  const showPrepareNowHint = defaultPace === 'economy' && isNoRush;
+  const isPrepareNow = processingPace === 'fast';
 
-  const setNoRush = useCallback((checked: boolean) => {
-    setUserOverride(checked ? 'economy' : 'fast');
-  }, []);
-
-  const recordSaved = useCallback((pace: CapturePace, incrementCounter: boolean) => {
-    if (pace === 'economy') {
-      hasEconomySavesRef.current = true;
-    }
-    if (incrementCounter) {
-      setSavedCount((count) => count + 1);
-    }
-  }, []);
-
-  const flushIfNeeded = useCallback(() => {
-    if (!hasEconomySavesRef.current) return;
-    hasEconomySavesRef.current = false;
-    void flushCaptureBatch().catch(() => {});
+  const setPrepareNow = useCallback((checked: boolean) => {
+    setUserOverride(checked ? 'fast' : 'economy');
   }, []);
 
   return {
     processingPace,
-    isNoRush,
-    showPrepareNowHint,
-    savedCount,
-    setNoRush,
-    recordSaved,
-    flushIfNeeded,
+    isPrepareNow,
+    setPrepareNow,
   };
 }
 

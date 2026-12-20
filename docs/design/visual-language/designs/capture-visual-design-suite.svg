@@ -930,27 +930,25 @@
 
     <!-- CaptureSaveDock -->
     <rect x="38" y="264" width="360" height="310" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
-    <text x="54" y="290" font-size="12" font-weight="700" fill="#6E645B">CaptureSaveDock · Compact side-by-side dock</text>
+    <text x="54" y="290" font-size="12" font-weight="700" fill="#6E645B">CaptureSaveDock · Single Save anchored last</text>
 
-    <!-- Side-by-side Primary Save + Secondary + Add (min-h-12 = 48px) -->
-    <rect x="54" y="306" width="204" height="48" rx="14" fill="#B85542"/>
-    <text x="156" y="335" font-size="14.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
+    <!-- Opt-in "Need this tonight?" checkbox row (>= 48px target, off by default) -->
+    <rect x="54" y="306" width="328" height="56" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="70" y="322" width="24" height="24" rx="6" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
+    <text x="104" y="330" font-size="13" font-weight="600" fill="#28231F">Need this tonight?</text>
+    <text x="104" y="347" font-size="12" fill="#6E645B">Prepares now (~2 min). Otherwise overnight.</text>
 
-    <rect x="268" y="306" width="114" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.3"/>
-    <text x="325" y="335" font-size="13.5" font-weight="700" fill="#A44A37" text-anchor="middle">+ Add</text>
+    <!-- Full-width Primary Save anchored last (min-h-12 = 48px) -->
+    <rect x="54" y="376" width="328" height="48" rx="14" fill="#B85542"/>
+    <text x="218" y="405" font-size="14.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
 
-    <!-- Session-sticky "No rush" checkbox row (>= 48px target) -->
-    <rect x="54" y="368" width="328" height="48" rx="14" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-    <rect x="70" y="380" width="24" height="24" rx="6" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
-    <text x="104" y="397" font-size="13" font-weight="600" fill="#28231F">No rush (ready overnight)</text>
-
-    <text x="54" y="446" font-size="12" fill="#6E645B">• Save returns to Home; + Add saves &amp; stays</text>
-    <text x="54" y="464" font-size="12" fill="#6E645B">• Speed choice stays sticky for this scan session</text>
-    <text x="54" y="482" font-size="12" fill="#4E6E52" font-weight="600">• Single × exits &amp; flushes</text>
+    <text x="54" y="454" font-size="12" fill="#6E645B">• Save stays fixed label (no spinner, disabled)</text>
+    <text x="54" y="472" font-size="12" fill="#6E645B">• No + Add button; Save sits last at bottom</text>
+    <text x="54" y="490" font-size="12" fill="#4E6E52" font-weight="600">• Off by default = calm overnight queue</text>
 
     <!-- Notes below phone -->
-    <text x="24" y="618" font-size="12.5" font-weight="700" fill="#28231F">1 · Side-by-side Save + + Add (48px targets)</text>
-    <text x="24" y="638" font-size="12" fill="#6E645B">Primary Save stays dominant; + Add removes 100 redirects.</text>
+    <text x="24" y="618" font-size="12.5" font-weight="700" fill="#28231F">1 · Default overnight · Single full-width Save</text>
+    <text x="24" y="638" font-size="12" fill="#6E645B">Checkbox sits above Save; off by default for overnight.</text>
     <text x="24" y="656" font-size="12" fill="#6E645B">No AI billing or Batch API jargon appears on /capture.</text>
   </g>
 
@@ -982,29 +980,27 @@
     <text x="120" y="226" font-size="14" font-weight="800" fill="#28231F" class="heading">Aunt Marie’s Tourtière</text>
     <text x="120" y="246" font-size="12" fill="#6E645B">Card photo #4 · Queued in session</text>
 
-    <!-- CaptureSaveDock (No rush preselected from Settings; uncheck for ~2 min) -->
+    <!-- CaptureSaveDock (Garden checked Need this tonight? above Save) -->
     <rect x="38" y="286" width="360" height="288" rx="20" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
-    <rect x="54" y="306" width="204" height="48" rx="14" fill="#B85542"/>
-    <text x="156" y="335" font-size="14.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
 
-    <rect x="268" y="306" width="114" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.3"/>
-    <text x="325" y="335" font-size="13.5" font-weight="700" fill="#A44A37" text-anchor="middle">+ Add</text>
+    <!-- Checked "Need this tonight?" checkbox row (Garden green, >= 48px) -->
+    <rect x="54" y="306" width="328" height="56" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.3"/>
+    <rect x="70" y="322" width="24" height="24" rx="6" fill="#4E6E52"/>
+    <path d="M76 334 L80 338 L88 329" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="104" y="330" font-size="13" font-weight="700" fill="#4E6E52">Need this tonight?</text>
+    <text x="104" y="347" font-size="12" fill="#6E645B">Prepares now (~2 min). Otherwise overnight.</text>
 
-    <!-- Preselected "No rush" checkbox row (>= 48px) -->
-    <rect x="54" y="368" width="328" height="56" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.3"/>
-    <rect x="70" y="384" width="24" height="24" rx="6" fill="#B85542"/>
-    <path d="M76 396 L80 400 L88 391" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="104" y="392" font-size="13" font-weight="700" fill="#A44A37">No rush (ready overnight)</text>
-    <text x="104" y="409" font-size="12" fill="#6E645B">Uncheck to prepare now (~2 min)</text>
+    <rect x="54" y="376" width="328" height="48" rx="14" fill="#B85542"/>
+    <text x="218" y="405" font-size="14.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save</text>
 
-    <text x="54" y="454" font-size="12" fill="#6E645B">• No rush holds is_ready = false until batched</text>
+    <text x="54" y="454" font-size="12" fill="#6E645B">• Overnight holds is_ready = false until batched</text>
     <text x="54" y="472" font-size="12" fill="#6E645B">  extraction &amp; AI hero.webp complete (D5).</text>
     <text x="54" y="490" font-size="12" fill="#A44A37" font-weight="600">• Raw card scans never publish as hero.webp.</text>
 
     <!-- Notes below phone -->
-    <text x="24" y="618" font-size="12.5" font-weight="700" fill="#4E6E52">2 · Preselected from Settings default</text>
-    <text x="24" y="638" font-size="12" fill="#6E645B">When household speed is No rush, the checkbox starts</text>
-    <text x="24" y="656" font-size="12" fill="#6E645B">checked; uncheck once to process tonight (~2 min).</text>
+    <text x="24" y="618" font-size="12.5" font-weight="700" fill="#4E6E52">2 · Deliberate opt-in (Garden green)</text>
+    <text x="24" y="638" font-size="12" fill="#6E645B">Checking Need this tonight? highlights in Garden</text>
+    <text x="24" y="656" font-size="12" fill="#6E645B">green and sends processingPace: fast (~2 min).</text>
   </g>
 
   <!-- Col 3: French 320px/200% Reflow & High Contrast AAA -->
@@ -1021,17 +1017,14 @@
     <rect x="316" y="60" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <path d="M334 78 L346 90 M346 78 L334 90" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
 
-    <rect x="72" y="122" width="168" height="48" rx="14" fill="#B85542"/>
-    <text x="156" y="151" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Enregistrer</text>
+    <rect x="72" y="122" width="292" height="58" rx="14" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>
+    <rect x="86" y="140" width="22" height="22" rx="6" fill="#4E6E52"/>
+    <path d="M91.5 151 L95 154.5 L102 146.5" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="118" y="146" font-size="12" font-weight="700" fill="#4E6E52">Besoin ce soir ?</text>
+    <text x="118" y="164" font-size="12" fill="#6E645B">Prépare (~2 min). Sinon demain.</text>
 
-    <rect x="248" y="122" width="116" height="48" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
-    <text x="306" y="151" font-size="12.5" font-weight="700" fill="#A44A37" text-anchor="middle">+ Ajouter</text>
-
-    <rect x="72" y="182" width="292" height="58" rx="14" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>
-    <rect x="86" y="200" width="22" height="22" rx="6" fill="#B85542"/>
-    <path d="M91.5 211 L95 214.5 L102 206.5" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="118" y="206" font-size="12" font-weight="700" fill="#A44A37">Sans presse (prête demain)</text>
-    <text x="118" y="224" font-size="12" fill="#6E645B">Décocher pour préparer (~2 min)</text>
+    <rect x="72" y="192" width="292" height="48" rx="14" fill="#B85542"/>
+    <text x="218" y="221" font-size="13" font-weight="700" fill="#FDFCF0" text-anchor="middle">Enregistrer</text>
 
     <text x="218" y="274" font-size="12" fill="#4E6E52" font-weight="600" text-anchor="middle">Zero clipping at 320px / 200% zoom</text>
 
@@ -1039,21 +1032,18 @@
     <rect x="20" y="310" width="396" height="358" rx="20" fill="#FFFFFF" stroke="#6E645B" stroke-width="1.5"/>
     <text x="38" y="338" font-size="14" font-weight="800" fill="#191512" class="heading">High Contrast AAA (:root[data-contrast="high"])</text>
 
-    <!-- 2px focus ring around AAA primary Save + side-by-side + Add -->
-    <rect x="34" y="354" width="220" height="56" rx="16" fill="none" stroke="#191512" stroke-width="2"/>
-    <rect x="38" y="358" width="212" height="48" rx="14" fill="#7B3829"/>
-    <text x="144" y="387" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save (8.34:1)</text>
+    <rect x="38" y="358" width="360" height="48" rx="14" fill="#F1F3EB" stroke="#324D36" stroke-width="1.4"/>
+    <rect x="54" y="370" width="24" height="24" rx="6" fill="#324D36"/>
+    <path d="M60 382 L64 386 L72 377" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="90" y="387" font-size="12.5" font-weight="700" fill="#324D36">Need this tonight? · #324D36 (8.34:1)</text>
 
-    <rect x="262" y="358" width="136" height="48" rx="14" fill="#FFFFFF" stroke="#A44A37" stroke-width="1.5"/>
-    <text x="330" y="387" font-size="13" font-weight="700" fill="#7B3829" text-anchor="middle">+ Add (8.61:1)</text>
-
-    <rect x="38" y="422" width="360" height="48" rx="14" fill="#F9ECE9" stroke="#A44A37" stroke-width="1.4"/>
-    <rect x="54" y="434" width="24" height="24" rx="6" fill="#7B3829"/>
-    <path d="M60 446 L64 450 L72 441" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="90" y="451" font-size="12.5" font-weight="700" fill="#7B3829">No rush (ready overnight) · #7B3829</text>
+    <!-- 2px focus ring around AAA primary Save -->
+    <rect x="34" y="418" width="368" height="56" rx="16" fill="none" stroke="#191512" stroke-width="2"/>
+    <rect x="38" y="422" width="360" height="48" rx="14" fill="#7B3829"/>
+    <text x="218" y="451" font-size="13.5" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save (8.34:1)</text>
 
     <text x="38" y="502" font-size="12" fill="#524A43">≥48×48px targets · 2px #191512 focus ring (4px offset)</text>
-    <text x="38" y="522" font-size="12" fill="#524A43">Side-by-side Save + + Add fits 320px/200% cleanly.</text>
+    <text x="38" y="522" font-size="12" fill="#524A43">Checkbox above full-width Save fits 320px/200% cleanly.</text>
   </g>
 
   <!-- ====================================================================== -->
@@ -1066,8 +1056,8 @@
     <text x="0" y="14" font-size="12" font-weight="700" fill="#A44A37">1 · One coherent capture grammar</text>
     <text x="0" y="36" font-size="12.5" fill="#28231F">• Header + × → Source → Duplicate advisory</text>
     <text x="10" y="53" font-size="12.5" fill="#6E645B">below source → Rating &amp; Notes → CaptureSaveDock.</text>
-    <text x="0" y="74" font-size="12.5" fill="#28231F">• Rapid scan: Save + + Add side-by-side +</text>
-    <text x="10" y="91" font-size="12.5" fill="#6E645B">No rush checkbox (preselected if default).</text>
+    <text x="0" y="74" font-size="12.5" fill="#28231F">• Single-Save dock: Need this tonight? checkbox</text>
+    <text x="10" y="91" font-size="12.5" fill="#6E645B">(Garden when on) above full-width Save.</text>
     <text x="0" y="112" font-size="12.5" fill="#6E645B">• Inline Settings clear confirm (no browser alert).</text>
   </g>
 

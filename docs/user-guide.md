@@ -22,7 +22,7 @@ Finishing Cook's Mode records the recipe you cooked. It completes tonight's plan
 
 If tonight's plan changes, tap **Change plan**, choose **Take Out** or another backup, then decide what to do with the planned recipe: move it to tomorrow, save it for next week, or drop it. **Save for Next Week** finds the first open day starting next Monday. If next week is full, the app saves it on the next available later date and tells you where it went. You stay on the page you were using.
 
-When you add recipes or trigger background repairs, a **Capture activity** progress bar appears on Home showing items being prepared, indexed, enriched, or needing attention. Tap it to open the activity sheet for step status and quick recovery actions.
+When you add recipes or trigger background repairs, a **Capture activity** bar appears on Home below Tonight's meal card showing items being prepared, queued overnight, enriched, or needing attention. Tap it to open the activity sheet for step status and quick recovery actions.
 
 Overnight, the app marks missed planned meals from earlier days as cooked so recipe rotation stays useful. Recipe-free supper plans, meals already cooked, and future plans are left alone.
 
@@ -207,24 +207,31 @@ You can add a recipe in these ways:
 
 After you submit, the recipe queues while it's being processed. Ready or failed feedback can appear during your session; if you miss it, check your library and Settings.
 
-### Fast or No rush
+### Sharing photos straight from your Android camera (hidden tip)
+
+If you installed What's for Supper on **Android** (from your household's HTTPS address), you can skip opening the app first:
+
+1. Take a photo of a recipe in your **Android Camera** app (or select one or more photos in **Google Photos**).
+2. Tap **Share → What's for Supper**.
+3. The app opens directly into **Photo Capture** with your photo(s) already staged. From there, tap **Take another photo** (or the **+ Add photo** tile) to snap a second page if needed, then tap **Save**.
+
+- **Android note:** After an app update, Chrome may take up to a day to refresh the installed app's share menu (reinstalling the app refreshes it immediately). Leaving, interrupting, or unlocking the app clears an unsaved shared photo — share it again after selecting your member.
+- **iPhone / iPad:** iOS does not allow installed web apps to appear in the native Share Sheet. Open What's for Supper, tap **Capture a Recipe**, and use **Take a photo** or **Pick from Gallery** (multi-select is supported).
+
+### Overnight vs. Need this tonight?
 
 Every new recipe is prepared one of two ways:
 
-- **Fast** (the default) — ready in about 2 minutes, so you can cook it tonight.
-- **No rush** — saved now and prepared in the background, usually ready overnight (it can take up to 24 hours). It costs less to prepare.
+- **Overnight** (the default) — saved now and prepared in the background, usually ready overnight (up to 24 hours), at lower AI cost.
+- **Right away** — ready in about 2 minutes, so you can cook it tonight.
 
-Choose the household default in **Settings → Capture speed**; it saves as soon as you tap. While capturing, a **No rush (ready overnight)** checkbox lets you override the default for the cards you add; uncheck it to prepare a recipe now.
+Choose the household default with the **Prepare recipes overnight** toggle in **Settings** (ON by default = overnight; OFF = right away); it saves as soon as you toggle it. While capturing, a **Need this tonight?** checkbox sits right above **Save** — leave it unchecked for overnight, or check it when you need that recipe prepared right away (~2 min).
 
-A No rush recipe does not appear in your library until it is complete, including its illustrated photo. Your original photos are saved right away.
-
-### Adding several recipes in a row
-
-Tap **+ Add** instead of **Save** to stay on capture and add the next card. A **N saved** counter shows your progress. Tap the close button when you are finished; any waiting No rush recipes are sent off together.
+An overnight recipe does not appear in your library until it is complete, including its illustrated photo. Your original photos are saved right away.
 
 ### The overnight queue
 
-While No rush recipes wait, Home shows a calm **N recipes queued** bar with no spinner. Tap it to see each queued recipe with its original photo.
+While overnight recipes wait, Home shows a calm **N recipes queued** bar below Tonight's meal card with no spinner. Tap it to see each queued recipe with its original photo.
 
 - **Process now (~2 min)** prepares that one recipe immediately, for when plans change and you want it tonight.
 - **Start overnight run (up to 24h)** sends the waiting recipes off without waiting for the usual pause.
@@ -302,7 +309,7 @@ Tap the gear icon on **Profile** to open **Settings**, which contains:
 2. **Usual portions** — set the default household portion count.
 3. **Quick Votes** — configure Discovery voting round targets.
 4. **Pass the phone** — opt this device into handoff turns during Discovery.
-5. **Capture speed** — choose **Fast** or **No rush** as the household default for new recipes.
+5. **Prepare recipes overnight** — toggle ON (default) to queue new recipes overnight at lower AI cost, or OFF to prepare them right away (~2 min).
 6. **Search index** — inspect searchable and smart-search-enriched recipe counts, and run **Index missing recipes** or **Rebuild full search index** in the background without interrupting keyword search.
 7. **Failed Captures** — review, retry, or delete failed recipe imports.
 

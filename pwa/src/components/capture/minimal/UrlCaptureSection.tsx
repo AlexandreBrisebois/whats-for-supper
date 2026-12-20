@@ -1,5 +1,5 @@
 import { CaptureHeader } from '../CaptureHeader';
-import { CaptureSaveDock, type CaptureDockAction } from './CaptureSaveDock';
+import { CaptureSaveDock } from './CaptureSaveDock';
 import {
   AppreciationFieldset,
   CAPTURE_ALERT_CLASS,
@@ -22,15 +22,12 @@ interface UrlCaptureSectionProps {
   notes: string;
   setNotes: (value: string) => void;
   isUrlCapturing: boolean;
-  pendingUrlAction?: CaptureDockAction | null;
   isAnySubmitting: boolean;
   urlCaptureError: string | null;
-  savedCount?: number;
-  isNoRush: boolean;
-  showPrepareNowHint: boolean;
-  onNoRushChange: (checked: boolean) => void;
+  isPrepareNow: boolean;
+  onPrepareNowChange: (checked: boolean) => void;
   onCancel: () => void;
-  onSaveUrl: (url: string, action?: CaptureDockAction) => void;
+  onSaveUrl: (url: string) => void;
   onViewDuplicate: (id: string | null) => void;
   locale: 'en' | 'fr';
 }
@@ -46,13 +43,10 @@ export function UrlCaptureSection({
   notes,
   setNotes,
   isUrlCapturing,
-  pendingUrlAction = null,
   isAnySubmitting,
   urlCaptureError,
-  savedCount = 0,
-  isNoRush,
-  showPrepareNowHint,
-  onNoRushChange,
+  isPrepareNow,
+  onPrepareNowChange,
   onCancel,
   onSaveUrl,
   onViewDuplicate,
@@ -64,7 +58,6 @@ export function UrlCaptureSection({
         title={t('capture.pasteRecipeLink', 'Paste recipe link', locale)}
         subtitle={t('capture.fetchOnceSaved', "We'll fetch the details once you save.", locale)}
         headingTestId="capture-url-review-heading"
-        savedCount={savedCount}
         onCancel={onCancel}
         cancelDisabled={isAnySubmitting}
       />
@@ -128,13 +121,10 @@ export function UrlCaptureSection({
 
         <CaptureSaveDock
           primaryTestId="capture-url-save-btn"
-          onSave={() => onSaveUrl(urlInput.trim(), 'save')}
-          onAddAnother={() => onSaveUrl(urlInput.trim(), 'addAnother')}
-          isNoRush={isNoRush}
-          showPrepareNowHint={showPrepareNowHint}
-          onNoRushChange={onNoRushChange}
+          onSave={() => onSaveUrl(urlInput.trim())}
+          isPrepareNow={isPrepareNow}
+          onPrepareNowChange={onPrepareNowChange}
           isLoading={isUrlCapturing}
-          loadingAction={pendingUrlAction}
           disabled={!urlInput.trim() || isUrlCapturing}
           locale={locale}
         />

@@ -1,12 +1,9 @@
 {
   "capture": {
-    "buildingRecipe": "Building your recipe…",
     "save": "Save",
-    "addAnother": "+ Add",
-    "noRushLabel": "No rush (ready overnight)",
-    "noRushUncheckHint": "Uncheck to prepare now (~2 min)",
-    "savedCountOne": "1 saved",
-    "savedCount": "{{count}} saved",
+    "prepareNowLabel": "Need this tonight?",
+    "prepareNowHint": "Prepares now (~2 min). Otherwise ready overnight.",
+    "photoShareRestart": "Couldn’t load the shared photo. Choose or share it again.",
     "choosePhotos": "Choose Photos",
     "addRecipe": "Add a Recipe",
     "clearAll": "Clear All",
@@ -37,7 +34,6 @@
     "pasteRecipeLink": "Paste recipe link",
     "describeRecipe": "Describe a recipe",
     "importRecipeFile": "Import recipe file",
-    "uploadingPhotos": "Uploading Photos...",
     "savingPhotosOverlay": "Saving your photos…",
     "previewSteps": "Preview steps",
     "hidePreview": "Hide preview",

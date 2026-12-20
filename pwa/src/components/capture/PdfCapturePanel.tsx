@@ -131,17 +131,12 @@ export function PdfCapturePanel({
       </p>
     ) : null;
   if (isGoto || selection.memberId !== memberId) return null;
-  const submitPdf = async (
-    rating: Parameters<typeof createPdfRecipe>[1],
-    notes: string,
-    stayOnCapture: boolean
-  ) => {
+  const submitPdf = async (rating: Parameters<typeof createPdfRecipe>[1], notes: string) => {
     if (!selection) return;
     const submitted = selection;
     const pace = session.processingPace;
     const id = await createPdfRecipe(submitted.file, rating, notes, submitted.memberId, pace);
     useCaptureStore.getState().addPending({ recipeId: id });
-    session.recordSaved(pace, stayOnCapture);
     const current = usePdfCaptureStore.getState().selection;
     if (
       mounted.current &&
@@ -149,9 +144,7 @@ export function PdfCapturePanel({
       current.memberId === useFamilyStore.getState().selectedFamilyMemberId
     ) {
       reset();
-      if (!stayOnCapture) {
-        router.push(returnTarget as any);
-      }
+      router.push(returnTarget as any);
     }
   };
 
@@ -160,17 +153,13 @@ export function PdfCapturePanel({
       key={selection.generation}
       file={selection.file}
       enabled
-      savedCount={session.savedCount}
-      isNoRush={session.isNoRush}
-      showPrepareNowHint={session.showPrepareNowHint}
-      onNoRushChange={session.setNoRush}
+      isPrepareNow={session.isPrepareNow}
+      onPrepareNowChange={session.setPrepareNow}
       onCancel={() => {
-        session.flushIfNeeded();
         reset();
         router.push(returnTarget as any);
       }}
-      onSave={(rating, notes) => submitPdf(rating, notes, false)}
-      onSaveAndAddAnother={(rating, notes) => submitPdf(rating, notes, true)}
+      onSave={(rating, notes) => submitPdf(rating, notes)}
     />
   );
 }

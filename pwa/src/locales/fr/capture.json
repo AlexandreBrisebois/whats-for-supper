@@ -1,12 +1,9 @@
 {
   "capture": {
-    "buildingRecipe": "Préparation de votre recette…",
     "save": "Enregistrer",
-    "addAnother": "+ Ajouter",
-    "noRushLabel": "Sans presse (prête demain)",
-    "noRushUncheckHint": "Décocher pour préparer (~2 min)",
-    "savedCountOne": "1 enregistrée",
-    "savedCount": "{{count}} enregistrées",
+    "prepareNowLabel": "Besoin ce soir ?",
+    "prepareNowHint": "Prépare maintenant (~2 min). Sinon prête demain.",
+    "photoShareRestart": "Impossible de charger la photo partagée. Choisissez-la ou partagez-la à nouveau.",
     "choosePhotos": "Choisir des photos",
     "addRecipe": "Ajouter une recette",
     "clearAll": "Tout effacer",
@@ -37,7 +34,6 @@
     "pasteRecipeLink": "Coller un lien de recette",
     "describeRecipe": "Décrire une recette",
     "importRecipeFile": "Importer un fichier de recette",
-    "uploadingPhotos": "Téléversement des photos…",
     "savingPhotosOverlay": "Enregistrement de vos photos…",
     "previewSteps": "Aperçu des étapes",
     "hidePreview": "Masquer l’aperçu",
