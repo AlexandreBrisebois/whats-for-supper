@@ -61,7 +61,8 @@ describe('PDF confirmation', () => {
     expect(save).toHaveBeenCalledWith(3, 'less salt');
     const saveBtn = screen.getByTestId('pdf-save');
     expect(saveBtn).toBeDisabled();
-    expect(saveBtn).toHaveTextContent('Preparing your PDF…');
+    expect(saveBtn).toHaveTextContent('Save');
+    expect(saveBtn).toHaveAttribute('aria-busy', 'true');
     expect(saveBtn.querySelector('.animate-spin')).toBeNull();
     expect(screen.getByTestId('capture-cancel-btn')).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent(

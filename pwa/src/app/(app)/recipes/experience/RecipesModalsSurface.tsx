@@ -1,5 +1,6 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import { SkipRecoveryDialog } from '@/components/home/SkipRecoveryDialog';
 import { AddOrReplaceSheet } from '@/components/recipes/AddOrReplaceSheet';
 import { formatMealDishLine, type AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
@@ -21,6 +22,10 @@ import type { Recipe } from '@/lib/api/recipes';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
 import type { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
+
+const subscribeNoop = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 interface RecipesModalsSurfaceProps {
   isFiltersOpen: boolean;
@@ -118,6 +123,8 @@ export function RecipesModalsSurface({
   pendingRecovery,
   recovery,
 }: RecipesModalsSurfaceProps) {
+  const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
+
   return (
     <>
       {isFiltersOpen && (
@@ -192,7 +199,8 @@ export function RecipesModalsSurface({
         />
       )}
 
-      {detailRecipeId &&
+      {isClient &&
+        detailRecipeId &&
         (() => {
           const { initialReviewDuplicate, ingredientContext, ...planning } =
             detailSheetPlanningProps;
