@@ -323,10 +323,6 @@
     "demoModeNote": "Demo Mode keeps keyword indexing active without external AI embeddings.",
     "indexMissingCount": "Index missing recipes ({{count}})",
     "indexMissing": "Index missing recipes",
-    "rebuildFull": "Rebuild full search index (all {{total}})",
-    "rebuildConfirmTitle": "Rebuild full search index?",
-    "rebuildConfirmBody": "Re-indexes all {{total}} saved recipes in batches of 50. Search stays working.",
-    "rebuildAll": "Rebuild all",
     "backgroundHint": "Existing keyword search keeps working while missing or full reindex runs in the background.",
     "queued": "Reindexing in background… (updates live)",
     "triggerError": "Could not start search reindex. Existing keyword search still works; try again."

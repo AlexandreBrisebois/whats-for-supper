@@ -102,23 +102,7 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     expect((await missingReq).postDataJSON()).toMatchObject({ force: false });
     await expect(searchSection.getByRole('status')).toContainText('Reindexing in background');
 
-    let dialogOpened = false;
-    page.on('dialog', () => {
-      dialogOpened = true;
-    });
-    await searchSection.getByTestId('search-index-rebuild-btn').click();
-    await expect(searchSection.getByTestId('search-index-rebuild-confirm')).toBeVisible();
-    await searchSection.getByTestId('search-index-rebuild-cancel').click();
-    await expect(searchSection.getByTestId('search-index-rebuild-confirm')).toHaveCount(0);
-
-    await searchSection.getByTestId('search-index-rebuild-btn').click();
-    const forceReq = page.waitForRequest(
-      (req) =>
-        req.method() === 'POST' && new URL(req.url()).pathname === '/api/management/backfill-search'
-    );
-    await searchSection.getByTestId('search-index-rebuild-confirm-btn').click();
-    expect((await forceReq).postDataJSON()).toMatchObject({ force: true });
-    expect(dialogOpened).toBe(false);
+    await expect(searchSection.getByTestId('search-index-rebuild-btn')).toHaveCount(0);
 
     expect((await page.getByTestId('settings-content').textContent()) ?? '').not.toContain('✓');
 

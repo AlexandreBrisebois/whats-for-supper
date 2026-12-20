@@ -323,10 +323,6 @@
     "demoModeNote": "Le mode démo garde l’indexation par mots-clés active sans embeddings IA externes.",
     "indexMissingCount": "Indexer les recettes manquantes ({{count}})",
     "indexMissing": "Indexer les recettes manquantes",
-    "rebuildFull": "Reconstruire tout l’index (toutes les {{total}})",
-    "rebuildConfirmTitle": "Reconstruire tout l’index de recherche ?",
-    "rebuildConfirmBody": "Réindexe toutes les {{total}} recettes enregistrées par lots de 50. La recherche reste active.",
-    "rebuildAll": "Tout reconstruire",
     "backgroundHint": "La recherche par mots-clés reste active pendant la réindexation en arrière-plan.",
     "queued": "Réindexation en arrière-plan… (mise à jour en direct)",
     "triggerError": "Impossible de démarrer la réindexation. La recherche par mots-clés fonctionne toujours ; réessayez."
