@@ -57,30 +57,10 @@ describe('SearchIndexSection', () => {
     expect(getSearchIndexStatus).toHaveBeenCalledTimes(2);
   });
 
-  it('guards full rebuild with inline Cancel / Rebuild all confirmation (never window.confirm)', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm');
+  it('does not expose full rebuild in Settings UI', async () => {
     render(<SearchIndexSection />);
-    const rebuildTrigger = await screen.findByRole('button', {
-      name: 'Rebuild full search index (all 145)',
-    });
-    fireEvent.click(rebuildTrigger);
-
-    expect(confirmSpy).not.toHaveBeenCalled();
-    const confirmCard = screen.getByTestId('search-index-rebuild-confirm');
-    expect(confirmCard).toHaveClass('bg-terracotta-50', 'border-hearth-line');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByTestId('search-index-rebuild-confirm')).not.toBeInTheDocument();
-    expect(triggerSearchBackfill).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Rebuild full search index (all 145)' }));
-    const rebuildAllBtn = screen.getByRole('button', { name: 'Rebuild all' });
-    expect(rebuildAllBtn).toHaveClass('min-h-12');
-    fireEvent.click(rebuildAllBtn);
-
-    await waitFor(() => expect(triggerSearchBackfill).toHaveBeenCalledWith(true));
-    await screen.findByRole('status');
-    confirmSpy.mockRestore();
+    await screen.findByRole('button', { name: 'Index missing recipes (6)' });
+    expect(screen.queryByTestId('search-index-rebuild-btn')).not.toBeInTheDocument();
   });
 
   it('keeps actions enabled and displays inline role="alert" when backfill rejects', async () => {
@@ -94,9 +74,6 @@ describe('SearchIndexSection', () => {
       'Could not start search reindex. Existing keyword search still works; try again.'
     );
     expect(missingBtn).toBeEnabled();
-    expect(
-      screen.getByRole('button', { name: 'Rebuild full search index (all 145)' })
-    ).toBeEnabled();
   });
 
   it('notes Demo Mode when demoMode is true without calling external embeddings', async () => {

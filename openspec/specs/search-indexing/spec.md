@@ -166,12 +166,12 @@ An authenticated `POST /api/management/backfill-search` (optionally accepting `{
 
 ### Requirement: Inspect search index health and trigger reindex in Settings
 
-`/profile/settings` SHALL display a `Search index` card strictly below `Usual portions` and `Capture speed` showing searchable and enriched counts with plain wrapped breakdown text, a 1-tap `Index missing recipes` action, and a `Rebuild full search index` action guarded by an inline `Cancel` / `Rebuild all` confirmation.
+`/profile/settings` SHALL display a `Search index` card strictly below `Usual portions` and `Capture speed` showing searchable and enriched counts with plain wrapped breakdown text, and a 1-tap `Index missing recipes` action. Full search index rebuilds (`force: true`) SHALL NOT be exposed in the Settings UI and remain an operator HTTP-client action via `POST /api/management/backfill-search`.
 
-#### Scenario: Settings displays search health and triggers missing or full rebuild
+#### Scenario: Settings displays search health and triggers missing-only backfill
 
-- **WHEN** a household member views `/profile/settings` and activates `Index missing recipes` or confirms `Rebuild all` (`Cancel` / `Rebuild all`, never `window.confirm`)
-- **THEN** `Search index` sits strictly below `Usual portions` and `Capture speed`, sends `POST /api/management/backfill-search` (`force: false` or `force: true`), and updates counts without blocking existing keyword search
+- **WHEN** a household member views `/profile/settings` and activates `Index missing recipes`
+- **THEN** `Search index` sits strictly below `Usual portions` and `Capture speed`, sends `POST /api/management/backfill-search` (`force: false`), and updates counts without blocking existing keyword search
 
 #### Scenario: Settings search reindex failure surfaces inline alert
 

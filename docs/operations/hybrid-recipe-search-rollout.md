@@ -32,9 +32,14 @@ artifact must be verified against the retained additive schema before release.
 
 ## Backfill and coverage
 
-Trigger `POST /api/management/backfill-search` (optionally with `{ "force": true }` to reindex even unchanged documents) only in an approved environment, and inspect `GET /api/management/search-status` for `totalReadyRecipes`, `searchableRecipes`, `enrichedRecipes`, and `activeIndexingJobs`.
+Trigger `POST /api/management/backfill-search` only in an approved environment, and inspect `GET /api/management/search-status` for `totalReadyRecipes`, `searchableRecipes`, `enrichedRecipes`, and `activeIndexingJobs`.
 It dispatches the resumable reconciliation workflow; it is not a migration or
-recipe re-import. Track eligible recipes, ready search documents, and ready
+recipe re-import.
+
+- **Incremental backfill (default):** `POST /api/management/backfill-search` (or `{ "force": false }`) indexes only missing or changed recipes.
+- **Full search index rebuild (expensive, operator-only):** `POST /api/management/backfill-search` with `{ "force": true }` re-indexes and re-embeds all saved recipes (including unchanged documents). Because of its cost, full rebuilds should be triggered via an HTTP/REST client rather than the in-app Settings UI.
+
+Track eligible recipes, ready search documents, and ready
 compatible embeddings from `recipe_search_completed` telemetry. Investigate stalled
 workflow tasks, failed indexing telemetry, and configuration/model mismatch before
 cutover. Coverage is incomplete until the recorded ready-document numerator covers
