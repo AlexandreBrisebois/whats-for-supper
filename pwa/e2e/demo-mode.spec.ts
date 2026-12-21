@@ -105,6 +105,21 @@ test.describe('Demo context explanation', () => {
       }) => {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.route('**/api/family', async (route) => {
+          if (route.request().method() !== 'GET') return route.fallback();
+          await route.fulfill({
+            json: {
+              data: [
+                builders.familyMember({ name: 'Alex', preferredLanguage: locale }),
+                builders.familyMember({
+                  id: MOCK_IDS.MEMBER_JORDAN,
+                  name: 'Jordan',
+                  preferredLanguage: locale,
+                }),
+              ],
+            },
+          });
+        });
         await page.goto('/home');
         const label = locale === 'fr' ? 'Démo · À savoir' : 'Demo · What to know';
         const start = locale === 'fr' ? 'Commencer l’exploration' : 'Start exploring';
@@ -164,6 +179,21 @@ test.describe('Demo context explanation', () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.addInitScript(() => localStorage.setItem('locale', 'fr'));
+    await page.route('**/api/family', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      await route.fulfill({
+        json: {
+          data: [
+            builders.familyMember({ name: 'Alex', preferredLanguage: 'fr' }),
+            builders.familyMember({
+              id: MOCK_IDS.MEMBER_JORDAN,
+              name: 'Jordan',
+              preferredLanguage: 'fr',
+            }),
+          ],
+        },
+      });
+    });
     await page.goto('/home');
     const dialog = page.getByRole('dialog', { name: 'Démo · À savoir' });
     await expect(dialog).toBeVisible();
@@ -249,7 +279,7 @@ test.describe('Cost-safe demo exploration', () => {
     });
     await page.goto('/capture?mode=describe');
     await expect(page.getByTestId('demo-ai-unavailable')).toContainText(
-      'AI capture and generation are turned off'
+      'AI recipe import and generation are turned off'
     );
     await expect(page.locator('input[type=file]')).toHaveCount(1);
     await expect(page.getByTestId('import-prepared-file-input')).toHaveAttribute(

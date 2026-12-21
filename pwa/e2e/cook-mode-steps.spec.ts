@@ -367,6 +367,21 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
 
       test('stays at least 48 px and does not block header controls', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
+        await page.route('**/api/family', async (route) => {
+          if (route.request().method() !== 'GET') return route.fallback();
+          await route.fulfill({
+            json: {
+              data: [
+                builders.familyMember({ name: 'Alex', preferredLanguage: locale }),
+                builders.familyMember({
+                  id: MOCK_IDS.MEMBER_JORDAN,
+                  name: 'Jordan',
+                  preferredLanguage: locale,
+                }),
+              ],
+            },
+          });
+        });
         await openOriginalCooking(page);
         const opener = page.getByTestId('cooks-mode-photo-open');
         await expect(opener).toHaveAccessibleName(label);

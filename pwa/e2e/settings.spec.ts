@@ -54,10 +54,14 @@ test.describe('Settings — family and app preferences', () => {
           await route.fulfill({
             json: {
               data: [
-                builders.familyMember({ name: scenario.names[0] }),
+                builders.familyMember({
+                  name: scenario.names[0],
+                  preferredLanguage: scenario.locale,
+                }),
                 builders.familyMember({
                   id: MOCK_IDS.MEMBER_JORDAN,
                   name: scenario.names[1],
+                  preferredLanguage: scenario.locale,
                 }),
               ],
             },
