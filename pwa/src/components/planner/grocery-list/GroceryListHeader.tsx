@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowUpDown, ShoppingCart } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
 import type { ServingGroceryRefresh } from '@/lib/api/generated/models';
 import { cn } from '@/lib/utils';
@@ -24,6 +25,7 @@ export function GroceryListHeader({
   refreshError,
   onRetryPortions,
 }: GroceryListHeaderProps) {
+  const { locale } = useLocale();
   return (
     <>
       <div
@@ -35,7 +37,7 @@ export function GroceryListHeader({
         <div className={cn('min-w-0 flex-1', isEmbedded ? 'py-0.5' : 'py-0')}>
           {!isEmbedded && (
             <p className="text-xs font-semibold text-garden-ink">
-              {t('grocery.smartShopping', 'Smart Shopping')}
+              {t('grocery.smartShopping', 'Smart Shopping', locale)}
             </p>
           )}
           <h2
@@ -46,7 +48,7 @@ export function GroceryListHeader({
               isEmbedded ? 'text-lg' : 'text-xl'
             )}
           >
-            {t('grocery.checklist', 'Grocery Checklist')}
+            {t('grocery.checklist', 'Grocery Checklist', locale)}
           </h2>
         </div>
         {(onOpenAisleOrder || (onClose && !isEmbedded)) && (
@@ -56,8 +58,8 @@ export function GroceryListHeader({
                 type="button"
                 onClick={onOpenAisleOrder}
                 data-testid="grocery-aisle-order-trigger"
-                aria-label={t('grocery.aisleOrder.triggerAria', 'Store aisle order')}
-                title={t('grocery.aisleOrder.triggerAria', 'Store aisle order')}
+                aria-label={t('grocery.aisleOrder.triggerAria', 'Store aisle order', locale)}
+                title={t('grocery.aisleOrder.triggerAria', 'Store aisle order', locale)}
                 className="inline-flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-hearth-ink shadow-sm transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               >
                 <ArrowUpDown className="h-5 w-5" aria-hidden="true" />
@@ -67,7 +69,7 @@ export function GroceryListHeader({
               <Button
                 variant="secondary"
                 onClick={onClose}
-                aria-label={t('grocery.close', 'Close grocery list')}
+                aria-label={t('grocery.close', 'Close grocery list', locale)}
                 className="rounded-full h-14 w-14 p-0 border-chrome-line"
               >
                 ×
@@ -83,7 +85,7 @@ export function GroceryListHeader({
           className="mx-4 mt-3 mb-1 rounded-2xl border border-garden-line bg-sage-50 p-4 text-ink-body"
           data-testid="grocery-portions-updating"
         >
-          {t('portions.updating', 'Updating your shopping list…')}
+          {t('portions.updating', 'Updating your shopping list…', locale)}
         </p>
       )}
       {(servingRefresh?.status === 'failed' || refreshError) && (
@@ -93,10 +95,10 @@ export function GroceryListHeader({
           data-testid="grocery-portions-failed"
         >
           <p className="min-w-0 flex-1">
-            {t('portions.refreshFailed', 'Portions saved. Shopping list needs updating.')}
+            {t('portions.refreshFailed', 'Portions saved. Shopping list needs updating.', locale)}
           </p>
           <Button variant="primary" size="md" onClick={onRetryPortions}>
-            {t('portions.retry', 'Retry')}
+            {t('portions.retry', 'Retry', locale)}
           </Button>
         </div>
       )}
@@ -109,6 +111,7 @@ interface GroceryEmptyStateProps {
 }
 
 export function GroceryEmptyState({ onClose }: GroceryEmptyStateProps) {
+  const { locale } = useLocale();
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -119,12 +122,13 @@ export function GroceryEmptyState({ onClose }: GroceryEmptyStateProps) {
         <ShoppingCart size={40} className="text-garden-ink" />
       </div>
       <h3 className="text-xl font-heading font-black text-ink-body mb-2">
-        {t('grocery.emptyTitle', 'Your list is empty')}
+        {t('grocery.emptyTitle', 'Your list is empty', locale)}
       </h3>
       <p className="text-ink-muted font-medium mb-12 max-w-[240px] mx-auto">
         {t(
           'grocery.emptySubtext',
-          'Add meals to your planner and your grocery list will build itself — organized by store section.'
+          'Add meals to your planner and your grocery list will build itself — organized by store section.',
+          locale
         )}
       </p>
       {onClose && (
@@ -132,7 +136,7 @@ export function GroceryEmptyState({ onClose }: GroceryEmptyStateProps) {
           onClick={onClose}
           className="bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active text-white rounded-3xl h-16 px-10 font-bold shadow-xl shadow-terracotta/20 active:scale-95 transition-all"
         >
-          {t('grocery.startPlanning', 'Start Planning')}
+          {t('grocery.startPlanning', 'Start Planning', locale)}
         </Button>
       )}
     </motion.div>

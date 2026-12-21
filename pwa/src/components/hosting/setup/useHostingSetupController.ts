@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { normalizeDietaryRestrictions } from '@/components/hosting/HostingDietaryRestrictionsField';
 import {
   createHostingOccasion,
@@ -34,6 +35,7 @@ export function useHostingSetupController({
   referenceWeekStartDate,
   onSaved,
 }: HostingSetupSheetProps) {
+  const { locale } = useLocale();
   const router = useRouter();
   const nameInputId = useId();
   const nameErrorId = useId();
@@ -129,7 +131,10 @@ export function useHostingSetupController({
   });
 
   const effectiveDate = existingOverview?.supperDate ?? supperDate ?? '';
-  const dateLabel = useMemo(() => formatHostingShortDate(effectiveDate), [effectiveDate]);
+  const dateLabel = useMemo(
+    () => formatHostingShortDate(effectiveDate, locale),
+    [effectiveDate, locale]
+  );
   const shortlist = existingOverview?.shortlist ?? [];
   const isChosen = existingOverview?.status === 'chosen';
 
@@ -137,7 +142,7 @@ export function useHostingSetupController({
 
   const commitTitleIfDirty = async (): Promise<HostingOverviewDto | null> => {
     if (!occasionId) return null;
-    const titleCheck = validateHostingTitle(titleInput);
+    const titleCheck = validateHostingTitle(titleInput, locale);
     if (!titleCheck.ok) {
       setTitleError(titleCheck.error);
       throw new Error('INVALID_TITLE');
@@ -159,7 +164,7 @@ export function useHostingSetupController({
     } catch (error) {
       setTitleError(
         getHostingErrorMessage(error) ??
-          t('hostingHost.titleSaveError', 'Could not save name. Try again.')
+          t('hostingHost.titleSaveError', 'Could not save name. Try again.', locale)
       );
       setEditSaveStatus('error');
       throw error;
@@ -181,7 +186,7 @@ export function useHostingSetupController({
       setEditSaveStatus('error');
       setDishError(
         getHostingErrorMessage(error) ??
-          t('hostingHost.removeDishError', 'Could not remove this dish. Try again.')
+          t('hostingHost.removeDishError', 'Could not remove this dish. Try again.', locale)
       );
     } finally {
       setMutating(false);
@@ -190,7 +195,7 @@ export function useHostingSetupController({
 
   const persistOccasion = async (action: 'save' | 'addDish') => {
     if (savingAction || mutating) return null;
-    const titleCheck = validateHostingTitle(titleInput);
+    const titleCheck = validateHostingTitle(titleInput, locale);
     if (!titleCheck.ok) {
       setTitleError(titleCheck.error);
       return null;
@@ -231,7 +236,9 @@ export function useHostingSetupController({
         }
         return latest;
       } catch {
-        setSaveError(t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.'));
+        setSaveError(
+          t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.', locale)
+        );
         return null;
       } finally {
         setSavingAction(null);
@@ -239,7 +246,9 @@ export function useHostingSetupController({
     }
 
     if (!effectiveDate) {
-      setSaveError(t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.'));
+      setSaveError(
+        t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.', locale)
+      );
       return null;
     }
 
@@ -254,7 +263,9 @@ export function useHostingSetupController({
 
       if (displacedSlot && (hasDisplacedMeal || hasDisplacedNonCooking)) {
         if (!effectiveDisplacedAction) {
-          setSaveError(t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.'));
+          setSaveError(
+            t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.', locale)
+          );
           return null;
         }
         displacedPayload = {
@@ -298,7 +309,7 @@ export function useHostingSetupController({
     } catch (error) {
       setSaveError(
         getHostingErrorMessage(error) ??
-          t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.')
+          t('hostingHost.setupSaveError', 'Could not save this occasion. Try again.', locale)
       );
       return null;
     } finally {

@@ -135,13 +135,18 @@ export function GroceryAisleSection({
             <span className="text-3xl">{AISLE_ICONS[aisle]}</span>
             <div>
               <h3 className="font-black text-ink-body text-lg">
-                {t(`grocery.aisles.${aisle}`, aisle)}
+                {t(`grocery.aisles.${aisle}`, aisle, locale)}
               </h3>
               <p className="text-xs text-ink-muted font-medium">
-                {tWithVars('grocery.itemsCount', `${checkedCount}/${totalCount} items`, {
-                  checked: checkedCount,
-                  total: totalCount,
-                })}
+                {tWithVars(
+                  'grocery.itemsCount',
+                  `${checkedCount}/${totalCount} items`,
+                  {
+                    checked: checkedCount,
+                    total: totalCount,
+                  },
+                  locale
+                )}
               </p>
             </div>
           </div>

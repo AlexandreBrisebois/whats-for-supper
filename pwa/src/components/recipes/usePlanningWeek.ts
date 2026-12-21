@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ScheduleDayDto } from '@/lib/api/generated/models';
 import { getSchedule } from '@/lib/api/planner';
 import { addCivilDays, assertValidScheduleWeek } from '@/lib/deployment-calendar';
-import { getLocale } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 type WeekResult = {
   week: number;
@@ -13,6 +13,7 @@ type WeekResult = {
 };
 
 export function usePlanningWeek(reference: string, weekOffset: number) {
+  const { locale } = useLocale();
   const [week, setWeek] = useState(weekOffset);
   const [prevWeekOffset, setPrevWeekOffset] = useState(weekOffset);
   const [attempt, setAttempt] = useState(0);
@@ -43,7 +44,7 @@ export function usePlanningWeek(reference: string, weekOffset: number) {
   const endStr = startStr ? addCivilDays(startStr, 6) : null;
   const weekRange =
     startStr && endStr
-      ? new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-CA' : 'en-CA', {
+      ? new Intl.DateTimeFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', {
           month: 'short',
           day: 'numeric',
           timeZone: 'UTC',

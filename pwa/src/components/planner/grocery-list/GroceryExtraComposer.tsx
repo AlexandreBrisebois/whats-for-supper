@@ -1,5 +1,6 @@
 import React from 'react';
 import { LoaderCircle, Plus } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t, tWithVars } from '@/locales';
 
 interface GroceryExtraComposerProps {
@@ -37,6 +38,7 @@ export function GroceryExtraComposer({
   onSelectSuggestion,
   onSubmitExtra,
 }: GroceryExtraComposerProps) {
+  const { locale } = useLocale();
   return (
     <div
       ref={setComposerContainerNode}
@@ -49,7 +51,7 @@ export function GroceryExtraComposer({
         <ul
           id="grocery-extra-suggestions"
           role="listbox"
-          aria-label={t('grocery.extraSuggestions', 'Extra suggestions')}
+          aria-label={t('grocery.extraSuggestions', 'Extra suggestions', locale)}
           className="absolute bottom-full left-3 right-3 z-20 mb-2 max-h-40 overflow-auto rounded-2xl border border-chrome-line bg-white p-1 shadow-xl"
         >
           {suggestions.map((suggestion, index) => (
@@ -80,7 +82,8 @@ export function GroceryExtraComposer({
               suggestions.length === 1
                 ? '{{count}} suggestion available'
                 : '{{count}} suggestions available',
-              { count: suggestions.length }
+              { count: suggestions.length },
+              locale
             )
           : ''}
       </p>
@@ -92,7 +95,7 @@ export function GroceryExtraComposer({
         }}
       >
         <label htmlFor="grocery-extra-name" className="sr-only">
-          {t('grocery.addExtraLabel', 'Add an extra')}
+          {t('grocery.addExtraLabel', 'Add an extra', locale)}
         </label>
         <input
           ref={setComposerInputNode}
@@ -110,7 +113,7 @@ export function GroceryExtraComposer({
           onChange={(event) => onExtraNameChange(event.target.value)}
           onFocus={onInputFocus}
           onKeyDown={onInputKeyDown}
-          placeholder={t('grocery.extraPlaceholder', 'Add milk, coffee, foil…')}
+          placeholder={t('grocery.extraPlaceholder', 'Add milk, coffee, foil…', locale)}
           className="min-h-12 min-w-0 flex-1 rounded-2xl border border-chrome-line bg-white px-4 text-ink-body focus:outline-none focus:ring-2 focus:ring-garden-ink"
         />
         <button
@@ -120,8 +123,8 @@ export function GroceryExtraComposer({
           className="h-12 w-12 shrink-0 rounded-2xl bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active text-white disabled:opacity-50 focus:ring-2 focus:ring-ink-body"
           aria-label={
             addState === 'pending'
-              ? t('grocery.addingExtra', 'Adding…')
-              : t('grocery.addExtra', 'Add')
+              ? t('grocery.addingExtra', 'Adding…', locale)
+              : t('grocery.addExtra', 'Add', locale)
           }
           aria-busy={addState === 'pending'}
         >
@@ -137,17 +140,19 @@ export function GroceryExtraComposer({
           {addState === 'error'
             ? t(
                 'grocery.addExtraError',
-                'Could not add this extra. Your text is still here; try again.'
+                'Could not add this extra. Your text is still here; try again.',
+                locale
               )
             : t(
                 'grocery.suggestionError',
-                'Suggestions are unavailable. You can still add your own text.'
+                'Suggestions are unavailable. You can still add your own text.',
+                locale
               )}
         </p>
       )}
       {addState === 'pending' && (
         <p className="sr-only" role="status">
-          {t('grocery.addingExtra', 'Adding…')}
+          {t('grocery.addingExtra', 'Adding…', locale)}
         </p>
       )}
     </div>

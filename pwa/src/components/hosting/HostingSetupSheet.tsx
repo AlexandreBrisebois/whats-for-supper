@@ -1,6 +1,7 @@
 'use client';
 
 import { Check } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { HostingFullScreenShell } from '@/components/hosting/HostingFullScreenShell';
 import { HostingPastGuestsSheet } from '@/components/hosting/HostingPastGuestsSheet';
 import { displayHostingTitle } from '@/lib/api/hosting';
@@ -14,6 +15,7 @@ import { useHostingSetupController } from './setup/useHostingSetupController';
 export { buildHostingAddDishUrl, type HostingSetupSheetProps };
 
 export function HostingSetupSheet(props: HostingSetupSheetProps) {
+  const { locale } = useLocale();
   const { isOpen, occasionId, onClose } = props;
   const c = useHostingSetupController(props);
   if (!c) return null;
@@ -22,7 +24,7 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
   return (
     <>
       <HostingFullScreenShell
-        title={t('hostingHost.setupEyebrow', "We're hosting")}
+        title={t('hostingHost.setupEyebrow', "We're hosting", locale)}
         subtitle={
           c.dateLabel ? <time dateTime={String(c.effectiveDate)}>{c.dateLabel}</time> : undefined
         }
@@ -53,11 +55,13 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
                     className="flex min-h-5 items-center justify-center gap-1.5 text-xs font-semibold"
                   >
                     {c.editSaveStatus === 'saving' ? (
-                      <span className="text-ink-muted">{t('hostingHost.saving', 'Saving…')}</span>
+                      <span className="text-ink-muted">
+                        {t('hostingHost.saving', 'Saving…', locale)}
+                      </span>
                     ) : c.editSaveStatus === 'saved' ? (
                       <span className="inline-flex items-center gap-1.5 text-garden-ink">
                         <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{t('hostingHost.saved', 'Changes saved')}</span>
+                        <span>{t('hostingHost.saved', 'Changes saved', locale)}</span>
                       </span>
                     ) : null}
                   </div>
@@ -69,8 +73,8 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
                     className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
                   >
                     {c.savingAction === 'save'
-                      ? t('hostingHost.saving', 'Saving…')
-                      : t('hostingHost.done', 'Done')}
+                      ? t('hostingHost.saving', 'Saving…', locale)
+                      : t('hostingHost.done', 'Done', locale)}
                   </button>
                 </>
               ) : (
@@ -82,8 +86,8 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
                   className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
                 >
                   {c.savingAction === 'save'
-                    ? t('hostingHost.saving', 'Saving…')
-                    : t('hostingHost.save', 'Save')}
+                    ? t('hostingHost.saving', 'Saving…', locale)
+                    : t('hostingHost.save', 'Save', locale)}
                 </button>
               )}
             </div>
@@ -92,7 +96,7 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
       >
         {c.loading ? (
           <div className="py-8 text-center text-sm font-medium text-ink-muted">
-            {t('common.loading', 'Loading…')}
+            {t('common.loading', 'Loading…', locale)}
           </div>
         ) : c.loadError ? (
           <div className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4">
@@ -104,7 +108,7 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
               onClick={() => c.setReloadSeq((n) => n + 1)}
               className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-hearth-fill px-4 text-sm font-bold text-white"
             >
-              {t('hostingHost.tryAgain', 'Try again')}
+              {t('hostingHost.tryAgain', 'Try again', locale)}
             </button>
           </div>
         ) : (
@@ -125,7 +129,7 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
 
             <div>
               <label htmlFor={c.nameInputId} className="block text-xs font-bold text-ink-body">
-                {t('hostingHost.nameLabel', 'Name')}
+                {t('hostingHost.nameLabel', 'Name', locale)}
               </label>
               <input
                 id={c.nameInputId}
@@ -146,7 +150,7 @@ export function HostingSetupSheet(props: HostingSetupSheetProps) {
                     void c.commitTitleIfDirty().catch(() => {});
                   }
                 }}
-                placeholder={displayHostingTitle(null)}
+                placeholder={displayHostingTitle(null, locale)}
                 aria-invalid={Boolean(c.titleError)}
                 aria-describedby={c.titleError ? c.nameErrorId : undefined}
                 data-testid="hosting-setup-name"

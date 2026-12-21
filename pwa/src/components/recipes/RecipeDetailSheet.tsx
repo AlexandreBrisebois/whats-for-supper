@@ -7,6 +7,7 @@ import type { IngredientContext, Recipe } from '@/lib/api/recipes';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useRecipeDetailController } from './detail/useRecipeDetailController';
 import { RecipeDetailToolbar } from './detail/RecipeDetailToolbar';
 import { RecipeDetailReadingBody } from './detail/RecipeDetailReadingBody';
@@ -55,6 +56,7 @@ export function RecipeDetailSheet({
   onDeleted,
   onUseForDay,
 }: RecipeDetailSheetProps) {
+  const { locale } = useLocale();
   const portionsHeadingRef = useRef<HTMLHeadingElement>(null);
   const servingsInputRef = useRef<HTMLInputElement>(null);
   const originalButtonRef = useRef<HTMLButtonElement>(null);
@@ -99,8 +101,8 @@ export function RecipeDetailSheet({
     <div className="fixed inset-0 z-[130] flex items-center justify-center [@media(min-width:768px)_and_(min-height:500px)]:p-6">
       <button
         type="button"
-        aria-label={t('common.close', 'Close')}
-        title={t('common.close', 'Close')}
+        aria-label={t('common.close', 'Close', locale)}
+        title={t('common.close', 'Close', locale)}
         onClick={actions.closeDetail}
         className="absolute inset-0 bg-charcoal/45 backdrop-blur-sm"
       />
@@ -113,7 +115,7 @@ export function RecipeDetailSheet({
         ref={panelRef as React.RefObject<HTMLDivElement>}
         role="dialog"
         aria-modal="true"
-        aria-label={t('recipes.detailTitle', 'Recipe detail')}
+        aria-label={t('recipes.detailTitle', 'Recipe detail', locale)}
         onKeyDown={onKeyDown}
         data-testid="recipe-detail-sheet"
         className="relative z-10 flex h-dvh w-full min-w-0 flex-col overflow-clip bg-cream shadow-[0_24px_80px_-24px_rgba(55,40,30,0.45)] [@media(min-width:768px)_and_(min-height:500px)]:h-[calc(100dvh-3rem)] [@media(min-width:768px)_and_(min-height:500px)]:max-w-5xl [@media(min-width:768px)_and_(min-height:500px)]:rounded-[1.75rem]"
@@ -162,7 +164,7 @@ export function RecipeDetailSheet({
             className="mx-6 my-6 space-y-4 rounded-2xl border border-hearth-line bg-terracotta-50 p-5 text-sm text-ink-body shadow-sm"
           >
             <p role="alert" className="font-medium text-hearth-ink">
-              {t('recipes.detailLoadError', 'Could not load this recipe.')}
+              {t('recipes.detailLoadError', 'Could not load this recipe.', locale)}
             </p>
             <Button
               type="button"
@@ -172,12 +174,12 @@ export function RecipeDetailSheet({
               className="rounded-full px-5"
               onClick={retryLoadRecipe}
             >
-              {t('common.retry', 'Retry')}
+              {t('common.retry', 'Retry', locale)}
             </Button>
           </div>
         ) : isLoading || !recipe ? (
           <div className="px-6 py-10 text-sm font-medium text-ink-muted">
-            {t('recipes.loadingDetail', 'Loading recipe...')}
+            {t('recipes.loadingDetail', 'Loading recipe...', locale)}
           </div>
         ) : (
           <RecipeDetailReadingBody

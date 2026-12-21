@@ -1,5 +1,6 @@
 import { formatRecipeTime, minutesToIsoDuration } from '@/lib/duration';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { MEAL_TYPE_OPTIONS } from './useRecipeInlineEditor';
 import type { UpdateRecipeDto_mealTypes } from '@/lib/api/generated/models/index';
 
@@ -38,10 +39,13 @@ export function RecipeEditorMetadataFields({
   draftDescription,
   onDraftDescriptionChange,
 }: RecipeEditorMetadataFieldsProps) {
+  const { locale } = useLocale();
   return (
     <>
       <label className="grid gap-2">
-        <span className="text-sm font-semibold text-ink-body">{t('recipes.name', 'Name')}</span>
+        <span className="text-sm font-semibold text-ink-body">
+          {t('recipes.name', 'Name', locale)}
+        </span>
         <input
           data-testid="recipe-edit-name-input"
           disabled={isSavingRecipe}
@@ -54,7 +58,7 @@ export function RecipeEditorMetadataFields({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-2">
             <span className="text-sm font-semibold text-ink-body">
-              {t('recipes.cuisineType', 'Cuisine')}
+              {t('recipes.cuisineType', 'Cuisine', locale)}
             </span>
             <input
               data-testid="recipe-edit-cuisine-input"
@@ -67,7 +71,7 @@ export function RecipeEditorMetadataFields({
           <div className="grid gap-2">
             <label className="grid gap-2">
               <span className="text-sm font-semibold text-ink-body">
-                {t('recipes.totalTimeLabel', 'Time (minutes)')}
+                {t('recipes.totalTimeLabel', 'Time (minutes)', locale)}
               </span>
               <input
                 data-testid="recipe-edit-total-time-input"
@@ -88,19 +92,23 @@ export function RecipeEditorMetadataFields({
                 data-testid="recipe-edit-total-time-error"
                 className="break-words text-sm text-hearth-ink"
               >
-                {t('recipes.totalTimeInvalid', 'Enter a whole number of minutes from 1 to 10080.')}
+                {t(
+                  'recipes.totalTimeInvalid',
+                  'Enter a whole number of minutes from 1 to 10080.',
+                  locale
+                )}
               </p>
             )}
             {!totalTimeInvalid && parsedDraftTotalTimeMinutes !== null && (
               <p className="text-xs text-ink-muted">
-                {formatRecipeTime(minutesToIsoDuration(parsedDraftTotalTimeMinutes))}
+                {formatRecipeTime(minutesToIsoDuration(parsedDraftTotalTimeMinutes), locale)}
               </p>
             )}
           </div>
         </div>
         <div className="grid gap-2">
           <span className="text-sm font-semibold text-ink-body">
-            {t('recipes.mealTypes', 'Meal types')}
+            {t('recipes.mealTypes', 'Meal types', locale)}
           </span>
           <div className="flex flex-wrap gap-2">
             {MEAL_TYPE_OPTIONS.map((mealType) => {
@@ -119,7 +127,7 @@ export function RecipeEditorMetadataFields({
                       : 'min-h-12 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 bg-white border border-chrome-line text-ink-muted hover:bg-cream-100 active:scale-95'
                   }
                 >
-                  {t(`recipes.filterMeal${mealType}`, mealType)}
+                  {t(`recipes.filterMeal${mealType}`, mealType, locale)}
                 </button>
               );
             })}
@@ -139,14 +147,14 @@ export function RecipeEditorMetadataFields({
                   : 'min-h-12 min-w-0 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 bg-white border border-chrome-line text-ink-body hover:bg-cream-100 active:scale-95'
               }
             >
-              {t('recipes.vegetarian', 'Vegetarian')}
+              {t('recipes.vegetarian', 'Vegetarian', locale)}
             </button>
           </div>
         )}
       </div>
       <label className="grid gap-2">
         <span className="text-sm font-semibold text-ink-body">
-          {t('recipes.description', 'Description')}
+          {t('recipes.description', 'Description', locale)}
         </span>
         <textarea
           data-testid="recipe-edit-description-input"

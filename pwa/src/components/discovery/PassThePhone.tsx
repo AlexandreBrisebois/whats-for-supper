@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Smartphone } from 'lucide-react';
 import { MemberPickerList, type MemberPickerMember } from '@/components/identity/MemberPickerList';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t, tWithVars } from '@/locales';
 
 interface PassThePhoneProps {
@@ -25,6 +26,7 @@ export function PassThePhone({
   onCancelTarget,
   hideTrigger = false,
 }: PassThePhoneProps) {
+  const { locale } = useLocale();
   const [chooserOpen, setChooserOpen] = useState(false);
   const [internalTarget, setInternalTarget] = useState<MemberPickerMember | null>(null);
   const [isSwitching, setIsSwitching] = useState(false);
@@ -116,9 +118,14 @@ export function PassThePhone({
           id={curtainHeadingId}
           className="max-w-full break-words font-heading text-2xl font-extrabold leading-tight text-ink-body sm:text-3xl"
         >
-          {tWithVars('discovery.passThePhone.curtainHeading', 'Hand the phone to {{name}}', {
-            name: activeTarget.name,
-          })}
+          {tWithVars(
+            'discovery.passThePhone.curtainHeading',
+            'Hand the phone to {{name}}',
+            {
+              name: activeTarget.name,
+            },
+            locale
+          )}
         </h2>
 
         {switchFailed && (
@@ -131,13 +138,19 @@ export function PassThePhone({
               {tWithVars(
                 'discovery.passThePhone.switchError',
                 "Couldn't switch to {{name}} just now.",
-                { name: activeTarget.name }
+                { name: activeTarget.name },
+                locale
               )}
             </p>
             <p className="mt-0.5">
-              {tWithVars('discovery.passThePhone.stillSelected', '{{name}} is still selected.', {
-                name: currentMember.name,
-              })}
+              {tWithVars(
+                'discovery.passThePhone.stillSelected',
+                '{{name}} is still selected.',
+                {
+                  name: currentMember.name,
+                },
+                locale
+              )}
             </p>
           </div>
         )}
@@ -153,14 +166,24 @@ export function PassThePhone({
             className="min-h-14 w-full min-w-0 break-words rounded-full bg-hearth-fill px-4 py-3.5 text-base font-bold text-cream-100 shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body sm:px-6"
           >
             {isSwitching
-              ? tWithVars('discovery.passThePhone.curtainBusy', "Getting {{name}}'s cards ready…", {
-                  name: activeTarget.name,
-                })
-              : switchFailed
-                ? t('discovery.passThePhone.tryAgain', 'Try again')
-                : tWithVars('discovery.passThePhone.curtainConfirm', "Let's go, {{name}}!", {
+              ? tWithVars(
+                  'discovery.passThePhone.curtainBusy',
+                  "Getting {{name}}'s cards ready…",
+                  {
                     name: activeTarget.name,
-                  })}
+                  },
+                  locale
+                )
+              : switchFailed
+                ? t('discovery.passThePhone.tryAgain', 'Try again', locale)
+                : tWithVars(
+                    'discovery.passThePhone.curtainConfirm',
+                    "Let's go, {{name}}!",
+                    {
+                      name: activeTarget.name,
+                    },
+                    locale
+                  )}
           </button>
 
           <button
@@ -171,7 +194,7 @@ export function PassThePhone({
             onClick={handleCancelCurtain}
             className="min-h-12 w-full min-w-0 break-words rounded-full border border-chrome-line bg-white px-4 py-3 text-sm font-semibold text-ink-body transition-colors hover:bg-charcoal-50 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body sm:px-6"
           >
-            {t('discovery.passThePhone.curtainCancel', 'Cancel')}
+            {t('discovery.passThePhone.curtainCancel', 'Cancel', locale)}
           </button>
         </div>
       </div>
@@ -192,7 +215,7 @@ export function PassThePhone({
             className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-full border border-garden-line bg-sage-50 px-4 py-3 font-semibold text-garden-ink transition-colors hover:bg-sage-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body sm:px-6"
           >
             <span className="min-w-0 break-words">
-              {t('discovery.passThePhone.trigger', 'Pass the phone')}
+              {t('discovery.passThePhone.trigger', 'Pass the phone', locale)}
             </span>
             <ChevronDown
               aria-hidden="true"
@@ -206,7 +229,11 @@ export function PassThePhone({
             <div className="mt-2 w-full text-left">
               <MemberPickerList
                 id={choicesId}
-                ariaLabel={t('discovery.passThePhone.chooseMemberLabel', 'Choose who votes next')}
+                ariaLabel={t(
+                  'discovery.passThePhone.chooseMemberLabel',
+                  'Choose who votes next',
+                  locale
+                )}
                 members={otherMembers}
                 onSelect={(member) => {
                   setChooserOpen(false);

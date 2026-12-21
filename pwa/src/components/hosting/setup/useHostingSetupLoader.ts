@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   getHostingOverview,
   getHostingSetupDefaults,
@@ -42,6 +43,7 @@ export function useHostingSetupLoader({
   resetDrafts,
   setDisplacedAction,
 }: UseHostingSetupLoaderOptions) {
+  const { locale } = useLocale();
   const [reloadSeq, setReloadSeq] = useState(0);
   const expectedKey = isOpen ? `${occasionId ?? 'new'}:${supperDate ?? ''}:${reloadSeq}` : '';
   const [settledState, setSettledState] = useState<{ key: string; loadError: string | null }>({
@@ -130,7 +132,7 @@ export function useHostingSetupLoader({
           if (!active) return;
           setSettledState({
             key,
-            loadError: t('hostingHost.setupLoadError', 'Could not load hosting details.'),
+            loadError: t('hostingHost.setupLoadError', 'Could not load hosting details.', locale),
           });
         });
     } else {
@@ -173,7 +175,7 @@ export function useHostingSetupLoader({
           }
           setSettledState({
             key,
-            loadError: t('hostingHost.setupLoadError', 'Could not load hosting details.'),
+            loadError: t('hostingHost.setupLoadError', 'Could not load hosting details.', locale),
           });
         });
     }

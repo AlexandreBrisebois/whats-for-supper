@@ -14,6 +14,7 @@ import { emptyPlan, headlineDish, mealPlan, type NotCookingPlan } from '@/lib/pl
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
 import { useUiStore } from '@/store/uiStore';
 import { t, tWithVars } from '@/locales';
+import type { Locale } from '@/lib/i18n';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import { buildTodaySearchUrl } from './homeNavigation';
 import { getMondayBasedDayIndex, type RecoveryFlowState } from './types';
@@ -24,11 +25,20 @@ export async function runPlannedSearchNavigation(params: {
   currentRecipe: ScheduleRecipeDto | null;
   router: ReturnType<typeof useRouter>;
   sync: WeekState['syncToday'];
+  locale: Locale;
   onStaleTarget: () => void;
   onSuccess: () => void;
 }): Promise<void> {
-  const { actionContext, actionRecipe, currentRecipe, router, sync, onStaleTarget, onSuccess } =
-    params;
+  const {
+    actionContext,
+    actionRecipe,
+    currentRecipe,
+    router,
+    sync,
+    locale,
+    onStaleTarget,
+    onSuccess,
+  } = params;
   const fresh = await useWeekStore.getState().ensureCalendar();
   const displayed = headlineDish(selectTodayState(useWeekStore.getState()).plan)?.recipe ?? null;
   if (
@@ -45,7 +55,8 @@ export async function runPlannedSearchNavigation(params: {
       type: 'error',
       message: t(
         'home.planChangedRetry',
-        'Tonight’s plan changed. Choose again from the current card.'
+        'Tonight’s plan changed. Choose again from the current card.',
+        locale
       ),
     });
     return;
@@ -62,6 +73,7 @@ export async function executeRecoveryDisposition(params: {
   recoveryFlow: RecoveryFlowState;
   tomorrowSourceRef: MutableRefObject<PlannerSlot | null>;
   sync: WeekState['syncToday'];
+  locale: Locale;
   setRecoveryFlow: (next: RecoveryFlowState) => void;
 }): Promise<void> {
   const {
@@ -72,6 +84,7 @@ export async function executeRecoveryDisposition(params: {
     recoveryFlow,
     tomorrowSourceRef,
     sync,
+    locale,
     setRecoveryFlow,
   } = params;
   const todayStr = context.today;
@@ -129,10 +142,15 @@ export async function executeRecoveryDisposition(params: {
           moveResult.destinationDate
         ) ??
         (recipeName
-          ? tWithVars('home.movedToTomorrowConfirmation', '{{recipe}} moved to tomorrow.', {
-              recipe: recipeName,
-            })
-          : t('home.movedToTomorrowFallback', 'Moved tonight’s meal to tomorrow.'));
+          ? tWithVars(
+              'home.movedToTomorrowConfirmation',
+              '{{recipe}} moved to tomorrow.',
+              {
+                recipe: recipeName,
+              },
+              locale
+            )
+          : t('home.movedToTomorrowFallback', 'Moved tonight’s meal to tomorrow.', locale));
       useUiStore.getState().addToast({ type: 'success', message: confirmation });
     }
     setRecoveryFlow({ kind: 'closed' });
@@ -171,8 +189,8 @@ export async function executeRecoveryDisposition(params: {
     useUiStore.getState().addToast({
       type: 'success',
       message: activeNonCooking
-        ? t('home.planUpdatedForTonight', 'Tonight’s plan is updated.')
-        : t('home.droppedTonightConfirmation', 'Removed tonight’s meal from the plan.'),
+        ? t('home.planUpdatedForTonight', 'Tonight’s plan is updated.', locale)
+        : t('home.droppedTonightConfirmation', 'Removed tonight’s meal from the plan.', locale),
     });
     setRecoveryFlow({ kind: 'closed' });
     await refreshCurrentWeekAndSync(activeNonCooking);

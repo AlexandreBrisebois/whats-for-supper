@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { X, RotateCcw, Trash2 } from 'lucide-react';
 import { getTrashItems, restoreRecipe, purgeRecipe, type TrashItem } from '@/lib/api/recipes';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 
 interface RecycleBinSheetProps {
@@ -18,6 +19,7 @@ interface PinDialogState {
 }
 
 export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
+  const { locale } = useLocale();
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
   const [items, setItems] = useState<TrashItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -98,7 +100,11 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
         return {
           ...prev,
           isSubmitting: false,
-          error: t('recipes.purgeError', 'Incorrect PIN or permanent delete is not available.'),
+          error: t(
+            'recipes.purgeError',
+            'Incorrect PIN or permanent delete is not available.',
+            locale
+          ),
         };
       });
     }
@@ -113,20 +119,20 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
         ref={panelRef as React.RefObject<HTMLDivElement>}
         role="dialog"
         aria-modal="true"
-        aria-label={t('recipes.recycleBin', 'Recycle Bin')}
+        aria-label={t('recipes.recycleBin', 'Recycle Bin', locale)}
         onKeyDown={onKeyDown}
         className="w-full max-w-lg rounded-t-[2rem] border-t border-chrome-line bg-cream p-6 shadow-2xl max-h-[80vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-heading text-lg font-black tracking-tight text-ink-body">
-            {t('recipes.recycleBin', 'Recycle Bin')}
+            {t('recipes.recycleBin', 'Recycle Bin', locale)}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="flex h-12 w-12 items-center justify-center rounded-full bg-white border border-chrome-line text-ink-muted hover:bg-charcoal-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-            aria-label={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
           >
             <X size={20} />
           </button>
@@ -135,18 +141,20 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
         <div className="overflow-y-auto flex-1">
           {isLoading ? (
             <div className="flex h-32 items-center justify-center text-ink-muted text-sm">
-              {t('common.loading', 'Loading…')}
+              {t('common.loading', 'Loading…', locale)}
             </div>
           ) : loadError ? (
             <div className="py-6 text-sm text-ink-body">
-              <p role="alert">{t('recipes.trashLoadError', 'Could not load the Recycle Bin.')}</p>
+              <p role="alert">
+                {t('recipes.trashLoadError', 'Could not load the Recycle Bin.', locale)}
+              </p>
               <button
                 type="button"
                 data-testid="trash-retry"
                 onClick={() => setReadAttempt((attempt) => attempt + 1)}
                 className="mt-4 min-h-12 rounded-full bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active px-5 py-3 text-sm font-semibold text-cream-100"
               >
-                {t('common.retry', 'Retry')}
+                {t('common.retry', 'Retry', locale)}
               </button>
             </div>
           ) : (
@@ -156,7 +164,7 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
                   data-testid="trash-empty-state"
                   className="flex h-32 items-center justify-center text-center text-ink-muted text-sm"
                 >
-                  {t('recipes.trashEmpty', 'Your Recycle Bin is empty.')}
+                  {t('recipes.trashEmpty', 'Your Recycle Bin is empty.', locale)}
                 </li>
               ) : (
                 items.map((item) => (
@@ -167,14 +175,20 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
                   >
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <span className="font-bold text-ink-body truncate">
-                        {item.name ?? t('recipes.unknownRecipe', 'Unknown Recipe')}
+                        {item.name ?? t('recipes.unknownRecipe', 'Unknown Recipe', locale)}
                       </span>
                       <span className="text-xs text-ink-muted">
-                        {new Date(item.deletedAt).toLocaleDateString()}
+                        {new Date(item.deletedAt).toLocaleDateString(
+                          locale === 'fr' ? 'fr-CA' : 'en-CA'
+                        )}
                       </span>
                       {restoreErrors.has(item.id) && (
                         <p role="alert" className="text-sm font-medium text-hearth-ink">
-                          {t('recipes.restoreError', 'Could not restore this recipe. Try again.')}
+                          {t(
+                            'recipes.restoreError',
+                            'Could not restore this recipe. Try again.',
+                            locale
+                          )}
                         </p>
                       )}
                     </div>
@@ -188,7 +202,7 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
                         className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active px-4 py-2 text-xs font-semibold text-cream-100 shadow-sm disabled:opacity-50"
                       >
                         <RotateCcw size={12} />
-                        {t('recipes.restore', 'Restore')}
+                        {t('recipes.restore', 'Restore', locale)}
                       </button>
                       <button
                         type="button"
@@ -197,7 +211,7 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
                         className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-hearth-line bg-terracotta-50 px-4 py-2 text-xs font-semibold text-hearth-ink shadow-sm hover:bg-terracotta-100 transition-colors"
                       >
                         <Trash2 size={12} />
-                        {t('recipes.purge', 'Delete')}
+                        {t('recipes.purge', 'Delete', locale)}
                       </button>
                     </div>
                   </li>
@@ -217,7 +231,7 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
             data-testid="elevated-pin-dialog"
             role="dialog"
             aria-modal="true"
-            aria-label={t('recipes.confirmDelete', 'Permanently Delete Recipe')}
+            aria-label={t('recipes.confirmDelete', 'Permanently Delete Recipe', locale)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.stopPropagation();
@@ -229,12 +243,13 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="font-heading text-base font-black tracking-tight text-ink-body">
-              {t('recipes.confirmDelete', 'Permanently Delete Recipe')}
+              {t('recipes.confirmDelete', 'Permanently Delete Recipe', locale)}
             </h3>
             <p className="text-sm text-ink-muted">
               {t(
                 'recipes.confirmDeleteDescription',
-                'This action cannot be undone. Enter your PIN to confirm.'
+                'This action cannot be undone. Enter your PIN to confirm.',
+                locale
               )}
             </p>
             <input
@@ -244,7 +259,7 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
               onChange={(e) =>
                 setPinDialog((prev) => prev && { ...prev, pin: e.target.value, error: null })
               }
-              placeholder={t('recipes.pinPlaceholder', 'Enter PIN')}
+              placeholder={t('recipes.pinPlaceholder', 'Enter PIN', locale)}
               className="min-h-12 w-full rounded-2xl border border-chrome-line bg-white px-4 py-3 text-sm font-medium text-ink-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-terracotta/40"
               autoFocus
             />
@@ -260,7 +275,7 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
                 onClick={closePinDialog}
                 className="min-h-12 rounded-full border border-chrome-line bg-white px-4 py-2 text-sm font-semibold text-ink-muted hover:bg-charcoal-100 transition-colors"
               >
-                {t('common.cancel', 'Cancel')}
+                {t('common.cancel', 'Cancel', locale)}
               </button>
               <button
                 type="submit"
@@ -268,8 +283,8 @@ export function RecycleBinSheet({ onClose }: RecycleBinSheetProps) {
                 className="min-h-12 rounded-full bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active px-5 py-2 text-sm font-semibold text-cream-100 shadow-sm disabled:opacity-50 transition-colors"
               >
                 {pinDialog.isSubmitting
-                  ? t('common.deleting', 'Deleting…')
-                  : t('recipes.confirmDeleteButton', 'Delete Forever')}
+                  ? t('common.deleting', 'Deleting…', locale)
+                  : t('recipes.confirmDeleteButton', 'Delete Forever', locale)}
               </button>
             </div>
           </form>

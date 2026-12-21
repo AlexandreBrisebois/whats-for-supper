@@ -2,6 +2,7 @@ import { Share2, Star, UtensilsCrossed, X } from 'lucide-react';
 import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 import { ActionGearMenu } from '../ActionGearMenu';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { IngredientContext, PreviewPortions, Recipe } from '@/lib/api/recipes';
 import type { IngredientProjection } from '@/lib/api/generated/models/index';
 
@@ -60,6 +61,7 @@ export function RecipeDetailToolbar({
   onOpenIssueReview,
   onCloseDetail,
 }: RecipeDetailToolbarProps) {
+  const { locale } = useLocale();
   const { aiStatus } = useAiCapability();
   return (
     <>
@@ -82,10 +84,10 @@ export function RecipeDetailToolbar({
               ].join(' ')}
             >
               <UtensilsCrossed size={18} className="shrink-0" aria-hidden="true" />
-              <span>{t('home.cook', 'Cook')}</span>
+              <span>{t('home.cook', 'Cook', locale)}</span>
             </button>
           )}
-          <p className="sr-only">{t('recipes.detailTitle', 'Recipe detail')}</p>
+          <p className="sr-only">{t('recipes.detailTitle', 'Recipe detail', locale)}</p>
         </div>
         <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-[8px]">
           {!isLoading && recipe && !isEditing && (
@@ -94,13 +96,13 @@ export function RecipeDetailToolbar({
               data-testid={isCurrentGoto ? 'action-current-goto' : 'action-set-goto'}
               aria-label={
                 isCurrentGoto
-                  ? t('recipes.removeGoto', 'Remove from GOTO')
-                  : t('recipes.setGoto', 'Set as GOTO')
+                  ? t('recipes.removeGoto', 'Remove from GOTO', locale)
+                  : t('recipes.setGoto', 'Set as GOTO', locale)
               }
               title={
                 isCurrentGoto
-                  ? t('recipes.removeGoto', 'Remove from GOTO')
-                  : t('recipes.setGoto', 'Set as GOTO')
+                  ? t('recipes.removeGoto', 'Remove from GOTO', locale)
+                  : t('recipes.setGoto', 'Set as GOTO', locale)
               }
               aria-pressed={isCurrentGoto}
               onClick={onToggleGoto}
@@ -119,7 +121,7 @@ export function RecipeDetailToolbar({
                 fill={isCurrentGoto ? 'currentColor' : 'none'}
                 strokeWidth={isCurrentGoto ? 2.8 : 2.4}
               />
-              <span>GOTO</span>
+              <span>{t('recipes.filterGoto', 'GOTO', locale)}</span>
             </button>
           )}
 
@@ -127,8 +129,8 @@ export function RecipeDetailToolbar({
             <button
               type="button"
               data-testid="recipe-share-btn"
-              aria-label={t('recipes.shareRecipe', 'Share recipe')}
-              title={t('recipes.shareRecipe', 'Share recipe')}
+              aria-label={t('recipes.shareRecipe', 'Share recipe', locale)}
+              title={t('recipes.shareRecipe', 'Share recipe', locale)}
               onClick={onShareRecipe}
               disabled={isSharingRecipe}
               className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-charcoal/5"
@@ -156,8 +158,8 @@ export function RecipeDetailToolbar({
           <button
             type="button"
             data-testid="action-close-sheet"
-            aria-label={t('common.close', 'Close')}
-            title={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
+            title={t('common.close', 'Close', locale)}
             onClick={onCloseDetail}
             className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-charcoal/5 text-icon-affordance hover:text-ink-body transition hover:bg-charcoal/10 focus-visible:outline-2 focus-visible:outline-ink-body"
           >
@@ -180,7 +182,7 @@ export function RecipeDetailToolbar({
           data-testid="recipe-reindex-status"
           className="mx-6 mt-4 rounded-2xl border border-garden-line bg-sage-50 px-4 py-3 text-sm font-bold text-garden-ink"
         >
-          {t('recipes.reindexQueued', 'Queued for search reindex.')}
+          {t('recipes.reindexQueued', 'Queued for search reindex.', locale)}
         </p>
       )}
       {reindexFeedback === 'error' && (
@@ -189,7 +191,11 @@ export function RecipeDetailToolbar({
           data-testid="recipe-reindex-error"
           className="mx-6 mt-4 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm font-medium text-hearth-ink"
         >
-          {t('recipes.reindexError', 'Could not queue search reindex for this recipe. Try again.')}
+          {t(
+            'recipes.reindexError',
+            'Could not queue search reindex for this recipe. Try again.',
+            locale
+          )}
         </p>
       )}
     </>

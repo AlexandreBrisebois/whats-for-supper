@@ -2,8 +2,9 @@
 
 import React from 'react';
 import { Sparkles, Search, Trash2, RefreshCw, CalendarCheck, Plus, Users } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { PivotSheetShell, SheetMealContext } from '@/components/ui/PivotSheetShell';
-import { getLocale, t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import {
   HostingPivotSheetContent,
@@ -30,10 +31,10 @@ interface PlanningPivotSheetProps {
   hosting?: HostingPivotOptions | null;
 }
 
-function formatPivotWeekday(date: string | undefined, dayIndex: number): string {
-  const locale = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
+function formatPivotWeekday(date: string | undefined, dayIndex: number, locale: Locale): string {
+  const intlLocale = locale === 'fr' ? 'fr-CA' : 'en-CA';
   const target = date ? new Date(`${date}T12:00:00Z`) : new Date(Date.UTC(2026, 0, 5 + dayIndex));
-  return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(target);
+  return new Intl.DateTimeFormat(intlLocale, { weekday: 'long', timeZone: 'UTC' }).format(target);
 }
 
 export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
@@ -54,18 +55,24 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
   isNonCooking = false,
   hosting = null,
 }) => {
+  const { locale } = useLocale();
   if (!isOpen) return null;
 
   const isMultiDish = hasRecipe && !isNonCooking && (dishCount ?? 1) > 1;
-  const weekdayLabel = formatPivotWeekday(date, dayIndex);
+  const weekdayLabel = formatPivotWeekday(date, dayIndex, locale);
   const removeTitle = isNonCooking
-    ? t('planner.clearDay', 'Remove supper plan')
+    ? t('planner.clearDay', 'Remove supper plan', locale)
     : isMultiDish
-      ? tWithVars('planner.clearMeal', "Clear {{day}}'s meal ({{count}} dishes)", {
-          day: weekdayLabel,
-          count: dishCount!,
-        })
-      : t('planner.removeRecipeAction', 'Remove recipe');
+      ? tWithVars(
+          'planner.clearMeal',
+          "Clear {{day}}'s meal ({{count}} dishes)",
+          {
+            day: weekdayLabel,
+            count: dishCount!,
+          },
+          locale
+        )
+      : t('planner.removeRecipeAction', 'Remove recipe', locale);
 
   const removeAction = hasRecipe && (
     <PivotActionRow
@@ -76,8 +83,8 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
       title={removeTitle}
       subtitle={
         isNonCooking || isMultiDish
-          ? t('planner.leaveDayUnplanned', 'Leave this day unplanned')
-          : 'Clear this slot'
+          ? t('planner.leaveDayUnplanned', 'Leave this day unplanned', locale)
+          : t('planner.clearSlotFallback', 'Clear this slot', locale)
       }
       showChevron={false}
     />
@@ -90,17 +97,20 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
       ? tWithVars(
           extraDishCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
           extraDishCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-          { name: recipeName, count: extraDishCount }
+          { name: recipeName, count: extraDishCount },
+          locale
         )
       : recipeName;
   const contextSubtitle = isMultiDish
-    ? t('planner.chooseMealPathSubtitle', 'Choose how to replace or clear this meal')
-    : t('planner.choosePathSubtitle', 'Choose how to replace or remove this recipe');
+    ? t('planner.chooseMealPathSubtitle', 'Choose how to replace or clear this meal', locale)
+    : t('planner.choosePathSubtitle', 'Choose how to replace or remove this recipe', locale);
 
   return (
     <PivotSheetShell
-      eyebrow={t('planner.choosePathLabel', 'Planner options')}
-      subtitle={date ? <time dateTime={date}>{formatSupperPlanDate(date)}</time> : undefined}
+      eyebrow={t('planner.choosePathLabel', 'Planner options', locale)}
+      subtitle={
+        date ? <time dateTime={date}>{formatSupperPlanDate(date, locale)}</time> : undefined
+      }
       onClose={onClose}
       panelTestId="pivot-sheet"
       backdropTestId="pivot-sheet-backdrop"
@@ -114,7 +124,9 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
             <SheetMealContext
               testId="pivot-meal-context"
               eyebrow={
-                isMultiDish ? t('planner.changeSupperPlans', 'Change supper plans') : undefined
+                isMultiDish
+                  ? t('planner.changeSupperPlans', 'Change supper plans', locale)
+                  : undefined
               }
               title={contextTitle}
               subtitle={contextSubtitle}
@@ -123,14 +135,14 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
             <div>
               <h3 className="font-heading text-xl font-extrabold leading-tight tracking-tight text-ink-body">
                 {isNonCooking || isMultiDish
-                  ? t('planner.changeSupperPlans', 'Change supper plans')
+                  ? t('planner.changeSupperPlans', 'Change supper plans', locale)
                   : hasRecipe
-                    ? t('planner.choosePathTitle', 'Change this recipe')
-                    : t('planner.planSupper', 'Plan supper')}
+                    ? t('planner.choosePathTitle', 'Change this recipe', locale)
+                    : t('planner.planSupper', 'Plan supper', locale)}
               </h3>
               <p className="mt-1 text-xs font-medium text-ink-muted">
                 {!hasRecipe || isNonCooking
-                  ? t('planner.supperOptionsSubtitle', 'Choose what works for this day')
+                  ? t('planner.supperOptionsSubtitle', 'Choose what works for this day', locale)
                   : contextSubtitle}
               </p>
               <hr className="my-3.5 border-0 border-t border-chrome-line" />
@@ -144,10 +156,11 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
                 onClick={onAddDish}
                 tone="hearth-bordered"
                 icon={<Plus size={20} aria-hidden="true" />}
-                title={t('planner.addDish', 'Add a dish')}
+                title={t('planner.addDish', 'Add a dish', locale)}
                 subtitle={t(
                   'planner.addDishSubtitle',
-                  'Add a side, salad, dessert, or another dish'
+                  'Add a side, salad, dessert, or another dish',
+                  locale
                 )}
               />
             )}
@@ -157,8 +170,8 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
                 onClick={onPlanLater}
                 tone="garden"
                 icon={<RefreshCw size={20} aria-hidden="true" />}
-                title={t('home.saveForNextWeek', 'Save for Next Week')}
-                subtitle={t('home.moveFirstSlot', 'Moves to the first open slot')}
+                title={t('home.saveForNextWeek', 'Save for Next Week', locale)}
+                subtitle={t('home.moveFirstSlot', 'Moves to the first open slot', locale)}
               />
             )}
 
@@ -167,8 +180,12 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
               onClick={onQuickFind}
               tone="sunlight"
               icon={<Sparkles size={20} aria-hidden="true" />}
-              title={t('planner.quickFindAction', 'Suggestions')}
-              subtitle={t('planner.quickFindDescription', 'Browse up to 5 recipe suggestions')}
+              title={t('planner.quickFindAction', 'Suggestions', locale)}
+              subtitle={t(
+                'planner.quickFindDescription',
+                'Browse up to 5 recipe suggestions',
+                locale
+              )}
             />
 
             <PivotActionRow
@@ -176,8 +193,8 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
               onClick={onSearchLibrary}
               tone="hearth"
               icon={<Search size={20} aria-hidden="true" />}
-              title={t('planner.searchLibraryAction', 'Search library')}
-              subtitle="Browse your collection"
+              title={t('planner.searchLibraryAction', 'Search library', locale)}
+              subtitle={t('planner.browseCollectionSubtitle', 'Browse your collection', locale)}
             />
 
             {onHosting && (
@@ -186,8 +203,8 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
                 onClick={onHosting}
                 tone="sunlight"
                 icon={<Users size={20} aria-hidden="true" />}
-                title={t('hostingHost.wereHosting', "We're hosting")}
-                subtitle={t('hostingHost.pivotSubtitle', 'Invite guests to vote on a menu')}
+                title={t('hostingHost.wereHosting', "We're hosting", locale)}
+                subtitle={t('hostingHost.pivotSubtitle', 'Invite guests to vote on a menu', locale)}
               />
             )}
 
@@ -200,10 +217,14 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
                 icon={<CalendarCheck size={20} aria-hidden="true" />}
                 title={
                   isNonCooking
-                    ? t('planner.editSupperPlan', 'Edit supper plan')
-                    : t('planner.noCooking', 'Other plans')
+                    ? t('planner.editSupperPlan', 'Edit supper plan', locale)
+                    : t('planner.noCooking', 'Other plans', locale)
                 }
-                subtitle={t('planner.otherPlansSubtitle', 'Take out, eat out, or add your own')}
+                subtitle={t(
+                  'planner.otherPlansSubtitle',
+                  'Take out, eat out, or add your own',
+                  locale
+                )}
               />
             )}
             {isNonCooking && removeAction}

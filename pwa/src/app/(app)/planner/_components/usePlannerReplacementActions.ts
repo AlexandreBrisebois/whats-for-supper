@@ -1,6 +1,7 @@
 'use client';
 
 import type { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { buildHostingPlannerReturnUrl } from '@/app/(app)/recipes/experience/recipesSearchHelpers';
 import { addHostingCandidate, newHostingMutationId } from '@/lib/api/hosting';
 import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
@@ -53,6 +54,7 @@ export function usePlannerReplacementActions({
   closeIfCurrent,
   router,
 }: UsePlannerReplacementActionsParams) {
+  const { locale } = useLocale();
   const recovery = useReplacementRecovery({
     slot: pendingRecovery?.slot,
     recipe: pendingRecovery?.recipe,
@@ -108,7 +110,11 @@ export function usePlannerReplacementActions({
         } catch {
           useUiStore.getState().addToast({
             type: 'error',
-            message: t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'),
+            message: t(
+              'hostingHost.addCandidateFailed',
+              'Could not add this dish. Try again.',
+              locale
+            ),
           });
           return;
         }
@@ -139,15 +145,30 @@ export function usePlannerReplacementActions({
         message:
           slot.status === 2
             ? slot.preparation?.preparedOn
-              ? tWithVars('recipes.alreadyCookedOn', 'Prepared on {{date}}', {
-                  date: formatShortSupperPlanDate(slot.preparation.preparedOn.toString()),
-                })
-              : tWithVars('recipes.preparedForDate', 'Prepared for {{date}}', {
-                  date: formatShortSupperPlanDate(slot.date),
-                })
-            : tWithVars('recipes.votingOpenOn', 'Your household is still voting on {{date}}.', {
-                date: formatShortSupperPlanDate(slot.date),
-              }),
+              ? tWithVars(
+                  'recipes.alreadyCookedOn',
+                  'Prepared on {{date}}',
+                  {
+                    date: formatShortSupperPlanDate(slot.preparation.preparedOn.toString(), locale),
+                  },
+                  locale
+                )
+              : tWithVars(
+                  'recipes.preparedForDate',
+                  'Prepared for {{date}}',
+                  {
+                    date: formatShortSupperPlanDate(slot.date, locale),
+                  },
+                  locale
+                )
+            : tWithVars(
+                'recipes.votingOpenOn',
+                'Your household is still voting on {{date}}.',
+                {
+                  date: formatShortSupperPlanDate(slot.date, locale),
+                },
+                locale
+              ),
       });
       closeIfCurrent((current) => current.kind === 'chooseDay');
       return;
@@ -215,7 +236,11 @@ export function usePlannerReplacementActions({
     ) {
       useUiStore.getState().addToast({
         type: 'error',
-        message: t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.'),
+        message: t(
+          'recipes.planChanged',
+          'Your plan changed. Review the selected day in Planner.',
+          locale
+        ),
       });
       closeIfCurrent((current) => current.kind === 'chooseDay');
       return;
@@ -249,7 +274,11 @@ export function usePlannerReplacementActions({
         .catch(() => {});
       useUiStore.getState().addToast({
         type: 'error',
-        message: t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.'),
+        message: t(
+          'recipes.planChanged',
+          'Your plan changed. Review the selected day in Planner.',
+          locale
+        ),
       });
       closeIfCurrent((current) => current.kind === 'chooseDay');
     }

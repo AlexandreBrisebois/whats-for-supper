@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   isDietaryRestrictionsValid,
   normalizeDietaryRestrictions,
@@ -17,7 +18,7 @@ import {
   type HostingOverviewDto,
 } from '@/lib/api/hosting';
 import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
-import { t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 import type { SetupGuestRow, SetupMemberRow } from './types';
 
 function applyDietaryDraft<
@@ -27,7 +28,7 @@ function applyDietaryDraft<
     dietaryRestrictionsFrom: string | null;
     dietaryError: string | null;
   },
->(row: T, nextValue: string): T {
+>(row: T, nextValue: string, locale: Locale): T {
   const tooLong = !isDietaryRestrictionsValid(nextValue);
   return {
     ...row,
@@ -35,7 +36,7 @@ function applyDietaryDraft<
     dietaryRestrictionsFrom:
       nextValue === row.savedDietaryRestrictions ? row.dietaryRestrictionsFrom : null,
     dietaryError: tooLong
-      ? t('hostingHost.dietaryTooLong', 'Keep dietary restrictions under 200 characters')
+      ? t('hostingHost.dietaryTooLong', 'Keep dietary restrictions under 200 characters', locale)
       : null,
   };
 }
@@ -83,6 +84,7 @@ export function useSetupParticipants({
   setPendingRemoveGuestId,
   onEditSaveStatus,
 }: UseSetupParticipantsOptions) {
+  const { locale } = useLocale();
   const [guestDraft, setGuestDraft] = useState('');
   const [pastGuestsOpen, setPastGuestsOpen] = useState(false);
   const focusDietaryTestIdRef = useRef<string | null>(null);
@@ -132,7 +134,7 @@ export function useSetupParticipants({
 
   const handleAddGuest = async () => {
     if (mutating || savingAction) return;
-    const check = validateGuestName(guestDraft, existingNamesForValidation);
+    const check = validateGuestName(guestDraft, existingNamesForValidation, locale);
     if (!check.ok) {
       setGuestError(check.error);
       return;
@@ -173,14 +175,19 @@ export function useSetupParticipants({
       if (getApiErrorStatus(error) === 409) {
         setGuestError(
           getHostingErrorMessage(error) ??
-            tWithVars('hostingHost.guestNameDuplicate', '{{name}} is already on the list', {
-              name: check.name,
-            })
+            tWithVars(
+              'hostingHost.guestNameDuplicate',
+              '{{name}} is already on the list',
+              {
+                name: check.name,
+              },
+              locale
+            )
         );
       } else {
         setGuestError(
           getHostingErrorMessage(error) ??
-            t('hostingHost.guestModifyError', 'Could not update guest list. Try again.')
+            t('hostingHost.guestModifyError', 'Could not update guest list. Try again.', locale)
         );
       }
     } finally {
@@ -215,7 +222,7 @@ export function useSetupParticipants({
       onEditSaveStatus?.('error');
       setSaveError(
         getHostingErrorMessage(error) ??
-          t('hostingHost.guestModifyError', 'Could not update guest list. Try again.')
+          t('hostingHost.guestModifyError', 'Could not update guest list. Try again.', locale)
       );
     } finally {
       setMutating(false);
@@ -242,7 +249,7 @@ export function useSetupParticipants({
       onEditSaveStatus?.('error');
       setSaveError(
         getHostingErrorMessage(error) ??
-          t('hostingHost.guestModifyError', 'Could not update guest list. Try again.')
+          t('hostingHost.guestModifyError', 'Could not update guest list. Try again.', locale)
       );
     } finally {
       setMutating(false);
@@ -251,13 +258,15 @@ export function useSetupParticipants({
 
   const handleMemberDietaryChange = (familyMemberId: string, nextValue: string) => {
     setMembers((prev) =>
-      prev.map((m) => (m.familyMemberId === familyMemberId ? applyDietaryDraft(m, nextValue) : m))
+      prev.map((m) =>
+        m.familyMemberId === familyMemberId ? applyDietaryDraft(m, nextValue, locale) : m
+      )
     );
   };
 
   const handleGuestDietaryChange = (localId: string, nextValue: string) => {
     setGuests((prev) =>
-      prev.map((g) => (g.localId === localId ? applyDietaryDraft(g, nextValue) : g))
+      prev.map((g) => (g.localId === localId ? applyDietaryDraft(g, nextValue, locale) : g))
     );
   };
 
@@ -294,7 +303,11 @@ export function useSetupParticipants({
       onEditSaveStatus?.('error');
       const message =
         getHostingErrorMessage(error) ??
-        t('hostingHost.dietarySaveError', 'Could not save dietary restrictions. Try again.');
+        t(
+          'hostingHost.dietarySaveError',
+          'Could not save dietary restrictions. Try again.',
+          locale
+        );
       updateParticipantRow(kind, idKey, (row) => ({
         ...row,
         dietaryError: message,
@@ -359,7 +372,7 @@ export function useSetupParticipants({
       }
       const message =
         getHostingErrorMessage(error) ??
-        t('hostingHost.guestModifyError', 'Could not update guest list. Try again.');
+        t('hostingHost.guestModifyError', 'Could not update guest list. Try again.', locale);
       setSaveError(message);
       setGuestError(message);
     } finally {
@@ -369,7 +382,11 @@ export function useSetupParticipants({
 
   const validateAllDietaryFields = (): boolean => {
     let valid = true;
-    const msg = t('hostingHost.dietaryTooLong', 'Keep dietary restrictions under 200 characters');
+    const msg = t(
+      'hostingHost.dietaryTooLong',
+      'Keep dietary restrictions under 200 characters',
+      locale
+    );
     setMembers((prev) =>
       prev.map((m) => {
         if (!m.included || isDietaryRestrictionsValid(m.dietaryRestrictions)) return m;

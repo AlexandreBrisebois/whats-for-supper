@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Guid } from '@microsoft/kiota-abstractions';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { prepareSupper } from '@/lib/api/supper-servings';
 import { CalendarUnavailableError } from '@/lib/deployment-calendar';
 import { getIngredientProjection } from '@/lib/api/recipes';
@@ -87,6 +88,7 @@ export function useCooksModeCompletionAndIssues({
   onClose,
   onCooked,
 }: UseCooksModeCompletionAndIssuesOptions) {
+  const { locale } = useLocale();
   const [showCelebration, setShowCelebration] = useState(false);
   const [postDishState, setPostDishState] = useState<PostDishState>(null);
   const [isCompleting, setIsCompleting] = useState(false);
@@ -192,7 +194,8 @@ export function useCooksModeCompletionAndIssues({
         setCompletionError(
           t(
             'cook.preparationReviewFailed',
-            'Could not review this supper. Your cooking work is kept.'
+            'Could not review this supper. Your cooking work is kept.',
+            locale
           )
         );
     } finally {
@@ -212,7 +215,7 @@ export function useCooksModeCompletionAndIssues({
     setIsCompleting(true);
     setCompletionError(null);
     const displayName =
-      recipeDetails?.name || recipeName || t('cook.untitledRecipe', 'Untitled Recipe');
+      recipeDetails?.name || recipeName || t('cook.untitledRecipe', 'Untitled Recipe', locale);
     try {
       if (ingredientContext?.context === 'assigned') {
         const handleRemovedElsewhere = async () => {
@@ -244,7 +247,8 @@ export function useCooksModeCompletionAndIssues({
           throw new PreparationReviewError(
             t(
               'cook.reviewPreparation',
-              'Review the current supper and quantities before preparing it.'
+              'Review the current supper and quantities before preparing it.',
+              locale
             )
           );
         const request: PrepareSupperRequest = uncertainPreparation.current ?? {
@@ -266,7 +270,8 @@ export function useCooksModeCompletionAndIssues({
             throw new PreparationReviewError(
               t(
                 'cook.preparationUnconfirmed',
-                'Preparation could not be confirmed. Review this supper before trying again.'
+                'Preparation could not be confirmed. Review this supper before trying again.',
+                locale
               )
             );
           }
@@ -359,7 +364,11 @@ export function useCooksModeCompletionAndIssues({
       setCompletionError(
         error instanceof CalendarUnavailableError || error instanceof PreparationReviewError
           ? error.message
-          : t('cook.completionFailed', 'Could not save cooking completion. Please try again.')
+          : t(
+              'cook.completionFailed',
+              'Could not save cooking completion. Please try again.',
+              locale
+            )
       );
     }
   };

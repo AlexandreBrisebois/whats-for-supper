@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { PencilLine, Utensils } from 'lucide-react';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { useWeekStore } from '@/store/weekStore';
-import { t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 
 export interface UnlistedMealItem {
   id: string;
@@ -13,7 +13,8 @@ export interface UnlistedMealItem {
 }
 
 function collectUnlistedMeals(
-  schedule: ReturnType<typeof useWeekStore.getState>['schedule']
+  schedule: ReturnType<typeof useWeekStore.getState>['schedule'],
+  locale: Locale
 ): UnlistedMealItem[] {
   const seen = new Set<string>();
   const result: UnlistedMealItem[] = [];
@@ -24,7 +25,7 @@ function collectUnlistedMeals(
     seen.add(id);
     result.push({
       id,
-      name: name?.trim() || t('cook.untitledRecipe', 'Untitled Recipe'),
+      name: name?.trim() || t('cook.untitledRecipe', 'Untitled Recipe', locale),
     });
   };
 
@@ -48,7 +49,7 @@ export function UnlistedMealIngredientsNotice() {
   const { locale } = useLocale();
   const schedule = useWeekStore((state) => state.schedule);
 
-  const meals = useMemo(() => collectUnlistedMeals(schedule), [schedule]);
+  const meals = useMemo(() => collectUnlistedMeals(schedule, locale), [schedule, locale]);
 
   if (meals.length === 0) return null;
 

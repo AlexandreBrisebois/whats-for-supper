@@ -55,7 +55,11 @@
     "openMemberMenu": "Open member menu",
     "selectMember": "Select member",
     "settings": "Settings",
-    "settingsSubtitle": "Family & app preferences"
+    "settingsSubtitle": "Family & app preferences",
+    "buildVersion": "Build {{version}}",
+    "familyMembersAria": "Family members",
+    "selectedMemberSrOnly": "Selected family member",
+    "hideAddMemberFormAria": "Hide add member form"
   },
   "settings": {
     "failedCaptures": "Failed captures",
@@ -132,5 +136,16 @@
     "fillQueued": "Queued {{count}} unfinished recipes to fill in overnight.",
     "fillNone": "All recipes are already filled in.",
     "fillError": "Could not queue unfinished recipes right now."
+  },
+  "inviteDialog": {
+    "title": "Invite {{name}}",
+    "subtitle": "Share this link with your family",
+    "shareTitle": "Join {{name}} on What's for Supper",
+    "shareText": "Tap this link to join our household cookbook:",
+    "closeAria": "Close invite dialog",
+    "generatingLink": "Generating link…",
+    "linkCopied": "Link copied!",
+    "copy": "Copy",
+    "share": "Share"
   }
 }

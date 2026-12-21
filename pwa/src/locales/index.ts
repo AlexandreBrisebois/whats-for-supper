@@ -25,6 +25,12 @@ export type { Locale };
 
 export const LOCALE_KEY = 'locale';
 
+let activeLocaleOverride: Locale | null = null;
+
+export function setActiveLocale(locale: Locale | null): void {
+  activeLocaleOverride = locale;
+}
+
 function mergeTranslations(...tables: Array<Record<string, unknown>>): Record<string, unknown> {
   return tables.reduce<Record<string, unknown>>((merged, table) => {
     for (const [key, value] of Object.entries(table)) {
@@ -78,6 +84,9 @@ const translations: Record<Locale, Record<string, unknown>> = {
 
 export function getLocale(): Locale {
   if (typeof window === 'undefined') return DEFAULT_LOCALE;
+  if (activeLocaleOverride === 'en' || activeLocaleOverride === 'fr') {
+    return activeLocaleOverride;
+  }
 
   try {
     const stored = localStorage.getItem(LOCALE_KEY) as Locale | null;
@@ -97,6 +106,9 @@ export function shareLocaleWithServer(locale: Locale): void {
 
 export function setLocale(locale: Locale): void {
   if (typeof window === 'undefined') return;
+  if (activeLocaleOverride !== null) {
+    activeLocaleOverride = locale;
+  }
   shareLocaleWithServer(locale);
   try {
     localStorage.setItem(LOCALE_KEY, locale);

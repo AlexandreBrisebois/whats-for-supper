@@ -201,7 +201,7 @@ export function TonightSecondaryDishes({
                       'cook.preparedOn',
                       'Prepared {{date}}',
                       {
-                        date: formatSupperPlanDate(prepDate),
+                        date: formatSupperPlanDate(prepDate, locale),
                       },
                       locale
                     )}

@@ -6,6 +6,7 @@ import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { formatWeekdayForSupper, type AddOrReplacePrimary } from './addOrReplace';
 import { RecipeThumb } from './RecipeThumb';
 
@@ -44,19 +45,30 @@ export function AddOrReplaceSheet({
   onChooseAnotherDay,
   onClose,
 }: AddOrReplaceSheetProps) {
+  const { locale } = useLocale();
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
   useOverlayBackDismiss({ onDismiss: onClose });
-  const weekday = formatWeekdayForSupper(date);
-  const fullDate = formatSupperPlanDate(date);
-  const displayName = recipeName.trim() || t('recipes.unknownRecipe', 'Unknown Recipe');
+  const weekday = formatWeekdayForSupper(date, locale);
+  const fullDate = formatSupperPlanDate(date, locale);
+  const displayName = recipeName.trim() || t('recipes.unknownRecipe', 'Unknown Recipe', locale);
 
-  const addLabel = t('recipes.addToDaySupper', 'Add to the meal');
-  const replaceLabel = tWithVars('recipes.replaceDaySupper', "Replace {{day}}'s supper", {
-    day: weekday,
-  });
-  const openDayLabel = tWithVars('recipes.openWeekdayInPlanner', 'Open {{day}} in Planner', {
-    day: weekday,
-  });
+  const addLabel = t('recipes.addToDaySupper', 'Add to the meal', locale);
+  const replaceLabel = tWithVars(
+    'recipes.replaceDaySupper',
+    "Replace {{day}}'s supper",
+    {
+      day: weekday,
+    },
+    locale
+  );
+  const openDayLabel = tWithVars(
+    'recipes.openWeekdayInPlanner',
+    'Open {{day}} in Planner',
+    {
+      day: weekday,
+    },
+    locale
+  );
 
   const actionButtonClass =
     'min-h-[48px] h-auto w-full justify-center whitespace-normal break-words px-4 py-3 text-center leading-snug';
@@ -131,7 +143,12 @@ export function AddOrReplaceSheet({
                 id="add-or-replace-title"
                 className="min-w-0 break-words font-heading text-xl font-bold text-ink-body"
               >
-                {tWithVars('recipes.addOrReplaceTitle', 'Plan {{recipe}}', { recipe: displayName })}
+                {tWithVars(
+                  'recipes.addOrReplaceTitle',
+                  'Plan {{recipe}}',
+                  { recipe: displayName },
+                  locale
+                )}
               </h2>
               <p className="mt-1 break-words text-sm font-medium text-ink-muted">{fullDate}</p>
             </div>
@@ -139,7 +156,7 @@ export function AddOrReplaceSheet({
           <button
             type="button"
             data-testid="add-or-replace-close"
-            aria-label={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
             onClick={onClose}
             className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
@@ -150,7 +167,7 @@ export function AddOrReplaceSheet({
         {mealSummary && (
           <div className="mt-3 rounded-2xl border border-chrome-line bg-white px-3.5 py-2.5">
             <p className="text-xs font-semibold text-ink-muted">
-              {t('recipes.currentlyPlanned', 'Currently planned')}
+              {t('recipes.currentlyPlanned', 'Currently planned', locale)}
             </p>
             <div className="mt-1.5 flex items-center gap-2.5">
               <RecipeThumb image={mealImage} size="sm" />
@@ -169,7 +186,8 @@ export function AddOrReplaceSheet({
               {
                 recipe: displayName,
                 day: weekday,
-              }
+              },
+              locale
             )}
           </p>
         )}
@@ -185,7 +203,7 @@ export function AddOrReplaceSheet({
 
         {submitting && (
           <p role="status" className="mt-3 text-sm font-medium text-ink-muted">
-            {t('common.saving', 'Saving')}
+            {t('common.saving', 'Saving', locale)}
           </p>
         )}
 
@@ -213,7 +231,7 @@ export function AddOrReplaceSheet({
               className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-semibold text-ink-muted hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-60"
             >
               <ArrowLeft size={16} aria-hidden="true" />
-              <span>{t('recipes.chooseAnotherDay', 'Choose another day')}</span>
+              <span>{t('recipes.chooseAnotherDay', 'Choose another day', locale)}</span>
             </button>
           )}
         </div>

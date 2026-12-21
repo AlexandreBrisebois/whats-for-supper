@@ -9,11 +9,13 @@ import {
   type CalendarContext,
 } from '@/lib/deployment-calendar';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { buildRecipesEntryContext, plannerDayName } from './recipesSearchHelpers';
 
 export type HostingLoadState = 'idle' | 'loading' | 'ready' | 'locked' | 'notFound' | 'error';
 
 export function useRecipesUrlPlanningContext(searchParams: Pick<URLSearchParams, 'get' | 'has'>) {
+  const { locale } = useLocale();
   const addToDay = searchParams.get('addToDay');
   const weekOffset = searchParams.get('weekOffset');
   const addDishIntent = searchParams.get('intent') === 'addDish';
@@ -123,8 +125,8 @@ export function useRecipesUrlPlanningContext(searchParams: Pick<URLSearchParams,
       Number.isFinite(targetInstant) &&
       targetDate.getUTCFullYear() >= 1 &&
       targetDate.getUTCFullYear() <= 9999
-      ? formatSupperPlanDate(targetDate.toISOString().slice(0, 10))
-      : (plannerDayName(addToDay) ?? t('recipes.chooseDay', 'Choose a day'))
+      ? formatSupperPlanDate(targetDate.toISOString().slice(0, 10), locale)
+      : (plannerDayName(addToDay, locale) ?? t('recipes.chooseDay', 'Choose a day', locale))
     : null;
 
   useEffect(() => {

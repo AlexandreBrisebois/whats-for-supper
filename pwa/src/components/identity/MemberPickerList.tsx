@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import { Check } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 
 export interface MemberPickerMember {
@@ -36,6 +37,7 @@ export function MemberPickerList<T extends MemberPickerMember>({
   getOptionTestId,
   className = '',
 }: MemberPickerListProps<T>) {
+  const { locale } = useLocale();
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function MemberPickerList<T extends MemberPickerMember>({
               {isSelected && (
                 <>
                   <span className="sr-only">
-                    {t('profile.currentMember', 'Current family member')}
+                    {t('profile.currentMember', 'Current family member', locale)}
                   </span>
                   <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-hearth-ink" />
                 </>

@@ -1,6 +1,7 @@
 import { ArrowRightLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { RecipeDetailPlanningProps } from '../RecipeDetailSheet';
 
 export interface RecipePlanningActionsDockProps {
@@ -20,6 +21,7 @@ export function RecipePlanningActionsDock({
   actionError,
   onUseRecipe,
 }: RecipePlanningActionsDockProps) {
+  const { locale } = useLocale();
   const {
     plannerDayLabel = null,
     planningNeedsCheck = false,
@@ -39,8 +41,8 @@ export function RecipePlanningActionsDock({
     onOpenPlannedDay,
   } = planning ?? {};
   const primaryActionLabel = plannerDayLabel
-    ? tWithVars('recipes.planForDay', 'Plan for {{day}}', { day: plannerDayLabel })
-    : t('recipes.cookThis', 'Cook This');
+    ? tWithVars('recipes.planForDay', 'Plan for {{day}}', { day: plannerDayLabel }, locale)
+    : t('recipes.cookThis', 'Cook This', locale);
   const hasDatedAction = Boolean(plannerDayLabel || planningEnabled || sourceDayLabel);
   const isConfirmedPlanned = Boolean(plannedDayLabel && onOpenPlannedDay);
 
@@ -83,7 +85,7 @@ export function RecipePlanningActionsDock({
             disabled={departureBlocked}
             className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center rounded-xl bg-hearth-fill px-[16px] py-[12px] text-center text-sm font-semibold text-white whitespace-normal break-words hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-60"
           >
-            {t('recipes.plan', 'Plan')}
+            {t('recipes.plan', 'Plan', locale)}
           </button>
         )}
         {isConfirmedPlanned ? (
@@ -92,15 +94,25 @@ export function RecipePlanningActionsDock({
             data-testid="action-planned"
             onClick={onOpenPlannedDay}
             disabled={departureBlocked}
-            aria-label={tWithVars('recipes.openPlannedDay', 'Planned for {{day}}. Open Planner', {
-              day: plannedDayLabel!,
-            })}
+            aria-label={tWithVars(
+              'recipes.openPlannedDay',
+              'Planned for {{day}}. Open Planner',
+              {
+                day: plannedDayLabel!,
+              },
+              locale
+            )}
             className="inline-flex min-h-[48px] min-w-0 flex-1 items-center justify-center rounded-xl border border-chrome-line bg-white px-[16px] py-[12px] text-center text-sm font-semibold text-ink-body whitespace-normal break-words shadow-sm hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-60"
           >
             <span className="min-w-0 break-words">
-              {tWithVars('recipes.plannedForDay', 'Planned for {{day}}', {
-                day: plannedDayLabel!,
-              })}
+              {tWithVars(
+                'recipes.plannedForDay',
+                'Planned for {{day}}',
+                {
+                  day: plannedDayLabel!,
+                },
+                locale
+              )}
             </span>
           </button>
         ) : hasDatedAction && !sourceDayLabel ? (
@@ -113,11 +125,11 @@ export function RecipePlanningActionsDock({
           >
             <span className="min-w-0 break-words">
               {isSavingAction
-                ? t('common.saving', 'Saving')
+                ? t('common.saving', 'Saving', locale)
                 : planningNeedsCheck
-                  ? t('recipes.retryPlanCheck', 'Retry check')
+                  ? t('recipes.retryPlanCheck', 'Retry check', locale)
                   : planningLoading
-                    ? t('common.loading', 'Loading…')
+                    ? t('common.loading', 'Loading…', locale)
                     : (planningActionLabel ?? primaryActionLabel)}
             </span>
           </button>
@@ -131,8 +143,8 @@ export function RecipePlanningActionsDock({
           >
             <span className="min-w-0 break-words">
               {planningLoading
-                ? t('common.loading', 'Loading…')
-                : (planningActionLabel ?? t('recipes.retryPlanCheck', 'Retry check'))}
+                ? t('common.loading', 'Loading…', locale)
+                : (planningActionLabel ?? t('recipes.retryPlanCheck', 'Retry check', locale))}
             </span>
           </button>
         ) : null}
@@ -151,8 +163,8 @@ export function RecipePlanningActionsDock({
           <button
             type="button"
             data-testid="action-change-day"
-            aria-label={t('recipes.changeDay', 'Change day')}
-            title={t('recipes.changeDay', 'Change day')}
+            aria-label={t('recipes.changeDay', 'Change day', locale)}
+            title={t('recipes.changeDay', 'Change day', locale)}
             disabled={isSavingAction}
             aria-disabled={isSavingAction || changeDayDisabled}
             onClick={() => {

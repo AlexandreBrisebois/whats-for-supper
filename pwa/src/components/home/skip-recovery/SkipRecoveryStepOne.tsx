@@ -6,6 +6,7 @@ import { ArrowRight, Check, ChevronRight, Search, Sparkles } from 'lucide-react'
 import { NonCookingIcon } from '@/components/planner/NonCookingIcon';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 export type SkipRecoveryStepOneAction = 'order_in' | 'eating_out' | 'pick_else' | 'search';
 
@@ -38,6 +39,7 @@ export function SkipRecoveryStepOne({
   onCustomPlan,
   onAction,
 }: SkipRecoveryStepOneProps) {
+  const { locale } = useLocale();
   const customInputRef = useRef<HTMLInputElement>(null);
   const customInputId = useId();
   const customErrorId = useId();
@@ -52,7 +54,9 @@ export function SkipRecoveryStepOne({
     if (pending) return;
     const trimmed = customPlanDraft.trim();
     if (!trimmed || Array.from(trimmed).length > 80) {
-      setCustomPlanError(t('planner.nonCookingInvalid', 'Enter a message with 1–80 characters.'));
+      setCustomPlanError(
+        t('planner.nonCookingInvalid', 'Enter a message with 1–80 characters.', locale)
+      );
       customInputRef.current?.focus();
       return;
     }
@@ -70,11 +74,11 @@ export function SkipRecoveryStepOne({
     >
       <div>
         <h3 className="font-heading text-xl font-extrabold leading-tight tracking-tight text-ink-body">
-          {t('home.backupPlanTitle', 'What’s the backup plan?')}
+          {t('home.backupPlanTitle', 'What’s the backup plan?', locale)}
         </h3>
         {!madePlansOpen && (
           <p className="mt-1 text-xs font-medium text-ink-muted">
-            {t('home.backupPlanSubtitle', 'Plans changed. What are we doing instead?')}
+            {t('home.backupPlanSubtitle', 'Plans changed. What are we doing instead?', locale)}
           </p>
         )}
       </div>
@@ -82,7 +86,7 @@ export function SkipRecoveryStepOne({
       <hr className="my-3 border-0 border-t border-chrome-line" />
 
       <p className="mb-2 text-xs font-semibold text-ink-muted">
-        {t('home.notCookingLane', 'Not cooking tonight')}
+        {t('home.notCookingLane', 'Not cooking tonight', locale)}
       </p>
 
       <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
@@ -97,7 +101,7 @@ export function SkipRecoveryStepOne({
             <NonCookingIcon kind="order_in" size={20} />
           </span>
           <span className="min-w-0 break-words [overflow-wrap:anywhere] font-heading text-[13px] font-bold leading-tight text-ink-body">
-            {t('home.orderingIn', 'Take Out')}
+            {t('home.orderingIn', 'Take Out', locale)}
           </span>
         </button>
 
@@ -112,7 +116,7 @@ export function SkipRecoveryStepOne({
             <NonCookingIcon kind="eating_out" size={20} />
           </span>
           <span className="min-w-0 break-words [overflow-wrap:anywhere] font-heading text-[13px] font-bold leading-tight text-ink-body">
-            {t('planner.eatingOut', 'Eating out')}
+            {t('planner.eatingOut', 'Eating out', locale)}
           </span>
         </button>
 
@@ -146,7 +150,7 @@ export function SkipRecoveryStepOne({
               madePlansOpen ? 'font-extrabold' : 'font-bold'
             )}
           >
-            {t('home.madePlans', 'Made plans')}
+            {t('home.madePlans', 'Made plans', locale)}
           </span>
           {madePlansOpen && (
             <span
@@ -162,7 +166,7 @@ export function SkipRecoveryStepOne({
       {madePlansOpen && (
         <div className="mt-2.5 rounded-[1.125rem] border border-garden-line bg-white p-3">
           <label htmlFor={customInputId} className="mb-2 block text-xs font-bold text-ink-body">
-            {t('planner.nonCookingMessage', 'Tell the family the plan')}
+            {t('planner.nonCookingMessage', 'Tell the family the plan', locale)}
           </label>
           <div className="flex flex-wrap items-stretch gap-2 min-[360px]:flex-nowrap">
             <input
@@ -181,7 +185,7 @@ export function SkipRecoveryStepOne({
                   submitCustomPlan();
                 }
               }}
-              placeholder={t('home.madePlansPlaceholder', 'Supper at Grandma’s')}
+              placeholder={t('home.madePlansPlaceholder', 'Supper at Grandma’s', locale)}
               data-testid="recovery-custom-plan-input"
               aria-invalid={!!customPlanError}
               aria-describedby={customPlanError ? customErrorId : undefined}
@@ -194,7 +198,7 @@ export function SkipRecoveryStepOne({
               data-testid="recovery-custom-plan-next"
               className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-xl bg-hearth-fill px-3.5 text-sm font-bold text-cream-100 transition-colors motion-reduce:transition-none hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-40"
             >
-              <span>{t('buttons.next', 'Next')}</span>
+              <span>{t('buttons.next', 'Next', locale)}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </button>
           </div>
@@ -211,7 +215,7 @@ export function SkipRecoveryStepOne({
       )}
 
       <p className="mb-2 mt-3.5 text-xs font-semibold text-ink-muted">
-        {t('home.cookSomethingElseLane', 'Cook something else')}
+        {t('home.cookSomethingElseLane', 'Cook something else', locale)}
       </p>
 
       <div className="grid gap-2">
@@ -227,10 +231,10 @@ export function SkipRecoveryStepOne({
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('home.pickSomethingElse', 'Suggestions')}
+              {t('home.pickSomethingElse', 'Suggestions', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-              {t('home.searchRecipes', 'Browse up to 5 recipe suggestions')}
+              {t('home.searchRecipes', 'Browse up to 5 recipe suggestions', locale)}
             </span>
           </span>
           <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
@@ -248,10 +252,10 @@ export function SkipRecoveryStepOne({
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('home.searchChoice', 'Search')}
+              {t('home.searchChoice', 'Search', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-              {t('home.searchChoiceDescription', 'Find a recipe in your library')}
+              {t('home.searchChoiceDescription', 'Find a recipe in your library', locale)}
             </span>
           </span>
           <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
@@ -268,7 +272,7 @@ export function SkipRecoveryStepOne({
               onClick={onRetrySearch}
               className="mt-1.5 min-h-12 font-semibold text-hearth-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
             >
-              {t('errors.tryAgain', 'Try again')}
+              {t('errors.tryAgain', 'Try again', locale)}
             </button>
           </div>
         )}

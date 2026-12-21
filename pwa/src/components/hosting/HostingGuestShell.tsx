@@ -85,6 +85,10 @@ export function HostingGuestShell({
   fillViewport = false,
   children,
 }: HostingGuestShellProps) {
+  React.useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   const handleSelectLocale = (next: Locale) => {
     setGuestLocale(next);
     onLocaleChange(next);

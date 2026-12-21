@@ -13,6 +13,7 @@ import {
 } from '@/lib/cooking/ingredientChecklist';
 import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import { tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { usePlannerStore } from '@/store/plannerStore';
 
 const EMPTY_GATHERED: Record<string, boolean> = {};
@@ -30,6 +31,7 @@ export function useDishChecklist({
   projection,
   undatedIngredients = [],
 }: UseDishChecklistParams) {
+  const { locale } = useLocale();
   const datedReading = ingredientContext !== undefined;
   const progressKey = buildCookProgressKey(recipeId, ingredientContext);
   const gathered = usePlannerStore((state) => state.cookGathered[progressKey] ?? EMPTY_GATHERED);
@@ -60,23 +62,43 @@ export function useDishChecklist({
     if (totalCount != null && totalCount > 0) {
       readyLabel =
         checkedCount === 1
-          ? tWithVars('home.ingredientsReadyRatioOne', '{{checked}}/{{total}} ready', {
-              checked: checkedCount,
-              total: totalCount,
-            })
-          : tWithVars('home.ingredientsReadyRatioMany', '{{checked}}/{{total}} ready', {
-              checked: checkedCount,
-              total: totalCount,
-            });
+          ? tWithVars(
+              'home.ingredientsReadyRatioOne',
+              '{{checked}}/{{total}} ready',
+              {
+                checked: checkedCount,
+                total: totalCount,
+              },
+              locale
+            )
+          : tWithVars(
+              'home.ingredientsReadyRatioMany',
+              '{{checked}}/{{total}} ready',
+              {
+                checked: checkedCount,
+                total: totalCount,
+              },
+              locale
+            );
     } else {
       readyLabel =
         checkedCount === 1
-          ? tWithVars('home.ingredientsReadyOne', '{{checked}} ready', {
-              checked: checkedCount,
-            })
-          : tWithVars('home.ingredientsReadyMany', '{{checked}} ready', {
-              checked: checkedCount,
-            });
+          ? tWithVars(
+              'home.ingredientsReadyOne',
+              '{{checked}} ready',
+              {
+                checked: checkedCount,
+              },
+              locale
+            )
+          : tWithVars(
+              'home.ingredientsReadyMany',
+              '{{checked}} ready',
+              {
+                checked: checkedCount,
+              },
+              locale
+            );
     }
   }
 

@@ -9,6 +9,8 @@ import {
 } from 'react';
 import { useCaptureStore } from '@/store/captureStore';
 import type { CapturePace } from '@/lib/api/settings';
+import type { Locale } from '@/lib/i18n';
+import { t } from '@/locales';
 
 const PHOTO_UPLOAD_OVERLAY_DELAY_MS = 800;
 
@@ -23,6 +25,7 @@ function buildPhotoEntries(images: File[]) {
 }
 
 interface UsePhotoCaptureFlowOptions {
+  locale: Locale;
   mode?: string;
   preparedOnly: boolean;
   isGoto: boolean;
@@ -38,6 +41,7 @@ interface UsePhotoCaptureFlowOptions {
 }
 
 export function usePhotoCaptureFlow({
+  locale,
   mode,
   preparedOnly,
   isGoto,
@@ -184,7 +188,7 @@ export function usePhotoCaptureFlow({
       const id = await submitRecipe(processingPace);
       if (id) {
         if (isGoto) {
-          await appendGotoItem('Your captured recipe', id);
+          await appendGotoItem(t('capture.gotoCapturedRecipe', 'Your captured recipe', locale), id);
         }
         useCaptureStore.getState().addPending({ recipeId: id });
         onNavigate(returnTarget);

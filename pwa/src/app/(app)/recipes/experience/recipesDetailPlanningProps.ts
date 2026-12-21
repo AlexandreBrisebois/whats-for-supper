@@ -1,5 +1,6 @@
 import type React from 'react';
 import { formatShortSupperPlanDate, formatSupperPlanDate } from '@/lib/planner/nonCooking';
+import type { Locale } from '@/lib/i18n';
 import { getPlannerSlot, type PlannerSlot } from '@/lib/planner/slotAssignment';
 import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
@@ -33,6 +34,7 @@ interface BuildDetailSheetPlanningPropsParams {
     React.SetStateAction<{ entry: string; slot: PlannerSlot } | null>
   >;
   reviewDetailTarget: (slot: PlannerSlot) => void;
+  locale?: Locale;
 }
 
 export function buildDetailSheetPlanningProps({
@@ -60,6 +62,7 @@ export function buildDetailSheetPlanningProps({
   setSourcePlanningEntry,
   setChosenDetailTarget,
   reviewDetailTarget,
+  locale,
 }: BuildDetailSheetPlanningPropsParams) {
   return {
     initialReviewDuplicate: reviewDuplicateParam === '1' && detailRecipeId === openRecipeId,
@@ -71,7 +74,7 @@ export function buildDetailSheetPlanningProps({
     planningNeedsCheck: assignmentNeedsCheck || Boolean(targetReadError),
     plannedDayLabel:
       confirmedPlannedTarget && visibleTarget
-        ? formatSupperPlanDate(visibleTarget.date)
+        ? formatSupperPlanDate(visibleTarget.date, locale)
         : undefined,
     onOpenPlannedDay:
       confirmedPlannedTarget && visibleTarget
@@ -101,7 +104,8 @@ export function buildDetailSheetPlanningProps({
                     slot: captured,
                     error: t(
                       'recipes.planChanged',
-                      'Your plan changed. Review the selected day in Planner.'
+                      'Your plan changed. Review the selected day in Planner.',
+                      locale
                     ),
                   });
                   return;
@@ -118,7 +122,8 @@ export function buildDetailSheetPlanningProps({
                     slot: captured,
                     error: t(
                       'recipes.checkPlanFailed',
-                      'Could not confirm this meal. Retry check before saving.'
+                      'Could not confirm this meal. Retry check before saving.',
+                      locale
                     ),
                   });
               });
@@ -139,25 +144,43 @@ export function buildDetailSheetPlanningProps({
           ? visibleTarget.isPast
             ? undefined
             : visibleTarget.preparation?.preparedOn
-              ? tWithVars('recipes.alreadyCookedOn', 'Prepared on {{date}}', {
-                  date: formatShortSupperPlanDate(visibleTarget.preparation.preparedOn.toString()),
-                })
-              : tWithVars('recipes.preparedForDate', 'Prepared for {{date}}', {
-                  date: formatShortSupperPlanDate(visibleTarget.date),
-                })
+              ? tWithVars(
+                  'recipes.alreadyCookedOn',
+                  'Prepared on {{date}}',
+                  {
+                    date: formatShortSupperPlanDate(
+                      visibleTarget.preparation.preparedOn.toString(),
+                      locale
+                    ),
+                  },
+                  locale
+                )
+              : tWithVars(
+                  'recipes.preparedForDate',
+                  'Prepared for {{date}}',
+                  {
+                    date: formatShortSupperPlanDate(visibleTarget.date, locale),
+                  },
+                  locale
+                )
           : targetVoting && visibleTarget
-            ? tWithVars('recipes.votingOpenOn', 'Your household is still voting on {{date}}.', {
-                date: formatShortSupperPlanDate(visibleTarget.date),
-              })
+            ? tWithVars(
+                'recipes.votingOpenOn',
+                'Your household is still voting on {{date}}.',
+                {
+                  date: formatShortSupperPlanDate(visibleTarget.date, locale),
+                },
+                locale
+              )
             : undefined)),
     planningActionLabel: originalSourceReview
       ? undefined
       : targetReadError
-        ? t('recipes.retryPlanCheck', 'Retry check')
+        ? t('recipes.retryPlanCheck', 'Retry check', locale)
         : targetCompleted
-          ? t('recipes.planAnotherDay', 'Plan for another day')
+          ? t('recipes.planAnotherDay', 'Plan for another day', locale)
           : targetVoting
-            ? t('recipes.openVotingInPlanner', 'Open voting in Planner')
+            ? t('recipes.openVotingInPlanner', 'Open voting in Planner', locale)
             : undefined,
     changeDayDisabled: targetChecking,
     onChangeDay:
@@ -189,11 +212,16 @@ export function buildDetailSheetPlanningProps({
     secondaryPlanningActionLabel:
       !originalSourceReview && !targetReadError && visibleTarget
         ? targetCompleted
-          ? tWithVars('recipes.openDayInPlanner', 'Open {{date}} in Planner', {
-              date: formatShortSupperPlanDate(visibleTarget.date),
-            })
+          ? tWithVars(
+              'recipes.openDayInPlanner',
+              'Open {{date}} in Planner',
+              {
+                date: formatShortSupperPlanDate(visibleTarget.date, locale),
+              },
+              locale
+            )
           : targetVoting
-            ? t('recipes.planAnotherDay', 'Plan for another day')
+            ? t('recipes.planAnotherDay', 'Plan for another day', locale)
             : undefined
         : undefined,
     secondaryPlanningTestId:

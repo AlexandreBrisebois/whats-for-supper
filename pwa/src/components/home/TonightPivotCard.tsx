@@ -9,6 +9,7 @@ import type { SupperPlan } from '@/lib/planner/supperPlan';
 import { TonightCardBase } from './TonightMenuCard';
 import { TonightRecipeImage } from './TonightRecipeImage';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface TonightPivotCardProps {
   actionPending?: boolean;
@@ -37,6 +38,7 @@ export function TonightPivotCard({
   onChangePlan,
   plan,
 }: TonightPivotCardProps) {
+  const { locale } = useLocale();
   if (plan?.kind === 'hosting' && plan.status === 'open') {
     return (
       <HostingOpenPivotCard
@@ -48,7 +50,7 @@ export function TonightPivotCard({
   }
 
   const isMystery = plan?.kind === 'mystery';
-  const planLabel = isMystery ? nonCookingLabel(plan) : null;
+  const planLabel = isMystery ? nonCookingLabel(plan, locale) : null;
 
   const hasGoto = gotoRecipeId != null;
   const showGotoHelper = hasCheckedActive && !hasGoto && !isMystery;
@@ -75,8 +77,8 @@ export function TonightPivotCard({
             {mysteryProposal
               ? planLabel
               : isMystery
-                ? t('home.tonight', 'Tonight')
-                : t('home.nothingPlannedTonight', 'Nothing planned for tonight')}
+                ? t('home.tonight', 'Tonight', locale)
+                : t('home.nothingPlannedTonight', 'Nothing planned for tonight', locale)}
           </h2>
           {mysteryWithoutProposal && (
             <span
@@ -84,7 +86,7 @@ export function TonightPivotCard({
               className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-sunlight-line bg-ochre-50 px-3 py-1 text-xs font-bold text-sunlight-ink"
             >
               <Sparkles size={14} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
-              {t('home.decidingTonight', 'Deciding tonight')}
+              {t('home.decidingTonight', 'Deciding tonight', locale)}
             </span>
           )}
         </div>
@@ -108,7 +110,7 @@ export function TonightPivotCard({
             <TonightRecipeImage
               key={`${gotoRecipeId}:${imageUrl}`}
               imageUrl={imageUrl}
-              alt={gotoDescription ?? t('cook.untitledRecipe', 'Untitled recipe')}
+              alt={gotoDescription ?? t('cook.untitledRecipe', 'Untitled recipe', locale)}
               className="aspect-[5/4]"
               fallback={
                 isMystery ? (
@@ -136,14 +138,14 @@ export function TonightPivotCard({
               className="text-base leading-relaxed text-ink-muted"
             >
               {hasCheckedActive
-                ? t('home.noGotoSuggestion', 'No GOTO suggestion available right now.')
-                : t('home.checkingGoto', 'Checking your GOTO…')}
+                ? t('home.noGotoSuggestion', 'No GOTO suggestion available right now.', locale)
+                : t('home.checkingGoto', 'Checking your GOTO…', locale)}
             </p>
           )}
           {gotoReady ? (
             <div>
               <p className="text-sm font-medium leading-normal text-ink-muted">
-                {t('home.familyGoto', "Your family's GOTO")}
+                {t('home.familyGoto', "Your family's GOTO", locale)}
               </p>
               <h3 className="font-heading text-[2rem] font-black text-ink-body leading-tight tracking-tight">
                 {gotoDescription}
@@ -151,11 +153,11 @@ export function TonightPivotCard({
             </div>
           ) : gotoPending ? (
             <p className="text-ink-muted text-sm font-medium italic">
-              {t('home.preparingGoto', 'Your GOTO is being prepared…')}
+              {t('home.preparingGoto', 'Your GOTO is being prepared…', locale)}
             </p>
           ) : isFetching ? (
             <p className="text-ink-muted text-sm font-medium italic">
-              {t('home.checkingGoto', 'Checking your GOTO…')}
+              {t('home.checkingGoto', 'Checking your GOTO…', locale)}
             </p>
           ) : null}
         </div>
@@ -169,7 +171,7 @@ export function TonightPivotCard({
               className="flex items-center justify-center gap-2 min-h-14 px-4 py-3 rounded-[1.5rem] bg-hearth-fill text-cream-100 hover:bg-hearth-fill-hover active:bg-hearth-fill-active transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body text-base font-semibold leading-normal"
             >
               <UtensilsCrossed size={18} aria-hidden="true" className="shrink-0" />
-              {t('home.makeThisTonight', 'Make this tonight')}
+              {t('home.makeThisTonight', 'Make this tonight', locale)}
             </button>
           )}
           <div className={gotoReady ? 'flex flex-wrap gap-2' : 'flex flex-col gap-2'}>
@@ -185,7 +187,9 @@ export function TonightPivotCard({
             >
               <Search size={16} aria-hidden="true" className="shrink-0" />
               <span className="min-w-0 [overflow-wrap:anywhere]">
-                {isMystery ? t('home.quickFind', 'Suggestions') : t('home.search', 'Search')}
+                {isMystery
+                  ? t('home.quickFind', 'Suggestions', locale)
+                  : t('home.search', 'Search', locale)}
               </span>
             </button>
             <button
@@ -202,8 +206,8 @@ export function TonightPivotCard({
               <ShoppingBag size={16} aria-hidden="true" className="shrink-0" />
               <span className="min-w-0 [overflow-wrap:normal]">
                 {actionPending
-                  ? t('planner.savingPlan', 'Saving…')
-                  : t('home.orderingIn', 'Take Out')}
+                  ? t('planner.savingPlan', 'Saving…', locale)
+                  : t('home.orderingIn', 'Take Out', locale)}
               </span>
             </button>
           </div>
@@ -212,7 +216,8 @@ export function TonightPivotCard({
               <p className="text-base font-normal leading-relaxed text-ink-muted">
                 {t(
                   'home.gotoHelper',
-                  'Tap the {{star}} on favourite recipes so we can suggest one here.'
+                  'Tap the {{star}} on favourite recipes so we can suggest one here.',
+                  locale
                 )
                   .split('{{star}}')
                   .map((part, index) => (
@@ -222,7 +227,7 @@ export function TonightPivotCard({
                           className="inline-block align-text-bottom"
                           size={18}
                           role="img"
-                          aria-label={t('home.star', 'star')}
+                          aria-label={t('home.star', 'star', locale)}
                         />
                       )}
                       {part}

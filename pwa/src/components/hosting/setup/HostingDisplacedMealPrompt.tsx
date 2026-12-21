@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { formatMealDishLine } from '@/components/recipes/addOrReplace';
 import { nonCookingLabel } from '@/lib/planner/nonCooking';
 import type { SupperPlan } from '@/lib/planner/supperPlan';
@@ -20,6 +21,8 @@ export function HostingDisplacedMealPrompt({
   pending: boolean;
   onSelectAction: (action: 'tomorrow' | 'next_week' | 'drop') => void;
 }) {
+  const { locale } = useLocale();
+
   return (
     <div
       data-testid="hosting-setup-displaced"
@@ -35,8 +38,9 @@ export function HostingDisplacedMealPrompt({
                 date: dateLabel,
                 supper:
                   formatMealDishLine(displacedPlan) ||
-                  t('recipes.emptySupper', 'No supper planned'),
-              }
+                  t('recipes.emptySupper', 'No supper planned', locale),
+              },
+              locale
             )}
           </p>
           <div className="grid grid-cols-1 gap-2">
@@ -46,16 +50,21 @@ export function HostingDisplacedMealPrompt({
                   id: 'tomorrow',
                   label: t(
                     'hostingHost.findNewDateDisplacedTomorrow',
-                    'Move existing supper to tomorrow'
+                    'Move existing supper to tomorrow',
+                    locale
                   ),
                 },
                 {
                   id: 'next_week',
-                  label: t('hostingHost.findNewDateDisplacedNextWeek', 'Save for next week'),
+                  label: t(
+                    'hostingHost.findNewDateDisplacedNextWeek',
+                    'Save for next week',
+                    locale
+                  ),
                 },
                 {
                   id: 'drop',
-                  label: t('hostingHost.findNewDateDisplacedDrop', 'Clear that supper'),
+                  label: t('hostingHost.findNewDateDisplacedDrop', 'Clear that supper', locale),
                 },
               ] as const
             ).map((choice) => {
@@ -88,15 +97,17 @@ export function HostingDisplacedMealPrompt({
             ? tWithVars(
                 'hostingHost.findNewDateMysteryNotice',
                 '{{date}} is a mystery night — moving here will replace it.',
-                { date: dateLabel }
+                { date: dateLabel },
+                locale
               )
             : tWithVars(
                 'hostingHost.findNewDateNoCookNotice',
                 '{{date}} is marked {{plan}} — moving here will replace it.',
                 {
                   date: dateLabel,
-                  plan: nonCookingLabel(displacedPlan),
-                }
+                  plan: nonCookingLabel(displacedPlan, locale),
+                },
+                locale
               )}
         </p>
       )}

@@ -1,5 +1,6 @@
 import { deriveDishRole, headlineDish, type SupperPlan } from '@/lib/planner/supperPlan';
 import { getLocale, tWithVars } from '@/locales';
+import type { Locale } from '@/lib/i18n';
 
 export type AddOrReplacePrimary = 'add' | 'replace';
 export type OccupiedMealOrigin = 'dayChoice' | 'plannerPick';
@@ -98,7 +99,7 @@ export function decideOccupiedMealPlanning(params: {
   return { kind: 'choose', primary };
 }
 
-export function formatMealDishLine(plan: SupperPlan | null | undefined): string {
+export function formatMealDishLine(plan: SupperPlan | null | undefined, locale?: Locale): string {
   const dishes =
     plan?.kind === 'meal'
       ? plan.dishes
@@ -113,17 +114,22 @@ export function formatMealDishLine(plan: SupperPlan | null | undefined): string 
     .map((dish) => dish.recipe.name?.trim())
     .filter((name): name is string => Boolean(name));
   if (extraNames.length === 0) return headline;
-  const withText = tWithVars('planner.withDishes', 'with {{dishes}}', {
-    dishes: extraNames.join(', '),
-  });
+  const withText = tWithVars(
+    'planner.withDishes',
+    'with {{dishes}}',
+    {
+      dishes: extraNames.join(', '),
+    },
+    locale
+  );
   return `${headline} · ${withText}`;
 }
 
-export function formatWeekdayForSupper(date: string): string {
-  const locale = getLocale();
-  const formatted = new Intl.DateTimeFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', {
+export function formatWeekdayForSupper(date: string, locale?: Locale): string {
+  const activeLocale = locale ?? getLocale();
+  const formatted = new Intl.DateTimeFormat(activeLocale === 'fr' ? 'fr-CA' : 'en-CA', {
     weekday: 'long',
     timeZone: 'UTC',
   }).format(new Date(`${date}T12:00:00Z`));
-  return locale === 'fr' ? formatted.toLocaleLowerCase('fr-CA') : formatted;
+  return activeLocale === 'fr' ? formatted.toLocaleLowerCase('fr-CA') : formatted;
 }

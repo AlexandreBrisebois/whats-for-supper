@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { useLocale } from '@/components/common/LocaleProvider';
 import { FamilyMemberList } from '@/components/identity/FamilyMemberList';
 import {
   memberMutationFailure,
@@ -23,6 +24,7 @@ export function FamilySelector({
   onInvite,
   isLoading = false,
 }: FamilySelectorProps) {
+  const { locale } = useLocale();
   const [showAddForm, setShowAddForm] = useState(false);
   const { familyMembers, selectedMember, addMember, isLoading: storeLoading } = useFamily();
 
@@ -53,7 +55,7 @@ export function FamilySelector({
           fullWidth
           data-testid="add-member-trigger"
         >
-          {t('family.addPrompt', "Don't see your name? Add it")}
+          {t('family.addPrompt', "Don't see your name? Add it", locale)}
         </Button>
       )}
 
@@ -61,15 +63,15 @@ export function FamilySelector({
         <div className="rounded-2xl bg-white border border-chrome-line p-5 shadow-card">
           <div className="mb-4 flex items-center justify-between">
             <p className="text-sm font-medium text-ink-body">
-              {t('family.addMember', 'Add a family member')}
+              {t('family.addMember', 'Add a family member', locale)}
             </p>
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
               className="min-h-12 px-2 text-xs font-medium text-ink-muted hover:text-ink-body focus-visible:outline-2 focus-visible:outline-hearth-ink"
-              aria-label="Hide add member form"
+              aria-label={t('profile.hideAddMemberFormAria', 'Hide add member form', locale)}
             >
-              {t('buttons.cancel', 'Cancel')}
+              {t('buttons.cancel', 'Cancel', locale)}
             </button>
           </div>
           <AddFamilyMemberForm onSubmit={handleAddAndSelect} isLoading={isBusy} />

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getImageUrl } from '@/lib/imageUtils';
 import { Flag, UtensilsCrossed, X } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { SolarLoader } from '@/components/ui/SolarLoader';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
@@ -49,6 +50,7 @@ export function CooksMode({
   onCooked,
   ingredientContext,
 }: CooksModeProps) {
+  const { locale } = useLocale();
   const stackedLayout = useMediaQuery('(max-width: 767px)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const instructionScrollRef = useRef<HTMLDivElement>(null);
@@ -229,7 +231,7 @@ export function CooksMode({
         data-testid="cooks-mode-loading"
         className="fixed inset-0 z-[110] bg-cream flex items-center justify-center"
       >
-        <SolarLoader label={t('cook.gettingReady', 'Getting your kitchen ready...')} />
+        <SolarLoader label={t('cook.gettingReady', 'Getting your kitchen ready...', locale)} />
       </div>
     );
   }
@@ -308,9 +310,14 @@ export function CooksMode({
                 >
                   <UtensilsCrossed size={16} aria-hidden="true" className="shrink-0" />
                   <span>
-                    {tWithVars('cook.dishesCount', 'Dishes · {{count}}', {
-                      count: supperDishes.length,
-                    })}
+                    {tWithVars(
+                      'cook.dishesCount',
+                      'Dishes · {{count}}',
+                      {
+                        count: supperDishes.length,
+                      },
+                      locale
+                    )}
                   </span>
                 </button>
               )}
@@ -320,7 +327,7 @@ export function CooksMode({
                   <button
                     type="button"
                     data-testid="cooks-mode-report-steps"
-                    aria-label="Report issue with steps"
+                    aria-label={t('cook.reportStepsIssue', 'Report issue with steps', locale)}
                     onClick={() => completion.setReportContext('steps')}
                     className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white text-hearth-ink shadow-sm transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                   >
@@ -331,8 +338,8 @@ export function CooksMode({
                 <button
                   type="button"
                   data-testid="close-cooks-mode"
-                  aria-label="Close cook's mode"
-                  title="Close cook's mode"
+                  aria-label={t('cook.closeCooksMode', "Close cook's mode", locale)}
+                  title={t('cook.closeCooksMode', "Close cook's mode", locale)}
                   onClick={onClose}
                   className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                 >
@@ -491,7 +498,7 @@ export function CooksMode({
         originalActionRef={originalActionRef}
         showHeroPhoto={showHeroPhoto}
         heroPhotoSrc={activeRecipe.image ? getImageUrl(activeRecipe.image) : null}
-        heroPhotoAlt={activeRecipe.name || 'Recipe'}
+        heroPhotoAlt={activeRecipe.name || t('planner.recipeFallbackAlt', 'Recipe', locale)}
         photoOpenRef={photoOpenRef}
         onCloseHeroPhoto={() => setShowHeroPhoto(false)}
         onSelectDish={handleSelectDish}

@@ -3,6 +3,8 @@
 import { Check } from 'lucide-react';
 import { PreparationStatus } from '@/components/planner/PreparationStatus';
 import { CookedSuccessCard } from '@/components/home/HomeSections';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { t } from '@/locales';
 import type { SupperPreparation } from '@/lib/api/generated/models/index';
 
 interface HomeCookedStatusSectionProps {
@@ -22,6 +24,7 @@ export function HomeCookedStatusSection({
   onCookMode,
   onDismissCelebration,
 }: HomeCookedStatusSectionProps) {
+  const { locale } = useLocale();
   if (!isCooked) return null;
 
   const preparedOn = preparation?.preparedOn?.toString() ?? '';
@@ -55,8 +58,12 @@ export function HomeCookedStatusSection({
         <Check size={20} strokeWidth={3} />
       </div>
       <div className="flex flex-col items-start gap-0.5">
-        <span className="text-sm font-bold text-garden-ink leading-none">Cooked tonight!</span>
-        <span className="text-xs font-medium text-garden-ink">Tap to open Cook&apos;s Mode</span>
+        <span className="text-sm font-bold text-garden-ink leading-none">
+          {t('home.cookedTonightBadge', 'Cooked tonight!', locale)}
+        </span>
+        <span className="text-xs font-medium text-garden-ink">
+          {t('home.tapToOpenCooksMode', "Tap to open Cook's Mode", locale)}
+        </span>
       </div>
     </button>
   );

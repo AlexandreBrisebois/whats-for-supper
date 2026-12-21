@@ -1,6 +1,7 @@
 'use client';
 
 import type { SupperServings } from '@/lib/api/generated/models';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t, tWithVars } from '@/locales';
 import { Button } from '@/components/ui/button';
 import type { PortionsMessage } from './useUsualPortionsController';
@@ -24,6 +25,7 @@ export function PortionsRecoveryBanner({
   onRetry,
   onRetrySave,
 }: PortionsRecoveryBannerProps) {
+  const { locale } = useLocale();
   if (message !== 'save-failed' && message !== 'changed' && message !== 'load-error') {
     return null;
   }
@@ -37,7 +39,11 @@ export function PortionsRecoveryBanner({
       {message === 'save-failed' && (
         <>
           <p role="alert">
-            {t('usualPortions.saveFailed', "Couldn't save your portions. Your draft is kept.")}
+            {t(
+              'usualPortions.saveFailed',
+              "Couldn't save your portions. Your draft is kept.",
+              locale
+            )}
           </p>
           <Button
             type="button"
@@ -47,7 +53,7 @@ export function PortionsRecoveryBanner({
             disabled={reading || saving}
             onClick={reviewRequired ? onRetry : onRetrySave}
           >
-            {t('usualPortions.retrySave', 'Retry')}
+            {t('usualPortions.retrySave', 'Retry', locale)}
           </Button>
         </>
       )}
@@ -56,7 +62,8 @@ export function PortionsRecoveryBanner({
           <p role="alert">
             {t(
               'usualPortions.changed',
-              'Current portions have changed. Your draft is kept; edit or leave the field to save.'
+              'Current portions have changed. Your draft is kept; edit or leave the field to save.',
+              locale
             )}
           </p>
           {saved && !reviewRequired && (
@@ -66,12 +73,14 @@ export function PortionsRecoveryBanner({
                 'Current saved portions: {{count}} ({{source}})',
                 {
                   count:
-                    saved.defaultServings ?? t('usualPortions.unavailableCount', 'Unavailable'),
+                    saved.defaultServings ??
+                    t('usualPortions.unavailableCount', 'Unavailable', locale),
                   source:
                     saved.defaultServingsSource === 'family'
-                      ? t('usualPortions.familySource', 'Family size')
-                      : t('usualPortions.explicitSource', 'Your chosen total'),
-                }
+                      ? t('usualPortions.familySource', 'Family size', locale)
+                      : t('usualPortions.explicitSource', 'Your chosen total', locale),
+                },
+                locale
               )}
             </p>
           )}
@@ -80,7 +89,11 @@ export function PortionsRecoveryBanner({
       {message === 'load-error' && (
         <>
           <p role="alert">
-            {t('usualPortions.loadError', 'Unable to load current portions. Your draft is kept.')}
+            {t(
+              'usualPortions.loadError',
+              'Unable to load current portions. Your draft is kept.',
+              locale
+            )}
           </p>
           <Button
             type="button"
@@ -90,7 +103,7 @@ export function PortionsRecoveryBanner({
             disabled={reading || saving}
             onClick={onRetry}
           >
-            {t('usualPortions.retry', 'Retry portions')}
+            {t('usualPortions.retry', 'Retry portions', locale)}
           </Button>
         </>
       )}

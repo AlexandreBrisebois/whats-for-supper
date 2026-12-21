@@ -7,6 +7,7 @@ import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStor
 import { headlineDish, mealPlan, notCookingPlan } from '@/lib/planner/supperPlan';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import type { SkipRecoveryBackupIntent } from '@/components/home/SkipRecoveryDialog';
 import {
@@ -39,6 +40,7 @@ export function useTonightRecoveryFlow({
   sync,
   setRetryStart,
 }: UseTonightRecoveryFlowParams) {
+  const { locale } = useLocale();
   const [actionContext, setActionContext] = useState<CalendarContext | null>(null);
   const [actionRecipe, setActionRecipe] = useState<ScheduleRecipeDto | null>(null);
   const actionStatus = useRef<number>(0);
@@ -124,6 +126,7 @@ export function useTonightRecoveryFlow({
           currentRecipe,
           router,
           sync,
+          locale,
           onStaleTarget: () => {
             setRecoveryFlow({ kind: 'closed' });
             setActionContext(null);
@@ -135,14 +138,16 @@ export function useTonightRecoveryFlow({
           },
         });
       } catch {
-        setSearchError(t('home.searchCalendarRetry', 'Could not confirm today’s plan. Try again.'));
+        setSearchError(
+          t('home.searchCalendarRetry', 'Could not confirm today’s plan. Try again.', locale)
+        );
         setRetryStart(() => () => void openPlannedSearch());
       } finally {
         recoverySubmissionRef.current = false;
         setRecoveryPending(false);
       }
     },
-    [actionContext, actionRecipe, currentRecipe, router, setRetryStart, sync]
+    [actionContext, actionRecipe, currentRecipe, locale, router, setRetryStart, sync]
   );
 
   const handleRecoveryAction = useCallback(
@@ -181,7 +186,11 @@ export function useTonightRecoveryFlow({
       setRecoveryPending(true);
       try {
         const context = actionContext;
-        if (!context) throw new Error("Could not confirm today's date. Try again.");
+        if (!context) {
+          throw new Error(
+            t('home.confirmDateError', "Could not confirm today's date. Try again.", locale)
+          );
+        }
         const todayStr = context.today;
         const todayDate = DateOnly.parse(todayStr);
         if (!todayDate) return;
@@ -215,6 +224,7 @@ export function useTonightRecoveryFlow({
             recoveryFlow,
             tomorrowSourceRef,
             sync,
+            locale,
             setRecoveryFlow,
           });
         }
@@ -228,7 +238,11 @@ export function useTonightRecoveryFlow({
           message:
             error instanceof Error
               ? error.message
-              : 'This meal could not be moved. Please refresh your plan.',
+              : t(
+                  'home.moveMealFallbackError',
+                  'This meal could not be moved. Please refresh your plan.',
+                  locale
+                ),
         });
       } finally {
         recoverySubmissionRef.current = false;
@@ -238,6 +252,7 @@ export function useTonightRecoveryFlow({
     [
       actionContext,
       actionRecipe,
+      locale,
       markOrderedIn,
       openPlannedSearch,
       recoveryFlow,

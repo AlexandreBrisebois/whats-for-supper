@@ -9,12 +9,14 @@ import {
   type CaptureFailure,
 } from '@/lib/api/captures';
 import { FailedCaptureRow } from '@/components/captures/FailedCaptureRow';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import { readSettingsStatusCache, writeSettingsStatusCache } from '@/lib/settingsStatusCache';
 
 const CAPTURE_FAILURES_CACHE_KEY = 'capture-failures';
 
 export function FailedCapturesSection() {
+  const { locale } = useLocale();
   const [failures, setFailures] = useState<CaptureFailure[]>(
     () => readSettingsStatusCache<CaptureFailure[]>(CAPTURE_FAILURES_CACHE_KEY) ?? []
   );
@@ -86,7 +88,7 @@ export function FailedCapturesSection() {
       <div className="mb-6 flex items-center gap-3">
         <AlertCircle className="h-4 w-4 text-hearth-ink" aria-hidden="true" />
         <h3 className="text-xs font-semibold text-hearth-ink">
-          {t('settings.failedCaptures', 'Failed captures')}
+          {t('settings.failedCaptures', 'Failed captures', locale)}
         </h3>
       </div>
 
@@ -104,7 +106,7 @@ export function FailedCapturesSection() {
             confirmingClear={confirmingClearId === failure.id}
             errorMessage={
               errorIds.has(failure.id)
-                ? t('settings.retryError', 'Retry failed. Please try again.')
+                ? t('settings.retryError', 'Retry failed. Please try again.', locale)
                 : null
             }
             onRetry={(id) => void handleRetry(id)}

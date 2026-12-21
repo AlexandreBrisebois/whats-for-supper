@@ -16,6 +16,7 @@ import { useHeroMediaStore } from '@/store/heroMediaStore';
 import { useUiStore } from '@/store/uiStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { GoToListDto } from '@/lib/api/generated/models/index';
 
 const GOTO_KEY = 'family_goto';
@@ -35,6 +36,7 @@ export function useRecipeDetailActions({
   onDeleted,
   onUseForDay,
 }: UseRecipeDetailActionsOptions) {
+  const { locale } = useLocale();
   const [rating, setRating] = useState(0);
   const [isDiscoverable, setIsDiscoverable] = useState(false);
   const [isUpdatingDiscovery, setIsUpdatingDiscovery] = useState(false);
@@ -97,13 +99,14 @@ export function useRecipeDetailActions({
             type: 'error',
             message: t(
               'recipes.notesCloseError',
-              'Notes could not be saved. Reopen the recipe to retry; your draft is retained.'
+              'Notes could not be saved. Reopen the recipe to retry; your draft is retained.',
+              locale
             ),
           });
         }
       });
     };
-  }, [recipeId, addToast]);
+  }, [recipeId, addToast, locale]);
 
   const syncRecipeMetadata = (source: Recipe) => {
     setRating(source.rating ?? 0);
@@ -134,8 +137,16 @@ export function useRecipeDetailActions({
       console.error('Failed to toggle discovery', error);
       addToast({
         message: next
-          ? 'Could not turn on Ask the Family. Check that Supper is selected in meal types, then try again.'
-          : 'Could not turn off Ask the Family. Try again.',
+          ? t(
+              'recipes.discoveryEnableFailed',
+              'Could not turn on Ask the Family. Check that Supper is selected in meal types, then try again.',
+              locale
+            )
+          : t(
+              'recipes.discoveryDisableFailed',
+              'Could not turn off Ask the Family. Try again.',
+              locale
+            ),
         type: 'error',
       });
       setIsDiscoverable(!next);
@@ -155,7 +166,7 @@ export function useRecipeDetailActions({
       setActionError(
         error instanceof Error
           ? error.message
-          : t('recipes.planFailed', 'Could not save this meal. Try again.')
+          : t('recipes.planFailed', 'Could not save this meal. Try again.', locale)
       );
     } finally {
       actionPendingRef.current = false;
@@ -190,7 +201,11 @@ export function useRecipeDetailActions({
           : null;
       setMoveError(
         conflictMessage ||
-          t('recipes.moveToBinError', 'Could not move this recipe to the Recycle Bin. Try again.')
+          t(
+            'recipes.moveToBinError',
+            'Could not move this recipe to the Recycle Bin. Try again.',
+            locale
+          )
       );
     } finally {
       setIsSavingAction(false);
@@ -235,7 +250,7 @@ export function useRecipeDetailActions({
       console.error('Failed to upload dish photo', error);
       addToast({
         type: 'error',
-        message: t('recipes.uploadFailed', 'Failed to upload photo'),
+        message: t('recipes.uploadFailed', 'Failed to upload photo', locale),
       });
     } finally {
       setIsUploadingUserHero(false);
@@ -284,7 +299,7 @@ export function useRecipeDetailActions({
       console.error('Failed to regenerate hero', error);
       setHeroRegenerateErrorState({
         recipeId: recipe.id,
-        message: t('recipes.heroRefreshFailed', "Couldn't queue hero refresh. Try again."),
+        message: t('recipes.heroRefreshFailed', "Couldn't queue hero refresh. Try again.", locale),
       });
     } finally {
       setIsRequestingHeroRefresh(false);
@@ -315,7 +330,7 @@ export function useRecipeDetailActions({
       console.error('Failed to update GOTO recipe', error);
       addToast({
         type: 'error',
-        message: t('recipes.gotoUpdateFailed', 'Could not update GOTO'),
+        message: t('recipes.gotoUpdateFailed', 'Could not update GOTO', locale),
       });
     } finally {
       setIsSavingGoto(false);
@@ -334,7 +349,7 @@ export function useRecipeDetailActions({
       console.error('Failed to upload photo', error);
       addToast({
         type: 'error',
-        message: t('recipes.uploadFailed', 'Failed to upload photo'),
+        message: t('recipes.uploadFailed', 'Failed to upload photo', locale),
       });
     } finally {
       if (fileInputRef.current) {
@@ -350,7 +365,7 @@ export function useRecipeDetailActions({
     setShareError(null);
     const toastId = addToast({
       type: 'loading',
-      message: t('recipes.preparingShare', 'Preparing recipe…'),
+      message: t('recipes.preparingShare', 'Preparing recipe…', locale),
       persistent: true,
     });
 
@@ -363,7 +378,12 @@ export function useRecipeDetailActions({
         console.error('Failed to share recipe', error);
         const message = error instanceof Error ? error.message : String(error);
         setShareError(
-          tWithVars('recipes.shareFailedWithDetail', 'Could not share: {{message}}', { message })
+          tWithVars(
+            'recipes.shareFailedWithDetail',
+            'Could not share: {{message}}',
+            { message },
+            locale
+          )
         );
       }
     } finally {

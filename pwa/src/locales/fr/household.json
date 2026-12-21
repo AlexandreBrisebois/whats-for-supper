@@ -55,7 +55,11 @@
     "openMemberMenu": "Ouvrir le menu des membres",
     "selectMember": "Choisir un membre",
     "settings": "Paramètres",
-    "settingsSubtitle": "Préférences famille et application"
+    "settingsSubtitle": "Préférences famille et application",
+    "buildVersion": "Version {{version}}",
+    "familyMembersAria": "Membres de la famille",
+    "selectedMemberSrOnly": "Membre de la famille sélectionné",
+    "hideAddMemberFormAria": "Masquer le formulaire d’ajout de membre"
   },
   "settings": {
     "failedCaptures": "Captures échouées",
@@ -132,5 +136,16 @@
     "fillQueued": "{{count}} recettes inachevées ajoutées pour la nuit.",
     "fillNone": "Toutes les recettes sont déjà complètes.",
     "fillError": "Impossible de lancer la mise en file pour le moment."
+  },
+  "inviteDialog": {
+    "title": "Inviter {{name}}",
+    "subtitle": "Partagez ce lien avec votre famille",
+    "shareTitle": "Rejoindre {{name}} sur What's for Supper",
+    "shareText": "Touchez ce lien pour rejoindre notre livre de recettes familial :",
+    "closeAria": "Fermer la fenêtre d’invitation",
+    "generatingLink": "Génération du lien…",
+    "linkCopied": "Lien copié !",
+    "copy": "Copier",
+    "share": "Partager"
   }
 }

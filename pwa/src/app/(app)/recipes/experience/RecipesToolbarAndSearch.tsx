@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { BrowseSortMode, BrowseViewMode } from './recipesSearchHelpers';
 
 const subscribeNoop = () => () => {};
@@ -87,6 +88,7 @@ export function RecipesToolbarAndSearch({
   onOpenFilters,
   onClearSearch,
 }: RecipesToolbarAndSearchProps) {
+  const { locale } = useLocale();
   const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
   const hasActiveTextSearch = Boolean(query.trim());
 
@@ -99,19 +101,37 @@ export function RecipesToolbarAndSearch({
         >
           <p className="min-w-0 flex-1 py-1 font-heading text-sm font-bold text-sunlight-ink">
             {hostingBanner.status === 'locked'
-              ? tWithVars('hostingHost.dishesLocked', 'Menu ideas for {{title}} are locked.', {
-                  title: hostingBanner.title,
-                })
+              ? tWithVars(
+                  'hostingHost.dishesLocked',
+                  'Menu ideas for {{title}} are locked.',
+                  {
+                    title: hostingBanner.title,
+                  },
+                  locale
+                )
               : hostingBanner.status === 'notFound'
-                ? t('hostingHost.occasionNotFound', 'This hosting occasion could not be found.')
+                ? t(
+                    'hostingHost.occasionNotFound',
+                    'This hosting occasion could not be found.',
+                    locale
+                  )
                 : hostingBanner.status === 'error'
-                  ? t('hostingHost.occasionLoadError', 'Could not load this hosting occasion.')
+                  ? t(
+                      'hostingHost.occasionLoadError',
+                      'Could not load this hosting occasion.',
+                      locale
+                    )
                   : hostingBanner.status === 'loading'
-                    ? t('hostingHost.loadingOccasion', 'Loading hosting occasion…')
-                    : tWithVars('hostingHost.addingToBanner', 'Adding to {{title}} · {{date}}', {
-                        title: hostingBanner.title,
-                        date: hostingBanner.dateLabel,
-                      })}
+                    ? t('hostingHost.loadingOccasion', 'Loading hosting occasion…', locale)
+                    : tWithVars(
+                        'hostingHost.addingToBanner',
+                        'Adding to {{title}} · {{date}}',
+                        {
+                          title: hostingBanner.title,
+                          date: hostingBanner.dateLabel,
+                        },
+                        locale
+                      )}
           </p>
           {hostingBanner.status === 'error' && hostingBanner.onRetry && (
             <Button
@@ -121,7 +141,7 @@ export function RecipesToolbarAndSearch({
               className="max-w-full whitespace-normal text-center"
               onClick={hostingBanner.onRetry}
             >
-              {t('hostingHost.tryAgain', 'Try again')}
+              {t('hostingHost.tryAgain', 'Try again', locale)}
             </Button>
           )}
           {hostingBanner.status === 'locked' || hostingBanner.status === 'notFound' ? (
@@ -144,7 +164,7 @@ export function RecipesToolbarAndSearch({
               className="max-w-full whitespace-normal text-center"
               onClick={hostingBanner.onCancel}
             >
-              {t('hostingHost.cancel', 'Cancel')}
+              {t('hostingHost.cancel', 'Cancel', locale)}
             </Button>
           )}
         </div>
@@ -157,12 +177,22 @@ export function RecipesToolbarAndSearch({
           >
             <p className="min-w-0 flex-1 py-1 font-heading text-sm font-bold text-hearth-ink">
               {urlPlanningDayLabel
-                ? tWithVars('recipes.choosingForDay', 'Choosing for {{day}}', {
-                    day: urlPlanningDayLabel,
-                  })
-                : tWithVars('recipes.choosingForDayNum', 'Choosing for Day {{day}}', {
-                    day: Number(addToDay) + 1,
-                  })}
+                ? tWithVars(
+                    'recipes.choosingForDay',
+                    'Choosing for {{day}}',
+                    {
+                      day: urlPlanningDayLabel,
+                    },
+                    locale
+                  )
+                : tWithVars(
+                    'recipes.choosingForDayNum',
+                    'Choosing for Day {{day}}',
+                    {
+                      day: Number(addToDay) + 1,
+                    },
+                    locale
+                  )}
             </p>
             {planningCalendarError && (
               <Button
@@ -172,7 +202,7 @@ export function RecipesToolbarAndSearch({
                 className="max-w-full whitespace-normal text-center"
                 onClick={onRetryPlanningCalendar}
               >
-                {t('common.retry', 'Retry')}
+                {t('common.retry', 'Retry', locale)}
               </Button>
             )}
             <Button
@@ -183,7 +213,7 @@ export function RecipesToolbarAndSearch({
               className="max-w-full whitespace-normal text-center"
               onClick={onCancelPlanningMode}
             >
-              {t('recipes.cancel', 'Cancel')}
+              {t('recipes.cancel', 'Cancel', locale)}
             </Button>
           </div>
         )
@@ -196,8 +226,8 @@ export function RecipesToolbarAndSearch({
             type="button"
             aria-label={
               hasActiveTextSearch && !searchControlsExpanded
-                ? t('recipes.searchActiveShowControls', 'Search active; show controls')
-                : t('recipes.search', 'Search')
+                ? t('recipes.searchActiveShowControls', 'Search active; show controls', locale)
+                : t('recipes.search', 'Search', locale)
             }
             aria-expanded={searchControlsExpanded}
             aria-controls="recipes-search-controls"
@@ -226,10 +256,15 @@ export function RecipesToolbarAndSearch({
             onClick={onOpenFilters}
             aria-label={
               appliedCount > 0
-                ? tWithVars('recipes.filtersActiveCount', 'Filters, {{count}} active', {
-                    count: appliedCount,
-                  })
-                : t('recipes.filters', 'Filters')
+                ? tWithVars(
+                    'recipes.filtersActiveCount',
+                    'Filters, {{count}} active',
+                    {
+                      count: appliedCount,
+                    },
+                    locale
+                  )
+                : t('recipes.filters', 'Filters', locale)
             }
             className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
               appliedCount > 0
@@ -255,13 +290,13 @@ export function RecipesToolbarAndSearch({
             aria-pressed={browseSortMode === 'smart'}
             aria-label={
               browseSortMode === 'smart'
-                ? t('recipes.sortSmart', 'Smart Sort')
-                : t('recipes.sortAlphabetical', 'Sort: A–Z')
+                ? t('recipes.sortSmart', 'Smart Sort', locale)
+                : t('recipes.sortAlphabetical', 'Sort: A–Z', locale)
             }
             title={
               browseSortMode === 'smart'
-                ? t('recipes.sortSmart', 'Smart Sort')
-                : t('recipes.sortAlphabetical', 'Sort: A–Z')
+                ? t('recipes.sortSmart', 'Smart Sort', locale)
+                : t('recipes.sortAlphabetical', 'Sort: A–Z', locale)
             }
             onClick={onToggleSortMode}
             className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
@@ -282,8 +317,8 @@ export function RecipesToolbarAndSearch({
           <button
             type="button"
             data-testid="recipes-add-capture"
-            aria-label={t('recipes.addRecipe', 'Add recipe')}
-            title={t('recipes.addRecipe', 'Add recipe')}
+            aria-label={t('recipes.addRecipe', 'Add recipe', locale)}
+            title={t('recipes.addRecipe', 'Add recipe', locale)}
             onClick={onAddRecipe}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-hearth-fill text-cream-100 shadow-sm transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
@@ -294,7 +329,7 @@ export function RecipesToolbarAndSearch({
             <button
               type="button"
               data-testid="browse-view-stack"
-              aria-label={t('recipes.showCards', 'Show recipe cards')}
+              aria-label={t('recipes.showCards', 'Show recipe cards', locale)}
               aria-pressed={browseViewMode === 'stack'}
               onClick={() => onChangeViewMode('stack')}
               className={`flex h-12 items-center justify-center min-w-12 gap-1 rounded-full px-1 text-xs font-black uppercase transition-all ${
@@ -306,7 +341,7 @@ export function RecipesToolbarAndSearch({
             <button
               type="button"
               data-testid="browse-view-list"
-              aria-label={t('recipes.showList', 'Show recipe list')}
+              aria-label={t('recipes.showList', 'Show recipe list', locale)}
               aria-pressed={browseViewMode === 'list'}
               onClick={() => onChangeViewMode('list')}
               className={`flex h-12 items-center justify-center min-w-12 gap-1 rounded-full px-1 text-xs font-black uppercase transition-all ${
@@ -321,7 +356,7 @@ export function RecipesToolbarAndSearch({
             ref={recycleTriggerRef}
             type="button"
             data-testid="recycle-bin-entry"
-            aria-label={t('recipes.recycleBin', 'Recycle Bin')}
+            aria-label={t('recipes.recycleBin', 'Recycle Bin', locale)}
             onClick={onOpenRecycleBin}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm border border-charcoal/8 backdrop-blur-sm hover:bg-white active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
@@ -342,10 +377,10 @@ export function RecipesToolbarAndSearch({
               <input
                 ref={searchInputRef}
                 data-testid="recipe-search-input"
-                aria-label={t('recipes.search', 'Search')}
+                aria-label={t('recipes.search', 'Search', locale)}
                 placeholder={
                   placeholderSuggestion ||
-                  t('recipes.searchPlaceholderFallback', "Try 'Chicken' or 'Quick'…")
+                  t('recipes.searchPlaceholderFallback', "Try 'Chicken' or 'Quick'…", locale)
                 }
                 value={query}
                 onChange={(event) => onSearchQueryChange(event.target.value)}
@@ -357,8 +392,8 @@ export function RecipesToolbarAndSearch({
               <button
                 type="button"
                 data-testid="recipes-clear-search"
-                aria-label={t('recipes.clearSearchAndBrowse', 'Clear search and browse')}
-                title={t('recipes.clearSearchAndBrowse', 'Clear search and browse')}
+                aria-label={t('recipes.clearSearchAndBrowse', 'Clear search and browse', locale)}
+                title={t('recipes.clearSearchAndBrowse', 'Clear search and browse', locale)}
                 onClick={onClearSearch}
                 className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
               >

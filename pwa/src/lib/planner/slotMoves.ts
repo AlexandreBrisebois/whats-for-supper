@@ -4,7 +4,7 @@ import { apiClient } from '@/lib/api/api-client';
 import type { MoveScheduleResultDto, NonCookingPlanDto } from '@/lib/api/generated/models/index';
 import { getSchedule, referenceRequest } from '@/lib/api/planner';
 import { addCivilDays, civilDate, weekOffsetFor } from '@/lib/deployment-calendar';
-import { tWithVars } from '@/locales';
+import { getLocale, t, tWithVars, type Locale } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { formatSupperPlanDate } from './nonCooking';
 import { slotHeadlineRecipe, type PlannerSlot } from './slotQueries';
@@ -51,18 +51,30 @@ export function nextCivilDate(dateStr: string): string | null {
 export function formatTomorrowMoveConfirmation(
   recipeName: string,
   sourceDate: string,
-  destinationDate: unknown
+  destinationDate: unknown,
+  locale?: Locale
 ): string | null {
+  const resolvedLocale = locale ?? getLocale();
   const actualDest = civilDate(destinationDate?.toString());
   const expectedTomorrow = nextCivilDate(sourceDate);
   if (!actualDest || !expectedTomorrow || actualDest === expectedTomorrow) return null;
-  const formatted = formatSupperPlanDate(actualDest);
+  const formatted = formatSupperPlanDate(actualDest, resolvedLocale);
   return recipeName.trim()
-    ? tWithVars('planning.replacement.moved', '{{recipe}} moved to {{date}}.', {
-        recipe: recipeName.trim(),
-        date: formatted,
-      })
-    : tWithVars('hostingHost.movedToDate', 'Moved to {{date}}.', { date: formatted });
+    ? tWithVars(
+        'planning.replacement.moved',
+        '{{recipe}} moved to {{date}}.',
+        {
+          recipe: recipeName.trim(),
+          date: formatted,
+        },
+        resolvedLocale
+      )
+    : tWithVars(
+        'hostingHost.movedToDate',
+        'Moved to {{date}}.',
+        { date: formatted },
+        resolvedLocale
+      );
 }
 
 async function rereadWeeks(
@@ -128,15 +140,31 @@ async function runGuardedMoveAttempt<T>(params: {
 export async function deferToFollowingWeek(
   source: MoveSource,
   sourceNonCooking?: NonCookingPlanDto,
-  options?: DeferOptions
+  options?: DeferOptions,
+  locale?: Locale
 ) {
+  const resolvedLocale = locale ?? getLocale();
   const sourceRecipe = slotHeadlineRecipe(source);
   const hasNonCooking = Boolean(sourceNonCooking);
   if ((!sourceRecipe?.id && !hasNonCooking) || !source.referenceWeekStartDate) {
-    throw new Error('Refresh your plan before moving this meal.');
+    throw new Error(
+      t(
+        'planner.slotMoveRefreshRequired',
+        'Refresh your plan before moving this meal.',
+        resolvedLocale
+      )
+    );
   }
   const sourceDate = DateOnly.parse(source.date);
-  if (!sourceDate) throw new Error('Refresh your plan before moving this meal.');
+  if (!sourceDate) {
+    throw new Error(
+      t(
+        'planner.slotMoveRefreshRequired',
+        'Refresh your plan before moving this meal.',
+        resolvedLocale
+      )
+    );
+  }
 
   const rereadDefer = (affected?: MoveScheduleResultDto['affectedWeekStartDates']) =>
     rereadWeeks(source, [source.weekOffset], affected);
@@ -146,7 +174,11 @@ export async function deferToFollowingWeek(
     source,
     unknownError: () =>
       new Error(
-        'The original meal could not be confirmed. Review your plan before choosing again.'
+        t(
+          'planner.slotMoveOriginalUnconfirmed',
+          'The original meal could not be confirmed. Review your plan before choosing again.',
+          resolvedLocale
+        )
       ),
     rereadOnUnknown: () => rereadDefer(),
     mapKnownStatusError: (_status, original) => original,
@@ -183,7 +215,11 @@ export async function deferToFollowingWeek(
       ) {
         throw new UnconfirmedMoveRejection(
           new Error(
-            'The original meal could not be confirmed. Review your plan before choosing again.'
+            t(
+              'planner.slotMoveOriginalUnconfirmed',
+              'The original meal could not be confirmed. Review your plan before choosing again.',
+              resolvedLocale
+            )
           )
         );
       }
@@ -191,7 +227,11 @@ export async function deferToFollowingWeek(
         await rereadDefer(data.affectedWeekStartDates);
         useUiStore.getState().addToast({
           type: 'warning',
-          message: 'Meal moved. Some updates could not refresh. Refresh your plan to check it.',
+          message: t(
+            'planner.moveMealPartialRefresh',
+            'Meal moved. Some updates could not refresh. Refresh your plan to check it.',
+            resolvedLocale
+          ),
         });
       }
       return { data };
@@ -201,11 +241,19 @@ export async function deferToFollowingWeek(
 
 export async function moveTomorrow(
   source: MoveSource,
-  sourceDisposition?: NonCookingPlanDto | 'order_in'
+  sourceDisposition?: NonCookingPlanDto | 'order_in',
+  locale?: Locale
 ): Promise<MoveScheduleResultDto> {
+  const resolvedLocale = locale ?? getLocale();
   const sourceRecipe = slotHeadlineRecipe(source);
   if ((!sourceRecipe?.id && !sourceDisposition) || !source.referenceWeekStartDate) {
-    throw new TomorrowMoveError('Refresh your plan before moving this meal.');
+    throw new TomorrowMoveError(
+      t(
+        'planner.slotMoveRefreshRequired',
+        'Refresh your plan before moving this meal.',
+        resolvedLocale
+      )
+    );
   }
 
   const rereadTomorrow = (affected?: MoveScheduleResultDto['affectedWeekStartDates']) =>
@@ -216,14 +264,26 @@ export async function moveTomorrow(
     source,
     unknownError: () =>
       new TomorrowMoveError(
-        'The move could not be confirmed. Review the refreshed plan before choosing again.'
+        t(
+          'planner.slotMoveUnconfirmed',
+          'The move could not be confirmed. Review the refreshed plan before choosing again.',
+          resolvedLocale
+        )
       ),
     rereadOnUnknown: () => rereadTomorrow(),
     mapKnownStatusError: (status) =>
       new TomorrowMoveError(
         status === 409
-          ? 'A completed meal or changed plan blocks this move. Refresh your plan before trying again.'
-          : 'This meal could not be moved. Refresh your plan before trying again.',
+          ? t(
+              'planner.slotMoveBlocked',
+              'A completed meal or changed plan blocks this move. Refresh your plan before trying again.',
+              resolvedLocale
+            )
+          : t(
+              'planner.slotMoveFailed',
+              'This meal could not be moved. Refresh your plan before trying again.',
+              resolvedLocale
+            ),
         status
       ),
     execute: async () => {
@@ -250,14 +310,21 @@ export async function moveTomorrow(
         }
       );
       if (response?.data?.moved !== true) {
-        throw new UnconfirmedMoveRejection(new TomorrowMoveError('Movement was not confirmed.'));
+        throw new UnconfirmedMoveRejection(
+          new TomorrowMoveError(
+            t('planner.slotMoveNotConfirmed', 'Movement was not confirmed.', resolvedLocale)
+          )
+        );
       }
       if (response.data.refreshComplete !== true) {
         await rereadTomorrow(response.data.affectedWeekStartDates);
         useUiStore.getState().addToast({
           type: 'error',
-          message:
+          message: t(
+            'planner.slotMovePartialRefresh',
             'Your meal was moved, but some plan updates could not refresh. Please refresh your plan.',
+            resolvedLocale
+          ),
         });
       }
       return response.data;

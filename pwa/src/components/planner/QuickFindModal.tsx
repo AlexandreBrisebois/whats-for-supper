@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useId } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Utensils, ChevronDown, Clock } from 'lucide-react';
 import Link from 'next/link';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { getFillTheGap } from '@/lib/api/planner';
 import { getRecipe } from '@/lib/api/recipes';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,7 @@ export function QuickFindModal({
   dayIndex = null,
   referenceWeekStartDate,
 }: QuickFindModalProps) {
+  const { locale } = useLocale();
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const detailsId = useId();
   const [recipes, setRecipes] = useState<any[]>([]);
@@ -110,7 +112,7 @@ export function QuickFindModal({
   const isNudgeCard = recipes.length > 0 && safeCurrentIndex === recipes.length;
   const currentRecipe = recipes[safeCurrentIndex];
   const hasNextCard = recipes.length > 0;
-  const formattedTime = currentRecipe ? formatRecipeTime(currentRecipe.totalTime) : '';
+  const formattedTime = currentRecipe ? formatRecipeTime(currentRecipe.totalTime, locale) : '';
 
   const searchUrl =
     dayIndex !== null
@@ -133,7 +135,7 @@ export function QuickFindModal({
         exit={{ scale: 0.95, opacity: 0, y: 16 }}
         role="dialog"
         aria-modal="true"
-        aria-label={t('planner.quickFindAction', 'Suggestions')}
+        aria-label={t('planner.quickFindAction', 'Suggestions', locale)}
         data-testid="quick-find-modal"
         className="relative w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-[2.5rem] border border-chrome-line bg-cream shadow-2xl"
       >
@@ -142,15 +144,15 @@ export function QuickFindModal({
             <div className="flex items-center space-x-2 text-sunlight-ink">
               <Sparkles size={18} aria-hidden="true" className="text-sunlight-ink" />
               <span className="text-xs font-semibold">
-                {t('planner.quickFindAction', 'Suggestions')}
+                {t('planner.quickFindAction', 'Suggestions', locale)}
               </span>
             </div>
             <button
               type="button"
               data-testid="quick-find-close"
               onClick={onClose}
-              aria-label="Close"
-              title="Close"
+              aria-label={t('common.close', 'Close', locale)}
+              title={t('common.close', 'Close', locale)}
               className="flex h-12 w-12 items-center justify-center rounded-full bg-white border border-chrome-line hover:bg-charcoal-100 text-ink-muted transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
               <X size={20} />
@@ -159,7 +161,10 @@ export function QuickFindModal({
 
           {isLoading ? (
             <div className="py-24 flex flex-col items-center">
-              <SolarLoader size="sm" label="Curating your stack..." />
+              <SolarLoader
+                size="sm"
+                label={t('planner.quickFindCurating', 'Curating your stack...', locale)}
+              />
             </div>
           ) : recipes.length > 0 ? (
             <div className="mb-6">
@@ -178,18 +183,21 @@ export function QuickFindModal({
                         <Utensils size={32} aria-hidden="true" />
                       </div>
                       <h4 className="text-2xl font-heading font-bold text-ink-body mb-3 leading-tight">
-                        Didn&apos;t find a match?
+                        {t('planner.quickFindNoMatchTitle', "Didn't find a match?", locale)}
                       </h4>
                       <p className="text-sm text-ink-muted font-medium leading-relaxed mb-8">
-                        Our library has thousands of recipes. Try searching for exactly what
-                        you&apos;re craving.
+                        {t(
+                          'planner.quickFindNoMatchBody',
+                          "Our library has thousands of recipes. Try searching for exactly what you're craving.",
+                          locale
+                        )}
                       </p>
                       <Link
                         href={searchUrl}
                         data-testid="quick-find-search-library"
                         className="inline-flex items-center justify-center w-full min-h-14 rounded-2xl bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active text-cream-100 font-semibold text-sm shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                       >
-                        Search Library
+                        {t('planner.quickFindSearchLibrary', 'Search Library', locale)}
                       </Link>
                     </div>
                   ) : (
@@ -204,9 +212,14 @@ export function QuickFindModal({
                           {formattedTime && (
                             <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-chrome-line/60 bg-cream px-3 py-1.5 text-xs font-semibold text-ink-body shadow-sm">
                               <Clock size={14} aria-hidden="true" className="shrink-0" />
-                              {tWithVars('common.readyIn', 'READY IN {{time}}', {
-                                time: formattedTime,
-                              })}
+                              {tWithVars(
+                                'common.readyIn',
+                                'READY IN {{time}}',
+                                {
+                                  time: formattedTime,
+                                },
+                                locale
+                              )}
                             </span>
                           )}
                         </div>
@@ -216,9 +229,14 @@ export function QuickFindModal({
                         {!currentRecipe.image && formattedTime && (
                           <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-terracotta-50 px-3 py-1.5 text-xs font-semibold text-hearth-ink">
                             <Clock size={14} aria-hidden="true" className="shrink-0" />
-                            {tWithVars('common.readyIn', 'READY IN {{time}}', {
-                              time: formattedTime,
-                            })}
+                            {tWithVars(
+                              'common.readyIn',
+                              'READY IN {{time}}',
+                              {
+                                time: formattedTime,
+                              },
+                              locale
+                            )}
                           </span>
                         )}
 
@@ -235,8 +253,8 @@ export function QuickFindModal({
                           className="inline-flex min-h-12 w-fit items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-hearth-ink hover:bg-terracotta-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                         >
                           {detailsExpanded
-                            ? t('planner.hideDetails', 'Hide details')
-                            : t('planner.viewDetails', 'View details')}
+                            ? t('planner.hideDetails', 'Hide details', locale)
+                            : t('planner.viewDetails', 'View details', locale)}
                           <ChevronDown
                             size={18}
                             aria-hidden="true"
@@ -255,7 +273,11 @@ export function QuickFindModal({
                         >
                           <p className="text-sm text-ink-muted leading-relaxed">
                             {currentRecipe.description ||
-                              'A delicious home-cooked meal waiting for you.'}
+                              t(
+                                'planner.quickFindDefaultDescription',
+                                'A delicious home-cooked meal waiting for you.',
+                                locale
+                              )}
                           </p>
                           {(currentRecipe.ingredients || []).length > 0 && (
                             <div className="flex flex-wrap gap-2">
@@ -278,13 +300,15 @@ export function QuickFindModal({
             </div>
           ) : (
             <div className="py-10 text-center">
-              <p className="mb-5 text-sm text-ink-muted font-medium">No recipes found.</p>
+              <p className="mb-5 text-sm text-ink-muted font-medium">
+                {t('planner.quickFindNoRecipes', 'No recipes found.', locale)}
+              </p>
               <Link
                 href={searchUrl}
                 data-testid="quick-find-search-library"
                 className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-hearth-fill hover:bg-hearth-fill-hover px-6 font-semibold text-sm text-cream-100 shadow-sm transition-colors"
               >
-                Search Library
+                {t('planner.quickFindSearchLibrary', 'Search Library', locale)}
               </Link>
             </div>
           )}
@@ -297,7 +321,11 @@ export function QuickFindModal({
               disabled={isLoading || !hasNextCard}
               data-testid="quick-find-next"
             >
-              {!hasNextCard ? 'No more picks' : isNudgeCard ? 'Start Over' : 'Skip'}
+              {!hasNextCard
+                ? t('planner.quickFindNoMorePicks', 'No more picks', locale)
+                : isNudgeCard
+                  ? t('planner.quickFindStartOver', 'Start Over', locale)
+                  : t('planner.quickFindSkip', 'Skip', locale)}
             </Button>
             <Button
               className={cn(
@@ -310,7 +338,7 @@ export function QuickFindModal({
               disabled={isLoading || isNudgeCard || !currentRecipe}
               data-testid="quick-find-select"
             >
-              Select
+              {t('planner.quickFindSelect', 'Select', locale)}
             </Button>
           </div>
 

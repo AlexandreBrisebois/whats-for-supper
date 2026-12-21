@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { FamilySelector } from '@/components/identity/FamilySelector';
 import { useFamily } from '@/hooks/useFamily';
 import { useIsBrowser } from '@/hooks/useIsBrowser';
@@ -10,6 +11,7 @@ import { ROUTES } from '@/lib/constants/routes';
 import { t } from '@/locales';
 
 export default function OnboardingPage() {
+  const { locale } = useLocale();
   const router = useRouter();
   const { isLoading, error, selectedFamilyMemberId, loadFamily, selectFamilyMember } = useFamily();
   const completeOnboarding = useOnboardingStore((s) => s.completeOnboarding);
@@ -34,19 +36,23 @@ export default function OnboardingPage() {
           data-testid="onboarding-title"
         >
           {isSwitching
-            ? t('auth.switchMember', 'Switch Member')
-            : t('auth.onboardingTitle', 'Who Are You?')}
+            ? t('auth.switchMember', 'Switch Member', locale)
+            : t('auth.onboardingTitle', 'Who Are You?', locale)}
         </h1>
         <p className="mt-2 text-sm font-medium text-ink-muted">
           {isSwitching
-            ? t('auth.switchMemberSubtitle', 'Select a different name to change perspective')
-            : t('auth.onboardingSubtitle', 'Select your name or add a new family member')}
+            ? t(
+                'auth.switchMemberSubtitle',
+                'Select a different name to change perspective',
+                locale
+              )
+            : t('auth.onboardingSubtitle', 'Select your name or add a new family member', locale)}
         </p>
       </div>
 
       {isLoading && (
         <p className="text-center text-sm text-ink-muted">
-          {t('profile.loading', 'Loading family members…')}
+          {t('profile.loading', 'Loading family members…', locale)}
         </p>
       )}
       {error && (

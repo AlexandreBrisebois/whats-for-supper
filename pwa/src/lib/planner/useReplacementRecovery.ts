@@ -17,6 +17,7 @@ import {
   type ReplacementSession,
 } from './replacementSession';
 import { rememberPlanningResult } from './planningResult';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 
 export type ReplacementDepartureReason = 'dismiss' | 'saved' | 'review' | 'chooseDay';
@@ -30,6 +31,7 @@ export function useReplacementRecovery(options: {
   onChooseAnotherDay?: () => void;
   observed?: (day: ScheduleDayDto) => void;
 }) {
+  const { locale } = useLocale();
   const sessionRef = useRef<ReplacementSession | null>(null);
   const mounted = useRef(true);
   const submitting = useRef(false);
@@ -63,25 +65,29 @@ export function useReplacementRecovery(options: {
     const active = () => mounted.current && sessionRef.current === session;
     const { slot, recipe } = session;
     try {
-      const ready = await continueReplacementSession(session, {
-        active,
-        feedback: setFeedback,
-        observed: options.observed,
-        read: async () => {
-          const week = await getSchedule(slot.weekOffset, slot.referenceWeekStartDate, true);
-          const day = week?.days?.find((day) => day.date === slot.date);
-          if (!day) throw new Error('Plan refresh failed');
-          return day;
+      const ready = await continueReplacementSession(
+        session,
+        {
+          active,
+          feedback: setFeedback,
+          observed: options.observed,
+          read: async () => {
+            const week = await getSchedule(slot.weekOffset, slot.referenceWeekStartDate, true);
+            const day = week?.days?.find((day) => day.date === slot.date);
+            if (!day) throw new Error('Plan refresh failed');
+            return day;
+          },
+          dispose: () => disposeReplacementOriginal(slot, session.action),
+          save: () =>
+            assignRecipeToEmptySlot(
+              slot.weekOffset,
+              slot.dayIndex,
+              recipe,
+              slot.referenceWeekStartDate
+            ),
         },
-        dispose: () => disposeReplacementOriginal(slot, session.action),
-        save: () =>
-          assignRecipeToEmptySlot(
-            slot.weekOffset,
-            slot.dayIndex,
-            recipe,
-            slot.referenceWeekStartDate
-          ),
-      });
+        locale
+      );
       if (!ready || !active()) return;
       if (!slot.referenceWeekStartDate) throw new Error('Missing calendar');
       rememberPlanningResult({
@@ -107,7 +113,8 @@ export function useReplacementRecovery(options: {
           original: session.disposition,
           message: t(
             'planning.replacement.refresh',
-            'Your new meal is saved, but your plan could not refresh.'
+            'Your new meal is saved, but your plan could not refresh.',
+            locale
           ),
         });
     } finally {

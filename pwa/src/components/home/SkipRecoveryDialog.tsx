@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { PivotSheetShell, usePrefersReducedMotion } from '@/components/ui/PivotSheetShell';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { formatShortSupperPlanDate, formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import type { ReplacementFeedback } from '@/lib/planner/replacementSession';
@@ -76,24 +77,25 @@ function SkipRecoveryDialogContent({
   hosting = null,
   onAction,
 }: SkipRecoveryDialogProps) {
+  const { locale } = useLocale();
   const reducedMotion = usePrefersReducedMotion();
   const [madePlansOpen, setMadePlansOpen] = useState(false);
   const [customPlanDraft, setCustomPlanDraft] = useState('');
   const [customPlanError, setCustomPlanError] = useState<string | null>(null);
-  const sourceDate = source?.date ? formatSupperPlanDate(source.date) : '';
-  const shortSourceDate = source?.date ? formatShortSupperPlanDate(source.date) : '';
+  const sourceDate = source?.date ? formatSupperPlanDate(source.date, locale) : '';
+  const shortSourceDate = source?.date ? formatShortSupperPlanDate(source.date, locale) : '';
   const showMultiStepChrome = !replacement && !hosting && (step === 1 || canGoBack);
   const headerSubtitle = showMultiStepChrome
-    ? tWithVars('home.stepOf', 'Step {{current}} of {{total}}', { current: step, total: 2 })
+    ? tWithVars('home.stepOf', 'Step {{current}} of {{total}}', { current: step, total: 2 }, locale)
     : undefined;
 
   return (
     <PivotSheetShell
-      eyebrow={t('home.recoveryFlow', 'Plan B')}
+      eyebrow={t('home.recoveryFlow', 'Plan B', locale)}
       subtitle={headerSubtitle}
       stepProgress={showMultiStepChrome ? { current: step, total: 2 } : undefined}
       onBack={!replacement && step === 2 && canGoBack ? onBack : undefined}
-      backLabel={t('common.back', 'Back')}
+      backLabel={t('common.back', 'Back', locale)}
       backTestId="recovery-go-back"
       onClose={onClose}
       closeTestId="recovery-close"
@@ -106,7 +108,7 @@ function SkipRecoveryDialogContent({
       <div className="relative" aria-busy={pending}>
         {pending && !replacement && (
           <p role="status" className="mb-2 text-xs font-medium text-ink-body">
-            {t('planning.replacement.movingTitle', 'Updating your plan')}
+            {t('planning.replacement.movingTitle', 'Updating your plan', locale)}
           </p>
         )}
         {replacement ? (

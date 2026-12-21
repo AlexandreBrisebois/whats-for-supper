@@ -5,6 +5,7 @@ import { upsertSupperDish } from '@/lib/api/planner';
 import { calendarDayIndex, type CalendarContext } from '@/lib/deployment-calendar';
 import type { AssignmentRecipe } from '@/lib/planner/slotAssignment';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { selectTodayState, useWeekStore, type WeekState } from '@/store/weekStore';
 import type { QuickFindSelection, RecoveryFlowState } from './types';
 
@@ -25,6 +26,7 @@ export function useTonightQuickFindFlow({
   recoveryFlow,
   setRecoveryFlow,
 }: UseTonightQuickFindFlowParams) {
+  const { locale } = useLocale();
   const handleQuickFindSelect = useCallback(
     async (recipe: QuickFindSelection | null | undefined) => {
       const quickFindIntent = recoveryFlow.kind === 'quick_find' ? recoveryFlow.intent : null;
@@ -121,7 +123,8 @@ export function useTonightQuickFindFlow({
           ...current,
           error: t(
             'recipes.addDishFailed',
-            'Could not add this dish. Review the selected day in Planner.'
+            'Could not add this dish. Review the selected day in Planner.',
+            locale
           ),
         },
       });
@@ -145,12 +148,13 @@ export function useTonightQuickFindFlow({
           submitting: false,
           error: t(
             'recipes.addDishFailed',
-            'Could not add this dish. Review the selected day in Planner.'
+            'Could not add this dish. Review the selected day in Planner.',
+            locale
           ),
         },
       });
     }
-  }, [recoveryFlow, setRecoveryFlow, sync]);
+  }, [locale, recoveryFlow, setRecoveryFlow, sync]);
 
   const handleConfirmReplaceMeal = useCallback(() => {
     if (recoveryFlow.kind !== 'add_or_replace') return;

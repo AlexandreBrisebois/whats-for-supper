@@ -21,6 +21,7 @@ import { rememberPlanningResult } from '@/lib/planner/planningResult';
 import { useWeekStore } from '@/store/weekStore';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { ROUTES } from '@/lib/constants/routes';
 import type { ScheduleRecipeDto } from '@/lib/api/generated/models/index';
 import { needsAbandonConfirm, type DayChooserState } from './types';
@@ -45,6 +46,7 @@ export function useReplacementSessionController({
   setRecoveryPending,
   closeRecoveryFlow,
 }: UseReplacementSessionControllerParams) {
+  const { locale } = useLocale();
   const openingSlot = useRef<Promise<PlannerSlot | null> | null>(null);
   const replacementSession = useRef<(ReplacementSession & { context: CalendarContext }) | null>(
     null
@@ -119,9 +121,18 @@ export function useReplacementSessionController({
               originalRecipeId !== slotRecipeId ||
               original.status !== slot.status
             )
-              throw Object.assign(new Error('The original supper changed. Review your plan.'), {
-                responseStatusCode: 409,
-              });
+              throw Object.assign(
+                new Error(
+                  t(
+                    'home.originalSupperChanged',
+                    'The original supper changed. Review your plan.',
+                    locale
+                  )
+                ),
+                {
+                  responseStatusCode: 409,
+                }
+              );
             slot.removalToken = original.removalToken;
           }
           return disposeReplacementOriginal(slot, session.action);
@@ -134,7 +145,8 @@ export function useReplacementSessionController({
           type: 'error',
           message: t(
             'planning.replacement.reconciled',
-            'Your new meal is saved. Some plan updates could not be confirmed. Refresh your plan if needed.'
+            'Your new meal is saved. Some plan updates could not be confirmed. Refresh your plan if needed.',
+            locale
           ),
         });
       const day = await read();
@@ -169,7 +181,8 @@ export function useReplacementSessionController({
           original: session.disposition,
           message: t(
             'planning.replacement.refresh',
-            'Your new meal is saved, but your plan could not refresh.'
+            'Your new meal is saved, but your plan could not refresh.',
+            locale
           ),
           recipeName: recipe.name,
         });
@@ -181,6 +194,7 @@ export function useReplacementSessionController({
     }
   }, [
     closeRecoveryFlow,
+    locale,
     recoverySubmissionRef,
     router,
     saveRecoveryRecipe,

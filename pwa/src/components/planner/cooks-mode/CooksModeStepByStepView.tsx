@@ -1,4 +1,5 @@
 import { Check, Pencil, X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
 import { Button } from '@/components/ui/button';
 import type { CookingStep } from '@/lib/cooking/stepParser';
@@ -13,25 +14,29 @@ export function StepEditErrorAlert({
   editPending: boolean;
   onRetry: () => void;
 }) {
+  const { locale } = useLocale();
   return (
     <div
       role="alert"
       className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body shadow-sm"
     >
-      <p className="min-w-0 flex-1 font-semibold text-hearth-ink">Couldn&apos;t save this step.</p>
+      <p className="min-w-0 flex-1 font-semibold text-hearth-ink">
+        {t('cook.saveStepFailed', "Couldn't save this step.", locale)}
+      </p>
       <Button type="button" variant="primary" size="md" disabled={editPending} onClick={onRetry}>
-        Try again
+        {t('errors.tryAgain', 'Try again', locale)}
       </Button>
     </div>
   );
 }
 
 export function FocusedEditStepButton({ onStartEdit }: { onStartEdit: () => void }) {
+  const { locale } = useLocale();
   return (
     <button
       type="button"
       data-testid="cooks-mode-edit-step"
-      aria-label="Edit step"
+      aria-label={t('cook.editStepGenericAria', 'Edit step', locale)}
       onClick={onStartEdit}
       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-hearth-ink focus-visible:ring-2 focus-visible:ring-terracotta"
     >
@@ -63,6 +68,7 @@ export function CooksModeStepByStepView({
   onSaveEdit,
   onCancelEdit,
 }: CooksModeStepByStepViewProps) {
+  const { locale } = useLocale();
   const trimmedTitle = currentStepData.title.trim();
   const hasTitle = Boolean(trimmedTitle);
   const hasHeader = Boolean(sectionHeading || hasTitle);
@@ -100,8 +106,8 @@ export function CooksModeStepByStepView({
         <div className="w-full space-y-4">
           <textarea
             autoFocus
-            aria-label="Edit step instructions"
-            title="Edit step instructions"
+            aria-label={t('cook.editStepInstructionsGenericAria', 'Edit step instructions', locale)}
+            title={t('cook.editStepInstructionsGenericAria', 'Edit step instructions', locale)}
             className="field-sizing-content min-h-40 w-full rounded-2xl border-2 border-chrome-line bg-white p-4 text-lg leading-relaxed text-ink-body outline-none focus:border-hearth-line md:p-6 md:text-2xl"
             rows={8}
             value={editingValue}
@@ -118,7 +124,11 @@ export function CooksModeStepByStepView({
               className="gap-3 rounded-full px-8 shadow-xl shadow-terracotta/20"
             >
               <Check size={20} strokeWidth={3} />
-              <span>{editPending ? 'Saving…' : t('common.save', 'Save')}</span>
+              <span>
+                {editPending
+                  ? `${t('common.saving', 'Saving', locale)}…`
+                  : t('common.save', 'Save', locale)}
+              </span>
             </Button>
             <Button
               type="button"
@@ -130,7 +140,7 @@ export function CooksModeStepByStepView({
               className="gap-3 rounded-full px-8"
             >
               <X size={20} />
-              <span>{t('common.cancel', 'Cancel')}</span>
+              <span>{t('common.cancel', 'Cancel', locale)}</span>
             </Button>
           </div>
           {editError && <StepEditErrorAlert editPending={editPending} onRetry={onSaveEdit} />}

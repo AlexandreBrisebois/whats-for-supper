@@ -1,5 +1,8 @@
+'use client';
+
 import { Check, Flag } from 'lucide-react';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { RecipeImportIssueStatus } from '@/lib/api/recipes';
 
 type RecipeImportIssueBadgeProps = {
@@ -11,13 +14,14 @@ export function RecipeImportIssueBadge({
   status,
   variant = 'default',
 }: RecipeImportIssueBadgeProps) {
+  const { locale } = useLocale();
   const ready = status === 'readyToReview';
   const visualLabel = ready
-    ? t('recipes.importIssueReview', 'Review')
-    : t('recipes.importIssueReported', 'Reported');
+    ? t('recipes.importIssueReview', 'Review', locale)
+    : t('recipes.importIssueReported', 'Reported', locale);
   const accessibleLabel = ready
-    ? t('recipes.importIssueReadyToReviewDescription', 'Recipe ready for review')
-    : t('recipes.importIssueReportedDescription', 'Recipe reported');
+    ? t('recipes.importIssueReadyToReviewDescription', 'Recipe ready for review', locale)
+    : t('recipes.importIssueReportedDescription', 'Recipe reported', locale);
   const compact = variant === 'compact';
 
   return (

@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { BackgroundBlobs } from '@/components/ui/BackgroundBlobs';
 import { displayHostingTitle, formatHostingShortDate } from '@/lib/api/hosting';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { RecipesBrowseResults } from './experience/RecipesBrowseResults';
 import { RecipesModalsHost } from './experience/RecipesModalsHost';
 import { RecipesToolbarAndSearch } from './experience/RecipesToolbarAndSearch';
@@ -25,6 +26,7 @@ export default function RecipesExperience() {
 }
 
 function RecipesContent() {
+  const { locale } = useLocale();
   const searchParams = useSearchParams();
   const [isTrashOpen, setIsTrashOpen] = useState(false);
 
@@ -89,12 +91,15 @@ function RecipesContent() {
           planningTarget.isHostingAddDish
             ? {
                 status: planningTarget.hostingLoadState,
-                title: displayHostingTitle(planningTarget.hostingOverview?.title),
-                dateLabel: formatHostingShortDate(planningTarget.hostingOverview?.supperDate),
+                title: displayHostingTitle(planningTarget.hostingOverview?.title, locale),
+                dateLabel: formatHostingShortDate(
+                  planningTarget.hostingOverview?.supperDate,
+                  locale
+                ),
                 backLabel:
                   planningTarget.hostingLoadState === 'notFound'
-                    ? t('hostingHost.backToPlanner', 'Back to Planner')
-                    : t('hostingHost.backToHosting', 'Back to hosting'),
+                    ? t('hostingHost.backToPlanner', 'Back to Planner', locale)
+                    : t('hostingHost.backToHosting', 'Back to hosting', locale),
                 onBack: () => slotAssignment.router.push(slotAssignment.hostingBackUrl),
                 onCancel: () => slotAssignment.router.push(slotAssignment.hostingCancelUrl),
                 onRetry: planningTarget.retryHostingOverview,

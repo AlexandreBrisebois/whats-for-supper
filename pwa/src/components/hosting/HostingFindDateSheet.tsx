@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { formatMealDishLine } from '@/components/recipes/addOrReplace';
 import { HostingFullScreenShell } from './HostingFullScreenShell';
 import type { ScheduleDayDto } from '@/lib/api/generated/models';
@@ -25,7 +26,7 @@ import {
 import { planDishes, resolveDayPlan, type SupperPlan } from '@/lib/planner/supperPlan';
 import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
 import { cn } from '@/lib/utils';
-import { getLocale, t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
 
 export type HostingDisplacedChoice = HostingDisplacedAction;
@@ -109,22 +110,22 @@ function monthGridCells(monthKey: string): Array<{ date: string; inMonth: boolea
   });
 }
 
-function formatMonthHeading(monthKey: string): string {
+function formatMonthHeading(monthKey: string, locale: Locale): string {
   const [year, month] = monthKey.split('-').map(Number);
   const dt = new Date(Date.UTC(year ?? 2026, (month ?? 1) - 1, 15));
-  const locale = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
-  return new Intl.DateTimeFormat(locale, {
+  const localeTag = locale === 'fr' ? 'fr-CA' : 'en-CA';
+  return new Intl.DateTimeFormat(localeTag, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   }).format(dt);
 }
 
-function weekdayHeaders(): string[] {
-  const locale = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
+function weekdayHeaders(locale: Locale): string[] {
+  const localeTag = locale === 'fr' ? 'fr-CA' : 'en-CA';
   const monday = Date.UTC(2026, 0, 5);
   return Array.from({ length: 7 }, (_, i) =>
-    new Intl.DateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(
+    new Intl.DateTimeFormat(localeTag, { weekday: 'narrow', timeZone: 'UTC' }).format(
       new Date(monday + i * 86400000)
     )
   );
@@ -152,20 +153,25 @@ function toDayEntry(day: ScheduleDayDto): DayEntry | null {
   };
 }
 
-function describeDaySupper(entry: DayEntry): string {
+function describeDaySupper(entry: DayEntry, locale: Locale): string {
   const { plan } = entry;
   if (plan.kind === 'hosting') {
-    return tWithVars('hostingHost.findNewDateOtherHosting', '{{title}} · Another hosting', {
-      title: displayHostingTitle(plan.title),
-    });
+    return tWithVars(
+      'hostingHost.findNewDateOtherHosting',
+      '{{title}} · Another hosting',
+      {
+        title: displayHostingTitle(plan.title, locale),
+      },
+      locale
+    );
   }
   if (plan.kind === 'notCooking' || plan.kind === 'mystery') {
-    return [nonCookingLabel(plan), nonCookingNote(plan)].filter(Boolean).join(' · ');
+    return [nonCookingLabel(plan, locale), nonCookingNote(plan)].filter(Boolean).join(' · ');
   }
   if (plan.kind === 'meal') {
-    return formatMealDishLine(plan) || t('recipes.emptySupper', 'No supper planned');
+    return formatMealDishLine(plan) || t('recipes.emptySupper', 'No supper planned', locale);
   }
-  return t('recipes.emptySupper', 'No supper planned');
+  return t('recipes.emptySupper', 'No supper planned', locale);
 }
 
 export function HostingFindDateSheet({
@@ -179,6 +185,7 @@ export function HostingFindDateSheet({
   onClose,
   onMoved,
 }: HostingFindDateSheetProps) {
+  const { locale } = useLocale();
   const isGrid = useIsGridViewport();
   const storeState = useWeekStore.getState();
   const initialToday = storeState.calendar?.today ?? currentDate;
@@ -275,11 +282,15 @@ export function HostingFindDateSheet({
         applyScheduleResults(results);
       } catch {
         setScheduleError(
-          t('hostingHost.findNewDateScheduleLoadError', 'Could not load schedule availability.')
+          t(
+            'hostingHost.findNewDateScheduleLoadError',
+            'Could not load schedule availability.',
+            locale
+          )
         );
       }
     },
-    [applyScheduleResults, referenceMonday]
+    [applyScheduleResults, referenceMonday, locale]
   );
 
   useEffect(() => {
@@ -296,19 +307,23 @@ export function HostingFindDateSheet({
       .catch(() => {
         if (!active) return;
         setScheduleError(
-          t('hostingHost.findNewDateScheduleLoadError', 'Could not load schedule availability.')
+          t(
+            'hostingHost.findNewDateScheduleLoadError',
+            'Could not load schedule availability.',
+            locale
+          )
         );
         setSettledLoadKey(key);
       });
     return () => {
       active = false;
     };
-  }, [isOpen, visibleOffsets, referenceMonday, expectedLoadKey, applyScheduleResults]);
+  }, [isOpen, visibleOffsets, referenceMonday, expectedLoadKey, applyScheduleResults, locale]);
 
   if (!isOpen) return null;
 
-  const title = displayHostingTitle(occasionTitle);
-  const currentShort = formatHostingShortDate(currentDate);
+  const title = displayHostingTitle(occasionTitle, locale);
+  const currentShort = formatHostingShortDate(currentDate, locale);
   const eyebrow = currentShort ? `${title} · ${currentShort}` : title;
 
   const currentEntry = currentDate ? daysByDate[currentDate] : undefined;
@@ -395,7 +410,8 @@ export function HostingFindDateSheet({
           tWithVars(
             'hostingHost.findNewDateConflictOccupied',
             '{{date}} already has a supper plan. Choose what happens to it first.',
-            { date: formatHostingShortDate(selectedDate) }
+            { date: formatHostingShortDate(selectedDate, locale) },
+            locale
           )
         );
       } else if (conflict.statusCode === 409 && conflict.code === 'TARGET_DATE_HAS_OCCASION') {
@@ -408,13 +424,14 @@ export function HostingFindDateSheet({
           tWithVars(
             'hostingHost.findNewDateConflictOccasion',
             'There is already a hosting occasion on {{date}}.',
-            { date: formatHostingShortDate(selectedDate) }
+            { date: formatHostingShortDate(selectedDate, locale) },
+            locale
           )
         );
       } else {
         setSubmitError(
           getHostingErrorMessage(error) ??
-            t('hostingHost.findNewDateError', 'Could not move this occasion. Try again.')
+            t('hostingHost.findNewDateError', 'Could not move this occasion. Try again.', locale)
         );
       }
     } finally {
@@ -431,7 +448,7 @@ export function HostingFindDateSheet({
   );
   const weekEnd = new Date(weekStart.getTime() + 6 * 86400000);
   const weekRange = Number.isFinite(weekStart.getTime())
-    ? new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-CA' : 'en-CA', {
+    ? new Intl.DateTimeFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', {
         month: 'short',
         day: 'numeric',
         timeZone: 'UTC',
@@ -467,10 +484,15 @@ export function HostingFindDateSheet({
               <CalendarCheck size={16} aria-hidden="true" />
               <span>
                 {submitting
-                  ? t('hostingHost.findNewDateMoving', 'Moving…')
-                  : tWithVars('hostingHost.findNewDateMoveTo', 'Move to {{date}}', {
-                      date: formatHostingShortDate(selectedDate),
-                    })}
+                  ? t('hostingHost.findNewDateMoving', 'Moving…', locale)
+                  : tWithVars(
+                      'hostingHost.findNewDateMoveTo',
+                      'Move to {{date}}',
+                      {
+                        date: formatHostingShortDate(selectedDate, locale),
+                      },
+                      locale
+                    )}
               </span>
             </button>
           )}
@@ -482,10 +504,15 @@ export function HostingFindDateSheet({
             className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-chrome-line bg-white px-4 py-3 text-sm font-bold text-ink-body transition-colors hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
             {currentShort
-              ? tWithVars('hostingHost.findNewDateKeepCurrent', 'Keep {{date}}', {
-                  date: currentShort,
-                })
-              : t('hostingHost.cancel', 'Cancel')}
+              ? tWithVars(
+                  'hostingHost.findNewDateKeepCurrent',
+                  'Keep {{date}}',
+                  {
+                    date: currentShort,
+                  },
+                  locale
+                )
+              : t('hostingHost.cancel', 'Cancel', locale)}
           </button>
         </div>
       }
@@ -493,7 +520,7 @@ export function HostingFindDateSheet({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-heading text-xl font-extrabold leading-tight text-ink-body">
-            {t('hostingHost.findNewDate', 'Find a new date')}
+            {t('hostingHost.findNewDate', 'Find a new date', locale)}
           </h3>
 
           {isGrid && (
@@ -502,13 +529,13 @@ export function HostingFindDateSheet({
                 data-testid="hosting-find-date-month-label"
                 className="mr-1 text-sm font-bold text-ink-body"
               >
-                {formatMonthHeading(viewMonth)}
+                {formatMonthHeading(viewMonth, locale)}
               </span>
               <button
                 type="button"
                 disabled={!canGoPrevMonth || submitting}
                 onClick={() => setViewMonth((prev) => shiftMonthKey(prev, -1))}
-                aria-label={t('hostingHost.findNewDatePrevMonth', 'Previous month')}
+                aria-label={t('hostingHost.findNewDatePrevMonth', 'Previous month', locale)}
                 data-testid="hosting-find-date-prev-month"
                 className={stepperClass}
               >
@@ -518,7 +545,7 @@ export function HostingFindDateSheet({
                 type="button"
                 disabled={submitting}
                 onClick={() => setViewMonth((prev) => shiftMonthKey(prev, 1))}
-                aria-label={t('hostingHost.findNewDateNextMonth', 'Next month')}
+                aria-label={t('hostingHost.findNewDateNextMonth', 'Next month', locale)}
                 data-testid="hosting-find-date-next-month"
                 className={stepperClass}
               >
@@ -539,7 +566,7 @@ export function HostingFindDateSheet({
               onClick={() => setReloadSeq((s) => s + 1)}
               className="inline-flex min-h-12 items-center justify-center rounded-xl bg-hearth-fill px-3.5 text-xs font-bold text-white"
             >
-              {t('hostingHost.tryAgain', 'Try again')}
+              {t('hostingHost.tryAgain', 'Try again', locale)}
             </button>
           </div>
         )}
@@ -547,7 +574,7 @@ export function HostingFindDateSheet({
         {isGrid ? (
           <div data-testid="hosting-find-date-grid" className="space-y-3">
             <div className="grid min-w-0 grid-cols-7 gap-1 text-center">
-              {weekdayHeaders().map((label, idx) => (
+              {weekdayHeaders(locale).map((label, idx) => (
                 <span key={idx} className="text-xs font-bold text-ink-muted">
                   {label}
                 </span>
@@ -574,7 +601,7 @@ export function HostingFindDateSheet({
                     data-testid={`hosting-find-date-day-${date}`}
                     data-plan-kind={planKind}
                     aria-pressed={isSelected}
-                    aria-label={formatSupperPlanDate(date)}
+                    aria-label={formatSupperPlanDate(date, locale)}
                     className={cn(
                       'flex h-12 min-h-[48px] w-full items-center justify-center rounded-full border text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body',
                       !inMonth && 'opacity-30 border-transparent bg-transparent text-ink-muted',
@@ -628,21 +655,21 @@ export function HostingFindDateSheet({
                   aria-hidden="true"
                   className="h-3 w-3 rounded-full border border-hearth-line bg-terracotta-50"
                 />
-                {t('hostingHost.findNewDateLegendMeal', 'Meal')}
+                {t('hostingHost.findNewDateLegendMeal', 'Meal', locale)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
                   className="h-3 w-3 rounded-full border border-sunlight-line bg-ochre-50"
                 />
-                {t('hostingHost.findNewDateLegendNoCook', 'No cooking')}
+                {t('hostingHost.findNewDateLegendNoCook', 'No cooking', locale)}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
                   className="h-3 w-3 rounded-full border border-garden-line bg-sage-50"
                 />
-                {t('hostingHost.findNewDateLegendHosting', 'Hosting')}
+                {t('hostingHost.findNewDateLegendHosting', 'Hosting', locale)}
               </span>
             </div>
           </div>
@@ -653,7 +680,7 @@ export function HostingFindDateSheet({
                 type="button"
                 disabled={submitting}
                 onClick={() => setViewWeekOffset((w) => w - 1)}
-                aria-label={t('planner.previousWeek', 'Previous week')}
+                aria-label={t('planner.previousWeek', 'Previous week', locale)}
                 data-testid="hosting-find-date-prev-week"
                 className={stepperClass}
               >
@@ -670,7 +697,7 @@ export function HostingFindDateSheet({
                 type="button"
                 disabled={submitting}
                 onClick={() => setViewWeekOffset((w) => w + 1)}
-                aria-label={t('planner.nextWeek', 'Next week')}
+                aria-label={t('planner.nextWeek', 'Next week', locale)}
                 data-testid="hosting-find-date-next-week"
                 className={stepperClass}
               >
@@ -689,10 +716,10 @@ export function HostingFindDateSheet({
                 const isDisabled = isPast || isCurrent || isOtherHosting;
                 const isSelected = selectedDate === date;
                 const summary = isCurrent
-                  ? t('hostingHost.findNewDateCurrentDateTag', 'Current date')
+                  ? t('hostingHost.findNewDateCurrentDateTag', 'Current date', locale)
                   : entry
-                    ? describeDaySupper(entry)
-                    : t('recipes.emptySupper', 'No supper planned');
+                    ? describeDaySupper(entry, locale)
+                    : t('recipes.emptySupper', 'No supper planned', locale);
 
                 return (
                   <button
@@ -716,7 +743,7 @@ export function HostingFindDateSheet({
                   >
                     <span className="flex w-full items-center justify-between gap-2">
                       <span className="text-sm font-bold text-ink-body">
-                        {formatShortSupperPlanDate(date)}
+                        {formatShortSupperPlanDate(date, locale)}
                       </span>
                       {planKind !== 'empty' && !isCurrent && (
                         <span
@@ -730,10 +757,10 @@ export function HostingFindDateSheet({
                           )}
                         >
                           {planKind === 'hosting'
-                            ? t('hostingHost.findNewDateLegendHosting', 'Hosting')
+                            ? t('hostingHost.findNewDateLegendHosting', 'Hosting', locale)
                             : planKind === 'meal'
-                              ? t('hostingHost.findNewDateLegendMeal', 'Meal')
-                              : t('hostingHost.findNewDateLegendNoCook', 'No cooking')}
+                              ? t('hostingHost.findNewDateLegendMeal', 'Meal', locale)
+                              : t('hostingHost.findNewDateLegendNoCook', 'No cooking', locale)}
                         </span>
                       )}
                     </span>
@@ -756,11 +783,13 @@ export function HostingFindDateSheet({
               {currentEntry.partlyPrepared
                 ? t(
                     'planner.partlyPreparedDeferSubtitle',
-                    'Some dishes are already prepared. Keep them prepared or reset all dishes to planned?'
+                    'Some dishes are already prepared. Keep them prepared or reset all dishes to planned?',
+                    locale
                   )
                 : t(
                     'planner.cookedDeferSubtitle',
-                    'This meal is marked cooked. How should we move it?'
+                    'This meal is marked cooked. How should we move it?',
+                    locale
                   )}
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -777,7 +806,7 @@ export function HostingFindDateSheet({
                     : 'border-chrome-line bg-white text-ink-body'
                 )}
               >
-                {t('hostingHost.findNewDateSourceCookedReset', 'Cook it on the new date')}
+                {t('hostingHost.findNewDateSourceCookedReset', 'Cook it on the new date', locale)}
               </button>
               <button
                 type="button"
@@ -793,8 +822,8 @@ export function HostingFindDateSheet({
                 )}
               >
                 {currentEntry.partlyPrepared
-                  ? t('planner.partlyPreparedDeferPreserveTitle', 'Keep prepared dishes')
-                  : t('planner.cookedDeferPreserveTitle', 'Already cooked')}
+                  ? t('planner.partlyPreparedDeferPreserveTitle', 'Keep prepared dishes', locale)
+                  : t('planner.cookedDeferPreserveTitle', 'Already cooked', locale)}
               </button>
             </div>
           </div>
@@ -811,15 +840,17 @@ export function HostingFindDateSheet({
                   ? tWithVars(
                       'hostingHost.findNewDateMysteryNotice',
                       '{{date}} is a mystery night — moving here will replace it.',
-                      { date: formatHostingShortDate(selectedDate) }
+                      { date: formatHostingShortDate(selectedDate, locale) },
+                      locale
                     )
                   : tWithVars(
                       'hostingHost.findNewDateNoCookNotice',
                       '{{date}} is marked {{plan}} — moving here will replace it.',
                       {
-                        date: formatHostingShortDate(selectedDate),
-                        plan: describeDaySupper(selectedEntry),
-                      }
+                        date: formatHostingShortDate(selectedDate, locale),
+                        plan: describeDaySupper(selectedEntry, locale),
+                      },
+                      locale
                     )}
               </p>
             ) : (
@@ -829,9 +860,10 @@ export function HostingFindDateSheet({
                     'hostingHost.findNewDateDisplacedPrompt',
                     '{{date}} has {{supper}}. What should happen to it?',
                     {
-                      date: formatHostingShortDate(selectedDate),
-                      supper: describeDaySupper(selectedEntry),
-                    }
+                      date: formatHostingShortDate(selectedDate, locale),
+                      supper: describeDaySupper(selectedEntry, locale),
+                    },
+                    locale
                   )}
                 </p>
                 <div className="grid gap-2">
@@ -854,7 +886,8 @@ export function HostingFindDateSheet({
                     <span>
                       {t(
                         'hostingHost.findNewDateDisplacedTomorrow',
-                        'Move existing supper to tomorrow'
+                        'Move existing supper to tomorrow',
+                        locale
                       )}
                     </span>
                   </button>
@@ -875,7 +908,7 @@ export function HostingFindDateSheet({
                     )}
                   >
                     <span>
-                      {t('hostingHost.findNewDateDisplacedNextWeek', 'Save for next week')}
+                      {t('hostingHost.findNewDateDisplacedNextWeek', 'Save for next week', locale)}
                     </span>
                   </button>
                   <button
@@ -894,7 +927,9 @@ export function HostingFindDateSheet({
                         : 'border-chrome-line bg-white text-ink-body hover:bg-charcoal-100'
                     )}
                   >
-                    <span>{t('hostingHost.findNewDateDisplacedDrop', 'Clear that supper')}</span>
+                    <span>
+                      {t('hostingHost.findNewDateDisplacedDrop', 'Clear that supper', locale)}
+                    </span>
                   </button>
                 </div>
               </>
@@ -905,7 +940,8 @@ export function HostingFindDateSheet({
                 <p className="text-xs font-semibold text-ink-muted">
                   {t(
                     'planner.cookedDeferSubtitle',
-                    'This meal is marked cooked. How should we move it?'
+                    'This meal is marked cooked. How should we move it?',
+                    locale
                   )}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -922,7 +958,7 @@ export function HostingFindDateSheet({
                         : 'border-chrome-line bg-white text-ink-body'
                     )}
                   >
-                    {t('planner.cookedDeferResetTitle', 'Cook it next week')}
+                    {t('planner.cookedDeferResetTitle', 'Cook it next week', locale)}
                   </button>
                   <button
                     type="button"
@@ -937,7 +973,7 @@ export function HostingFindDateSheet({
                         : 'border-chrome-line bg-white text-ink-body'
                     )}
                   >
-                    {t('planner.cookedDeferPreserveTitle', 'Already cooked')}
+                    {t('planner.cookedDeferPreserveTitle', 'Already cooked', locale)}
                   </button>
                 </div>
               </div>
@@ -960,7 +996,7 @@ export function HostingFindDateSheet({
                 data-testid="hosting-find-date-retry"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-hearth-fill px-3.5 text-xs font-bold text-white"
               >
-                {t('hostingHost.tryAgain', 'Try again')}
+                {t('hostingHost.tryAgain', 'Try again', locale)}
               </button>
             )}
           </div>

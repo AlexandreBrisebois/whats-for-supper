@@ -62,7 +62,7 @@ export function TonightMenuCard({
   const otherDishes = dishes && dishes.length > 1 ? dishes.slice(1) : [];
   const headlinePrepDate = dishes?.[0]?.preparation?.preparedOn?.toString() ?? '';
   const firstUnpreparedRecipeId = dishes?.find((d) => !d.preparation)?.recipe.id ?? recipeId;
-  const formattedTime = formatRecipeTime(totalTime);
+  const formattedTime = formatRecipeTime(totalTime, locale);
 
   return (
     <div className="w-full min-w-0 [overflow-wrap:anywhere]" data-testid="tonight-menu-card">
@@ -129,7 +129,7 @@ export function TonightMenuCard({
                 'cook.preparedOn',
                 'Prepared {{date}}',
                 {
-                  date: formatSupperPlanDate(headlinePrepDate),
+                  date: formatSupperPlanDate(headlinePrepDate, locale),
                 },
                 locale
               )}

@@ -184,6 +184,7 @@
     "homeRecoveryCookElseSubtitle": "Choisir un autre plat principal pour ce soir",
     "homeRecoveryFindDateSubtitle": "Déplacer cette réception et son menu",
     "findNewDateSourceCookedReset": "Cuisiner à la nouvelle date",
-    "movedToDate": "Déplacé au {{date}}."
+    "movedToDate": "Déplacé au {{date}}.",
+    "dateConflict": "Conflit avec la date cible."
   }
 }

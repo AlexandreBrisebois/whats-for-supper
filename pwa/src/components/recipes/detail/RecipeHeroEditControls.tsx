@@ -7,6 +7,7 @@ import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 export interface RecipeHeroEditControlsProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -33,19 +34,24 @@ export function RecipeHeroEditControls({
   onFileChange,
   onUserHeroFileChange,
 }: RecipeHeroEditControlsProps) {
+  const { locale } = useLocale();
   const { aiStatus } = useAiCapability();
   const { mode } = useDemoMode();
   const isAiActive = aiStatus === 'active' && mode === false;
 
   const regenerateAriaLabel = isHeroRefreshQueued
-    ? t('recipes.heroRefreshQueuedShort', 'Queued')
-    : t('recipes.regenerateHeroLabel', 'Regenerate hero image');
+    ? t('recipes.heroRefreshQueuedShort', 'Queued', locale)
+    : t('recipes.regenerateHeroLabel', 'Regenerate hero image', locale);
   const regenerateVisibleLabel = isHeroRefreshQueued
-    ? t('recipes.heroRefreshQueuedShort', 'Queued')
-    : t('recipes.createIllustratedPhoto', 'Create illustrated photo');
-  const takeNewPhotoLabel = t('recipes.takeNewPhotoLabel', 'Take a new photo');
-  const takePhotoForHeroLabel = t('recipes.takePhotoForHero', 'Take a photo for hero image');
-  const userDishPhotoLabel = t('recipes.useYourOwnDishPhoto', 'Use your own dish photo');
+    ? t('recipes.heroRefreshQueuedShort', 'Queued', locale)
+    : t('recipes.createIllustratedPhoto', 'Create illustrated photo', locale);
+  const takeNewPhotoLabel = t('recipes.takeNewPhotoLabel', 'Take a new photo', locale);
+  const takePhotoForHeroLabel = t(
+    'recipes.takePhotoForHero',
+    'Take a photo for hero image',
+    locale
+  );
+  const userDishPhotoLabel = t('recipes.useYourOwnDishPhoto', 'Use your own dish photo', locale);
 
   return (
     <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2">
@@ -94,7 +100,7 @@ export function RecipeHeroEditControls({
             {isHeroRefreshQueued ? (
               <>
                 <Clock size={18} aria-hidden="true" />
-                <span>{t('recipes.heroRefreshQueuedShort', 'Queued')}</span>
+                <span>{t('recipes.heroRefreshQueuedShort', 'Queued', locale)}</span>
               </>
             ) : (
               <>

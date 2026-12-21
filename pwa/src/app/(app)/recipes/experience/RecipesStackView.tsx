@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
 import { getVersionedHeroUrl, useHeroMediaStore } from '@/store/heroMediaStore';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface RecipesStackViewProps {
   stackVisibleRecipes: RecipeDto[];
@@ -55,6 +56,7 @@ export function RecipesStackView({
   onToggleIndividualCuration,
   onRetryLoadMoreSearch,
 }: RecipesStackViewProps) {
+  const { locale } = useLocale();
   const heroRevisions = useHeroMediaStore((s) => s.revisions);
 
   return (
@@ -99,7 +101,7 @@ export function RecipesStackView({
 
       {!searchActive && isWrappingToEnd && (
         <p role="status" className="text-center text-sm text-ink-muted">
-          {t('recipes.libraryLoading', 'Loading your library…')}
+          {t('recipes.libraryLoading', 'Loading your library…', locale)}
         </p>
       )}
       {!searchActive && failedNavigation && (
@@ -108,7 +110,7 @@ export function RecipesStackView({
           className="mt-3 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-center text-sm text-ink-body shadow-sm"
         >
           <p className="font-medium text-hearth-ink">
-            {t('recipes.pageFailed', 'Could not load that page. Your place is kept.')}
+            {t('recipes.pageFailed', 'Could not load that page. Your place is kept.', locale)}
           </p>
           <Button
             type="button"
@@ -117,7 +119,7 @@ export function RecipesStackView({
             data-testid="stack-page-retry"
             onClick={() => onRetryPageNavigation(failedNavigation.page, failedNavigation.last)}
           >
-            {t('common.retry', 'Retry')}
+            {t('common.retry', 'Retry', locale)}
           </Button>
         </div>
       )}
@@ -131,7 +133,8 @@ export function RecipesStackView({
               ? tWithVars(
                   'recipes.loadedPosition',
                   '{{position}} of {{total}} loaded · more available',
-                  { position: searchIndex + 1, total: displayTotal }
+                  { position: searchIndex + 1, total: displayTotal },
+                  locale
                 )
               : undefined
           }
@@ -140,7 +143,7 @@ export function RecipesStackView({
       )}
       {searchActive && searchLoadingMore && (
         <p role="status" className="text-center">
-          {t('recipes.loadingMore', 'Loading more…')}
+          {t('recipes.loadingMore', 'Loading more…', locale)}
         </p>
       )}
       {searchActive && searchLoadMoreError && (
@@ -150,7 +153,7 @@ export function RecipesStackView({
           className="mt-3 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-center text-sm text-ink-body shadow-sm"
         >
           <p className="font-medium text-hearth-ink">
-            {t('recipes.searchFailed', 'Could not load recipes. Try again.')}
+            {t('recipes.searchFailed', 'Could not load recipes. Try again.', locale)}
           </p>
           <Button
             type="button"
@@ -160,7 +163,7 @@ export function RecipesStackView({
             className="max-w-full whitespace-normal text-center"
             onClick={onRetryLoadMoreSearch}
           >
-            {t('common.retry', 'Retry')}
+            {t('common.retry', 'Retry', locale)}
           </Button>
         </div>
       )}

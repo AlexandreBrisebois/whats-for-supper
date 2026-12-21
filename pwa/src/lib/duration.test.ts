@@ -34,6 +34,17 @@ describe('duration helpers', () => {
     ['PT0M', ''],
     [null, ''],
   ])('formatRecipeTime(%j) -> %j', (input, expected) => {
-    expect(formatRecipeTime(input)).toBe(expected);
+    expect(formatRecipeTime(input, 'en')).toBe(expected);
+  });
+
+  it.each([
+    ['PT35M', '35 MIN'],
+    ['PT1H', '1 H'],
+    ['PT1H30M', '1 H 30 MIN'],
+    ['45 min', '45 MIN'],
+    ['PT0M', ''],
+    [null, ''],
+  ])('formatRecipeTime(%j, "fr") -> %j', (input, expected) => {
+    expect(formatRecipeTime(input, 'fr')).toBe(expected);
   });
 });

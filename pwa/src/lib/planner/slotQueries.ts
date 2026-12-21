@@ -1,4 +1,4 @@
-import { t } from '@/locales';
+import { getLocale, t, type Locale } from '@/locales';
 import {
   addCivilDays,
   assertValidScheduleWeek,
@@ -38,20 +38,30 @@ export function slotHeadlineRecipe(slot: Pick<PlannerSlot, 'plan' | 'recipe'>) {
 export async function getPlannerSlot(
   weekOffset: number,
   dayIndex: number,
-  referenceWeekStartDate?: string
+  referenceWeekStartDate?: string,
+  locale?: Locale
 ): Promise<PlannerSlot | null> {
+  const resolvedLocale = locale ?? getLocale();
   const schedule = await getSchedule(weekOffset, referenceWeekStartDate);
   const calendar = readCalendar(schedule?.calendar);
   if (!calendar) throw new Error(CALENDAR_ERROR);
   if (referenceWeekStartDate && referenceWeekStartDate !== calendar.referenceWeekStartDate)
     throw new Error(
-      t('recipes.selectedWeekInvalid', 'Could not confirm the selected week. Refresh your plan.')
+      t(
+        'recipes.selectedWeekInvalid',
+        'Could not confirm the selected week. Refresh your plan.',
+        resolvedLocale
+      )
     );
   const day = schedule?.days?.[dayIndex];
   if (!day?.date) return null;
   if (day.date !== addCivilDays(calendar.referenceWeekStartDate, weekOffset * 7 + dayIndex))
     throw new Error(
-      t('recipes.selectedDateInvalid', 'Could not confirm the selected date. Refresh your plan.')
+      t(
+        'recipes.selectedDateInvalid',
+        'Could not confirm the selected date. Refresh your plan.',
+        resolvedLocale
+      )
     );
 
   const plan = resolveDayPlan(day);

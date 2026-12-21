@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 
@@ -15,6 +16,7 @@ export function usePortionsSummaryNotice({
   storeWeekOffset,
   summary,
 }: UsePortionsSummaryNoticeOptions) {
+  const { locale } = useLocale();
   const noticeKey = weekStartDate ? `serving-grocery-summary:${weekStartDate}` : null;
   const announcedSummariesRef = useRef<Record<string, string>>({});
   const activeSummaryToastIdRef = useRef<string | null>(null);
@@ -48,7 +50,11 @@ export function usePortionsSummaryNotice({
     }
     activeSummaryToastIdRef.current = useUiStore.getState().addToast({
       type: 'success',
-      message: t('portions.increased', 'Shopping list updated. Items needing more are unchecked.'),
+      message: t(
+        'portions.increased',
+        'Shopping list updated. Items needing more are unchecked.',
+        locale
+      ),
     });
     announcedSummariesRef.current[weekKey] = summary;
     if (noticeKey) {
@@ -56,7 +62,7 @@ export function usePortionsSummaryNotice({
         sessionStorage.setItem(noticeKey, summary);
       } catch {}
     }
-  }, [summary, weekStartDate, noticeKey, storeWeekOffset, weekOffset]);
+  }, [summary, weekStartDate, noticeKey, storeWeekOffset, weekOffset, locale]);
 
   return dismissPortionsSummary;
 }

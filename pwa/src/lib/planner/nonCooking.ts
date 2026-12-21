@@ -1,5 +1,5 @@
 import type { NonCookingPlanDto } from '@/lib/api/generated/models';
-import { getLocale, t } from '@/locales';
+import { getLocale, t, type Locale } from '@/locales';
 import type { SupperPlan } from './supperPlan';
 
 function isSupperPlan(
@@ -26,12 +26,15 @@ function readNotCookingContent(
   return plan;
 }
 
-export function nonCookingLabel(plan?: SupperPlan | NonCookingPlanDto | null): string {
+export function nonCookingLabel(
+  plan?: SupperPlan | NonCookingPlanDto | null,
+  locale?: Locale
+): string {
   const content = readNotCookingContent(plan);
   if (content?.kind === 'custom') return content.customLabel ?? '';
-  if (content?.kind === 'mystery') return t('planner.mysteryNight', 'Mystery night');
-  if (content?.kind === 'eating_out') return t('planner.eatingOut', 'Eating out');
-  return t('home.orderingIn', 'Take Out');
+  if (content?.kind === 'mystery') return t('planner.mysteryNight', 'Mystery night', locale);
+  if (content?.kind === 'eating_out') return t('planner.eatingOut', 'Eating out', locale);
+  return t('home.orderingIn', 'Take Out', locale);
 }
 
 export function nonCookingNote(plan?: SupperPlan | NonCookingPlanDto | null): string | null {
@@ -41,8 +44,9 @@ export function nonCookingNote(plan?: SupperPlan | NonCookingPlanDto | null): st
     : null;
 }
 
-export function formatSupperPlanDate(date: string): string {
-  return new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-CA' : 'en-CA', {
+export function formatSupperPlanDate(date: string, locale?: Locale): string {
+  const resolvedLocale = locale ?? getLocale();
+  return new Intl.DateTimeFormat(resolvedLocale === 'fr' ? 'fr-CA' : 'en-CA', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -50,8 +54,9 @@ export function formatSupperPlanDate(date: string): string {
   }).format(new Date(`${date}T12:00:00Z`));
 }
 
-export function formatShortSupperPlanDate(date: string): string {
-  return new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-CA' : 'en-CA', {
+export function formatShortSupperPlanDate(date: string, locale?: Locale): string {
+  const resolvedLocale = locale ?? getLocale();
+  return new Intl.DateTimeFormat(resolvedLocale === 'fr' ? 'fr-CA' : 'en-CA', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',

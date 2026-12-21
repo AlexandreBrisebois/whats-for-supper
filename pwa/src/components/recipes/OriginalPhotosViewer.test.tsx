@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OriginalPhotosViewer } from './OriginalPhotosViewer';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/recipes' }));
-vi.mock('@/locales', () => ({ t: (_key: string, fallback: string) => fallback }));
+vi.mock('@/locales', () => ({
+  t: (_key: string, fallback: string) => fallback,
+  tWithVars: (_key: string, fallback: string, vars: Record<string, string | number> = {}) =>
+    Object.entries(vars).reduce((text, [k, v]) => text.replaceAll(`{{${k}}}`, String(v)), fallback),
+}));
 
 const motionPreference = vi.hoisted(() => ({
   reduced: false,

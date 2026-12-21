@@ -39,12 +39,13 @@ export function WelcomeForm({ initialPassphrase }: { initialPassphrase: string |
         setError(
           t(
             'auth.errorIncorrectPassphrase',
-            'Incorrect passphrase. Ask a family member for the right one.'
+            'Incorrect passphrase. Ask a family member for the right one.',
+            locale
           )
         );
       }
     } catch {
-      setError(t('auth.errorGeneric', 'Something went wrong. Please try again.'));
+      setError(t('auth.errorGeneric', 'Something went wrong. Please try again.', locale));
     } finally {
       setIsPending(false);
     }
@@ -59,7 +60,7 @@ export function WelcomeForm({ initialPassphrase }: { initialPassphrase: string |
             className="font-heading text-4xl font-bold text-ink-body tracking-tight"
             data-testid="welcome-title"
           >
-            {t('auth.welcomeTitle', "What's for Supper?")}
+            {t('auth.welcomeTitle', "What's for Supper?", locale)}
           </h1>
           <p
             id="welcome-helper"
@@ -73,7 +74,7 @@ export function WelcomeForm({ initialPassphrase }: { initialPassphrase: string |
         <form onSubmit={handleSubmit} className="w-full max-w-sm flex flex-col gap-4">
           <input
             type="text"
-            placeholder={t('auth.passphrasePlaceholder', 'Family passphrase')}
+            placeholder={t('auth.passphrasePlaceholder', 'Family passphrase', locale)}
             value={passphrase}
             onChange={(e) => {
               setPassphrase(e.target.value);
@@ -104,7 +105,7 @@ export function WelcomeForm({ initialPassphrase }: { initialPassphrase: string |
             disabled={isPending || !passphrase.trim()}
             data-testid="welcome-enter-btn"
           >
-            {isPending ? t('auth.checking', 'Checking…') : t('auth.enter', 'Enter')}
+            {isPending ? t('auth.checking', 'Checking…', locale) : t('auth.enter', 'Enter', locale)}
           </Button>
         </form>
       </main>

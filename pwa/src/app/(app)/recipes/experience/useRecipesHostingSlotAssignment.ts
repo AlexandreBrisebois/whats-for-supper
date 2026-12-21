@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/hosting';
 import type { Recipe } from '@/lib/api/recipes';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
 import { buildHostingPlannerReturnUrl } from './recipesSearchHelpers';
 import type { useRecipesPlanningTarget } from './useRecipesPlanningTarget';
@@ -26,6 +27,7 @@ export function useRecipesHostingSlotAssignment({
   router,
   baseDetailSheetPlanningProps,
 }: UseRecipesHostingSlotAssignmentParams) {
+  const { locale } = useLocale();
   const {
     hostingOccasion,
     isHostingAddDish,
@@ -98,12 +100,15 @@ export function useRecipesHostingSlotAssignment({
           setHostingLoadState('notFound');
           return;
         }
-        throw new Error(t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'));
+        throw new Error(
+          t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.', locale)
+        );
       }
     },
     [
       hostingOccasion,
       hostingCancelUrl,
+      locale,
       router,
       setDetailRecipeId,
       setHostingLoadState,
@@ -127,22 +132,36 @@ export function useRecipesHostingSlotAssignment({
             : ('status' as const),
         planningMessage:
           hostingLoadState === 'locked'
-            ? tWithVars('hostingHost.dishesLocked', 'Menu ideas for {{title}} are locked.', {
-                title: displayHostingTitle(hostingOverview?.title),
-              })
+            ? tWithVars(
+                'hostingHost.dishesLocked',
+                'Menu ideas for {{title}} are locked.',
+                {
+                  title: displayHostingTitle(hostingOverview?.title, locale),
+                },
+                locale
+              )
             : hostingLoadState === 'notFound'
-              ? t('hostingHost.occasionNotFound', 'This hosting occasion could not be found.')
+              ? t(
+                  'hostingHost.occasionNotFound',
+                  'This hosting occasion could not be found.',
+                  locale
+                )
               : undefined,
         planningActionLabel:
           hostingLoadState === 'locked'
-            ? t('hostingHost.backToHosting', 'Back to hosting')
+            ? t('hostingHost.backToHosting', 'Back to hosting', locale)
             : hostingLoadState === 'notFound'
-              ? t('hostingHost.backToPlanner', 'Back to Planner')
+              ? t('hostingHost.backToPlanner', 'Back to Planner', locale)
               : hostingOverview
-                ? tWithVars('hostingHost.addDishAction', 'Add to {{title}}', {
-                    title: displayHostingTitle(hostingOverview.title),
-                  })
-                : t('hostingHost.addDish', 'Add a menu idea'),
+                ? tWithVars(
+                    'hostingHost.addDishAction',
+                    'Add to {{title}}',
+                    {
+                      title: displayHostingTitle(hostingOverview.title, locale),
+                    },
+                    locale
+                  )
+                : t('hostingHost.addDish', 'Add a menu idea', locale),
         onChangeDay: undefined,
         onRetryTarget:
           hostingLoadState === 'locked' || hostingLoadState === 'notFound'

@@ -5,6 +5,7 @@ import { Check, CircleHelp, LoaderCircle, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { describeOriginalDisposition } from '@/lib/planner/replacementCopy';
 import type { ReplacementFeedback } from '@/lib/planner/replacementSession';
 
@@ -31,6 +32,7 @@ export function SkipRecoveryConflictView({
   onCancelAbandon,
   onAbandon,
 }: SkipRecoveryConflictViewProps) {
+  const { locale } = useLocale();
   const feedbackRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -43,15 +45,19 @@ export function SkipRecoveryConflictView({
   );
 
   const replacementTitle = confirmAbandon
-    ? t('planning.replacement.leaveTitle', 'Leave this replacement?')
+    ? t('planning.replacement.leaveTitle', 'Leave this replacement?', locale)
     : {
-        moving: t('planning.replacement.movingTitle', 'Updating your plan'),
-        saving: t('planning.replacement.savingTitle', 'Saving your new meal'),
-        retry: t('planning.replacement.retryTitle', 'Let’s finish saving'),
-        unknown: t('planning.replacement.unknownTitle', 'Check your plan'),
-        conflict: t('planning.replacement.conflictTitle', 'Your plan changed'),
-        disposition_unknown: t('planning.replacement.dispositionTitle', 'Check your original meal'),
-        refresh: t('planning.replacement.refreshTitle', 'Your meal is saved'),
+        moving: t('planning.replacement.movingTitle', 'Updating your plan', locale),
+        saving: t('planning.replacement.savingTitle', 'Saving your new meal', locale),
+        retry: t('planning.replacement.retryTitle', 'Let’s finish saving', locale),
+        unknown: t('planning.replacement.unknownTitle', 'Check your plan', locale),
+        conflict: t('planning.replacement.conflictTitle', 'Your plan changed', locale),
+        disposition_unknown: t(
+          'planning.replacement.dispositionTitle',
+          'Check your original meal',
+          locale
+        ),
+        refresh: t('planning.replacement.refreshTitle', 'Your meal is saved', locale),
       }[replacement.phase];
 
   const FeedbackIcon = pending
@@ -92,22 +98,26 @@ export function SkipRecoveryConflictView({
           ? replacement.phase === 'unknown' || replacement.phase === 'disposition_unknown'
             ? t(
                 'planning.replacement.leaveUnknown',
-                'Some changes are unconfirmed. Leaving will not undo completed changes. Review your plan before trying again.'
+                'Some changes are unconfirmed. Leaving will not undo completed changes. Review your plan before trying again.',
+                locale
               )
             : t(
                 'planning.replacement.leaveUnsaved',
-                'Your new meal is not saved. Completed changes to your original meal will remain.'
+                'Your new meal is not saved. Completed changes to your original meal will remain.',
+                locale
               )
           : isPreCommitConflict
             ? shortSourceDate
               ? tWithVars(
                   'planning.replacement.conflictWithDate',
                   'Your plan on {{date}} changed before anything was saved.',
-                  { date: shortSourceDate }
+                  { date: shortSourceDate },
+                  locale
                 )
               : t(
                   'planning.replacement.conflictNoDate',
-                  'Nothing was saved yet. Choose another day or open Planner to see what changed.'
+                  'Nothing was saved yet. Choose another day or open Planner to see what changed.',
+                  locale
                 )
             : replacement.message}
       </p>
@@ -115,7 +125,7 @@ export function SkipRecoveryConflictView({
         <div className="flex items-stretch gap-3">
           <span aria-hidden="true" className="w-[3.5px] shrink-0 rounded-full bg-hearth-fill" />
           <p className="text-xs font-medium leading-relaxed text-ink-muted">
-            {describeOriginalDisposition(replacement.original)}
+            {describeOriginalDisposition(replacement.original, locale)}
           </p>
         </div>
       )}
@@ -125,8 +135,8 @@ export function SkipRecoveryConflictView({
           <div className="min-w-0">
             <p className="text-xs font-medium text-ink-muted">
               {isUnsavedRecovery
-                ? t('planning.replacement.notSavedYet', 'Not saved yet')
-                : t('planning.replacement.newMeal', 'Your new meal')}
+                ? t('planning.replacement.notSavedYet', 'Not saved yet', locale)
+                : t('planning.replacement.newMeal', 'Your new meal', locale)}
             </p>
             <p className="mt-0.5 break-words font-heading text-base font-semibold text-ink-body">
               {replacement.recipeName}
@@ -142,10 +152,10 @@ export function SkipRecoveryConflictView({
             onClick={onCancelAbandon}
             data-testid="recovery-keep-editing"
           >
-            {t('planning.replacement.keepEditing', 'Keep editing')}
+            {t('planning.replacement.keepEditing', 'Keep editing', locale)}
           </Button>
           <Button variant="secondary" onClick={onAbandon} data-testid="recovery-abandon">
-            {t('planning.replacement.leave', 'Leave replacement')}
+            {t('planning.replacement.leave', 'Leave replacement', locale)}
           </Button>
         </div>
       ) : (
@@ -159,10 +169,10 @@ export function SkipRecoveryConflictView({
                 }
               >
                 {replacement.phase === 'retry'
-                  ? t('planning.replacement.retrySave', 'Retry save')
+                  ? t('planning.replacement.retrySave', 'Retry save', locale)
                   : replacement.phase === 'refresh'
-                    ? t('planning.replacement.refreshPlan', 'Refresh plan')
-                    : t('planning.replacement.retryCheck', 'Retry check')}
+                    ? t('planning.replacement.refreshPlan', 'Refresh plan', locale)
+                    : t('planning.replacement.retryCheck', 'Retry check', locale)}
               </Button>
             )}
             {isPreCommitConflict && onChooseAnotherDay && (
@@ -171,7 +181,7 @@ export function SkipRecoveryConflictView({
                 onClick={onChooseAnotherDay}
                 data-testid="recovery-choose-another-day"
               >
-                {t('planning.replacement.chooseAnotherDay', 'Choose a day for this meal')}
+                {t('planning.replacement.chooseAnotherDay', 'Choose a day for this meal', locale)}
               </Button>
             )}
             {['conflict', 'disposition_unknown'].includes(replacement.phase) && (
@@ -182,10 +192,15 @@ export function SkipRecoveryConflictView({
                 data-testid="recovery-review-plan"
               >
                 {replacement.phase === 'conflict' && shortSourceDate
-                  ? tWithVars('planning.replacement.openDayInPlanner', 'Open {{date}} in Planner', {
-                      date: shortSourceDate,
-                    })
-                  : t('planning.replacement.review', 'Review plan')}
+                  ? tWithVars(
+                      'planning.replacement.openDayInPlanner',
+                      'Open {{date}} in Planner',
+                      {
+                        date: shortSourceDate,
+                      },
+                      locale
+                    )
+                  : t('planning.replacement.review', 'Review plan', locale)}
               </Button>
             )}
           </div>

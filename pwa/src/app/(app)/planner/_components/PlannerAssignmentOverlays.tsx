@@ -24,6 +24,7 @@ import { rememberPlanningResult } from '@/lib/planner/planningResult';
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { headlineDish, emptyPlan } from '@/lib/planner/supperPlan';
 import type { useReplacementRecovery } from '@/lib/planner/useReplacementRecovery';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
 
@@ -59,6 +60,7 @@ export function PlannerAssignmentOverlays({
   onChooseDaySelect,
   recovery,
 }: PlannerAssignmentOverlaysProps) {
+  const { locale } = useLocale();
   const nonCookingTarget = overlay.kind === 'nonCooking' ? overlay.target : null;
   const pendingCookedDefer = overlay.kind === 'cookedDefer' ? overlay.slot : null;
   const cookedDeferSubmitting = overlay.kind === 'cookedDefer' && overlay.submitting;
@@ -203,7 +205,8 @@ export function PlannerAssignmentOverlays({
               setAddOrReplaceStatus?.({
                 error: t(
                   'recipes.addDishFailed',
-                  'Could not add this dish. Review the selected day in Planner.'
+                  'Could not add this dish. Review the selected day in Planner.',
+                  locale
                 ),
               });
               return;
@@ -228,7 +231,8 @@ export function PlannerAssignmentOverlays({
                 submitting: false,
                 error: t(
                   'recipes.addDishFailed',
-                  'Could not add this dish. Review the selected day in Planner.'
+                  'Could not add this dish. Review the selected day in Planner.',
+                  locale
                 ),
               });
             }

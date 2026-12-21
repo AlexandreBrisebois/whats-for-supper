@@ -184,6 +184,7 @@
     "homeRecoveryCookElseSubtitle": "Pick a different main dish for tonight",
     "homeRecoveryFindDateSubtitle": "Move this hosting evening and its menu",
     "findNewDateSourceCookedReset": "Cook it on the new date",
-    "movedToDate": "Moved to {{date}}."
+    "movedToDate": "Moved to {{date}}.",
+    "dateConflict": "Target date conflict."
   }
 }

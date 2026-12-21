@@ -25,7 +25,7 @@ export function DemoExplanation({
   const isBeta = mode === 'beta';
   const label = isBeta
     ? betaText('betaContext.label', 'Beta · Better with your ideas')
-    : t('demoContext.label', 'Demo · What to know');
+    : t('demoContext.label', 'Demo · What to know', locale);
   const band = useRef<HTMLButtonElement>(null);
   const betaDescription = useId();
   return (
@@ -53,12 +53,12 @@ export function DemoExplanation({
       </button>
       {beta && (
         <span id={betaDescription} className="sr-only">
-          {t('installIdentity.betaChannel', 'Beta release channel')}
+          {t('installIdentity.betaChannel', 'Beta release channel', locale)}
         </span>
       )}
       {open && (
         <DemoDialog
-          locale={isBeta ? locale : undefined}
+          locale={locale}
           title={label}
           description={
             isBeta
@@ -68,7 +68,8 @@ export function DemoExplanation({
                 )
               : t(
                   'demoContext.shared',
-                  'Welcome to What’s for Supper! You’re sharing this demo with other visitors, just like a family sharing the app. You’ll see their changes as you explore, and they’ll see yours.'
+                  'Welcome to What’s for Supper! You’re sharing this demo with other visitors, just like a family sharing the app. You’ll see their changes as you explore, and they’ll see yours.',
+                  locale
                 )
           }
           onClose={onDismiss}
@@ -77,7 +78,7 @@ export function DemoExplanation({
           dismissLabel={
             isBeta
               ? betaText('betaContext.start', 'Start exploring')
-              : t('demoContext.start', 'Start exploring')
+              : t('demoContext.start', 'Start exploring', locale)
           }
         >
           {isBeta ? (
@@ -111,19 +112,22 @@ export function DemoExplanation({
               <p className="text-sm leading-relaxed">
                 {t(
                   'demoContext.temporary',
-                  'Try things out! Your changes are temporary and will be reset. Please don’t add personal information.'
+                  'Try things out! Your changes are temporary and will be reset. Please don’t add personal information.',
+                  locale
                 )}
               </p>
               <p className="text-sm leading-relaxed">
                 {t(
                   'demoContext.aiUnavailable',
-                  'AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.'
+                  'AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
+                  locale
                 )}
               </p>
               <p className="text-sm leading-relaxed">
                 {t(
                   'demoHosting.body',
-                  'When you set up your own What’s for Supper, AI features require your own subscription.'
+                  'When you set up your own What’s for Supper, AI features require your own subscription.',
+                  locale
                 )}
               </p>
               <a
@@ -132,7 +136,7 @@ export function DemoExplanation({
                 rel="noreferrer"
                 className="inline-flex min-h-11 items-center underline underline-offset-4"
               >
-                {t('demoHosting.link', 'Set up your own household')}
+                {t('demoHosting.link', 'Set up your own household', locale)}
               </a>
             </>
           )}

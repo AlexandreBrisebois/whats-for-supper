@@ -1,8 +1,10 @@
 import { Pencil } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { StepInstructionBlocks, StepMarginalia } from '@/components/cooking/StepCues';
 import { Button } from '@/components/ui/button';
 import type { CookingStep } from '@/lib/cooking/stepParser';
 import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
+import { t, tWithVars } from '@/locales';
 import { CookSectionHeading, resolveStepSectionHeadings } from './CookSectionHeading';
 import { StepEditErrorAlert } from './CooksModeStepByStepView';
 
@@ -33,11 +35,16 @@ export function CooksModeAllStepsView({
   onSaveEdit,
   onCancelEdit,
 }: CooksModeAllStepsViewProps) {
+  const { locale } = useLocale();
   const stepSectionHeadings = resolveStepSectionHeadings(steps);
 
   return (
     <div data-testid="all-steps-recipe-list">
-      <ol role="list" aria-label="Cooking steps" className="list-none space-y-4">
+      <ol
+        role="list"
+        aria-label={t('cook.cookingSteps', 'Cooking steps', locale)}
+        className="list-none space-y-4"
+      >
         {steps.map((step, index) => {
           const rowEditing = isEditing && editingStepIndex === index;
           const instruction = projectedSteps
@@ -55,7 +62,12 @@ export function CooksModeAllStepsView({
                 type="button"
                 disabled={isEditing}
                 data-testid={`single-page-edit-step-${step.index}`}
-                aria-label={`Edit step ${step.index}`}
+                aria-label={tWithVars(
+                  'cook.editStepAria',
+                  'Edit step {{step}}',
+                  { step: step.index },
+                  locale
+                )}
                 onClick={() => {
                   onStartEdit(index);
                 }}
@@ -96,7 +108,12 @@ export function CooksModeAllStepsView({
                     <div className="col-span-2 space-y-3">
                       <textarea
                         autoFocus
-                        aria-label={`Edit step ${step.index} instructions`}
+                        aria-label={tWithVars(
+                          'cook.editStepInstructionsAria',
+                          'Edit step {{step}} instructions',
+                          { step: step.index },
+                          locale
+                        )}
                         value={editingValue}
                         onChange={(event) => onChangeEditingValue(event.target.value)}
                         className="min-h-40 w-full rounded-2xl border-2 border-chrome-line bg-white p-4 text-lg text-ink-body outline-none focus:border-hearth-line"
@@ -110,7 +127,9 @@ export function CooksModeAllStepsView({
                           onClick={onSaveEdit}
                           className="rounded-full px-6"
                         >
-                          {editPending ? 'Saving…' : 'Save'}
+                          {editPending
+                            ? `${t('common.saving', 'Saving', locale)}…`
+                            : t('common.save', 'Save', locale)}
                         </Button>
                         <Button
                           type="button"
@@ -120,7 +139,7 @@ export function CooksModeAllStepsView({
                           onClick={onCancelEdit}
                           className="rounded-full px-6"
                         >
-                          Cancel
+                          {t('common.cancel', 'Cancel', locale)}
                         </Button>
                       </div>
                       {editError && (

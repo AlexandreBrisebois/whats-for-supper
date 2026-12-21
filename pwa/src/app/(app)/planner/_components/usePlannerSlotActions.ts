@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import type { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { PlannerOverlay, RecoverySlot } from '@/lib/planner/plannerOverlay';
 import {
   deferToFollowingWeek,
@@ -56,6 +57,7 @@ export function usePlannerSlotActions({
   closeIfCurrent,
   router,
 }: UsePlannerSlotActionsParams) {
+  const { locale } = useLocale();
   const [showSuccess, setShowSuccess] = useState(false);
 
   const handleCloseVoting = async () => {
@@ -142,7 +144,11 @@ export function usePlannerSlotActions({
       await useWeekStore.getState().init(currentWeekOffset, referenceWeekStartDate);
       useUiStore.getState().addToast({
         type: 'error',
-        message: 'That recipe could not be added. Your plan was refreshed; please try again.',
+        message: t(
+          'planner.addRecipeFailedRefreshed',
+          'That recipe could not be added. Your plan was refreshed; please try again.',
+          locale
+        ),
       });
     }
   };
@@ -178,9 +184,14 @@ export function usePlannerSlotActions({
           status === 409
             ? t(
                 'planner.votingAlreadyOpenOtherWeek',
-                'Another week is already open for voting. Close it first to ask the family for this week.'
+                'Another week is already open for voting. Close it first to ask the family for this week.',
+                locale
               )
-            : t('planner.openVotingFailed', 'Could not open voting right now. Please try again.'),
+            : t(
+                'planner.openVotingFailed',
+                'Could not open voting right now. Please try again.',
+                locale
+              ),
       });
     }
   };
@@ -199,7 +210,8 @@ export function usePlannerSlotActions({
       result = await deferToFollowingWeek(
         slot,
         undefined,
-        cookedDisposition ? { cookedDisposition } : undefined
+        cookedDisposition ? { cookedDisposition } : undefined,
+        locale
       );
     } catch (error) {
       const status = (error as { responseStatusCode?: number })?.responseStatusCode;
@@ -207,8 +219,16 @@ export function usePlannerSlotActions({
         type: 'error',
         message:
           status === 404 || status === 409
-            ? 'That meal changed. Your plan was refreshed; review it before trying again.'
-            : 'Could not move that meal right now. Review your plan before trying again.',
+            ? t(
+                'planner.moveMealChangedRefreshed',
+                'That meal changed. Your plan was refreshed; review it before trying again.',
+                locale
+              )
+            : t(
+                'planner.moveMealFailed',
+                'Could not move that meal right now. Review your plan before trying again.',
+                locale
+              ),
       });
       await Promise.allSettled([
         useWeekStore.getState().init(slot.weekOffset, referenceWeekStartDate),
@@ -230,7 +250,11 @@ export function usePlannerSlotActions({
       if (viewRefreshFailed) {
         useUiStore.getState().addToast({
           type: 'warning',
-          message: 'Meal moved. Some updates could not refresh. Refresh your plan to check it.',
+          message: t(
+            'planner.moveMealPartialRefresh',
+            'Meal moved. Some updates could not refresh. Refresh your plan to check it.',
+            locale
+          ),
         });
       } else if (result.data.message) {
         useUiStore.getState().addToast(result.data.message);

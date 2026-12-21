@@ -38,7 +38,7 @@ export function useUrlCaptureFlow({
       try {
         const id = await submitUrl(url, processingPace);
         await onComplete({
-          gotoDescription: 'Recipe from link',
+          gotoDescription: t('capture.gotoRecipeFromLink', 'Recipe from link', locale),
           recipeId: id,
           addPending: Boolean(id),
         });

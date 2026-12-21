@@ -195,6 +195,7 @@ export function useMinimalCaptureController({
   });
 
   const photoFlow = usePhotoCaptureFlow({
+    locale,
     mode,
     preparedOnly,
     isGoto,

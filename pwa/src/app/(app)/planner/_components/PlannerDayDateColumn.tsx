@@ -1,8 +1,8 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { cn } from '@/lib/utils';
-import { getLocale } from '@/locales';
 import type { UILocalScheduleDay } from '@/store/weekStore';
 
 interface PlannerDayDateColumnProps {
@@ -16,8 +16,9 @@ export function PlannerDayDateColumn({
   isToday,
   effectiveDropTarget,
 }: PlannerDayDateColumnProps) {
+  const { locale } = useLocale();
   const dateObj = day.date ? new Date(day.date) : null;
-  const locale = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
+  const intlLocale = locale === 'fr' ? 'fr-CA' : 'en-CA';
 
   return (
     <div
@@ -44,7 +45,7 @@ export function PlannerDayDateColumn({
       >
         <span className="max-w-full break-all text-center text-xs font-semibold tracking-normal text-ink-muted leading-none mb-1">
           {dateObj
-            ? new Intl.DateTimeFormat(locale, {
+            ? new Intl.DateTimeFormat(intlLocale, {
                 weekday: 'short',
                 timeZone: 'UTC',
               }).format(dateObj)
@@ -55,7 +56,7 @@ export function PlannerDayDateColumn({
         </span>
         <span className="max-w-full break-all text-center text-xs font-semibold tracking-normal text-ink-muted leading-none mt-1">
           {dateObj
-            ? dateObj.toLocaleDateString(locale, {
+            ? dateObj.toLocaleDateString(intlLocale, {
                 month: 'short',
                 timeZone: 'UTC',
               })

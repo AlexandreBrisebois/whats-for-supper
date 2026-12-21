@@ -54,9 +54,14 @@ export function GroceryRecipeRow({
   const knownQuantity = formatQuantityHint(item.quantity, item.unitText);
   const quantityHint =
     item.quantityComplete === false && knownQuantity
-      ? tWithVars('grocery.knownSubtotal', '{{amount}} known', {
-          amount: knownQuantity.slice(1, -1),
-        })
+      ? tWithVars(
+          'grocery.knownSubtotal',
+          '{{amount}} known',
+          {
+            amount: knownQuantity.slice(1, -1),
+          },
+          locale
+        )
       : knownQuantity;
   const categoryKey = categoryCorrectionKey(item);
   const validRecipeIds = (item.recipeIds ?? []).filter(
@@ -124,7 +129,7 @@ export function GroceryRecipeRow({
                 className="mt-1 flex items-center gap-1 text-xs font-medium text-hearth-ink"
               >
                 <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
-                <span>{t('grocery.toggleSaveError', "Couldn't save · Tap to retry")}</span>
+                <span>{t('grocery.toggleSaveError', "Couldn't save · Tap to retry", locale)}</span>
               </span>
             )}
             {errorKind === 'quantity_updated' && (
@@ -134,7 +139,7 @@ export function GroceryRecipeRow({
                 className="mt-1 flex items-center gap-1 text-xs font-medium text-sunlight-ink"
               >
                 <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
-                <span>{t('grocery.quantityUpdatedRetry', 'Updated · Tap to check')}</span>
+                <span>{t('grocery.quantityUpdatedRetry', 'Updated · Tap to check', locale)}</span>
               </span>
             )}
           </span>
@@ -156,7 +161,7 @@ export function GroceryRecipeRow({
             type="button"
             onClick={() => onToggleReclassifyPicker(item.rowId ?? categoryKey)}
             className={cn(CATEGORY_BUTTON_CLASS, 'relative')}
-            aria-label={`${t('grocery.changeSection', 'Change section for')} ${key}`}
+            aria-label={`${t('grocery.changeSection', 'Change section for', locale)} ${key}`}
             aria-expanded={isPickerOpen}
             data-testid="reclassify-btn"
             data-item-name={key}

@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import { Minus, Plus, Users, Utensils } from 'lucide-react';
-import { getLocale, t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { t, tWithVars } from '@/locales';
 import { displayHostingTitle } from '@/lib/api/hosting';
 import type { SupperServings } from '@/lib/api/generated/models';
 import type { UILocalScheduleDay } from '@/store/weekStore';
@@ -68,16 +69,17 @@ export function SupperServingsRows({
   onDiscardChanges,
   onChangeDayServings,
 }: SupperServingsRowsProps) {
+  const { locale } = useLocale();
   const legacyOnlyEmpty = legacyUsualReview !== undefined && Object.keys(draft).length === 0;
 
   return (
     <div className={'space-y-3.5 ' + focusClearance} data-testid="portions-editor">
       <div>
         <h2 className="font-heading text-xl font-bold text-ink-body">
-          {t('portions.question', 'How many portions?')}
+          {t('portions.question', 'How many portions?', locale)}
         </h2>
         <p className="text-sm text-ink-muted">
-          {t('portions.leftovers', 'Include extra for leftovers')}
+          {t('portions.leftovers', 'Include extra for leftovers', locale)}
         </p>
       </div>
       {restored && !reviewRequired && (
@@ -88,7 +90,8 @@ export function SupperServingsRows({
         >
           {t(
             'portions.restored',
-            'Your unsaved portions are restored. Review them, then choose Recipes to save.'
+            'Your unsaved portions are restored. Review them, then choose Recipes to save.',
+            locale
           )}
         </p>
       )}
@@ -99,10 +102,14 @@ export function SupperServingsRows({
           className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4 text-ink-body shadow-sm"
         >
           <p className="font-heading text-base font-bold text-hearth-ink">
-            {t('portions.conflictHeading', 'Could not confirm your save')}
+            {t('portions.conflictHeading', 'Could not confirm your save', locale)}
           </p>
           <p className="text-sm text-ink-body">
-            {t('portions.readError', 'Could not check saved portions. Your edits are kept below.')}
+            {t(
+              'portions.readError',
+              'Could not check saved portions. Your edits are kept below.',
+              locale
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -114,7 +121,7 @@ export function SupperServingsRows({
               data-testid="portions-retry-review"
               onClick={onRetryReview}
             >
-              {t('portions.retry', 'Retry')}
+              {t('portions.retry', 'Retry', locale)}
             </Button>
             <Button
               type="button"
@@ -125,7 +132,7 @@ export function SupperServingsRows({
               data-testid="portions-discard"
               onClick={() => onDiscardChanges()}
             >
-              {t('portions.discard', 'Discard changes')}
+              {t('portions.discard', 'Discard changes', locale)}
             </Button>
           </div>
         </div>
@@ -133,7 +140,7 @@ export function SupperServingsRows({
       {reviewRequired && reviewLoaded && !reviewReadError && (
         <div
           role="group"
-          aria-label={t('portions.recoveryTitle', 'Review saved portions')}
+          aria-label={t('portions.recoveryTitle', 'Review saved portions', locale)}
           data-testid="portions-saved-review"
           className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4 text-ink-body shadow-sm"
         >
@@ -142,13 +149,14 @@ export function SupperServingsRows({
             className="font-heading text-base font-bold text-hearth-ink"
           >
             {error
-              ? t('portions.conflictHeading', 'Could not confirm your save')
-              : t('portions.recoveryTitle', 'Review saved portions')}
+              ? t('portions.conflictHeading', 'Could not confirm your save', locale)
+              : t('portions.recoveryTitle', 'Review saved portions', locale)}
           </p>
           <p className="text-sm text-ink-body">
             {t(
               'portions.conflictBody',
-              'Current saved portions are shown below. Adjust any date or save your edits directly.'
+              'Current saved portions are shown below. Adjust any date or save your edits directly.',
+              locale
             )}
           </p>
           {legacyUsualReview !== undefined && (
@@ -156,18 +164,22 @@ export function SupperServingsRows({
               className="space-y-1.5 rounded-xl border border-chrome-line bg-white px-3 py-2 text-sm"
               data-testid="portions-legacy-usual-review"
             >
-              <p className="font-semibold text-ink-body">{t('portions.usual', 'Usual portions')}</p>
+              <p className="font-semibold text-ink-body">
+                {t('portions.usual', 'Usual portions', locale)}
+              </p>
               <p className="text-ink-muted">
-                {t('portions.saved', 'Saved')}:{' '}
-                {usual ?? t('portions.usualUnavailable', 'Usual portions unavailable')}
+                {t('portions.saved', 'Saved', locale)}:{' '}
+                {usual ?? t('portions.usualUnavailable', 'Usual portions unavailable', locale)}
                 {' · '}
-                {t('portions.yourEdits', 'Your edits')}:{' '}
-                {legacyUsualReview || t('portions.legacyUsualBlank', 'No usual portions set')}
+                {t('portions.yourEdits', 'Your edits', locale)}:{' '}
+                {legacyUsualReview ||
+                  t('portions.legacyUsualBlank', 'No usual portions set', locale)}
               </p>
               <p className="text-ink-body">
                 {t(
                   'portions.legacyUsualContext',
-                  'This restored draft also included a usual portions change. Change usual portions in Settings, and keep only the date edits below.'
+                  'This restored draft also included a usual portions change. Change usual portions in Settings, and keep only the date edits below.',
+                  locale
                 )}
               </p>
             </div>
@@ -185,10 +197,10 @@ export function SupperServingsRows({
               >
                 <p className="font-semibold text-ink-body">{item.label}</p>
                 <p className="text-ink-muted">
-                  {t('portions.saved', 'Saved')}:{' '}
-                  {item.saved ?? t('portions.original', 'Original recipe quantities')} ·{' '}
-                  {t('portions.yourEdits', 'Your edits')}:{' '}
-                  {item.local ?? t('portions.original', 'Original recipe quantities')}
+                  {t('portions.saved', 'Saved', locale)}:{' '}
+                  {item.saved ?? t('portions.original', 'Original recipe quantities', locale)} ·{' '}
+                  {t('portions.yourEdits', 'Your edits', locale)}:{' '}
+                  {item.local ?? t('portions.original', 'Original recipe quantities', locale)}
                 </p>
               </div>
             ))}
@@ -203,10 +215,10 @@ export function SupperServingsRows({
               onClick={onSaveRecoveredDraft}
             >
               {legacyOnlyEmpty
-                ? t('portions.keepDateDraft', 'Keep date edits only')
+                ? t('portions.keepDateDraft', 'Keep date edits only', locale)
                 : departure
-                  ? t('portions.saveContinue', 'Save and continue')
-                  : t('portions.savePortions', 'Save portions')}
+                  ? t('portions.saveContinue', 'Save and continue', locale)
+                  : t('portions.savePortions', 'Save portions', locale)}
             </Button>
             <Button
               type="button"
@@ -217,7 +229,7 @@ export function SupperServingsRows({
               data-testid="portions-discard"
               onClick={() => onDiscardChanges()}
             >
-              {t('portions.discard', 'Discard changes')}
+              {t('portions.discard', 'Discard changes', locale)}
             </Button>
           </div>
         </div>
@@ -225,15 +237,15 @@ export function SupperServingsRows({
       {departure && !reviewRequired && (
         <div
           role="alert"
-          aria-label={t('portions.invalidExitTitle', 'Fix invalid portions before leaving')}
+          aria-label={t('portions.invalidExitTitle', 'Fix invalid portions before leaving', locale)}
           data-testid="portions-departure"
           className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4 text-ink-body shadow-sm"
         >
           <p className="font-heading text-base font-bold text-hearth-ink">
-            {t('portions.invalidExitTitle', 'Fix invalid portions before leaving')}
+            {t('portions.invalidExitTitle', 'Fix invalid portions before leaving', locale)}
           </p>
           <p className="text-sm text-ink-body">
-            {t('portions.invalidCount', 'Choose a whole number from 1 to 2147483647.')}
+            {t('portions.invalidCount', 'Choose a whole number from 1 to 2147483647.', locale)}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -245,7 +257,7 @@ export function SupperServingsRows({
               data-testid="portions-save-continue"
               onClick={() => onSaveDeparture(departure)}
             >
-              {t('portions.saveContinue', 'Save and continue')}
+              {t('portions.saveContinue', 'Save and continue', locale)}
             </Button>
             <Button
               type="button"
@@ -256,7 +268,7 @@ export function SupperServingsRows({
               data-testid="portions-discard"
               onClick={() => onDiscardChanges(departure)}
             >
-              {t('portions.discard', 'Discard changes')}
+              {t('portions.discard', 'Discard changes', locale)}
             </Button>
           </div>
         </div>
@@ -267,7 +279,7 @@ export function SupperServingsRows({
           className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4 text-ink-body shadow-sm"
         >
           <p className="text-sm font-medium text-hearth-ink">
-            {t('portions.loadError', 'Could not load portions. Try again.')}
+            {t('portions.loadError', 'Could not load portions. Try again.', locale)}
           </p>
           <Button
             type="button"
@@ -276,7 +288,7 @@ export function SupperServingsRows({
             className={cardButton}
             onClick={onRetryOpen}
           >
-            {t('portions.retry', 'Retry')}
+            {t('portions.retry', 'Retry', locale)}
           </Button>
         </div>
       )}
@@ -293,7 +305,7 @@ export function SupperServingsRows({
         const isToday = civilDate(key) !== null && !!resolvedToday && key === resolvedToday;
         const isPast = !!resolvedToday && civilDate(key) !== null && key < resolvedToday;
         const parsedDayDate = new Date(`${key}T12:00:00Z`);
-        const localeCode = getLocale() === 'fr' ? 'fr-CA' : 'en-CA';
+        const localeCode = locale === 'fr' ? 'fr-CA' : 'en-CA';
         const weekdayLabel = new Intl.DateTimeFormat(localeCode, {
           weekday: 'short',
           timeZone: 'UTC',
@@ -331,7 +343,7 @@ export function SupperServingsRows({
                   data-testid="planner-today-label"
                   className="min-w-0 max-w-full text-sm leading-5 font-semibold text-hearth-ink break-words"
                 >
-                  {t('planner.today', 'Today')}
+                  {t('planner.today', 'Today', locale)}
                 </p>
                 <span
                   data-testid="planner-today-separator"
@@ -348,7 +360,7 @@ export function SupperServingsRows({
               >
                 <time
                   dateTime={key}
-                  aria-label={`${formatSupperPlanDate(key)} (${key})`}
+                  aria-label={`${formatSupperPlanDate(key, locale)} (${key})`}
                   data-testid="planner-date-marker"
                   className="flex w-full flex-col items-center justify-center rounded-xl py-2"
                 >
@@ -376,10 +388,10 @@ export function SupperServingsRows({
                     }`}
                     aria-label={
                       isMealNonCooking
-                        ? nonCookingLabel(mealPlan)
+                        ? nonCookingLabel(mealPlan, locale)
                         : isHosting && !mealRecipe?.image
                           ? displayHostingTitle(mealPlan.title)
-                          : t('portions.photo', 'Supper photo')
+                          : t('portions.photo', 'Supper photo', locale)
                     }
                   >
                     {isMealNonCooking ? (
@@ -404,7 +416,7 @@ export function SupperServingsRows({
                   </div>
                   {isMealNonCooking ? (
                     <span className="text-sm font-semibold text-ink-muted">
-                      {nonCookingLabel(mealPlan)}
+                      {nonCookingLabel(mealPlan, locale)}
                     </span>
                   ) : isHosting ? (
                     (() => {
@@ -413,7 +425,8 @@ export function SupperServingsRows({
                         'From {{title}}',
                         {
                           title: displayHostingTitle(mealPlan.title),
-                        }
+                        },
+                        locale
                       );
                       const hostingHeadline =
                         mealPlan.status === 'chosen'
@@ -432,7 +445,8 @@ export function SupperServingsRows({
                               hostingExtraCount === 1
                                 ? '{{name}} + 1 dish'
                                 : '{{name}} + {{count}} dishes',
-                              { name: hostingHeadline, count: hostingExtraCount }
+                              { name: hostingHeadline, count: hostingExtraCount },
+                              locale
                             )
                           : hostingHeadline
                         : null;
@@ -493,7 +507,8 @@ export function SupperServingsRows({
                               (numericCount ?? mealPlan.headcount) === 1
                                 ? '{{count}} portion'
                                 : '{{count}} portions',
-                              { count: numericCount ?? mealPlan.headcount }
+                              { count: numericCount ?? mealPlan.headcount },
+                              locale
                             )}
                           </span>
                         </div>
@@ -506,14 +521,14 @@ export function SupperServingsRows({
                     >
                       <div
                         role="group"
-                        aria-label={`${key} ${t('portions.portions', 'portions')}`}
+                        aria-label={`${key} ${t('portions.portions', 'portions', locale)}`}
                         className="inline-flex max-w-full items-center rounded-xl border border-chrome-line bg-white shadow-sm focus-within:ring-2 focus-within:ring-terracotta"
                       >
                         <button
                           type="button"
                           className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-l-xl text-ink-body hover:bg-cream focus-visible:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-ink-body focus-visible:-outline-offset-2 disabled:opacity-40"
                           disabled={pending || Number(value) <= 1}
-                          aria-label={`${t('portions.less', 'Fewer portions')} ${key}`}
+                          aria-label={`${t('portions.less', 'Fewer portions', locale)} ${key}`}
                           onClick={() => change(String(Math.max(1, Number(value || 1) - 1)))}
                         >
                           <Minus size={18} aria-hidden="true" />
@@ -527,7 +542,7 @@ export function SupperServingsRows({
                             inputMode="numeric"
                             value={value}
                             disabled={pending}
-                            aria-label={`${key} ${t('portions.portions', 'portions')}`}
+                            aria-label={`${key} ${t('portions.portions', 'portions', locale)}`}
                             data-testid={`portion-input-${key}`}
                             aria-invalid={
                               (Object.hasOwn(draft, key) &&
@@ -549,7 +564,7 @@ export function SupperServingsRows({
                           type="button"
                           className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-r-xl text-ink-body hover:bg-cream focus-visible:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-ink-body focus-visible:-outline-offset-2 disabled:opacity-40"
                           disabled={pending || Number(value) >= 2147483647}
-                          aria-label={`${t('portions.more', 'More portions')} ${key}`}
+                          aria-label={`${t('portions.more', 'More portions', locale)} ${key}`}
                           onClick={() => change(String(Number(value || 0) + 1))}
                         >
                           <Plus size={18} aria-hidden="true" />
@@ -563,8 +578,8 @@ export function SupperServingsRows({
                     >
                       <span className="text-sm font-semibold leading-tight text-garden-ink">
                         {isCookedOnDay
-                          ? t('cook.cooked', 'Cooked')
-                          : t('cook.prepared', 'Prepared')}
+                          ? t('cook.cooked', 'Cooked', locale)
+                          : t('cook.prepared', 'Prepared', locale)}
                       </span>
                       {numericCount != null && Number.isFinite(numericCount) && (
                         <span
@@ -574,7 +589,8 @@ export function SupperServingsRows({
                           {tWithVars(
                             numericCount === 1 ? 'portions.countOne' : 'portions.countOther',
                             numericCount === 1 ? '{{count}} portion' : '{{count}} portions',
-                            { count: value }
+                            { count: value },
+                            locale
                           )}
                         </span>
                       )}
@@ -589,12 +605,16 @@ export function SupperServingsRows({
                         role="alert"
                         className="w-full text-sm font-medium text-hearth-ink"
                       >
-                        {t('portions.invalidCount', 'Choose a whole number from 1 to 2147483647.')}
+                        {t(
+                          'portions.invalidCount',
+                          'Choose a whole number from 1 to 2147483647.',
+                          locale
+                        )}
                       </p>
                     )}
                   {!isMealNonCooking && !isHosting && day.editable && usual === null && (
                     <p className="w-full text-sm text-ink-muted">
-                      {t('portions.usualUnavailable', 'Usual portions unavailable')}
+                      {t('portions.usualUnavailable', 'Usual portions unavailable', locale)}
                     </p>
                   )}
                 </div>

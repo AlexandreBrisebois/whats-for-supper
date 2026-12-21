@@ -75,6 +75,7 @@ const mocks = vi.hoisted(() => {
         name: string;
         browseViewMode?: string | null;
         browseSortMode?: string | null;
+        preferredLanguage?: string | null;
       }>,
       selectedId: string | null = members[0]?.id ?? null
     ) => {
@@ -154,15 +155,12 @@ vi.mock('@/components/recipes/RecipeStackCard', () => ({
   ),
 }));
 
-vi.mock('@/locales', () => ({
-  getLocale: () => 'en',
-  t: (_key: string, fallback: string) => fallback,
-  tWithVars: (_key: string, fallback: string, vars: Record<string, unknown> = {}) =>
-    Object.entries(vars).reduce(
-      (text, [key, value]) => text.replaceAll(`{{${key}}}`, String(value)),
-      fallback
-    ),
-}));
+vi.mock('@/locales', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/locales')>();
+  return {
+    ...actual,
+  };
+});
 
 vi.mock('@/lib/utils', () => ({
   cn: (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' '),

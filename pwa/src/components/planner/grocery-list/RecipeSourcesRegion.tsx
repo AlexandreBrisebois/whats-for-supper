@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BookOpen } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t, tWithVars } from '@/locales';
 
 interface RecipeSourcesToggleButtonProps {
@@ -15,14 +16,20 @@ export function RecipeSourcesToggleButton({
   isOpen,
   onToggle,
 }: RecipeSourcesToggleButtonProps) {
+  const { locale } = useLocale();
   return (
     <button
       type="button"
       data-testid="grocery-recipe-sources-toggle"
       className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-full text-icon-affordance hover:text-ink-body hover:bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-hearth-ink"
-      aria-label={tWithVars('grocery.sourceRecipesFor', 'Source recipes for {{ingredient}}', {
-        ingredient: itemLabel,
-      })}
+      aria-label={tWithVars(
+        'grocery.sourceRecipesFor',
+        'Source recipes for {{ingredient}}',
+        {
+          ingredient: itemLabel,
+        },
+        locale
+      )}
       aria-expanded={isOpen}
       aria-controls={`grocery-sources-${encodeURIComponent(renderKey)}`}
       onClick={onToggle}
@@ -45,6 +52,7 @@ export function RecipeSourcesRegion({
   sourceReturnParams,
   sourceTitles,
 }: RecipeSourcesRegionProps) {
+  const { locale } = useLocale();
   const encodedKey = encodeURIComponent(renderKey);
   const uniqueIds = [...new Set(recipeIds)];
 
@@ -61,7 +69,7 @@ export function RecipeSourcesRegion({
           id={`grocery-sources-heading-${encodedKey}`}
           className="mb-1 font-semibold text-ink-body"
         >
-          {t('grocery.usedIn', 'Used in')}
+          {t('grocery.usedIn', 'Used in', locale)}
         </h4>
         <ul>
           {uniqueIds.map((id) => (
@@ -73,16 +81,16 @@ export function RecipeSourcesRegion({
                 aria-describedby={`grocery-source-purpose-${encodedKey}`}
               >
                 {sourceTitles[id] === undefined
-                  ? t('grocery.sourceTitleLoading', 'Loading recipe title…')
+                  ? t('grocery.sourceTitleLoading', 'Loading recipe title…', locale)
                   : (sourceTitles[id] ??
-                    t('grocery.sourceTitleUnavailable', 'Recipe title unavailable'))}
+                    t('grocery.sourceTitleUnavailable', 'Recipe title unavailable', locale))}
               </Link>
             </li>
           ))}
         </ul>
       </div>
       <span id={`grocery-source-purpose-${encodedKey}`} className="sr-only">
-        {t('grocery.sourceOriginalReview', 'Open the recipe’s original quantities.')}
+        {t('grocery.sourceOriginalReview', 'Open the recipe’s original quantities.', locale)}
       </span>
     </>
   );

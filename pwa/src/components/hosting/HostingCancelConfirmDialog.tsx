@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import {
@@ -34,6 +35,7 @@ export function HostingCancelConfirmDialog({
   onCancelled,
   onConflictRefresh,
 }: HostingCancelConfirmDialogProps) {
+  const { locale } = useLocale();
   const titleId = useId();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function HostingCancelConfirmDialog({
 
   const occasionId = String(overview.id ?? '');
   const isChosen = overview.status === 'chosen';
-  const occasionTitle = displayHostingTitle(overview.title);
+  const occasionTitle = displayHostingTitle(overview.title, locale);
   const chosenDish = isChosen
     ? ((overview.shortlist ?? []).find(
         (item) => String(item.recipeId) === String(overview.chosenRecipeId)
@@ -86,15 +88,21 @@ export function HostingCancelConfirmDialog({
       ? tWithVars(
           extraDishes === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
           extraDishes === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-          { name: previewHeadlineTitle, count: extraDishes }
+          { name: previewHeadlineTitle, count: extraDishes },
+          locale
         )
       : previewHeadlineTitle;
   const keepLabel =
     totalDishes > 1
-      ? tWithVars('hostingHost.cancelKeepMeal', 'Cancel hosting, keep meal ({{count}} dishes)', {
-          count: totalDishes,
-        })
-      : t('hostingHost.cancelKeepDish', 'Cancel hosting, keep dish');
+      ? tWithVars(
+          'hostingHost.cancelKeepMeal',
+          'Cancel hosting, keep meal ({{count}} dishes)',
+          {
+            count: totalDishes,
+          },
+          locale
+        )
+      : t('hostingHost.cancelKeepDish', 'Cancel hosting, keep dish', locale);
 
   const submitCancel = async (disposition?: CancelHostingOccasionDto_dishDisposition) => {
     if (submitting || !occasionId) return;
@@ -113,10 +121,14 @@ export function HostingCancelConfirmDialog({
       if (conflict.statusCode === 409) {
         await onConflictRefresh?.();
         setError(
-          t('hostingHost.cancelConflict', 'This occasion already changed. Refreshing your view.')
+          t(
+            'hostingHost.cancelConflict',
+            'This occasion already changed. Refreshing your view.',
+            locale
+          )
         );
       } else {
-        setError(t('hostingHost.cancelError', 'Could not cancel hosting. Try again.'));
+        setError(t('hostingHost.cancelError', 'Could not cancel hosting. Try again.', locale));
       }
     } finally {
       setSubmitting(false);
@@ -145,16 +157,21 @@ export function HostingCancelConfirmDialog({
           <div className="min-w-0 flex-1">
             {isChosen && (
               <p className="text-xs font-extrabold uppercase tracking-wider text-garden-ink">
-                {t('discovery.menuIsIn', "Menu's in!")}
+                {t('discovery.menuIsIn', "Menu's in!", locale)}
               </p>
             )}
             <h3
               id={titleId}
               className="mt-1 break-words font-heading text-xl font-extrabold text-ink-body"
             >
-              {tWithVars('hostingHost.cancelConfirmTitle', 'Cancel {{title}}?', {
-                title: occasionTitle,
-              })}
+              {tWithVars(
+                'hostingHost.cancelConfirmTitle',
+                'Cancel {{title}}?',
+                {
+                  title: occasionTitle,
+                },
+                locale
+              )}
             </h3>
           </div>
           <button
@@ -162,7 +179,7 @@ export function HostingCancelConfirmDialog({
             disabled={submitting}
             onClick={onClose}
             data-testid="hosting-cancel-close"
-            aria-label={t('hostingHost.closeDialog', 'Close')}
+            aria-label={t('hostingHost.closeDialog', 'Close', locale)}
             className="flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full text-icon-affordance transition-colors hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
             <X size={20} aria-hidden="true" />
@@ -181,7 +198,8 @@ export function HostingCancelConfirmDialog({
             <p className="text-sm font-medium text-ink-muted">
               {t(
                 'hostingHost.cancelOpenBody',
-                'Your household recipes and weekly votes stay safe.'
+                'Your household recipes and weekly votes stay safe.',
+                locale
               )}
             </p>
           )}
@@ -198,7 +216,7 @@ export function HostingCancelConfirmDialog({
                 onClick={() => void submitCancel(lastDisposition)}
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-hearth-fill px-3.5 text-xs font-bold text-white"
               >
-                {t('hostingHost.tryAgain', 'Try again')}
+                {t('hostingHost.tryAgain', 'Try again', locale)}
               </button>
             </div>
           )}
@@ -221,7 +239,7 @@ export function HostingCancelConfirmDialog({
                 data-testid="hosting-cancel-clear-day"
                 className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
               >
-                {t('hostingHost.cancelClearDay', 'Cancel & clear day')}
+                {t('hostingHost.cancelClearDay', 'Cancel & clear day', locale)}
               </button>
             </div>
           ) : (
@@ -232,7 +250,7 @@ export function HostingCancelConfirmDialog({
               data-testid="hosting-cancel-confirm"
               className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-hearth-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
-              {t('hostingHost.cancelHosting', 'Cancel hosting')}
+              {t('hostingHost.cancelHosting', 'Cancel hosting', locale)}
             </button>
           )}
         </div>

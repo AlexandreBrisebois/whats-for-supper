@@ -5,7 +5,8 @@ import { ChevronLeft } from 'lucide-react';
 import { FamilyManagement } from '@/components/profile/FamilyManagement';
 import { QuickVotesSettingsSection } from '@/components/profile/QuickVotesSettingsSection';
 import { FailedCapturesSection } from '@/components/profile/FailedCapturesSection';
-import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { t, tWithVars } from '@/locales';
 import { ROUTES } from '@/lib/constants/routes';
 import { PreviewFeaturesSection } from '@/components/profile/PreviewFeaturesSection';
 import { UsualPortionsSection } from '@/components/profile/UsualPortionsSection';
@@ -20,6 +21,7 @@ interface SettingsPageContentProps {
 
 export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) {
   const router = useRouter();
+  const { locale } = useLocale();
 
   return (
     <div
@@ -32,16 +34,16 @@ export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) 
         <button
           onClick={() => router.push(ROUTES.PROFILE)}
           className="flex h-12 w-12 items-center justify-center rounded-full bg-white border border-chrome-line shadow-card hover:bg-cream-100 transition-all active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-          aria-label={t('buttons.back', 'Back')}
+          aria-label={t('buttons.back', 'Back', locale)}
         >
           <ChevronLeft className="h-6 w-6 text-hearth-ink" />
         </button>
         <div>
           <h1 className="font-heading text-3xl font-bold text-ink-body tracking-tight leading-none">
-            {t('profile.settings', 'Settings')}
+            {t('profile.settings', 'Settings', locale)}
           </h1>
           <p className="mt-1 text-base font-medium text-ink-muted leading-relaxed">
-            {t('profile.settingsSubtitle', 'Family & app preferences')}
+            {t('profile.settingsSubtitle', 'Family & app preferences', locale)}
           </p>
         </div>
       </div>
@@ -71,7 +73,12 @@ export function SettingsPageContent({ buildVersion }: SettingsPageContentProps) 
           data-testid="build-version"
           className="-mt-4 text-center text-xs font-medium text-ink-muted"
         >
-          Build {buildVersion}
+          {tWithVars(
+            'profile.buildVersion',
+            'Build {{version}}',
+            { version: buildVersion },
+            locale
+          )}
         </p>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   addHostingParticipant,
   type HostingOverviewDto,
@@ -26,6 +27,7 @@ export function HostingLateGuestForm({
   participants,
   onGuestAdded,
 }: HostingLateGuestFormProps) {
+  const { locale } = useLocale();
   const [lateGuestOpen, setLateGuestOpen] = useState(false);
   const [lateGuestName, setLateGuestName] = useState('');
   const [lateGuestDietary, setLateGuestDietary] = useState('');
@@ -37,7 +39,9 @@ export function HostingLateGuestForm({
     if (lateGuestSubmitting || !occasionId) return;
     const trimmed = lateGuestName.trim();
     if (trimmed.length === 0 || trimmed.length > 60) {
-      setLateGuestError(t('hostingHost.guestNameInvalid', 'Enter a name (1-60 characters)'));
+      setLateGuestError(
+        t('hostingHost.guestNameInvalid', 'Enter a name (1-60 characters)', locale)
+      );
       return;
     }
     const existingLower = new Set(
@@ -47,15 +51,20 @@ export function HostingLateGuestForm({
     );
     if (existingLower.has(trimmed.toLowerCase())) {
       setLateGuestError(
-        tWithVars('hostingHost.guestNameDuplicate', '{{name}} is already on the list', {
-          name: trimmed,
-        })
+        tWithVars(
+          'hostingHost.guestNameDuplicate',
+          '{{name}} is already on the list',
+          {
+            name: trimmed,
+          },
+          locale
+        )
       );
       return;
     }
     if (!isDietaryRestrictionsValid(lateGuestDietary)) {
       setLateGuestDietaryError(
-        t('hostingHost.dietaryTooLong', 'Keep dietary restrictions under 200 characters')
+        t('hostingHost.dietaryTooLong', 'Keep dietary restrictions under 200 characters', locale)
       );
       return;
     }
@@ -74,7 +83,7 @@ export function HostingLateGuestForm({
       setLateGuestOpen(false);
     } catch {
       setLateGuestError(
-        t('hostingHost.guestModifyError', 'Could not update guest list. Try again.')
+        t('hostingHost.guestModifyError', 'Could not update guest list. Try again.', locale)
       );
     } finally {
       setLateGuestSubmitting(false);
@@ -95,7 +104,7 @@ export function HostingLateGuestForm({
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-chrome-line bg-white px-4 py-2.5 text-sm font-bold text-ink-body transition-colors hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
         >
           <Plus size={16} aria-hidden="true" />
-          <span>{t('hostingHost.addLateGuest', 'Add a late guest')}</span>
+          <span>{t('hostingHost.addLateGuest', 'Add a late guest', locale)}</span>
         </button>
       ) : (
         <div
@@ -110,8 +119,8 @@ export function HostingLateGuestForm({
                 setLateGuestName(e.target.value);
                 if (lateGuestError) setLateGuestError(null);
               }}
-              placeholder={t('hostingHost.guestNamePlaceholder', 'Guest name')}
-              aria-label={t('hostingHost.guestNamePlaceholder', 'Guest name')}
+              placeholder={t('hostingHost.guestNamePlaceholder', 'Guest name', locale)}
+              aria-label={t('hostingHost.guestNamePlaceholder', 'Guest name', locale)}
               className="min-h-12 flex-1 rounded-xl border border-chrome-line bg-white px-3 text-sm text-ink-body placeholder:text-ink-muted focus:border-hearth-fill focus:outline-none"
             />
           </div>
@@ -138,8 +147,8 @@ export function HostingLateGuestForm({
               className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-hearth-fill px-4 text-sm font-bold text-white transition-colors hover:bg-hearth-fill-hover disabled:opacity-60"
             >
               {lateGuestSubmitting
-                ? t('hostingHost.lateGuestAdding', 'Adding…')
-                : t('hostingHost.addGuest', 'Add')}
+                ? t('hostingHost.lateGuestAdding', 'Adding…', locale)
+                : t('hostingHost.addGuest', 'Add', locale)}
             </button>
             <button
               type="button"
@@ -151,7 +160,7 @@ export function HostingLateGuestForm({
               }}
               className="flex min-h-12 items-center justify-center rounded-xl border border-chrome-line bg-white px-4 text-sm font-bold text-ink-body"
             >
-              {t('hostingHost.cancel', 'Cancel')}
+              {t('hostingHost.cancel', 'Cancel', locale)}
             </button>
           </div>
         </div>

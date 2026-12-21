@@ -19,7 +19,9 @@
     "loading": "Loading...",
     "readyIn": "READY IN {{time}}",
     "save": "Save",
-    "back": "Back"
+    "back": "Back",
+    "closeModalAria": "Close modal",
+    "dismissNotification": "Dismiss notification"
   },
   "errors": {
     "notFoundTitle": "Page not found",

@@ -1,6 +1,7 @@
 'use client';
 
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { CaptureRating } from '@/hooks/useCapture';
 
 const RATING_OPTIONS = [
@@ -26,6 +27,7 @@ export function RecipeRatingControl({
   selectorTestId,
   allowClear = true,
 }: RecipeRatingControlProps) {
+  const { locale } = useLocale();
   return (
     <div data-testid={selectorTestId} className="flex flex-wrap items-start justify-around gap-2">
       {RATING_OPTIONS.map((opt) => {
@@ -36,7 +38,7 @@ export function RecipeRatingControl({
             : opt.value === 2
               ? 'text-garden-ink'
               : 'text-ink-body';
-        const localizedLabel = t(opt.key, opt.label);
+        const localizedLabel = t(opt.key, opt.label, locale);
 
         return (
           <button

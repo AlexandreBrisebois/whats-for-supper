@@ -3,24 +3,32 @@
 import { getLocale, t } from '@/locales';
 
 export default function GlobalError({ reset }: { error: unknown; reset: () => void }) {
+  const locale = getLocale();
+
   return (
-    <html lang={getLocale()}>
+    <html lang={locale}>
       <head>
-        <title>{t('errors.genericTitle', 'Something went wrong')}</title>
+        <title>{t('errors.genericTitle', 'Something went wrong', locale)}</title>
         <style>{`body{margin:0;background:#FDFCF0;color:#1F2937;font-family:system-ui,sans-serif}main{min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;padding:3rem 1.5rem;text-align:center}h2,p{margin:0}button,a{font:inherit;min-height:44px;box-sizing:border-box;padding:.75rem 1.5rem;border-radius:.75rem}button{border:0;background:#B85542;color:white;font-weight:600;cursor:pointer}a{color:#1F2937}button:focus-visible,a:focus-visible{outline:3px solid #1F2937;outline-offset:4px}`}</style>
       </head>
       <body>
         <main>
-          <h2>{t('errors.genericTitle', 'Something went wrong')}</h2>
-          <p>{t('errors.genericDescription', 'An unexpected error occurred. Please try again.')}</p>
+          <h2>{t('errors.genericTitle', 'Something went wrong', locale)}</h2>
+          <p>
+            {t(
+              'errors.genericDescription',
+              'An unexpected error occurred. Please try again.',
+              locale
+            )}
+          </p>
           <button
             onClick={() => {
               reset();
             }}
           >
-            {t('errors.tryAgain', 'Try again')}
+            {t('errors.tryAgain', 'Try again', locale)}
           </button>
-          <a href="/home">{t('navigation.home', 'Home')}</a>
+          <a href="/home">{t('navigation.home', 'Home', locale)}</a>
         </main>
       </body>
     </html>

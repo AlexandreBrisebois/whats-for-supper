@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowLeftRight, Flag, UtensilsCrossed } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { IngredientChecklistRow } from '@/components/cooking/IngredientChecklistRow';
 import { Button } from '@/components/ui/button';
 import { compareChecklistItems } from '@/lib/cooking/ingredientChecklist';
 import type { CookingStep } from '@/lib/cooking/stepParser';
-import { t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 import type { Recipe } from '@/lib/api/recipes';
 import {
   CookSectionHeading,
@@ -28,6 +29,7 @@ export function CooksModeAmountsPill({
   disabled = false,
   onToggle,
 }: CooksModeAmountsPillProps) {
+  const { locale } = useLocale();
   return (
     <button
       type="button"
@@ -50,8 +52,8 @@ export function CooksModeAmountsPill({
         <ArrowLeftRight size={14} aria-hidden="true" className="shrink-0" />
         <span className="min-w-0 break-words">
           {showOriginalAmounts
-            ? t('cook.amountsOriginal', 'Original')
-            : t('cook.amountsPlanned', 'Planned')}
+            ? t('cook.amountsOriginal', 'Original', locale)
+            : t('cook.amountsPlanned', 'Planned', locale)}
         </span>
       </span>
     </button>
@@ -77,6 +79,7 @@ export function CooksModeNoStepsCard({
   onOpenDetails,
   onOpenOriginals,
 }: CooksModeNoStepsCardProps) {
+  const { locale } = useLocale();
   if (
     !contentError &&
     !canReimport &&
@@ -105,29 +108,31 @@ export function CooksModeNoStepsCard({
         className={`text-lg font-bold ${contentError ? 'text-hearth-ink' : 'text-ink-body'}`}
       >
         {contentError
-          ? t('cook.instructionsLoadError', 'Could not load cooking instructions.')
+          ? t('cook.instructionsLoadError', 'Could not load cooking instructions.', locale)
           : t(
               'cook.instructionsUnavailable',
-              'Cooking instructions are not available for this recipe.'
+              'Cooking instructions are not available for this recipe.',
+              locale
             )}
       </p>
       <p className="text-sm text-ink-muted">
         {t(
           'cook.instructionsRecovery',
-          'You can open recipe details to view the original, or mark this recipe as cooked.'
+          'You can open recipe details to view the original, or mark this recipe as cooked.',
+          locale
         )}
       </p>
       <div className="flex flex-wrap gap-3">
         <Button data-testid="cooks-mode-content-retry" onClick={onRetry}>
-          {t('common.retry', 'Retry')}
+          {t('common.retry', 'Retry', locale)}
         </Button>
         {canReimport && (
           <Button variant="secondary" onClick={onReportSteps}>
-            {t('cook.reportSteps', 'Report steps')}
+            {t('cook.reportSteps', 'Report steps', locale)}
           </Button>
         )}
         <Button variant="secondary" onClick={onOpenDetails}>
-          {t('cook.recipeDetails', 'Recipe details')}
+          {t('cook.recipeDetails', 'Recipe details', locale)}
         </Button>
       </div>
     </div>
@@ -145,7 +150,8 @@ function resolveStepGroupHeader(
   stepNumber: number,
   steps: readonly CookingStep[] | undefined,
   sectionHeadings: readonly StepSectionHeadingEntry[],
-  usedSectionKeys: Set<string>
+  usedSectionKeys: Set<string>,
+  locale: Locale
 ): SectionHeading {
   const matchedIndex = steps?.findIndex((candidate) => candidate.index === stepNumber) ?? -1;
   const matched = matchedIndex >= 0 ? steps?.[matchedIndex] : undefined;
@@ -167,13 +173,14 @@ function resolveStepGroupHeader(
   }
   return {
     number: null,
-    title: tWithVars('cook.stepGroupHeader', 'Step {{number}}', { number: stepNumber }),
+    title: tWithVars('cook.stepGroupHeader', 'Step {{number}}', { number: stepNumber }, locale),
   };
 }
 
 function buildIngredientGroups(
   items: readonly CookingIngredientItem[],
-  steps?: readonly CookingStep[]
+  steps: readonly CookingStep[] | undefined,
+  locale: Locale
 ): IngredientStepGroup[] {
   const hasStepGroups = items.some((item) => (item.stepNumbers?.length ?? 0) > 0);
   if (!hasStepGroups) {
@@ -202,14 +209,14 @@ function buildIngredientGroups(
     .sort(([a], [b]) => a - b)
     .map(([stepNumber, groupItems]) => ({
       key: `step-${stepNumber}`,
-      header: resolveStepGroupHeader(stepNumber, steps, sectionHeadings, usedSectionKeys),
+      header: resolveStepGroupHeader(stepNumber, steps, sectionHeadings, usedSectionKeys, locale),
       items: [...groupItems].sort(compareChecklistItems),
     }));
 
   if (unbound.length > 0) {
     groups.push({
       key: 'other',
-      header: { number: null, title: t('cook.otherIngredients', 'Other') },
+      header: { number: null, title: t('cook.otherIngredients', 'Other', locale) },
       isFallback: true,
       items: [...unbound].sort(compareChecklistItems),
     });
@@ -255,6 +262,7 @@ export function CooksModeIngredientsPrep({
   spreadColumn = false,
   hideHeader = false,
 }: CooksModeIngredientsPrepProps) {
+  const { locale } = useLocale();
   const [showOriginalFallback, setShowOriginalFallback] = useState(false);
 
   const activeIngredients =
@@ -264,23 +272,28 @@ export function CooksModeIngredientsPrep({
         ? fallbackIngredients
         : [];
   const usingOriginalFallback = ingredients.length === 0 && activeIngredients.length > 0;
-  const groups = buildIngredientGroups(activeIngredients, steps);
+  const groups = buildIngredientGroups(activeIngredients, steps, locale);
 
   return (
     <div className="min-w-0 space-y-3">
       {!hideHeader && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-heading text-xl font-bold leading-tight text-ink-body md:text-2xl">
-            <span className="break-words">{t('cook.ingredients', 'Ingredients')}</span>
+            <span className="break-words">{t('cook.ingredients', 'Ingredients', locale)}</span>
             {displayedServings != null ? (
               <span
                 data-testid="cooking-portion-context"
                 className={`break-words font-semibold ${showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
               >
                 ·{' '}
-                {tWithVars('recipes.portionCount', '{{count}} portions', {
-                  count: displayedServings,
-                })}
+                {tWithVars(
+                  'recipes.portionCount',
+                  '{{count}} portions',
+                  {
+                    count: displayedServings,
+                  },
+                  locale
+                )}
               </span>
             ) : hasIngredientContext ? (
               <span data-testid="cooking-portion-context" className="sr-only" />
@@ -293,7 +306,11 @@ export function CooksModeIngredientsPrep({
                 <button
                   type="button"
                   data-testid="cooks-mode-report-ingredients"
-                  aria-label="Report issue with ingredients"
+                  aria-label={t(
+                    'cook.reportIngredientsIssue',
+                    'Report issue with ingredients',
+                    locale
+                  )}
                   onClick={onReportIngredients}
                   className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-hearth-ink shadow-sm transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                 >
@@ -314,7 +331,11 @@ export function CooksModeIngredientsPrep({
               className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body"
             >
               <p className="min-w-0 flex-1 font-medium text-hearth-ink">
-                {t('cook.showingOriginalAmounts', 'Showing original recipe amounts (unscaled).')}
+                {t(
+                  'cook.showingOriginalAmounts',
+                  'Showing original recipe amounts (unscaled).',
+                  locale
+                )}
               </p>
               <div className="flex flex-wrap gap-2">
                 {onRetryProjection && (
@@ -325,7 +346,7 @@ export function CooksModeIngredientsPrep({
                     className="min-h-12"
                     onClick={onRetryProjection}
                   >
-                    {t('common.retry', 'Retry')}
+                    {t('common.retry', 'Retry', locale)}
                   </Button>
                 )}
                 {onOpenDetails && (
@@ -336,7 +357,7 @@ export function CooksModeIngredientsPrep({
                     className="min-h-12"
                     onClick={onOpenDetails}
                   >
-                    {t('cook.recipeDetails', 'Recipe details')}
+                    {t('cook.recipeDetails', 'Recipe details', locale)}
                   </Button>
                 )}
               </div>
@@ -389,7 +410,7 @@ export function CooksModeIngredientsPrep({
         >
           <UtensilsCrossed size={32} className="text-icon-affordance mb-4" aria-hidden="true" />
           <p className="text-ink-body font-semibold max-w-xs">
-            {t('cook.loadingScaledAmounts', 'Loading scaled amounts…')}
+            {t('cook.loadingScaledAmounts', 'Loading scaled amounts…', locale)}
           </p>
         </div>
       ) : projectionError ? (
@@ -400,12 +421,17 @@ export function CooksModeIngredientsPrep({
           <UtensilsCrossed size={32} className="text-hearth-ink" aria-hidden="true" />
           <div className="space-y-2 max-w-md">
             <p className="text-hearth-ink font-semibold text-base">
-              {t('cook.scaledAmountsUnavailable', 'Scaled amounts could not be confirmed yet.')}
+              {t(
+                'cook.scaledAmountsUnavailable',
+                'Scaled amounts could not be confirmed yet.',
+                locale
+              )}
             </p>
             <p className="text-sm text-ink-body">
               {t(
                 'cook.scaledAmountsRecovery',
-                'Retry to load scaled amounts, view the original unscaled ingredients, or open recipe details.'
+                'Retry to load scaled amounts, view the original unscaled ingredients, or open recipe details.',
+                locale
               )}
             </p>
           </div>
@@ -419,7 +445,7 @@ export function CooksModeIngredientsPrep({
                 data-testid="cooks-mode-projection-retry"
                 onClick={onRetryProjection}
               >
-                {t('common.retry', 'Retry')}
+                {t('common.retry', 'Retry', locale)}
               </Button>
             )}
             {fallbackIngredients.length > 0 && (
@@ -431,7 +457,7 @@ export function CooksModeIngredientsPrep({
                 data-testid="cooks-mode-show-original-ingredients"
                 onClick={() => setShowOriginalFallback(true)}
               >
-                {t('cook.showOriginalIngredients', 'Show original ingredients')}
+                {t('cook.showOriginalIngredients', 'Show original ingredients', locale)}
               </Button>
             )}
             {onOpenDetails && (
@@ -443,7 +469,7 @@ export function CooksModeIngredientsPrep({
                 data-testid="cooks-mode-projection-details"
                 onClick={onOpenDetails}
               >
-                {t('cook.recipeDetails', 'Recipe details')}
+                {t('cook.recipeDetails', 'Recipe details', locale)}
               </Button>
             )}
           </div>
@@ -454,7 +480,8 @@ export function CooksModeIngredientsPrep({
           <p className="text-ink-muted font-semibold max-w-xs">
             {t(
               'cook.extractionInProgress',
-              "Extraction in progress... we're still identifying the exact quantities."
+              "Extraction in progress... we're still identifying the exact quantities.",
+              locale
             )}
           </p>
         </div>

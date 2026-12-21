@@ -1,7 +1,9 @@
 'use client';
 
 import { useId } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { cn } from '@/lib/utils';
+import { t } from '@/locales';
 
 export const MAX_DIETARY_RESTRICTIONS_SCALARS = 200;
 
@@ -35,8 +37,8 @@ export interface HostingDietaryRestrictionsFieldProps {
 export function HostingDietaryRestrictionsField({
   value,
   onChange,
-  label = 'Dietary restrictions (optional)',
-  placeholder = 'e.g. no peanuts, vegetarian',
+  label,
+  placeholder,
   helperText,
   fromLabel,
   error,
@@ -45,6 +47,11 @@ export function HostingDietaryRestrictionsField({
   testId = 'hosting-dietary-field',
   className,
 }: HostingDietaryRestrictionsFieldProps) {
+  const { locale } = useLocale();
+  const resolvedLabel =
+    label ?? t('hostingHost.dietaryLabel', 'Dietary restrictions (optional)', locale);
+  const resolvedPlaceholder =
+    placeholder ?? t('hostingHost.dietaryPlaceholder', 'e.g. no peanuts, vegetarian', locale);
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const helperId = `${inputId}-helper`;
@@ -60,7 +67,7 @@ export function HostingDietaryRestrictionsField({
     <div className={cn('space-y-1.5', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor={inputId} className="block text-xs font-bold tracking-wide text-ink-body">
-          {label}
+          {resolvedLabel}
         </label>
         {fromLabel && (
           <span
@@ -77,7 +84,7 @@ export function HostingDietaryRestrictionsField({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={resolvedPlaceholder}
         aria-invalid={Boolean(error) || overLimit || undefined}
         aria-describedby={describedBy || undefined}
         data-testid={testId}

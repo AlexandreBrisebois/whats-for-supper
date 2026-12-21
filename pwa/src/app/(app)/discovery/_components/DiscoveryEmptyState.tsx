@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { RefreshCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t, tWithVars } from '@/locales';
 
 interface DiscoveryEmptyStateProps {
@@ -17,6 +18,7 @@ export function DiscoveryEmptyState({
   onNudgeFamily,
 }: DiscoveryEmptyStateProps) {
   const router = useRouter();
+  const { locale } = useLocale();
 
   return (
     <motion.div
@@ -29,18 +31,20 @@ export function DiscoveryEmptyState({
         <RefreshCcw size={32} aria-hidden="true" />
       </div>
       <h3 className="max-w-full break-words text-xl font-bold font-heading text-ink-body mb-2">
-        {t('discovery.wrapUpTitle', "That's a wrap!")}
+        {t('discovery.wrapUpTitle', "That's a wrap!", locale)}
       </h3>
       <p className="max-w-full break-words px-2 text-sm font-medium text-ink-muted leading-relaxed mb-8">
         {matchCount > 0
           ? tWithVars(
               'discovery.matchesFound',
               `You found ${matchCount} matches with your family! Ready to get cooking?`,
-              { count: matchCount }
+              { count: matchCount },
+              locale
             )
           : t(
               'discovery.noMoreRecipes',
-              "You've seen everything for now. Why not add some fresh ideas?"
+              "You've seen everything for now. Why not add some fresh ideas?",
+              locale
             )}
       </p>
 
@@ -52,8 +56,8 @@ export function DiscoveryEmptyState({
           className="min-h-12 w-full min-w-0 break-words rounded-full bg-hearth-fill px-4 sm:px-6 py-3.5 font-semibold text-cream-100 shadow-sm active:scale-95 transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
         >
           {matchCount > 0
-            ? t('discovery.goToPlanner', 'Go to Planner')
-            : t('discovery.captureNew', 'Capture a New Recipe')}
+            ? t('discovery.goToPlanner', 'Go to Planner', locale)
+            : t('discovery.captureNew', 'Capture a New Recipe', locale)}
         </button>
 
         {matchCount > 0 && (
@@ -62,7 +66,7 @@ export function DiscoveryEmptyState({
             onClick={() => router.push('/capture')}
             className="min-h-12 w-full min-w-0 break-words rounded-full bg-white px-4 sm:px-6 py-3.5 font-semibold text-hearth-ink border border-hearth-line hover:bg-terracotta-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
-            {t('discovery.captureNew', 'Capture a New Recipe')}
+            {t('discovery.captureNew', 'Capture a New Recipe', locale)}
           </button>
         )}
         {ownsRound && (
@@ -72,7 +76,7 @@ export function DiscoveryEmptyState({
             onClick={onNudgeFamily}
             className="min-h-12 w-full min-w-0 break-words rounded-full bg-white px-4 sm:px-6 py-3.5 font-semibold text-garden-ink border border-garden-line hover:bg-sage-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
-            {t('planner.nudgeFamily', 'Nudge family')}
+            {t('planner.nudgeFamily', 'Nudge family', locale)}
           </button>
         )}
       </div>

@@ -3,6 +3,7 @@
 import { CalendarDays, ChevronRight, Plus, Trash2, Users, UtensilsCrossed } from 'lucide-react';
 import { SheetMealContext } from '@/components/ui/PivotSheetShell';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 export interface SkipRecoveryHostingSummary {
   occasionId: string;
@@ -30,9 +31,10 @@ export function SkipRecoveryHostingChoices({
   hosting,
   onAction,
 }: SkipRecoveryHostingChoicesProps) {
+  const { locale } = useLocale();
   const eyebrow = (() => {
     if (hosting.status === 'open') {
-      return t('hostingHost.wereHosting', "We're hosting");
+      return t('hostingHost.wereHosting', "We're hosting", locale);
     }
     const extraDishes = Math.max(0, (hosting.dishCount ?? 1) - 1);
     const dishSummary = hosting.headlineDishName
@@ -40,13 +42,14 @@ export function SkipRecoveryHostingChoices({
         ? tWithVars(
             extraDishes === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
             extraDishes === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-            { name: hosting.headlineDishName, count: extraDishes }
+            { name: hosting.headlineDishName, count: extraDishes },
+            locale
           )
         : hosting.headlineDishName
       : null;
     return dishSummary
-      ? `${t('hostingHost.wereHosting', "We're hosting")} · ${dishSummary}`
-      : t('hostingHost.wereHosting', "We're hosting");
+      ? `${t('hostingHost.wereHosting', "We're hosting", locale)} · ${dishSummary}`
+      : t('hostingHost.wereHosting', "We're hosting", locale);
   })();
 
   return (
@@ -55,7 +58,7 @@ export function SkipRecoveryHostingChoices({
         testId="recovery-meal-context"
         eyebrow={eyebrow}
         title={hosting.title}
-        subtitle={t('home.backupPlanSubtitle', 'Plans changed. What are we doing instead?')}
+        subtitle={t('home.backupPlanSubtitle', 'Plans changed. What are we doing instead?', locale)}
       />
 
       {hosting.status !== 'open' && (
@@ -71,10 +74,10 @@ export function SkipRecoveryHostingChoices({
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('planner.addDish', 'Add a dish')}
+              {t('planner.addDish', 'Add a dish', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-              {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish')}
+              {t('planner.addDishSubtitle', 'Add a side, salad, dessert, or another dish', locale)}
             </span>
           </span>
           <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
@@ -93,10 +96,14 @@ export function SkipRecoveryHostingChoices({
         </span>
         <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
           <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-            {t('hostingHost.pivotManageTitle', 'Manage guests & votes')}
+            {t('hostingHost.pivotManageTitle', 'Manage guests & votes', locale)}
           </span>{' '}
           <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-            {t('hostingHost.pivotManageSubtitle', 'Share links, view votes, or choose the menu')}
+            {t(
+              'hostingHost.pivotManageSubtitle',
+              'Share links, view votes, or choose the menu',
+              locale
+            )}
           </span>
         </span>
         <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />
@@ -115,12 +122,13 @@ export function SkipRecoveryHostingChoices({
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('hostingHost.homeRecoveryCookElseTitle', 'Cook something else')}
+              {t('hostingHost.homeRecoveryCookElseTitle', 'Cook something else', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
               {t(
                 'hostingHost.homeRecoveryCookElseSubtitle',
-                'Pick a different main dish for tonight'
+                'Pick a different main dish for tonight',
+                locale
               )}
             </span>
           </span>
@@ -140,12 +148,13 @@ export function SkipRecoveryHostingChoices({
         </span>
         <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
           <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-            {t('hostingHost.findNewDate', 'Find a new date')}
+            {t('hostingHost.findNewDate', 'Find a new date', locale)}
           </span>{' '}
           <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
             {t(
               'hostingHost.homeRecoveryFindDateSubtitle',
-              'Move this hosting evening and its menu'
+              'Move this hosting evening and its menu',
+              locale
             )}
           </span>
         </span>
@@ -164,10 +173,10 @@ export function SkipRecoveryHostingChoices({
         </span>
         <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
           <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-hearth-ink">
-            {t('hostingHost.pivotCancelTitle', 'Cancel hosting')}
+            {t('hostingHost.pivotCancelTitle', 'Cancel hosting', locale)}
           </span>{' '}
           <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-            {t('hostingHost.pivotCancelSubtitle', 'Return this day to your household plan')}
+            {t('hostingHost.pivotCancelSubtitle', 'Return this day to your household plan', locale)}
           </span>
         </span>
         <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-icon-affordance" />

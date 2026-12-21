@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { getRecipe, type IngredientContext, type Recipe } from '@/lib/api/recipes';
 import { initializeRecipeNotes, useRecipeNotesStore } from '@/store/recipeNotesStore';
 import { formatRecipeTime } from '@/lib/duration';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { RecipeDetailPlanningProps } from '../RecipeDetailSheet';
 import { useRecipePortionsPreview } from './useRecipePortionsPreview';
 import { useRecipeInlineEditor } from './useRecipeInlineEditor';
@@ -27,6 +28,7 @@ export function useRecipeDetailController({
   onDeleted,
   onUseForDay,
 }: UseRecipeDetailControllerOptions) {
+  const { locale } = useLocale();
   const {
     planningNeedsCheck = false,
     planningLoading = false,
@@ -146,7 +148,7 @@ export function useRecipeDetailController({
       ? portions.originalBasisServings
       : (portions.previewTarget ?? portions.headingServings);
 
-  const readyTime = formatRecipeTime(recipe?.totalTime);
+  const readyTime = formatRecipeTime(recipe?.totalTime, locale);
   const isConfirmedPlanned = Boolean(plannedDayLabel && onOpenPlannedDay);
   const departureBlocked = actions.isSavingAction || planningLoading || planningNeedsCheck;
   const messageTone = planningMessageTone ?? (onRetryTarget ? 'alert' : 'status');

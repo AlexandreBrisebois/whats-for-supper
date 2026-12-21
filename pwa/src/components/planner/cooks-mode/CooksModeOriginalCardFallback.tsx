@@ -1,6 +1,7 @@
 'use client';
 
 import { ExternalLink, Images, PencilLine } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
 import type { Recipe } from '@/lib/api/recipes';
 import { t } from '@/locales';
@@ -16,6 +17,7 @@ export function CooksModeOriginalCardFallback({
   onOpenOriginals,
   onOpenDetails,
 }: CooksModeOriginalCardFallbackProps) {
+  const { locale } = useLocale();
   const hasSavedImages = (recipe.imageCount ?? 0) > 0;
   const openUrl = !hasSavedImages && recipe.sourceUrl ? recipe.sourceUrl : null;
 
@@ -34,12 +36,13 @@ export function CooksModeOriginalCardFallback({
     >
       <div className="space-y-2">
         <p role="status" className="text-lg font-bold text-ink-body">
-          {t('cook.originalCardReadyTitle', 'Cook from your saved recipe card')}
+          {t('cook.originalCardReadyTitle', 'Cook from your saved recipe card', locale)}
         </p>
         <p className="text-sm leading-relaxed text-ink-muted">
           {t(
             'cook.originalCardReadyBody',
-            'View the original photo or link while you cook, or add ingredients and steps when you have a moment.'
+            'View the original photo or link while you cook, or add ingredients and steps when you have a moment.',
+            locale
           )}
         </p>
       </div>
@@ -56,7 +59,9 @@ export function CooksModeOriginalCardFallback({
           ) : (
             <Images size={16} aria-hidden="true" className="shrink-0" />
           )}
-          <span className="min-w-0 break-words">{t('recipes.viewOriginal', 'View Original')}</span>
+          <span className="min-w-0 break-words">
+            {t('recipes.viewOriginal', 'View Original', locale)}
+          </span>
         </Button>
         <Button
           type="button"
@@ -67,7 +72,7 @@ export function CooksModeOriginalCardFallback({
         >
           <PencilLine size={16} aria-hidden="true" className="shrink-0" />
           <span className="min-w-0 break-words">
-            {t('cook.addIngredientsAndSteps', 'Add ingredients & steps')}
+            {t('cook.addIngredientsAndSteps', 'Add ingredients & steps', locale)}
           </span>
         </Button>
       </div>

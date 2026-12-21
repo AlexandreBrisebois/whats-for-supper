@@ -20,7 +20,7 @@ import {
 } from '@/lib/api/recipes';
 import { ROUTES } from '@/lib/constants/routes';
 import { minutesToIsoDuration } from '@/lib/duration';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
 import { CaptureHeader } from '../CaptureHeader';
 import {
@@ -366,7 +366,19 @@ export function ManualCaptureWorkspace({
                 <Camera size={18} aria-hidden="true" className="shrink-0" />
                 <span className="min-w-0">
                   {cardPhotos.length > 0
-                    ? `${cardPhotos.length} photo(s)`
+                    ? cardPhotos.length === 1
+                      ? tWithVars(
+                          'capture.photoCountOne',
+                          '{{count}} photo',
+                          { count: cardPhotos.length },
+                          locale
+                        )
+                      : tWithVars(
+                          'capture.photoCountMany',
+                          '{{count}} photos',
+                          { count: cardPhotos.length },
+                          locale
+                        )
                     : t('capture.manual.addCardPhotos', 'Save recipe card photos', locale)}
                 </span>
                 <input

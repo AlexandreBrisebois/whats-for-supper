@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface DiscoveryToggleCardProps {
   isDiscoverable: boolean;
@@ -20,6 +21,7 @@ export const DiscoveryToggleCard: React.FC<DiscoveryToggleCardProps> = ({
   descriptionClassName = 'text-ink-muted',
   compactReading = false,
 }) => {
+  const { locale } = useLocale();
   return (
     <button
       type="button"
@@ -34,18 +36,18 @@ export const DiscoveryToggleCard: React.FC<DiscoveryToggleCardProps> = ({
       aria-pressed={isDiscoverable}
       aria-label={
         isDiscoverable
-          ? t('recipes.turnOffDiscovery', 'Turn off Discovery for this recipe')
-          : t('recipes.turnOnDiscovery', 'Turn on Discovery for this recipe')
+          ? t('recipes.turnOffDiscovery', 'Turn off Discovery for this recipe', locale)
+          : t('recipes.turnOnDiscovery', 'Turn on Discovery for this recipe', locale)
       }
     >
       <span
         className={`flex min-w-0 flex-1 flex-col gap-0.5 leading-tight ${compactReading ? 'basis-[192px]' : ''}`}
       >
         <span className="text-sm font-bold leading-tight text-ink-body">
-          {t('planner.askFamily', 'Ask the Family')}
+          {t('planner.askFamily', 'Ask the Family', locale)}
         </span>
         <span className={`text-xs font-semibold leading-tight ${descriptionClassName}`}>
-          {t('discovery.showsInDiscovery', 'Shows in Discovery voting')}
+          {t('discovery.showsInDiscovery', 'Shows in Discovery voting', locale)}
         </span>
       </span>
       <div

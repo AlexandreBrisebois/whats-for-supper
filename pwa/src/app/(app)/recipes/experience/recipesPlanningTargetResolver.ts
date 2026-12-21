@@ -9,6 +9,7 @@ import {
   type PlannerSlot,
 } from '@/lib/planner/slotAssignment';
 import { t } from '@/locales';
+import type { Locale } from '@/lib/i18n';
 
 export type CalendarSnapshot = Awaited<ReturnType<typeof loadCalendarSnapshot>>;
 
@@ -48,6 +49,7 @@ export interface ResolveTargetSlotParams {
   targetDay: number;
   suppliedReference: string | null | undefined;
   referenceWeekStartDate: string;
+  locale?: Locale;
 }
 
 export async function resolveTargetSlot({
@@ -58,12 +60,14 @@ export async function resolveTargetSlot({
   targetDay,
   suppliedReference,
   referenceWeekStartDate,
+  locale,
 }: ResolveTargetSlotParams): Promise<PlannerSlot> {
   if (hasPlanningTarget && !validTarget && !chosenTarget) {
     throw new Error(
       t(
         'recipes.invalidPlanningDay',
-        'Invalid planning day. Choose a day in Planner and try again.'
+        'Invalid planning day. Choose a day in Planner and try again.',
+        locale
       )
     );
   }
@@ -81,7 +85,7 @@ export async function resolveTargetSlot({
     const candidate = await findFirstOpenPlannerSlot(0, 0, 520, referenceWeekStartDate);
     if (!candidate) {
       throw new Error(
-        t('recipes.noOpenDay', 'No open supper found. Choose a day to review your plan.')
+        t('recipes.noOpenDay', 'No open supper found. Choose a day to review your plan.', locale)
       );
     }
     slot = await getPlannerSlot(
@@ -93,7 +97,11 @@ export async function resolveTargetSlot({
 
   if (!slot) {
     throw new Error(
-      t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
+      t(
+        'recipes.checkPlanFailed',
+        'Could not confirm this meal. Retry check before saving.',
+        locale
+      )
     );
   }
 

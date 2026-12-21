@@ -4,6 +4,7 @@ import { addHostingCandidate, newHostingMutationId } from '@/lib/api/hosting';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { emptyPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useUiStore } from '@/store/uiStore';
 import { RecipesModalsSurface } from './RecipesModalsSurface';
 import { buildHostingPlannerReturnUrl } from './recipesSearchHelpers';
@@ -29,6 +30,7 @@ export function RecipesModalsHost({
   isTrashOpen,
   onCloseTrash,
 }: RecipesModalsHostProps) {
+  const { locale } = useLocale();
   const handleCloseRecoveryDayChooser = () => {
     if (!slotAssignment.recoveryDayChooser) return;
     const recipeId = slotAssignment.recoveryDayChooser.recipe.id;
@@ -45,7 +47,11 @@ export function RecipesModalsHost({
         } catch {
           useUiStore.getState().addToast({
             type: 'error',
-            message: t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'),
+            message: t(
+              'hostingHost.addCandidateFailed',
+              'Could not add this dish. Try again.',
+              locale
+            ),
           });
           return;
         }

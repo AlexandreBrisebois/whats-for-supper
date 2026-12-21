@@ -3,6 +3,7 @@ import { displayHostingTitle } from '@/lib/api/hosting';
 import { nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import { headlineDish, resolveDayPlan, type SupperPlan } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
+import type { Locale } from '@/lib/i18n';
 import {
   formatMealDishLine,
   formatWeekdayForSupper,
@@ -40,7 +41,8 @@ export type ClassifiedPlanningDay = {
 export function classifyPlanningDay(
   day: ScheduleDayDto,
   today: string | undefined,
-  selectedRecipeId?: string | null
+  selectedRecipeId?: string | null,
+  locale?: Locale
 ): ClassifiedPlanningDay {
   const plan = resolveDayPlan(day);
   const dish = headlineDish(plan);
@@ -73,60 +75,74 @@ export function classifyPlanningDay(
   const hasNonZeroStatus = day.status !== undefined && day.status !== 0;
   const hasReviewPlanBadge = Boolean(day.removalToken) || hasNonZeroStatus;
   const isPastEmpty = isPast && plan.kind === 'empty' && !hasReviewPlanBadge;
-  const hostingTitle = plan.kind === 'hosting' ? displayHostingTitle(plan.title) : null;
+  const hostingTitle = plan.kind === 'hosting' ? displayHostingTitle(plan.title, locale) : null;
 
   const daySummary = isHostingOpen
-    ? tWithVars('hostingHost.chooserVotingOpen', '{{title}} · Voting open', {
-        title: hostingTitle ?? '',
-      })
+    ? tWithVars(
+        'hostingHost.chooserVotingOpen',
+        '{{title}} · Voting open',
+        {
+          title: hostingTitle ?? '',
+        },
+        locale
+      )
     : plan.kind === 'notCooking' || plan.kind === 'mystery'
-      ? [nonCookingLabel(plan), nonCookingNote(plan)].filter(Boolean).join(' · ')
-      : formatMealDishLine(plan) ||
+      ? [nonCookingLabel(plan, locale), nonCookingNote(plan)].filter(Boolean).join(' · ')
+      : formatMealDishLine(plan, locale) ||
         (hasReviewPlanBadge
-          ? t('recipes.reviewPlan', 'Review plan')
-          : t('recipes.emptySupper', 'No supper planned'));
+          ? t('recipes.reviewPlan', 'Review plan', locale)
+          : t('recipes.emptySupper', 'No supper planned', locale));
 
   const cue: PlanningDayCue | null = isPastEmpty
-    ? { label: t('recipes.pastDay', 'Past'), tone: 'muted', showChevron: false }
+    ? { label: t('recipes.pastDay', 'Past', locale), tone: 'muted', showChevron: false }
     : isEditableEmpty
-      ? { label: t('recipes.planCue', 'Plan'), tone: 'hearth', showChevron: true }
+      ? { label: t('recipes.planCue', 'Plan', locale), tone: 'hearth', showChevron: true }
       : alreadyInMeal
         ? {
-            label: t('recipes.alreadyInSupperCue', 'Already in this supper · Open in Planner'),
+            label: t(
+              'recipes.alreadyInSupperCue',
+              'Already in this supper · Open in Planner',
+              locale
+            ),
             tone: 'muted',
             showChevron: true,
           }
         : isVoting
           ? {
-              label: t('recipes.openVoteInPlannerCue', 'Open vote in Planner'),
+              label: t('recipes.openVoteInPlannerCue', 'Open vote in Planner', locale),
               tone: 'muted',
               showChevron: true,
             }
           : isReadOnly
             ? {
                 label: hasReviewPlanBadge
-                  ? t('recipes.reviewPlan', 'Review plan')
-                  : t('recipes.pastDay', 'Past'),
+                  ? t('recipes.reviewPlan', 'Review plan', locale)
+                  : t('recipes.pastDay', 'Past', locale),
                 tone: 'muted',
                 showChevron: false,
               }
             : isHostingOpen && !isPast && Boolean(selectedRecipeId)
               ? {
-                  label: tWithVars('hostingHost.chooserAddToVote', "Add to {{title}}'s vote", {
-                    title: hostingTitle ?? '',
-                  }),
+                  label: tWithVars(
+                    'hostingHost.chooserAddToVote',
+                    "Add to {{title}}'s vote",
+                    {
+                      title: hostingTitle ?? '',
+                    },
+                    locale
+                  ),
                   tone: 'hearth',
                   showChevron: true,
                 }
               : isHostingOpen
                 ? {
-                    label: t('hostingHost.chooserManageOccasion', 'Manage occasion'),
+                    label: t('hostingHost.chooserManageOccasion', 'Manage occasion', locale),
                     tone: 'muted',
                     showChevron: true,
                   }
                 : isEditableNonCooking
                   ? {
-                      label: t('recipes.replacePlanCue', 'Replace plan'),
+                      label: t('recipes.replacePlanCue', 'Replace plan', locale),
                       tone: 'hearth',
                       showChevron: true,
                     }
@@ -136,15 +152,20 @@ export function classifyPlanningDay(
                           'hostingHost.chooserAddToSupper',
                           "Add to {{day}}'s supper",
                           {
-                            day: day.date ? formatWeekdayForSupper(day.date) : '',
-                          }
+                            day: day.date ? formatWeekdayForSupper(day.date, locale) : '',
+                          },
+                          locale
                         ),
                         tone: 'hearth',
                         showChevron: true,
                       }
                     : canAddOrReplace
                       ? {
-                          label: t('recipes.addOrReplaceCue', 'Tap to add as side or replace'),
+                          label: t(
+                            'recipes.addOrReplaceCue',
+                            'Tap to add as side or replace',
+                            locale
+                          ),
                           tone: 'hearth',
                           showChevron: true,
                         }

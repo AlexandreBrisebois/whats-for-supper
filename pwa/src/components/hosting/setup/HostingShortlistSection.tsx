@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
 import type { HostingOverviewDto } from '@/lib/api/hosting';
 import { t, tWithVars } from '@/locales';
@@ -30,12 +31,19 @@ export function HostingShortlistSection({
   onExecuteRemoveDish: (recipeId: string) => Promise<void>;
   onAddDish: () => Promise<void>;
 }) {
+  const { locale } = useLocale();
+
   return (
     <div>
       <h3 className="text-xs font-bold text-ink-body">
-        {tWithVars('hostingHost.dishesHeading', 'Menu ideas ({{count}})', {
-          count: shortlist.length,
-        })}
+        {tWithVars(
+          'hostingHost.dishesHeading',
+          'Menu ideas ({{count}})',
+          {
+            count: shortlist.length,
+          },
+          locale
+        )}
       </h3>
       <div className="mt-1.5 divide-y divide-chrome-line overflow-hidden rounded-2xl border border-chrome-line bg-white">
         {shortlist.map((dish) => {
@@ -65,9 +73,14 @@ export function HostingShortlistSection({
                         void onExecuteRemoveDish(dishId);
                       }
                     }}
-                    aria-label={tWithVars('hostingHost.removeDishAria', 'Remove {{title}}', {
-                      title: dish.title ?? '',
-                    })}
+                    aria-label={tWithVars(
+                      'hostingHost.removeDishAria',
+                      'Remove {{title}}',
+                      {
+                        title: dish.title ?? '',
+                      },
+                      locale
+                    )}
                     data-testid={`hosting-setup-remove-dish-${dishId}`}
                     className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition-colors hover:bg-charcoal-100 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40"
                   >
@@ -82,17 +95,27 @@ export function HostingShortlistSection({
                 >
                   <div>
                     <p className="font-heading text-sm font-extrabold text-ink-body">
-                      {tWithVars('hostingHost.removeDishConfirmTitle', 'Remove {{title}}?', {
-                        title: dish.title ?? '',
-                      })}
+                      {tWithVars(
+                        'hostingHost.removeDishConfirmTitle',
+                        'Remove {{title}}?',
+                        {
+                          title: dish.title ?? '',
+                        },
+                        locale
+                      )}
                     </p>
                     <p className="mt-0.5 text-xs font-medium text-ink-muted">
                       {voteCount === 1
-                        ? t('hostingHost.removeDishVotesOne', '1 vote on it will be cleared.')
+                        ? t(
+                            'hostingHost.removeDishVotesOne',
+                            '1 vote on it will be cleared.',
+                            locale
+                          )
                         : tWithVars(
                             'hostingHost.removeDishVotesMany',
                             '{{count}} votes on it will be cleared.',
-                            { count: voteCount }
+                            { count: voteCount },
+                            locale
                           )}
                     </p>
                   </div>
@@ -103,7 +126,7 @@ export function HostingShortlistSection({
                       onClick={() => void onExecuteRemoveDish(dishId)}
                       className="inline-flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-hearth-fill px-3.5 text-sm font-bold text-white transition-colors hover:bg-hearth-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
                     >
-                      {t('hostingHost.removeDishConfirm', 'Remove dish')}
+                      {t('hostingHost.removeDishConfirm', 'Remove dish', locale)}
                     </button>
                     <button
                       type="button"
@@ -111,7 +134,7 @@ export function HostingShortlistSection({
                       onClick={() => setPendingRemoveDishId(null)}
                       className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-chrome-line bg-white px-4 text-sm font-bold text-ink-body transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     >
-                      {t('hostingHost.keepDish', 'Keep it')}
+                      {t('hostingHost.keepDish', 'Keep it', locale)}
                     </button>
                   </div>
                 </div>
@@ -131,7 +154,7 @@ export function HostingShortlistSection({
               <Plus size={18} aria-hidden="true" />
             </span>
             <span className="text-sm font-bold text-hearth-ink">
-              {t('hostingHost.addDish', 'Add a menu idea')}
+              {t('hostingHost.addDish', 'Add a menu idea', locale)}
             </span>
           </button>
         )}

@@ -70,21 +70,21 @@ export function useBundleImportFlow({
       /\.(pdf|jpe?g|png|webp|gif|heic|avif|bmp)$/i.test(file.name);
     if (preparedOnly && (!textBundle || aiFile)) {
       setBundleImportError(
-        t('demoContext.preparedFileType', 'Choose a shared recipe text file (.txt).')
+        t('demoContext.preparedFileType', 'Choose a shared recipe text file (.txt).', locale)
       );
       return;
     }
     if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
       if (!memberId || isGoto) {
-        setBundleImportError(t('capture.pdf.type', 'Choose a PDF file.'));
+        setBundleImportError(t('capture.pdf.type', 'Choose a PDF file.', locale));
         return;
       }
       const invalid = validatePdfSelection(file);
       if (invalid) {
         setBundleImportError(
           invalid === 'size'
-            ? t('capture.pdf.size', 'Choose a PDF up to 20 MiB.')
-            : t('capture.pdf.type', 'Choose a PDF file.')
+            ? t('capture.pdf.size', 'Choose a PDF up to 20 MiB.', locale)
+            : t('capture.pdf.type', 'Choose a PDF file.', locale)
         );
         return;
       }

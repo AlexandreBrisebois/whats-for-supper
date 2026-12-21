@@ -2,6 +2,7 @@ import { useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Sparkles, Utensils, X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { HeroPhotoViewer } from '@/components/recipes/HeroPhotoViewer';
 import { OriginalPhotosViewer } from '@/components/recipes/OriginalPhotosViewer';
 import { RecipeDetailSheet } from '@/components/recipes/RecipeDetailSheet';
@@ -22,6 +23,7 @@ import { t, tWithVars } from '@/locales';
 import type { PostDishState } from './types';
 
 export function CooksModeCelebrationOverlay({ showCelebration }: { showCelebration: boolean }) {
+  const { locale } = useLocale();
   return (
     <AnimatePresence>
       {showCelebration && (
@@ -34,8 +36,12 @@ export function CooksModeCelebrationOverlay({ showCelebration }: { showCelebrati
           className="absolute inset-0 flex flex-col items-center justify-center bg-cream z-10"
         >
           <Sparkles size={48} className="text-sunlight-ink mb-4" />
-          <p className="font-heading text-3xl font-black text-ink-body">Supper&apos;s done!</p>
-          <p className="text-ink-muted mt-2 font-medium">Nice work.</p>
+          <p className="font-heading text-3xl font-black text-ink-body">
+            {t('cook.supperDoneTitle', "Supper's done!", locale)}
+          </p>
+          <p className="text-ink-muted mt-2 font-medium">
+            {t('cook.supperDoneSubtitle', 'Nice work.', locale)}
+          </p>
         </motion.div>
       )}
     </AnimatePresence>
@@ -100,6 +106,7 @@ function CooksModeDishesDialog({
   onSelectDish: (dish: SupperDish) => void;
   onClose: () => void;
 }) {
+  const { locale } = useLocale();
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
   useOverlayBackDismiss({ onDismiss: onClose });
 
@@ -120,11 +127,11 @@ function CooksModeDishesDialog({
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h3 id="cooks-mode-dishes-title" className="font-heading text-xl font-bold text-ink-body">
-            {t('cook.dishesSheetTitle', 'Dishes in this supper')}
+            {t('cook.dishesSheetTitle', 'Dishes in this supper', locale)}
           </h3>
           <button
             type="button"
-            aria-label={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
             onClick={onClose}
             className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
@@ -155,20 +162,25 @@ function CooksModeDishesDialog({
                   <DishThumbnail image={dish.recipe.image} />
                   <div className="min-w-0 flex-1">
                     <p className="font-heading text-base font-bold text-ink-body break-words">
-                      {dish.recipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+                      {dish.recipe.name || t('cook.untitledRecipe', 'Untitled Recipe', locale)}
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-semibold">
                       {isCurrent && (
                         <span className="text-hearth-ink">
-                          {t('cook.cookingNow', 'Cooking now')}
+                          {t('cook.cookingNow', 'Cooking now', locale)}
                         </span>
                       )}
                       {prepDate && (
                         <span className="inline-flex items-center gap-1 text-garden-ink">
                           <Check size={12} aria-hidden="true" />
-                          {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
-                            date: formatSupperPlanDate(prepDate),
-                          })}
+                          {tWithVars(
+                            'cook.preparedOn',
+                            'Prepared {{date}}',
+                            {
+                              date: formatSupperPlanDate(prepDate, locale),
+                            },
+                            locale
+                          )}
                         </span>
                       )}
                     </div>
@@ -194,6 +206,7 @@ function CooksModePostDishDialog({
   onSelectDish: (dish: SupperDish) => void;
   onLeaveForNow: () => void;
 }) {
+  const { locale } = useLocale();
   const { panelRef, onKeyDown } = useDialogFocus(onLeaveForNow);
   useOverlayBackDismiss({ onDismiss: onLeaveForNow });
 
@@ -213,9 +226,14 @@ function CooksModePostDishDialog({
           className="font-heading text-xl font-bold text-ink-body break-words"
         >
           {postDishState.kind === 'already-prepared'
-            ? tWithVars('cook.dishAlreadyCooked', '{{dish}} is already cooked', {
-                dish: postDishState.dishName,
-              })
+            ? tWithVars(
+                'cook.dishAlreadyCooked',
+                '{{dish}} is already cooked',
+                {
+                  dish: postDishState.dishName,
+                },
+                locale
+              )
             : postDishState.kind === 'removed'
               ? tWithVars(
                   'cook.dishRemovedFromSupper',
@@ -223,23 +241,29 @@ function CooksModePostDishDialog({
                   {
                     dish: postDishState.dishName,
                     day: postDishState.supperDate
-                      ? formatSupperPlanDate(postDishState.supperDate)
+                      ? formatSupperPlanDate(postDishState.supperDate, locale)
                       : '',
-                  }
+                  },
+                  locale
                 )
-              : tWithVars('cook.dishCompletedTitle', '{{dish}} is done', {
-                  dish: postDishState.dishName,
-                })}
+              : tWithVars(
+                  'cook.dishCompletedTitle',
+                  '{{dish}} is done',
+                  {
+                    dish: postDishState.dishName,
+                  },
+                  locale
+                )}
         </h3>
         {postDishState.kind === 'removed' && (
           <p className="mt-1 text-sm text-ink-muted">
-            {t('cook.dishRemovedSavedHistory', 'We still saved that you cooked it.')}
+            {t('cook.dishRemovedSavedHistory', 'We still saved that you cooked it.', locale)}
           </p>
         )}
         {remainingUnprepared.length > 0 && (
           <div className="mt-4">
             <p className="mb-2 text-sm font-semibold text-ink-muted">
-              {t('cook.whatsLeftTitle', "What's left for this supper")}
+              {t('cook.whatsLeftTitle', "What's left for this supper", locale)}
             </p>
             <ul className="flex flex-col gap-2">
               {remainingUnprepared.map((dish, idx) => {
@@ -254,7 +278,7 @@ function CooksModePostDishDialog({
                     >
                       <DishThumbnail image={dish.recipe.image} />
                       <span className="min-w-0 flex-1 font-heading text-base font-bold text-ink-body break-words">
-                        {dish.recipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+                        {dish.recipe.name || t('cook.untitledRecipe', 'Untitled Recipe', locale)}
                       </span>
                     </button>
                   </li>
@@ -271,7 +295,7 @@ function CooksModePostDishDialog({
             onClick={onLeaveForNow}
             className="min-h-12 w-full rounded-xl text-base font-semibold"
           >
-            {t('cook.leaveForNow', 'Leave for now')}
+            {t('cook.leaveForNow', 'Leave for now', locale)}
           </Button>
         </div>
       </div>

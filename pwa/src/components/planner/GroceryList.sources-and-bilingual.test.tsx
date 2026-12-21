@@ -130,6 +130,7 @@ vi.mock('@/locales', () => {
   };
   return {
     getLocale: () => mockLocale.value,
+    setActiveLocale: vi.fn(),
     setLocale: vi.fn(),
     shareLocaleWithServer: vi.fn(),
     t: (key: string, fallback: string) => resolveLocaleKey(key) ?? fallback,

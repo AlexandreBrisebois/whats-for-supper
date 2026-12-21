@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Heart, X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
 import { HostingFullScreenShell } from './HostingFullScreenShell';
 import {
@@ -14,7 +15,7 @@ import {
 } from '@/lib/api/hosting';
 import { getFamilyMemberIdCookie } from '@/lib/identity/cookie';
 import { cn } from '@/lib/utils';
-import { getLocale, t } from '@/locales';
+import { t } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
 import { HostingVoteCard, type HostingVoteDish } from './HostingVoteCard';
 
@@ -31,7 +32,7 @@ export function HostingFamilyVoteSheet({
   onClose,
   onUpdated,
 }: HostingFamilyVoteSheetProps) {
-  const locale = getLocale();
+  const { locale } = useLocale();
   const selectedFamilyMemberId = useFamilyStore((s) => s.selectedFamilyMemberId);
   const activeMemberId = selectedFamilyMemberId ?? getFamilyMemberIdCookie();
 
@@ -112,18 +113,18 @@ export function HostingFamilyVoteSheet({
       })
       .catch(() => {
         if (!active) return;
-        setLoadError(t('hostingHost.voteLoadError', 'Could not load your votes.'));
+        setLoadError(t('hostingHost.voteLoadError', 'Could not load your votes.', locale));
         setLoadedKey(loadKey);
       });
     return () => {
       active = false;
     };
-  }, [loadKey, occasionId, participantId, voteDishes]);
+  }, [loadKey, occasionId, participantId, voteDishes, locale]);
 
   if (!isOpen) return null;
 
-  const occasionTitle = displayHostingTitle(overview.title);
-  const formattedDate = formatHostingShortDate(overview.supperDate);
+  const occasionTitle = displayHostingTitle(overview.title, locale);
+  const formattedDate = formatHostingShortDate(overview.supperDate, locale);
   const contextLabel = `${occasionTitle} · ${formattedDate}`;
 
   const handleClose = () => {
@@ -155,7 +156,9 @@ export function HostingFamilyVoteSheet({
         setLatestOverview(updated);
       })
       .catch(() => {
-        setSaveError(t('hostingHost.voteSaveError', 'Could not save your vote. Try again.'));
+        setSaveError(
+          t('hostingHost.voteSaveError', 'Could not save your vote. Try again.', locale)
+        );
       });
   };
 
@@ -184,7 +187,7 @@ export function HostingFamilyVoteSheet({
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-garden-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-garden-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
             <Check size={16} aria-hidden="true" />
-            <span>{t('hostingHost.done', 'Done')}</span>
+            <span>{t('hostingHost.done', 'Done', locale)}</span>
           </button>
         ) : undefined
       }
@@ -192,7 +195,7 @@ export function HostingFamilyVoteSheet({
       {!participantId ? (
         <div className="space-y-4">
           <h3 className="font-heading text-xl font-extrabold text-ink-body">
-            {t('hostingHost.whosVotingHeading', "Who's voting?")}
+            {t('hostingHost.whosVotingHeading', "Who's voting?", locale)}
           </h3>
           <div className="space-y-2">
             {pickerList.map((member) => {
@@ -212,7 +215,7 @@ export function HostingFamilyVoteSheet({
         </div>
       ) : isLoadingVotes ? (
         <div className="py-8 text-center text-sm font-medium text-ink-muted">
-          {t('common.loading', 'Loading…')}
+          {t('common.loading', 'Loading…', locale)}
         </div>
       ) : loadError ? (
         <div className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4">
@@ -224,7 +227,7 @@ export function HostingFamilyVoteSheet({
             onClick={() => setRetrySeq((s) => s + 1)}
             className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-hearth-fill px-4 text-sm font-bold text-white"
           >
-            {t('hostingHost.retry', 'Try again')}
+            {t('hostingHost.retry', 'Try again', locale)}
           </button>
         </div>
       ) : !inReview ? (
@@ -241,7 +244,7 @@ export function HostingFamilyVoteSheet({
       ) : (
         <div className="space-y-4">
           <h3 className="font-heading text-xl font-extrabold text-ink-body">
-            {t('hostingHost.reviewHeader', 'Your picks')}
+            {t('hostingHost.reviewHeader', 'Your picks', locale)}
           </h3>
 
           {saveError && (
@@ -289,8 +292,8 @@ export function HostingFamilyVoteSheet({
                         )}
                         <span>
                           {isLiked
-                            ? t('hostingHost.likedLabel', 'Liked')
-                            : t('hostingHost.passedLabel', 'Passed')}
+                            ? t('hostingHost.likedLabel', 'Liked', locale)
+                            : t('hostingHost.passedLabel', 'Passed', locale)}
                         </span>
                       </span>
                     </div>
@@ -299,8 +302,8 @@ export function HostingFamilyVoteSheet({
                       onClick={() => handleVote(recipeId, nextChoice)}
                       aria-label={
                         isLiked
-                          ? t('hostingHost.switchToPass', 'Switch to Pass')
-                          : t('hostingHost.switchToLike', 'Switch to Like')
+                          ? t('hostingHost.switchToPass', 'Switch to Pass', locale)
+                          : t('hostingHost.switchToLike', 'Switch to Like', locale)
                       }
                       className="flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-cream text-ink-body transition-colors hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     >
@@ -323,8 +326,8 @@ export function HostingFamilyVoteSheet({
                     >
                       <span>
                         {expanded
-                          ? t('hostingHost.hideIngredients', 'Hide ingredients')
-                          : t('hostingHost.viewIngredients', 'View ingredients')}
+                          ? t('hostingHost.hideIngredients', 'Hide ingredients', locale)
+                          : t('hostingHost.viewIngredients', 'View ingredients', locale)}
                       </span>
                       {expanded ? (
                         <ChevronUp size={14} aria-hidden="true" />
@@ -345,7 +348,7 @@ export function HostingFamilyVoteSheet({
                           </ul>
                         ) : (
                           <p className="text-ink-muted">
-                            {t('hostingHost.noIngredients', 'No ingredients listed')}
+                            {t('hostingHost.noIngredients', 'No ingredients listed', locale)}
                           </p>
                         )}
                       </div>

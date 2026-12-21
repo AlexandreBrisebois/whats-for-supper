@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { PreparationStatus } from '@/components/planner/PreparationStatus';
 import { ingredientProjectionText } from '@/lib/ingredient-presentation';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   RecipeEditorIngredientsSection,
   type RecipeEditorIngredientsSectionProps,
@@ -58,6 +59,7 @@ export function RecipePortionsAndIngredientsSection({
   onRetryProjection,
   editorIngredientsProps,
 }: RecipePortionsAndIngredientsSectionProps) {
+  const { locale } = useLocale();
   return (
     <div>
       <h3
@@ -65,7 +67,9 @@ export function RecipePortionsAndIngredientsSection({
         tabIndex={-1}
         className="mb-4 flex flex-wrap items-center gap-2 text-xl font-semibold text-ink-body focus-visible:outline-2 focus-visible:outline-ink-body"
       >
-        <span className="max-w-full break-words">{t('recipes.ingredients', 'Ingredients')}</span>{' '}
+        <span className="max-w-full break-words">
+          {t('recipes.ingredients', 'Ingredients', locale)}
+        </span>{' '}
         {displayedServings != null && displayedServings > 0 && (
           <span
             data-testid="recipe-servings"
@@ -74,7 +78,8 @@ export function RecipePortionsAndIngredientsSection({
             {tWithVars(
               displayedServings === 1 ? 'recipes.serving' : 'recipes.servings',
               displayedServings === 1 ? '{{count}} serving' : '{{count}} servings',
-              { count: displayedServings }
+              { count: displayedServings },
+              locale
             )}
           </span>
         )}
@@ -92,18 +97,19 @@ export function RecipePortionsAndIngredientsSection({
                   readingBasisServings === 1
                     ? 'Original recipe: {{count}} serving'
                     : 'Original recipe: {{count}} servings',
-                  { count: readingBasisServings }
+                  { count: readingBasisServings },
+                  locale
                 )}
               </p>
             )}
           {recipe.servings != null && recipe.servings > 0 ? (
             <div
               role="group"
-              aria-label={t('recipes.previewLabel', 'Preview portions')}
+              aria-label={t('recipes.previewLabel', 'Preview portions', locale)}
               className="flex flex-wrap items-center gap-2"
             >
               <span className="mr-1 font-semibold">
-                {t('recipes.previewLabel', 'Preview portions')}
+                {t('recipes.previewLabel', 'Preview portions', locale)}
               </span>
               {([2, 4, 6] as const).map((target) => {
                 const pressed =
@@ -116,7 +122,8 @@ export function RecipePortionsAndIngredientsSection({
                     aria-label={tWithVars(
                       'recipes.previewCountName',
                       'Preview {{count}} portions',
-                      { count: target }
+                      { count: target },
+                      locale
                     )}
                     aria-pressed={pressed}
                     onClick={() => onSelectPreviewTarget(target)}
@@ -134,13 +141,13 @@ export function RecipePortionsAndIngredientsSection({
               className="min-h-[48px] text-garden-ink underline underline-offset-4"
               onClick={onSetOriginalYield}
             >
-              {t('recipes.setOriginalYield', 'Set recipe portions')}
+              {t('recipes.setOriginalYield', 'Set recipe portions', locale)}
             </button>
           )}
           {previewTarget && (
             <div className="mt-2">
               {!preview && !previewError && (
-                <p role="status">{t('recipes.previewLoading', 'Loading preview…')}</p>
+                <p role="status">{t('recipes.previewLoading', 'Loading preview…', locale)}</p>
               )}
               {previewError && (
                 <div
@@ -149,10 +156,10 @@ export function RecipePortionsAndIngredientsSection({
                   className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body shadow-sm"
                 >
                   <p className="min-w-0 flex-1 font-medium text-hearth-ink">
-                    {t('recipes.previewFailed', 'Preview could not load.')}
+                    {t('recipes.previewFailed', 'Preview could not load.', locale)}
                   </p>
                   <Button type="button" variant="primary" size="md" onClick={onRetryPreview}>
-                    {t('common.retry', 'Retry')}
+                    {t('common.retry', 'Retry', locale)}
                   </Button>
                 </div>
               )}
@@ -175,16 +182,21 @@ export function RecipePortionsAndIngredientsSection({
               />
               {projection.preparation.servings != null && (
                 <p data-testid="recipe-prepared-portions">
-                  {tWithVars('recipes.preparedPortions', 'Prepared {{count}} portions', {
-                    count: projection.preparation.servings,
-                  })}
+                  {tWithVars(
+                    'recipes.preparedPortions',
+                    'Prepared {{count}} portions',
+                    {
+                      count: projection.preparation.servings,
+                    },
+                    locale
+                  )}
                 </p>
               )}
             </>
           )}
           {!projection && !projectionError && (
             <p role="status">
-              {t('recipes.projectionLoading', 'Loading ingredients for this date…')}
+              {t('recipes.projectionLoading', 'Loading ingredients for this date…', locale)}
             </p>
           )}
           {projectionError && (
@@ -193,20 +205,25 @@ export function RecipePortionsAndIngredientsSection({
               className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body shadow-sm"
             >
               <p className="min-w-0 flex-1 font-medium text-hearth-ink">
-                {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}
+                {t(
+                  'recipes.projectionFailed',
+                  'Could not confirm ingredients for this supper.',
+                  locale
+                )}
               </p>
               <Button type="button" variant="primary" size="md" onClick={onRetryProjection}>
-                {t('common.retry', 'Retry')}
+                {t('common.retry', 'Retry', locale)}
               </Button>
             </div>
           )}
           {projection?.targetServings == null && projection && (
             <p>
               {projection.editable === false
-                ? t('recipes.originalQuantities', 'Original recipe quantities are shown.')
+                ? t('recipes.originalQuantities', 'Original recipe quantities are shown.', locale)
                 : t(
                     'recipes.portionsUnconfigured',
-                    'Usual portions are not set. Original quantities are shown.'
+                    'Usual portions are not set. Original quantities are shown.',
+                    locale
                   )}
             </p>
           )}

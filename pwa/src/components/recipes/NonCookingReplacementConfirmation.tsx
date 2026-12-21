@@ -8,6 +8,7 @@ import { formatSupperPlanDate, nonCookingLabel, nonCookingNote } from '@/lib/pla
 import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 const action = 'max-w-full whitespace-normal break-words text-center';
 
@@ -24,6 +25,7 @@ export function NonCookingReplacementConfirmation({
   onSaved: () => Promise<unknown>;
   onReview: () => void;
 }) {
+  const { locale } = useLocale();
   const recovery = useReplacementRecovery({ slot, recipe, onClosed: onClose, onSaved, onReview });
   const { panelRef, onKeyDown } = useDialogFocus(recovery.close);
   useOverlayBackDismiss({
@@ -49,16 +51,18 @@ export function NonCookingReplacementConfirmation({
         className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-chrome-line bg-cream p-[16px] text-ink-body shadow-xl break-words sm:p-6"
       >
         <h2 id="non-cooking-title" className="font-heading text-xl font-bold text-ink-body">
-          {t('recipes.replaceNonCooking', 'Replace this supper plan?')}
+          {t('recipes.replaceNonCooking', 'Replace this supper plan?', locale)}
         </h2>
         <p className="my-3">
-          {formatSupperPlanDate(slot.date)} · {nonCookingLabel(slotPlan)} {nonCookingNote(slotPlan)}
+          {formatSupperPlanDate(slot.date, locale)} · {nonCookingLabel(slotPlan, locale)}{' '}
+          {nonCookingNote(slotPlan)}
         </p>
         <p>
           {tWithVars(
             'recipes.nonCookingConsequence',
             'Remove this dated plan and save {{recipe}} here. The recipe stays in your library.',
-            { recipe: recipe.name ?? '' }
+            { recipe: recipe.name ?? '' },
+            locale
           )}
         </p>
         {recovery.feedback && !recovery.confirmAbandon && (
@@ -77,7 +81,8 @@ export function NonCookingReplacementConfirmation({
             <p>
               {t(
                 'planning.replacement.leaveUnsaved',
-                'Completed changes will remain. Your new meal is not confirmed saved.'
+                'Completed changes will remain. Your new meal is not confirmed saved.',
+                locale
               )}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -88,7 +93,7 @@ export function NonCookingReplacementConfirmation({
                 onClick={recovery.cancelAbandon}
                 className={action}
               >
-                {t('common.back', 'Back')}
+                {t('common.back', 'Back', locale)}
               </Button>
               <Button
                 type="button"
@@ -97,7 +102,7 @@ export function NonCookingReplacementConfirmation({
                 onClick={recovery.abandon}
                 className={action}
               >
-                {t('common.close', 'Close')}
+                {t('common.close', 'Close', locale)}
               </Button>
             </div>
           </div>
@@ -113,7 +118,7 @@ export function NonCookingReplacementConfirmation({
                 onClick={() => void recovery.act('drop')}
                 className={action}
               >
-                {t('recipes.confirmNonCooking', 'Replace supper plan')}
+                {t('recipes.confirmNonCooking', 'Replace supper plan', locale)}
               </Button>
             )}
             {canRetry && (
@@ -127,8 +132,8 @@ export function NonCookingReplacementConfirmation({
                 className={action}
               >
                 {phase === 'retry'
-                  ? t('planning.replacement.retrySave', 'Retry save')
-                  : t('recipes.retryPlanCheck', 'Retry check')}
+                  ? t('planning.replacement.retrySave', 'Retry save', locale)
+                  : t('recipes.retryPlanCheck', 'Retry check', locale)}
               </Button>
             )}
             {phase === 'conflict' && (
@@ -141,7 +146,7 @@ export function NonCookingReplacementConfirmation({
                 onClick={recovery.review}
                 className={action}
               >
-                {t('recipes.reviewPlan', 'Review plan')}
+                {t('recipes.reviewPlan', 'Review plan', locale)}
               </Button>
             )}
             <Button
@@ -153,7 +158,7 @@ export function NonCookingReplacementConfirmation({
               onClick={recovery.close}
               className={action}
             >
-              {t('common.cancel', 'Cancel')}
+              {t('common.cancel', 'Cancel', locale)}
             </Button>
           </div>
         )}

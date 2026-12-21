@@ -1,3 +1,6 @@
+import { getLocale } from '@/locales';
+import type { Locale } from '@/lib/i18n';
+
 export function parseRecipeTimeMinutes(duration: string | undefined | null): number | null {
   if (!duration) return null;
 
@@ -27,17 +30,21 @@ export function minutesToIsoDuration(minutes: number): string {
   return `PT${remainingMinutes}M`;
 }
 
-export function formatRecipeTime(duration: string | undefined | null): string {
+export function formatRecipeTime(duration: string | undefined | null, locale?: Locale): string {
   const totalMinutes = parseRecipeTimeMinutes(duration);
   if (totalMinutes === null) return '';
 
+  const resolvedLocale = locale ?? getLocale();
+  const minsUnit = resolvedLocale === 'fr' ? 'MIN' : 'MINS';
+  const hourUnit = resolvedLocale === 'fr' ? ' H' : 'H';
+
   if (totalMinutes < 60) {
-    return `${totalMinutes} MINS`;
+    return `${totalMinutes} ${minsUnit}`;
   }
   const h = Math.floor(totalMinutes / 60);
   const m = totalMinutes % 60;
   if (m === 0) {
-    return `${h}H`;
+    return `${h}${hourUnit}`;
   }
-  return `${h}H ${m} MINS`;
+  return `${h}${hourUnit} ${m} ${minsUnit}`;
 }

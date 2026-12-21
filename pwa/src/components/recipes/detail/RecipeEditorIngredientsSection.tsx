@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ingredientDraft, type IngredientDraft } from '@/lib/recipes/ingredient-draft';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { StructuredIngredientDraftCard } from './StructuredIngredientDraftCard';
 
 export interface RecipeEditorIngredientsSectionProps {
@@ -27,13 +28,15 @@ export function RecipeEditorIngredientsSection({
   setIngredientDrafts,
   preparedDraftsInvalid,
 }: RecipeEditorIngredientsSectionProps) {
+  const { locale } = useLocale();
   return (
     <>
       <div className="mb-3 min-w-0">
         <p className="mb-2 text-sm text-ink-muted">
           {t(
             'recipes.yieldCorrectionHint',
-            'This updates the saved recipe and may change your shopping list.'
+            'This updates the saved recipe and may change your shopping list.',
+            locale
           )}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -41,14 +44,14 @@ export function RecipeEditorIngredientsSection({
             htmlFor="recipe-edit-servings"
             className="shrink-0 text-sm font-semibold text-ink-body"
           >
-            {t('recipes.servingsLabel', 'Servings')}
+            {t('recipes.servingsLabel', 'Servings', locale)}
           </label>
           <div className="ml-auto inline-flex max-w-full min-w-0 shrink-0 items-center rounded-full border border-chrome-line bg-white/90 shadow-sm">
             <button
               type="button"
               data-testid="recipe-edit-servings-decrement"
-              aria-label={t('recipes.fewerServings', 'Decrease servings')}
-              title={t('recipes.fewerServings', 'Decrease servings')}
+              aria-label={t('recipes.fewerServings', 'Decrease servings', locale)}
+              title={t('recipes.fewerServings', 'Decrease servings', locale)}
               disabled={isSavingRecipe || parsedDraftServings === null || parsedDraftServings <= 1}
               onClick={() => {
                 if (parsedDraftServings !== null && parsedDraftServings > 1) {
@@ -75,8 +78,8 @@ export function RecipeEditorIngredientsSection({
             <button
               type="button"
               data-testid="recipe-edit-servings-increment"
-              aria-label={t('recipes.moreServings', 'Increase servings')}
-              title={t('recipes.moreServings', 'Increase servings')}
+              aria-label={t('recipes.moreServings', 'Increase servings', locale)}
+              title={t('recipes.moreServings', 'Increase servings', locale)}
               disabled={
                 isSavingRecipe ||
                 (draftServings !== '' && parsedDraftServings === null) ||
@@ -95,7 +98,7 @@ export function RecipeEditorIngredientsSection({
         </div>
         {servingsInvalid && (
           <p id="recipe-servings-error" className="mt-1 break-words text-sm text-hearth-ink">
-            {t('recipes.servingsInvalid', 'Enter a whole number from 1 to 2147483647.')}
+            {t('recipes.servingsInvalid', 'Enter a whole number from 1 to 2147483647.', locale)}
           </p>
         )}
       </div>
@@ -124,7 +127,8 @@ export function RecipeEditorIngredientsSection({
           >
             {t(
               'recipes.ingredientInvalid',
-              'Enter a description and a valid amount, or leave the amount blank.'
+              'Enter a description and a valid amount, or leave the amount blank.',
+              locale
             )}
           </p>
         )}
@@ -138,7 +142,7 @@ export function RecipeEditorIngredientsSection({
           className="gap-2 rounded-full border-chrome-line px-4 text-sm font-black text-ink-body shadow-sm hover:bg-cream"
         >
           <Plus size={16} />
-          {t('recipes.addIngredient', 'Add ingredient')}
+          {t('recipes.addIngredient', 'Add ingredient', locale)}
         </Button>
       </div>
     </>

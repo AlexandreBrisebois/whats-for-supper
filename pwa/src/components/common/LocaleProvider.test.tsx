@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { LocaleProvider, useLocale } from './LocaleProvider';
+import { getLocale, t } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
 
 const mocks = vi.hoisted(() => ({
@@ -48,14 +49,20 @@ describe('LocaleProvider', () => {
   });
 
   it('applies household member locale on regular app routes without overwriting localStorage', () => {
-    render(
+    const view = render(
       <LocaleProvider>
         <LocaleProbe />
       </LocaleProvider>
     );
 
     expect(screen.getByTestId('locale-value')).toHaveTextContent('fr');
+    expect(getLocale()).toBe('fr');
+    expect(t('navigation.recipes', 'Recipes')).toBe('Recettes');
+    expect(document.documentElement.lang).toBe('fr');
     expect(localStorage.getItem('locale')).toBeNull();
+
+    view.unmount();
+    expect(getLocale()).toBe('en');
   });
 
   it('skips household locale application and never overwrites localStorage.locale on /hosting routes', () => {

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
 
@@ -78,6 +79,7 @@ export function PivotSheetShell({
   panelClassName,
   children,
 }: PivotSheetShellProps) {
+  const { locale } = useLocale();
   const generatedTitleId = useId();
   const reducedMotion = usePrefersReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -191,7 +193,7 @@ export function PivotSheetShell({
                 className="inline-flex min-h-12 max-w-full items-center justify-center gap-1.5 rounded-full border border-chrome-line bg-white px-3.5 text-sm font-semibold text-hearth-ink hover:border-hearth-line hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-40 transition-colors motion-reduce:transition-none"
               >
                 <ArrowLeft size={16} aria-hidden="true" className="shrink-0" />
-                <span>{backLabel ?? t('common.back', 'Back')}</span>
+                <span>{backLabel ?? t('common.back', 'Back', locale)}</span>
               </button>
             )}
             <button
@@ -200,8 +202,8 @@ export function PivotSheetShell({
               disabled={pending}
               onClick={pending ? undefined : onClose}
               data-testid={closeTestId}
-              aria-label={t('common.close', 'Close')}
-              title={t('common.close', 'Close')}
+              aria-label={t('common.close', 'Close', locale)}
+              title={t('common.close', 'Close', locale)}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-muted hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-40 transition-colors motion-reduce:transition-none"
             >
               <X size={20} aria-hidden="true" />

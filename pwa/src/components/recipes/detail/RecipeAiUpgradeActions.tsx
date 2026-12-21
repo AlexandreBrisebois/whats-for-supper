@@ -6,6 +6,7 @@ import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 import type { Recipe } from '@/lib/api/recipes';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 export interface RecipeAiUpgradeActionsProps {
   recipe: Recipe;
@@ -36,6 +37,7 @@ export function RecipeAiUpgradeActions({
   onFillMissing,
   onRereadOriginal,
 }: RecipeAiUpgradeActionsProps) {
+  const { locale } = useLocale();
   const { aiStatus } = useAiCapability();
   const { mode } = useDemoMode();
   const [confirmingReread, setConfirmingReread] = useState(false);
@@ -72,7 +74,7 @@ export function RecipeAiUpgradeActions({
           ) : (
             <Sparkles size={16} aria-hidden="true" className="shrink-0" />
           )}
-          <span>{t('recipes.aiFillMissing', 'Fill in missing details')}</span>
+          <span>{t('recipes.aiFillMissing', 'Fill in missing details', locale)}</span>
         </button>
 
         {hasOriginal && !confirmingReread && (
@@ -84,7 +86,7 @@ export function RecipeAiUpgradeActions({
             className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full border border-chrome-line bg-white px-4 py-2 text-sm font-semibold text-ink-body transition hover:bg-cream disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
             <RefreshCw size={16} aria-hidden="true" className="shrink-0" />
-            <span>{t('recipes.aiRereadOriginal', 'Re-read from original')}</span>
+            <span>{t('recipes.aiRereadOriginal', 'Re-read from original', locale)}</span>
           </button>
         )}
       </div>
@@ -94,7 +96,8 @@ export function RecipeAiUpgradeActions({
           <p className="min-w-0 flex-1 font-medium">
             {t(
               'recipes.aiRereadConfirmHint',
-              'This replaces ingredients and steps with a fresh read while keeping your notes and photo.'
+              'This replaces ingredients and steps with a fresh read while keeping your notes and photo.',
+              locale
             )}
           </p>
           <button
@@ -107,7 +110,7 @@ export function RecipeAiUpgradeActions({
             }}
             className="inline-flex min-h-12 min-w-0 items-center justify-center rounded-full bg-hearth-fill px-4 py-2 text-sm font-bold text-white hover:bg-hearth-fill-hover disabled:opacity-60"
           >
-            {t('recipes.aiRereadConfirmBtn', 'Confirm re-read')}
+            {t('recipes.aiRereadConfirmBtn', 'Confirm re-read', locale)}
           </button>
           <button
             type="button"
@@ -115,19 +118,23 @@ export function RecipeAiUpgradeActions({
             onClick={() => setConfirmingReread(false)}
             className="inline-flex min-h-12 min-w-0 items-center justify-center rounded-full border border-chrome-line bg-white px-4 py-2 text-sm font-semibold text-ink-body"
           >
-            {t('common.cancel', 'Cancel')}
+            {t('common.cancel', 'Cancel', locale)}
           </button>
         </div>
       )}
 
       {aiFillFeedback === 'queued' && (
         <p role="status" className="text-sm font-semibold text-garden-ink">
-          {t('recipes.aiFillQueued', 'Updating recipe details in the background.')}
+          {t('recipes.aiFillQueued', 'Updating recipe details in the background.', locale)}
         </p>
       )}
       {aiFillFeedback === 'error' && (
         <p role="alert" className="text-sm font-semibold text-hearth-ink">
-          {t('recipes.aiFillError', 'Could not update recipe details right now. Try again.')}
+          {t(
+            'recipes.aiFillError',
+            'Could not update recipe details right now. Try again.',
+            locale
+          )}
         </p>
       )}
     </div>

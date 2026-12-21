@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { Check, ChevronLeft, ChevronRight, ListChecks } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
 import type { IngredientProjection } from '@/lib/api/generated/models';
 import type { IngredientContext } from '@/lib/api/recipes';
@@ -53,6 +54,7 @@ export function CooksModeFooterControls({
   onPrevOrIngredients,
   onNextOrComplete,
 }: CooksModeFooterControlsProps) {
+  const { locale } = useLocale();
   const waitingForAssignedProjection = Boolean(
     isCompletionAction && ingredientContext?.context === 'assigned' && !projection
   );
@@ -60,18 +62,18 @@ export function CooksModeFooterControls({
   const showBackButton = hasInstructions && !singlePageEnabled && !isPrepStep;
   const compactStepFooter = showBackButton && showMobilePeek;
   const backDisabled = stackedLayout ? currentStep === 0 : currentStep <= 1;
-  const peekLabel = t('cook.ingredients', 'Ingredients');
+  const peekLabel = t('cook.ingredients', 'Ingredients', locale);
   const nextLabel = isCompletionAction
     ? checkingPreparation
-      ? t('cook.checkPreparation', 'Check preparation')
-      : t('cook.cooked', 'Cooked')
+      ? t('cook.checkPreparation', 'Check preparation', locale)
+      : t('cook.cooked', 'Cooked', locale)
     : isPrepStep
-      ? t('cook.letsCook', "Let's Cook")
-      : t('cook.next', 'Next');
+      ? t('cook.letsCook', "Let's Cook", locale)
+      : t('cook.next', 'Next', locale);
   const nextAriaLabel = isCompletionAction
     ? checkingPreparation
-      ? t('cook.checkPreparation', 'Check preparation')
-      : t('cook.markCooked', 'Mark recipe as cooked')
+      ? t('cook.checkPreparation', 'Check preparation', locale)
+      : t('cook.markCooked', 'Mark recipe as cooked', locale)
     : undefined;
 
   return (
@@ -82,18 +84,23 @@ export function CooksModeFooterControls({
           className="flex flex-wrap items-center justify-between gap-3 border-t border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body md:px-6"
         >
           <p className="min-w-0 flex-1 font-semibold text-hearth-ink">
-            {tWithVars('cook.viewSaveFailed', "View changed for now. Couldn't save for {{name}}.", {
-              name: selectedMemberName,
-            })}
+            {tWithVars(
+              'cook.viewSaveFailed',
+              "View changed for now. Couldn't save for {{name}}.",
+              {
+                name: selectedMemberName,
+              },
+              locale
+            )}
           </p>
           <Button type="button" variant="primary" size="md" onClick={onRetryViewSave}>
-            {t('cook.viewRetry', 'Retry')}
+            {t('cook.viewRetry', 'Retry', locale)}
           </Button>
         </div>
       )}
       {reimportAcknowledgement && (
         <p role="status" className="shrink-0 px-4 py-2 text-sm font-semibold text-ink-body md:px-6">
-          Reimporting in background
+          {t('recipes.reimportingInBackground', 'Reimporting in background', locale)}
         </p>
       )}
       <div
@@ -118,9 +125,9 @@ export function CooksModeFooterControls({
               className="shrink-0"
             />
             {compactStepFooter ? (
-              <span className="min-w-0 truncate">{t('cook.back', 'Back')}</span>
+              <span className="min-w-0 truncate">{t('cook.back', 'Back', locale)}</span>
             ) : (
-              <span className="min-w-0 break-words">{t('cook.back', 'Back')}</span>
+              <span className="min-w-0 break-words">{t('cook.back', 'Back', locale)}</span>
             )}
           </button>
         )}

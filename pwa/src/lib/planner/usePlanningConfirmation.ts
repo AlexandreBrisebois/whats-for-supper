@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { ReadonlyURLSearchParams, useRouter } from 'next/navigation';
 import { mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { getSchedule } from '@/lib/api/planner';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { tWithVars } from '@/locales';
 import { useWeekStore } from '@/store/weekStore';
 import { formatSupperPlanDate } from './nonCooking';
@@ -22,6 +23,7 @@ export function usePlanningConfirmation({
   referenceWeekStartDate: string | undefined;
   router: ReturnType<typeof useRouter>;
 }) {
+  const { locale } = useLocale();
   const [successDay, setSuccessDay] = useState<number | null>(null);
   const [successSeq, setSuccessSeq] = useState(0);
   const [fadedSeq, setFadedSeq] = useState<number | null>(null);
@@ -115,7 +117,8 @@ export function usePlanningConfirmation({
             tWithVars(
               'planner.savedPlanChangedForDay',
               'The saved plan for {{date}} has changed. Review this day before making another change.',
-              { date: formatSupperPlanDate(result.date) }
+              { date: formatSupperPlanDate(result.date, locale) },
+              locale
             ),
             true,
             result.dayIndex
@@ -128,10 +131,15 @@ export function usePlanningConfirmation({
             : plan.kind === 'hosting' && plan.status === 'chosen'
               ? ((plan.dishes ?? []).find((entry) => entry.recipe.id === result.recipeId) ?? dish)
               : dish;
-        const message = tWithVars('planner.recipePlanned', '{{recipe}} is planned for {{date}}.', {
-          recipe: plannedDish?.recipe.name ?? result.recipeName,
-          date: formatSupperPlanDate(result.date),
-        });
+        const message = tWithVars(
+          'planner.recipePlanned',
+          '{{recipe}} is planned for {{date}}.',
+          {
+            recipe: plannedDish?.recipe.name ?? result.recipeName,
+            date: formatSupperPlanDate(result.date, locale),
+          },
+          locale
+        );
         retirePlanningResult(result);
         const original = result.original;
         const weekDates = new Set((fresh.days ?? []).map((d) => d.date).filter(Boolean));
@@ -143,7 +151,7 @@ export function usePlanningConfirmation({
         if (original && movedOutOfView) {
           confirm(
             'replacement',
-            [message, describeOriginalDisposition(original)].filter(Boolean).join(' '),
+            [message, describeOriginalDisposition(original, locale)].filter(Boolean).join(' '),
             true
           );
         } else {
@@ -169,7 +177,8 @@ export function usePlanningConfirmation({
             tWithVars(
               'planner.savedRefreshFailed',
               '{{recipe}} was saved for {{date}}, but the plan could not refresh. Retry refresh.',
-              { recipe: result.recipeName, date: formatSupperPlanDate(result.date) }
+              { recipe: result.recipeName, date: formatSupperPlanDate(result.date, locale) },
+              locale
             )
           );
         }
@@ -187,6 +196,7 @@ export function usePlanningConfirmation({
     pendingResultIdentity,
     confirmationQuery,
     router,
+    locale,
   ]);
 
   const retry = () => {

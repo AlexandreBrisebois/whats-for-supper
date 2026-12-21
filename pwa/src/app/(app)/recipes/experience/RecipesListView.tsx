@@ -9,6 +9,7 @@ import type { RecipeDto } from '@/lib/api/generated/models/index';
 import { formatRecipeTime } from '@/lib/duration';
 import { getVersionedHeroUrl, useHeroMediaStore } from '@/store/heroMediaStore';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface RecipesListViewProps {
   visibleRecipes: RecipeDto[];
@@ -37,6 +38,7 @@ export function RecipesListView({
   onCardTap,
   onRetryLoadMoreSearch,
 }: RecipesListViewProps) {
+  const { locale } = useLocale();
   const heroRevisions = useHeroMediaStore((s) => s.revisions);
   const [failedHeroIds, setFailedHeroIds] = useState<Record<string, boolean>>({});
 
@@ -49,7 +51,7 @@ export function RecipesListView({
     >
       {searchActive && hasSearchData && (
         <h2 className="mb-3 font-heading text-lg font-bold text-ink-muted">
-          {t('recipes.results', 'Results')}
+          {t('recipes.results', 'Results', locale)}
         </h2>
       )}
       <div
@@ -99,9 +101,14 @@ export function RecipesListView({
                 {recipe.name}
               </p>
               <p className="mt-1 text-xs font-semibold text-ink-muted">
-                {tWithVars('common.readyIn', 'READY IN {{time}}', {
-                  time: formatRecipeTime(recipe.totalTime),
-                })}
+                {tWithVars(
+                  'common.readyIn',
+                  'READY IN {{time}}',
+                  {
+                    time: formatRecipeTime(recipe.totalTime, locale),
+                  },
+                  locale
+                )}
               </p>
             </div>
           </button>
@@ -114,7 +121,7 @@ export function RecipesListView({
         </div>
       )}
       {searchActive && searchLoadingMore && (
-        <p role="status">{t('recipes.loadingMore', 'Loading more…')}</p>
+        <p role="status">{t('recipes.loadingMore', 'Loading more…', locale)}</p>
       )}
       {searchActive && searchLoadMoreError && (
         <div
@@ -123,7 +130,7 @@ export function RecipesListView({
           className="mt-3 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-center text-sm text-ink-body shadow-sm"
         >
           <p className="font-medium text-hearth-ink">
-            {t('recipes.searchFailed', 'Could not load recipes. Try again.')}
+            {t('recipes.searchFailed', 'Could not load recipes. Try again.', locale)}
           </p>
           <Button
             type="button"
@@ -133,7 +140,7 @@ export function RecipesListView({
             className="max-w-full whitespace-normal text-center"
             onClick={onRetryLoadMoreSearch}
           >
-            {t('common.retry', 'Retry')}
+            {t('common.retry', 'Retry', locale)}
           </Button>
         </div>
       )}

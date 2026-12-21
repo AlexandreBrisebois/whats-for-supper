@@ -39,26 +39,29 @@ export function useCapture(): UseCaptureReturn {
 
   const clearError = useCallback(() => setError(null), []);
 
-  const addImage = useCallback((file: File) => {
-    setError(null);
-    const validation = validateImage(file);
-    if (!validation.valid) {
-      setError(validation.error ?? 'Invalid image.');
-      return;
-    }
-    setImages((prev) => {
-      const next = [...prev, file];
-      const countValidation = validateImageCount(next.length);
-      if (!countValidation.valid) {
-        setError(countValidation.error ?? 'Too many images.');
-        return prev;
+  const addImage = useCallback(
+    (file: File) => {
+      setError(null);
+      const validation = validateImage(file);
+      if (!validation.valid) {
+        setError(validation.error ?? t('capture.invalidImage', 'Invalid image.', locale));
+        return;
       }
-      if (prev.length === 0) {
-        setSelectedDishPhotoIndex(0);
-      }
-      return next;
-    });
-  }, []);
+      setImages((prev) => {
+        const next = [...prev, file];
+        const countValidation = validateImageCount(next.length);
+        if (!countValidation.valid) {
+          setError(countValidation.error ?? t('capture.tooManyImages', 'Too many images.', locale));
+          return prev;
+        }
+        if (prev.length === 0) {
+          setSelectedDishPhotoIndex(0);
+        }
+        return next;
+      });
+    },
+    [locale]
+  );
 
   const removeImage = useCallback((index: number) => {
     let newImages: File[] = [];
@@ -101,7 +104,10 @@ export function useCapture(): UseCaptureReturn {
 
       const countValidation = validateImageCount(images.length);
       if (!countValidation.valid) {
-        setError(countValidation.error ?? 'Please add at least one photo.');
+        setError(
+          countValidation.error ??
+            t('capture.addAtLeastOnePhoto', 'Please add at least one photo.', locale)
+        );
         return null;
       }
 
@@ -110,12 +116,20 @@ export function useCapture(): UseCaptureReturn {
         finishedDishImageIndex !== -1 &&
         (finishedDishImageIndex < 0 || finishedDishImageIndex >= images.length)
       ) {
-        setError('Invalid dish photo selection. Please try again.');
+        setError(
+          t('capture.invalidDishPhoto', 'Invalid dish photo selection. Please try again.', locale)
+        );
         return null;
       }
 
       if (rating < 0 || rating > 3) {
-        setError('Invalid rating. Please select a value between 0 and 3.');
+        setError(
+          t(
+            'capture.invalidRating',
+            'Invalid rating. Please select a value between 0 and 3.',
+            locale
+          )
+        );
         return null;
       }
 

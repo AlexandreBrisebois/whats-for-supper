@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
 import type { IngredientProjection } from '@/lib/api/generated/models';
 import type { IngredientContext } from '@/lib/api/recipes';
@@ -25,6 +26,7 @@ export function CooksModeProgressHeader({
   stackedLayout,
   focusedEdit,
 }: CooksModeProgressHeaderProps) {
+  const { locale } = useLocale();
   return (
     <>
       {(!hasInstructions || !isPrepStep) && (
@@ -34,7 +36,7 @@ export function CooksModeProgressHeader({
         >
           <span data-testid="cooks-mode-step-indicator">
             {!hasInstructions
-              ? t('cook.stepsUnavailable', 'Steps unavailable')
+              ? t('cook.stepsUnavailable', 'Steps unavailable', locale)
               : `${currentStep} / ${stepsCount}`}
           </span>
           {!stackedLayout && focusedEdit}
@@ -42,7 +44,11 @@ export function CooksModeProgressHeader({
       )}
       <div
         role="progressbar"
-        aria-label={singlePageCooking ? 'Reading position' : 'Cooking progress'}
+        aria-label={
+          singlePageCooking
+            ? t('cook.readingPosition', 'Reading position', locale)
+            : t('cook.cookingProgress', 'Cooking progress', locale)
+        }
         aria-valuemin={0}
         aria-valuemax={Math.max(stepsCount, 1)}
         aria-valuenow={currentStep}
@@ -107,6 +113,7 @@ export function CooksModeContextBanners({
   onReviewPreparation,
   onRefreshQuantities,
 }: CooksModeContextBannersProps) {
+  const { locale } = useLocale();
   const projectionLoading = Boolean(ingredientContext && !projection && !projectionError);
   const needsReview = projection?.status === 'partial' || projection?.status === 'unresolved';
   const stepsUnscaled = Boolean(
@@ -126,9 +133,14 @@ export function CooksModeContextBanners({
         (!hasInstructions || !isPrepStep) && (
           <span data-testid="cooking-portion-context" className="sr-only">
             {displayedServings != null
-              ? tWithVars('recipes.portionCount', '{{count}} portions', {
-                  count: displayedServings,
-                })
+              ? tWithVars(
+                  'recipes.portionCount',
+                  '{{count}} portions',
+                  {
+                    count: displayedServings,
+                  },
+                  locale
+                )
               : ''}
           </span>
         )}
@@ -138,14 +150,15 @@ export function CooksModeContextBanners({
         >
           {projectionLoading && (
             <p role="status" className="mt-1.5 text-xs font-medium text-ink-muted sm:text-sm">
-              {t('recipes.projectionLoading', 'Loading ingredients for this date…')}
+              {t('recipes.projectionLoading', 'Loading ingredients for this date…', locale)}
             </p>
           )}
           {needsReview && (
             <p role="status" className="mt-1.5 text-xs font-medium text-hearth-ink sm:text-sm">
               {t(
                 'recipes.projectionReview',
-                'Some amounts need review. Consult the original recipe.'
+                'Some amounts need review. Consult the original recipe.',
+                locale
               )}
             </p>
           )}
@@ -154,7 +167,11 @@ export function CooksModeContextBanners({
               data-testid="cooking-instruction-limitation"
               className="mt-1.5 text-xs font-medium text-ink-muted sm:text-sm"
             >
-              {t('cook.originalAmounts', 'Ingredients are adjusted; step amounts remain original.')}
+              {t(
+                'cook.originalAmounts',
+                'Ingredients are adjusted; step amounts remain original.',
+                locale
+              )}
             </p>
           )}
 
@@ -164,10 +181,14 @@ export function CooksModeContextBanners({
               className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body shadow-sm"
             >
               <p className="min-w-0 flex-1 font-medium text-hearth-ink">
-                {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}
+                {t(
+                  'recipes.projectionFailed',
+                  'Could not confirm ingredients for this supper.',
+                  locale
+                )}
               </p>
               <Button type="button" variant="primary" size="md" onClick={onRetryProjection}>
-                {t('common.retry', 'Retry')}
+                {t('common.retry', 'Retry', locale)}
               </Button>
             </div>
           )}
@@ -183,7 +204,8 @@ export function CooksModeContextBanners({
               <p role="status" className="font-medium text-ink-body">
                 {t(
                   'cook.reviewCurrentSupperHelp',
-                  'Review the current supper and quantities before another attempt. Your cooking work is kept.'
+                  'Review the current supper and quantities before another attempt. Your cooking work is kept.',
+                  locale
                 )}
               </p>
             ) : (
@@ -197,16 +219,18 @@ export function CooksModeContextBanners({
                     {preparationReview === 'quantities'
                       ? t(
                           'cook.reviewChangedQuantities',
-                          'Refresh the changed quantities before marking this supper prepared.'
+                          'Refresh the changed quantities before marking this supper prepared.',
+                          locale
                         )
-                      : t('cook.quantitiesAvailable', 'Updated quantities are available.')}
+                      : t('cook.quantitiesAvailable', 'Updated quantities are available.', locale)}
                   </p>
                 )}
                 {quantityRefreshError && (
                   <p role="alert" className="font-semibold text-hearth-ink">
                     {t(
                       'cook.quantityRefreshFailed',
-                      'Could not confirm updated quantities. Your current quantities and cooking work are kept.'
+                      'Could not confirm updated quantities. Your current quantities and cooking work are kept.',
+                      locale
                     )}
                   </p>
                 )}
@@ -223,8 +247,8 @@ export function CooksModeContextBanners({
               onClick={onReviewPreparation}
             >
               {reviewingPreparation
-                ? t('cook.reviewingCurrentSupper', 'Reviewing supper…')
-                : t('cook.reviewCurrentSupper', 'Review current supper')}
+                ? t('cook.reviewingCurrentSupper', 'Reviewing supper…', locale)
+                : t('cook.reviewCurrentSupper', 'Review current supper', locale)}
             </Button>
           ) : (
             <Button
@@ -236,8 +260,8 @@ export function CooksModeContextBanners({
               onClick={onRefreshQuantities}
             >
               {quantityRefreshing
-                ? t('cook.refreshingQuantities', 'Refreshing quantities…')
-                : t('cook.refreshQuantities', 'Refresh quantities')}
+                ? t('cook.refreshingQuantities', 'Refreshing quantities…', locale)
+                : t('cook.refreshQuantities', 'Refresh quantities', locale)}
             </Button>
           )}
         </div>

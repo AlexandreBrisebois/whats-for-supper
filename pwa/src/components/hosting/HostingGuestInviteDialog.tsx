@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { Copy, RefreshCw, Share2, X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import {
   formatHostingShortDate,
@@ -28,6 +29,7 @@ export function HostingGuestInviteDialog({
   participant,
   onClose,
 }: HostingGuestInviteDialogProps) {
+  const { locale } = useLocale();
   const titleId = useId();
   const [retrySeq, setRetrySeq] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -74,7 +76,7 @@ export function HostingGuestInviteDialog({
   if (!isOpen || !participant) return null;
 
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  const dateLabel = formatHostingShortDate(supperDate);
+  const dateLabel = formatHostingShortDate(supperDate, locale);
   const shareText = tWithVars(
     'hostingHost.shareText',
     '{{name}}, help pick the menu for {{title}} on {{date}}: {{link}}',
@@ -83,7 +85,8 @@ export function HostingGuestInviteDialog({
       title: occasionTitle,
       date: dateLabel,
       link,
-    }
+    },
+    locale
   );
 
   const handleCopy = async () => {
@@ -127,7 +130,12 @@ export function HostingGuestInviteDialog({
               id={titleId}
               className="break-words font-heading text-lg font-extrabold text-ink-body"
             >
-              {tWithVars('hostingHost.inviteTitle', 'Invite {{name}}', { name: participantName })}
+              {tWithVars(
+                'hostingHost.inviteTitle',
+                'Invite {{name}}',
+                { name: participantName },
+                locale
+              )}
             </h2>
             <p className="mt-0.5 break-words text-xs font-medium text-ink-muted">
               {dateLabel ? `${occasionTitle} · ${dateLabel}` : occasionTitle}
@@ -136,7 +144,7 @@ export function HostingGuestInviteDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
             data-testid="hosting-invite-close"
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-muted transition-colors hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
@@ -147,9 +155,14 @@ export function HostingGuestInviteDialog({
         {status === 'error' ? (
           <div className="rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3">
             <p role="alert" className="text-xs font-semibold text-hearth-ink">
-              {tWithVars('hostingHost.inviteLoadError', "Could not load {{name}}'s invite link.", {
-                name: participantName,
-              })}
+              {tWithVars(
+                'hostingHost.inviteLoadError',
+                "Could not load {{name}}'s invite link.",
+                {
+                  name: participantName,
+                },
+                locale
+              )}
             </p>
           </div>
         ) : (
@@ -157,7 +170,9 @@ export function HostingGuestInviteDialog({
             data-testid="hosting-invite-link"
             className="rounded-2xl border border-chrome-line bg-white px-4 py-3 text-xs font-mono text-ink-muted break-all select-all"
           >
-            {status === 'generating' ? t('hostingHost.generatingLink', 'Generating link…') : link}
+            {status === 'generating'
+              ? t('hostingHost.generatingLink', 'Generating link…', locale)
+              : link}
           </div>
         )}
 
@@ -166,7 +181,7 @@ export function HostingGuestInviteDialog({
             data-testid="hosting-invite-copied"
             className="-mt-1 text-center text-xs font-semibold text-garden-ink"
           >
-            {t('hostingHost.linkCopied', 'Link copied!')}
+            {t('hostingHost.linkCopied', 'Link copied!', locale)}
           </p>
         )}
 
@@ -182,7 +197,7 @@ export function HostingGuestInviteDialog({
               className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-hearth-fill px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
               <RefreshCw size={16} aria-hidden="true" />
-              <span>{t('hostingHost.tryAgain', 'Try again')}</span>
+              <span>{t('hostingHost.tryAgain', 'Try again', locale)}</span>
             </button>
           )}
 
@@ -194,7 +209,7 @@ export function HostingGuestInviteDialog({
             className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-chrome-line bg-white px-4 text-sm font-bold text-ink-body transition-colors hover:bg-charcoal-50 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
             <Copy size={16} aria-hidden="true" />
-            <span>{t('hostingHost.copy', 'Copy')}</span>
+            <span>{t('hostingHost.copy', 'Copy', locale)}</span>
           </button>
 
           {canNativeShare && status !== 'error' && (
@@ -206,7 +221,7 @@ export function HostingGuestInviteDialog({
               className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-hearth-fill px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hearth-fill-hover disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
               <Share2 size={16} aria-hidden="true" />
-              <span>{t('hostingHost.share', 'Share')}</span>
+              <span>{t('hostingHost.share', 'Share', locale)}</span>
             </button>
           )}
         </div>

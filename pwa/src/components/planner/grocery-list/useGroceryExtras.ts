@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { GroceryExtraDto } from '@/lib/api/generated/models';
 import {
   createGroceryExtra,
@@ -46,6 +47,7 @@ export function useGroceryExtras({
   preserveCheckFocus,
   setReclassifyOpen,
 }: UseGroceryExtrasOptions) {
+  const { locale } = useLocale();
   const upsertExtra = useWeekStore((state) => state.upsertGroceryExtra);
   const removeExtra = useWeekStore((state) => state.removeGroceryExtra);
   const setGroceryExtraPending = useWeekStore((state) => state.setGroceryExtraPending);
@@ -370,9 +372,14 @@ export function useGroceryExtras({
       const rawSection = extra.grocerySection ?? 'Grocery';
       addToast({
         type: 'success',
-        message: tWithVars('grocery.extraSavedToSection', 'Saved to {{section}}', {
-          section: t(`grocery.aisles.${rawSection}`, rawSection),
-        }),
+        message: tWithVars(
+          'grocery.extraSavedToSection',
+          'Saved to {{section}}',
+          {
+            section: t(`grocery.aisles.${rawSection}`, rawSection, locale),
+          },
+          locale
+        ),
       });
       createAttempt.current = null;
       setExtraName('');

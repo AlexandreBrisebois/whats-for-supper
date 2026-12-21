@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronRight, Search, UserPlus } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { PivotSheetShell } from '@/components/ui/PivotSheetShell';
 import { civilDate } from '@/lib/deployment-calendar';
 import {
@@ -11,7 +12,7 @@ import {
   type HostingPastOccasionDto,
 } from '@/lib/api/hosting';
 import { cn } from '@/lib/utils';
-import { getLocale, t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 
 export interface SelectedPastGuest {
   name: string;
@@ -26,10 +27,10 @@ export interface HostingPastGuestsSheetProps {
   onConfirm: (guests: SelectedPastGuest[], sourceTitle: string) => Promise<void> | void;
 }
 
-function formatPastHostingDate(value: unknown): string {
+function formatPastHostingDate(value: unknown, locale: Locale): string {
   const dateStr = civilDate(value);
   if (!dateStr) return '';
-  return new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-CA' : 'en-CA', {
+  return new Intl.DateTimeFormat(locale === 'fr' ? 'fr-CA' : 'en-CA', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -49,6 +50,7 @@ function HostingPastGuestsSheetContent({
   onClose,
   onConfirm,
 }: HostingPastGuestsSheetProps) {
+  const { locale } = useLocale();
   const [searchQuery, setSearchQuery] = useState('');
   const [reloadSeq, setReloadSeq] = useState(0);
   const [occasions, setOccasions] = useState<HostingPastOccasionDto[]>([]);
@@ -76,14 +78,14 @@ function HostingPastGuestsSheetContent({
       })
       .catch(() => {
         if (!active) return;
-        setLoadError(t('hostingHost.pastGuestsLoadError', 'Could not load past hosting.'));
+        setLoadError(t('hostingHost.pastGuestsLoadError', 'Could not load past hosting.', locale));
         setSettledKey(key);
       });
 
     return () => {
       active = false;
     };
-  }, [requestKey, excludeOccasionId, searchQuery]);
+  }, [requestKey, excludeOccasionId, searchQuery, locale]);
 
   const existingNamesLower = useMemo(() => {
     const set = new Set<string>();
@@ -133,11 +135,11 @@ function HostingPastGuestsSheetContent({
     setSubmitting(true);
     setAddError(null);
     try {
-      await onConfirm(selectedGuests, displayHostingTitle(selectedOccasion.title));
+      await onConfirm(selectedGuests, displayHostingTitle(selectedOccasion.title, locale));
     } catch (error) {
       setAddError(
         getHostingErrorMessage(error) ??
-          t('hostingHost.pastGuestsAddError', 'Could not add selected guests. Try again.')
+          t('hostingHost.pastGuestsAddError', 'Could not add selected guests. Try again.', locale)
       );
     } finally {
       setSubmitting(false);
@@ -148,8 +150,8 @@ function HostingPastGuestsSheetContent({
     <PivotSheetShell
       eyebrow={
         selectedOccasion
-          ? t('hostingHost.pastHostingHeading', 'Past hosting')
-          : t('hostingHost.pastHostingEyebrow', 'Bring back guests')
+          ? t('hostingHost.pastHostingHeading', 'Past hosting', locale)
+          : t('hostingHost.pastHostingEyebrow', 'Bring back guests', locale)
       }
       onBack={
         selectedOccasion
@@ -172,15 +174,16 @@ function HostingPastGuestsSheetContent({
         <div className="space-y-4">
           <div>
             <h3 className="font-heading text-lg font-extrabold leading-tight text-ink-body">
-              {t('hostingHost.pastHostingEyebrow', 'Bring back guests')}
+              {t('hostingHost.pastHostingEyebrow', 'Bring back guests', locale)}
             </h3>
             <p className="mt-1 text-xs font-medium text-ink-muted">
               {tWithVars(
                 'hostingHost.pastGuestsSelectPrompt',
                 "From {{title}} · untick who isn't coming",
                 {
-                  title: displayHostingTitle(selectedOccasion.title),
-                }
+                  title: displayHostingTitle(selectedOccasion.title, locale),
+                },
+                locale
               )}
             </p>
           </div>
@@ -189,7 +192,8 @@ function HostingPastGuestsSheetContent({
             <div className="rounded-2xl border border-chrome-line bg-white p-4 text-sm font-medium text-ink-muted">
               {t(
                 'hostingHost.pastGuestsAllPresent',
-                'Everyone from this supper is already on the list.'
+                'Everyone from this supper is already on the list.',
+                locale
               )}
             </div>
           ) : (
@@ -257,17 +261,22 @@ function HostingPastGuestsSheetContent({
             <UserPlus size={16} aria-hidden="true" />
             <span>
               {selectedGuests.length === 1
-                ? t('hostingHost.addSelectedGuestsOne', 'Add 1 guest')
-                : tWithVars('hostingHost.addSelectedGuestsMany', 'Add {{count}} guests', {
-                    count: selectedGuests.length,
-                  })}
+                ? t('hostingHost.addSelectedGuestsOne', 'Add 1 guest', locale)
+                : tWithVars(
+                    'hostingHost.addSelectedGuestsMany',
+                    'Add {{count}} guests',
+                    {
+                      count: selectedGuests.length,
+                    },
+                    locale
+                  )}
             </span>
           </button>
         </div>
       ) : (
         <div className="space-y-3.5">
           <h3 className="font-heading text-lg font-extrabold leading-tight text-ink-body">
-            {t('hostingHost.pastHostingHeading', 'Past hosting')}
+            {t('hostingHost.pastHostingHeading', 'Past hosting', locale)}
           </h3>
 
           <div className="relative">
@@ -280,8 +289,8 @@ function HostingPastGuestsSheetContent({
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={t('hostingHost.searchPastHosting', 'Search past hosting')}
-              aria-label={t('hostingHost.searchPastHosting', 'Search past hosting')}
+              placeholder={t('hostingHost.searchPastHosting', 'Search past hosting', locale)}
+              aria-label={t('hostingHost.searchPastHosting', 'Search past hosting', locale)}
               data-testid="hosting-past-guests-search"
               className="min-h-12 w-full rounded-2xl border border-chrome-line bg-white pl-10 pr-3.5 text-sm text-ink-body placeholder:text-ink-muted focus:border-hearth-fill focus:outline-none focus:ring-2 focus:ring-terracotta/30"
             />
@@ -289,7 +298,7 @@ function HostingPastGuestsSheetContent({
 
           {loading ? (
             <div className="py-6 text-center text-sm font-medium text-ink-muted">
-              {t('common.loading', 'Loading…')}
+              {t('common.loading', 'Loading…', locale)}
             </div>
           ) : loadError ? (
             <div className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4">
@@ -301,7 +310,7 @@ function HostingPastGuestsSheetContent({
                 onClick={() => setReloadSeq((n) => n + 1)}
                 className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-hearth-fill px-4 text-sm font-bold text-white"
               >
-                {t('hostingHost.tryAgain', 'Try again')}
+                {t('hostingHost.tryAgain', 'Try again', locale)}
               </button>
             </div>
           ) : occasions.length === 0 ? (
@@ -310,24 +319,34 @@ function HostingPastGuestsSheetContent({
               className="rounded-2xl border border-chrome-line bg-white p-4 text-sm font-medium text-ink-muted"
             >
               {searchQuery.trim()
-                ? t('hostingHost.noMatchingPastHosting', 'No matching past hosting')
-                : t('hostingHost.noPastHosting', 'No past hosting yet')}
+                ? t('hostingHost.noMatchingPastHosting', 'No matching past hosting', locale)
+                : t('hostingHost.noPastHosting', 'No past hosting yet', locale)}
             </div>
           ) : (
             <>
               <div className="space-y-2">
                 {occasions.map((occasion) => {
-                  const formattedDate = formatPastHostingDate(occasion.supperDate);
+                  const formattedDate = formatPastHostingDate(occasion.supperDate, locale);
                   const guestCount = occasion.guestCount ?? occasion.guests?.length ?? 0;
                   const metaLine =
                     guestCount === 1
-                      ? tWithVars('hostingHost.pastGuestCountOne', '{{date}} · 1 guest', {
-                          date: formattedDate,
-                        })
-                      : tWithVars('hostingHost.pastGuestCountMany', '{{date}} · {{count}} guests', {
-                          date: formattedDate,
-                          count: guestCount,
-                        });
+                      ? tWithVars(
+                          'hostingHost.pastGuestCountOne',
+                          '{{date}} · 1 guest',
+                          {
+                            date: formattedDate,
+                          },
+                          locale
+                        )
+                      : tWithVars(
+                          'hostingHost.pastGuestCountMany',
+                          '{{date}} · {{count}} guests',
+                          {
+                            date: formattedDate,
+                            count: guestCount,
+                          },
+                          locale
+                        );
                   return (
                     <button
                       key={String(occasion.occasionId)}
@@ -338,7 +357,7 @@ function HostingPastGuestsSheetContent({
                     >
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-heading text-sm font-extrabold text-ink-body">
-                          {displayHostingTitle(occasion.title)}
+                          {displayHostingTitle(occasion.title, locale)}
                         </p>
                         <p className="mt-0.5 text-xs font-medium text-ink-muted">{metaLine}</p>
                       </div>
@@ -352,7 +371,11 @@ function HostingPastGuestsSheetContent({
                 })}
               </div>
               <p className="text-xs font-medium text-ink-muted">
-                {t('hostingHost.pastGuestsTapHint', 'Tap a row to open · cancelled included')}
+                {t(
+                  'hostingHost.pastGuestsTapHint',
+                  'Tap a row to open · cancelled included',
+                  locale
+                )}
               </p>
             </>
           )}

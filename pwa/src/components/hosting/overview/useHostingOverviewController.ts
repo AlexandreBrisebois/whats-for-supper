@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   changeHostingDish,
   displayHostingTitle,
@@ -36,6 +37,7 @@ export function useHostingOverviewController({
   weekOffset,
   referenceWeekStartDate,
 }: UseHostingOverviewControllerParams) {
+  const { locale } = useLocale();
   const router = useRouter();
   const selectedFamilyMemberId = useFamilyStore((s) => s.selectedFamilyMemberId);
   const activeMemberId = selectedFamilyMemberId ?? getFamilyMemberIdCookie();
@@ -72,13 +74,13 @@ export function useHostingOverviewController({
           setFetched((current) => ({
             occasionId,
             overview: current.occasionId === occasionId ? current.overview : null,
-            error: t('hostingHost.overviewLoadError', 'Could not load this occasion.'),
+            error: t('hostingHost.overviewLoadError', 'Could not load this occasion.', locale),
             settledKey: key,
           }));
         }
       }
     },
-    [occasionId, expectedKey]
+    [occasionId, expectedKey, locale]
   );
 
   const hasInitialMatch = initialOverview?.id === occasionId;
@@ -97,7 +99,7 @@ export function useHostingOverviewController({
         setFetched((current) => ({
           occasionId,
           overview: current.occasionId === occasionId ? current.overview : null,
-          error: t('hostingHost.overviewLoadError', 'Could not load this occasion.'),
+          error: t('hostingHost.overviewLoadError', 'Could not load this occasion.', locale),
           settledKey: key,
         }));
       });
@@ -105,7 +107,7 @@ export function useHostingOverviewController({
     return () => {
       active = false;
     };
-  }, [isOpen, occasionId, hasInitialMatch, reloadSeq, expectedKey]);
+  }, [isOpen, occasionId, hasInitialMatch, reloadSeq, expectedKey, locale]);
 
   useEffect(() => {
     if (!isOpen || !occasionId) return;
@@ -149,8 +151,8 @@ export function useHostingOverviewController({
     return names;
   }, [overview?.participants]);
 
-  const title = displayHostingTitle(overview?.title);
-  const dateLabel = formatHostingShortDate(overview?.supperDate);
+  const title = displayHostingTitle(overview?.title, locale);
+  const dateLabel = formatHostingShortDate(overview?.supperDate, locale);
   const eyebrow = dateLabel ? `${title} · ${dateLabel}` : title;
 
   const shortlist = overview?.shortlist ?? [];
@@ -245,7 +247,9 @@ export function useHostingOverviewController({
       await syncHostingWeek([updated.supperDate], occasionId);
       setChangingDish(false);
     } catch {
-      setChangeDishError(t('hostingHost.changeDishError', 'Could not change the dish. Try again.'));
+      setChangeDishError(
+        t('hostingHost.changeDishError', 'Could not change the dish. Try again.', locale)
+      );
     } finally {
       setChangingDishId(null);
     }

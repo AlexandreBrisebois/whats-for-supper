@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { SkipRecoveryDialog } from '@/components/home/SkipRecoveryDialog';
 import { AddOrReplaceSheet } from '@/components/recipes/AddOrReplaceSheet';
 import { formatMealDishLine, type AddOrReplacePrimary } from '@/components/recipes/addOrReplace';
@@ -123,6 +124,7 @@ export function RecipesModalsSurface({
   pendingRecovery,
   recovery,
 }: RecipesModalsSurfaceProps) {
+  const { locale } = useLocale();
   const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
 
   return (
@@ -174,7 +176,7 @@ export function RecipesModalsSurface({
           date={addOrReplace.slot.date}
           recipeName={addOrReplace.recipe.name ?? ''}
           recipeImage={addOrReplace.recipe.image}
-          mealSummary={formatMealDishLine(addOrReplace.slot.plan)}
+          mealSummary={formatMealDishLine(addOrReplace.slot.plan, locale)}
           mealImage={headlineDish(addOrReplace.slot.plan)?.recipe.image}
           primary={addOrReplace.primary}
           canReplace={addOrReplace.slot.plan?.kind !== 'hosting'}

@@ -6,6 +6,7 @@ import type { Recipe } from '@/lib/api/recipes';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { usePlannerStore } from '@/store/plannerStore';
 import { runAfterOverlayHistoryClean } from '@/lib/navigation/overlayHistory';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { buildDetailSheetPlanningProps } from './recipesDetailPlanningProps';
 import { executeSelectForPlanner } from './recipesPlannerSlotAssignment';
 import { useRecipesDayChooserSelection } from './useRecipesDayChooserSelection';
@@ -22,6 +23,7 @@ export function useRecipesSlotAssignment({
   planningTarget,
   reviewDuplicateParam,
 }: UseRecipesSlotAssignmentParams) {
+  const { locale } = useLocale();
   const rawRouter = useRouter();
   const router = useMemo(
     () => ({
@@ -138,6 +140,7 @@ export function useRecipesSlotAssignment({
         setNonCookingConfirmation,
         setAddOrReplace,
         setPendingRecovery,
+        locale,
       },
       recipe
     );
@@ -167,6 +170,7 @@ export function useRecipesSlotAssignment({
     setSourcePlanningEntry,
     setChosenDetailTarget,
     reviewDetailTarget,
+    locale,
   });
 
   const { hostingCancelUrl, hostingBackUrl, handleSelectForHosting, detailSheetPlanningProps } =

@@ -1,6 +1,7 @@
 'use client';
 
 import { Ban, Check, Share2, Users } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
 
@@ -23,6 +24,7 @@ export function PlannerActionRow({
   onNudgeFamily,
   onCloseVoting,
 }: PlannerActionRowProps) {
+  const { locale } = useLocale();
   if (!isVotingOpen && !canOpenVoting) return null;
 
   return (
@@ -38,7 +40,7 @@ export function PlannerActionRow({
             className="flex min-h-12 min-w-12 max-w-full items-center gap-2 rounded-full bg-garden-fill hover:bg-garden-fill-deep px-4 text-xs font-semibold text-white shadow-sm transition-all active:scale-95"
           >
             <Users size={14} />
-            {t('planner.askFamily', 'Ask the Family')}
+            {t('planner.askFamily', 'Ask the Family', locale)}
           </button>
         )}
         {isVotingOpen && !isConvergedWeek && (
@@ -48,7 +50,7 @@ export function PlannerActionRow({
             className="flex min-h-12 min-w-12 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full bg-garden-fill hover:bg-garden-fill-deep px-3 text-xs font-semibold text-white shadow-sm transition-all active:scale-95"
           >
             <Share2 size={14} />
-            {t('planner.nudge', 'Nudge')}
+            {t('planner.nudge', 'Nudge', locale)}
           </button>
         )}
         {isVotingOpen && (
@@ -65,8 +67,8 @@ export function PlannerActionRow({
           >
             {isConvergedWeek ? <Check size={14} /> : <Ban size={14} />}
             {isConvergedWeek && hasPendingSuggestions
-              ? t('planner.saveMenuAndCloseVoting', 'Save menu & close voting')
-              : t('planner.closeVoting', 'Close Voting')}
+              ? t('planner.saveMenuAndCloseVoting', 'Save menu & close voting', locale)
+              : t('planner.closeVoting', 'Close Voting', locale)}
           </button>
         )}
       </div>

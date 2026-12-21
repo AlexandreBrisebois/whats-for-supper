@@ -1,4 +1,5 @@
 import { Check, History, Plus, Trash2, UserPlus } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { HostingDietaryRestrictionsField } from '@/components/hosting/HostingDietaryRestrictionsField';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
@@ -57,12 +58,14 @@ export function HostingParticipantsSection({
   ) => Promise<unknown>;
   onOpenPastGuests: () => void;
 }) {
+  const { locale } = useLocale();
+
   return (
     <>
       {members.length > 0 && (
         <div>
           <h3 className="text-xs font-bold text-ink-body">
-            {t('hostingHost.familyHeading', 'Family')}
+            {t('hostingHost.familyHeading', 'Family', locale)}
           </h3>
           <div className="mt-1.5 divide-y divide-chrome-line overflow-hidden rounded-2xl border border-chrome-line bg-white">
             {members.map((member) => (
@@ -114,13 +117,14 @@ export function HostingParticipantsSection({
                             aria-label={tWithVars(
                               'hostingHost.addDietaryNoteAria',
                               'Add dietary note for {{name}}',
-                              { name: member.displayName }
+                              { name: member.displayName },
+                              locale
                             )}
                             data-testid={`hosting-dietary-toggle-member-${member.familyMemberId}`}
                             className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-1 text-xs font-semibold text-ink-muted transition-colors hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
                           >
                             <Plus size={14} aria-hidden="true" />
-                            <span>{t('hostingHost.addDietaryNote', 'Dietary note')}</span>
+                            <span>{t('hostingHost.addDietaryNote', 'Dietary note', locale)}</span>
                           </button>
                         </div>
                       );
@@ -155,16 +159,26 @@ export function HostingParticipantsSection({
                         <HostingDietaryRestrictionsField
                           value={member.dietaryRestrictions}
                           onChange={(next) => onMemberDietaryChange(member.familyMemberId, next)}
-                          label={t('hostingHost.dietaryLabel', 'Dietary restrictions (optional)')}
+                          label={t(
+                            'hostingHost.dietaryLabel',
+                            'Dietary restrictions (optional)',
+                            locale
+                          )}
                           placeholder={t(
                             'hostingHost.dietaryPlaceholder',
-                            'e.g. no peanuts, vegetarian'
+                            'e.g. no peanuts, vegetarian',
+                            locale
                           )}
                           fromLabel={
                             member.dietaryRestrictionsFrom
-                              ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
-                                  title: member.dietaryRestrictionsFrom,
-                                })
+                              ? tWithVars(
+                                  'hostingHost.fromHosting',
+                                  'From {{title}}',
+                                  {
+                                    title: member.dietaryRestrictionsFrom,
+                                  },
+                                  locale
+                                )
                               : null
                           }
                           error={member.dietaryError}
@@ -181,9 +195,14 @@ export function HostingParticipantsSection({
 
       <div>
         <h3 className="text-xs font-bold text-ink-body">
-          {tWithVars('hostingHost.guestsHeading', 'Guests ({{count}})', {
-            count: guests.length,
-          })}
+          {tWithVars(
+            'hostingHost.guestsHeading',
+            'Guests ({{count}})',
+            {
+              count: guests.length,
+            },
+            locale
+          )}
         </h3>
         <div className="mt-1.5 flex items-stretch gap-2">
           <div className="relative min-w-0 flex-1">
@@ -206,8 +225,8 @@ export function HostingParticipantsSection({
                   void onAddGuest();
                 }
               }}
-              placeholder={t('hostingHost.guestNamePlaceholder', 'Guest name')}
-              aria-label={t('hostingHost.guestNamePlaceholder', 'Guest name')}
+              placeholder={t('hostingHost.guestNamePlaceholder', 'Guest name', locale)}
+              aria-label={t('hostingHost.guestNamePlaceholder', 'Guest name', locale)}
               aria-invalid={Boolean(guestError)}
               aria-describedby={guestError ? guestErrorId : undefined}
               data-testid="hosting-setup-guest-input"
@@ -222,7 +241,7 @@ export function HostingParticipantsSection({
             className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-2xl border border-chrome-line bg-white px-4 text-sm font-bold text-ink-body transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
           >
             <Plus size={16} aria-hidden="true" />
-            <span>{t('hostingHost.addGuest', 'Add')}</span>
+            <span>{t('hostingHost.addGuest', 'Add', locale)}</span>
           </button>
         </div>
         {guestError && (
@@ -243,7 +262,7 @@ export function HostingParticipantsSection({
           className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-garden-line bg-sage-50 px-4 py-2.5 text-sm font-bold text-garden-ink transition-colors hover:bg-sage-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
         >
           <History size={16} aria-hidden="true" />
-          <span>{t('hostingHost.bringBackPastGuests', 'Bring back past guests')}</span>
+          <span>{t('hostingHost.bringBackPastGuests', 'Bring back past guests', locale)}</span>
         </button>
 
         {guests.length > 0 && (
@@ -270,9 +289,14 @@ export function HostingParticipantsSection({
                           void onRemoveGuest(guest);
                         }
                       }}
-                      aria-label={tWithVars('hostingHost.removeGuestAria', 'Remove {{name}}', {
-                        name: guest.name,
-                      })}
+                      aria-label={tWithVars(
+                        'hostingHost.removeGuestAria',
+                        'Remove {{name}}',
+                        {
+                          name: guest.name,
+                        },
+                        locale
+                      )}
                       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition-colors hover:bg-charcoal-100 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-40"
                     >
                       <Trash2 size={18} aria-hidden="true" />
@@ -285,14 +309,20 @@ export function HostingParticipantsSection({
                     >
                       <div>
                         <p className="font-heading text-sm font-extrabold text-ink-body">
-                          {tWithVars('hostingHost.removeGuestConfirmTitle', 'Remove {{name}}?', {
-                            name: guest.name,
-                          })}
+                          {tWithVars(
+                            'hostingHost.removeGuestConfirmTitle',
+                            'Remove {{name}}?',
+                            {
+                              name: guest.name,
+                            },
+                            locale
+                          )}
                         </p>
                         <p className="mt-0.5 text-xs font-medium text-ink-muted">
                           {t(
                             'hostingHost.removeGuestVotedBody',
-                            'Their invite link will stop working and their votes will be cleared.'
+                            'Their invite link will stop working and their votes will be cleared.',
+                            locale
                           )}
                         </p>
                       </div>
@@ -303,7 +333,7 @@ export function HostingParticipantsSection({
                           onClick={() => void onRemoveGuest(guest)}
                           className="inline-flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-hearth-fill px-3.5 text-sm font-bold text-white transition-colors hover:bg-hearth-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
                         >
-                          {t('hostingHost.removeGuestConfirm', 'Remove guest')}
+                          {t('hostingHost.removeGuestConfirm', 'Remove guest', locale)}
                         </button>
                         <button
                           type="button"
@@ -311,7 +341,7 @@ export function HostingParticipantsSection({
                           onClick={() => setPendingRemoveGuestId(null)}
                           className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-chrome-line bg-white px-4 text-sm font-bold text-ink-body transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
                         >
-                          {t('hostingHost.keepGuest', 'Keep guest')}
+                          {t('hostingHost.keepGuest', 'Keep guest', locale)}
                         </button>
                       </div>
                     </div>
@@ -333,13 +363,14 @@ export function HostingParticipantsSection({
                             aria-label={tWithVars(
                               'hostingHost.addDietaryNoteAria',
                               'Add dietary note for {{name}}',
-                              { name: guest.name }
+                              { name: guest.name },
+                              locale
                             )}
                             data-testid={`hosting-dietary-toggle-guest-${guestKeyId}`}
                             className="inline-flex min-h-12 items-center gap-1.5 rounded-xl px-1 text-xs font-semibold text-ink-muted transition-colors hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:opacity-50"
                           >
                             <Plus size={14} aria-hidden="true" />
-                            <span>{t('hostingHost.addDietaryNote', 'Dietary note')}</span>
+                            <span>{t('hostingHost.addDietaryNote', 'Dietary note', locale)}</span>
                           </button>
                         </div>
                       );
@@ -373,16 +404,26 @@ export function HostingParticipantsSection({
                         <HostingDietaryRestrictionsField
                           value={guest.dietaryRestrictions}
                           onChange={(next) => onGuestDietaryChange(guest.localId, next)}
-                          label={t('hostingHost.dietaryLabel', 'Dietary restrictions (optional)')}
+                          label={t(
+                            'hostingHost.dietaryLabel',
+                            'Dietary restrictions (optional)',
+                            locale
+                          )}
                           placeholder={t(
                             'hostingHost.dietaryPlaceholder',
-                            'e.g. no peanuts, vegetarian'
+                            'e.g. no peanuts, vegetarian',
+                            locale
                           )}
                           fromLabel={
                             guest.dietaryRestrictionsFrom
-                              ? tWithVars('hostingHost.fromHosting', 'From {{title}}', {
-                                  title: guest.dietaryRestrictionsFrom,
-                                })
+                              ? tWithVars(
+                                  'hostingHost.fromHosting',
+                                  'From {{title}}',
+                                  {
+                                    title: guest.dietaryRestrictionsFrom,
+                                  },
+                                  locale
+                                )
                               : null
                           }
                           error={guest.dietaryError}

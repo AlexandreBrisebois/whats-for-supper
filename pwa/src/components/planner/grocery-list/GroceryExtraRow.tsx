@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { AlertCircle, Check, CheckCircle2, Circle, Edit3, Tag, Trash2 } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { GroceryExtraDto } from '@/lib/api/generated/models';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
@@ -49,6 +50,7 @@ export function GroceryExtraRow({
   preserveCheckFocus,
   registerEditButton,
 }: GroceryExtraRowProps) {
+  const { locale } = useLocale();
   const id = extra.id ?? '';
   const editable = extra.readOnly !== true;
   const handleEditButtonRef = useCallback(
@@ -63,7 +65,7 @@ export function GroceryExtraRow({
       {editing ? (
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor={`extra-name-${id}`}>
-            {t('grocery.editExtraName', 'Extra name')}
+            {t('grocery.editExtraName', 'Extra name', locale)}
           </label>
           <input
             id={`extra-name-${id}`}
@@ -77,7 +79,7 @@ export function GroceryExtraRow({
             className="h-11 w-11 shrink-0 rounded-full bg-garden-fill hover:bg-garden-fill-deep text-white focus:outline-none focus:ring-2 focus:ring-ink-body disabled:opacity-50"
             disabled={!editingName.trim() || pending}
             onClick={() => onMutateExtra(extra, { name: editingName.trim() })}
-            aria-label={t('grocery.save', 'Save')}
+            aria-label={t('grocery.save', 'Save', locale)}
           >
             <Check className="mx-auto" size={20} aria-hidden="true" />
           </button>
@@ -86,7 +88,7 @@ export function GroceryExtraRow({
             className="h-11 w-11 shrink-0 rounded-full text-hearth-ink focus:outline-none focus:ring-2 focus:ring-hearth-ink disabled:opacity-50"
             onClick={() => onDeleteExtra(extra)}
             disabled={pending}
-            aria-label={t('grocery.delete', 'Delete')}
+            aria-label={t('grocery.delete', 'Delete', locale)}
           >
             <Trash2 className="mx-auto" size={20} aria-hidden="true" />
           </button>
@@ -98,7 +100,7 @@ export function GroceryExtraRow({
               type="button"
               role="checkbox"
               aria-checked={extra.checked === true}
-              aria-label={`${extra.checked ? t('grocery.uncheck', 'Uncheck') : t('grocery.check', 'Check')} ${extra.name ?? ''}`}
+              aria-label={`${extra.checked ? t('grocery.uncheck', 'Uncheck', locale) : t('grocery.check', 'Check', locale)} ${extra.name ?? ''}`}
               aria-disabled={pending}
               onClick={(event) => {
                 if (pending) return;
@@ -123,7 +125,7 @@ export function GroceryExtraRow({
                     {extra.name}
                   </span>
                   <span className="text-xs font-bold text-sunlight-ink">
-                    {t('grocery.extra', 'Extra')}
+                    {t('grocery.extra', 'Extra', locale)}
                   </span>
                 </span>
                 {errorKind === 'check' && (
@@ -133,7 +135,9 @@ export function GroceryExtraRow({
                     className="mt-1 flex items-center gap-1 text-xs font-medium text-hearth-ink"
                   >
                     <AlertCircle size={12} className="shrink-0" aria-hidden="true" />
-                    <span>{t('grocery.toggleSaveError', "Couldn't save · Tap to retry")}</span>
+                    <span>
+                      {t('grocery.toggleSaveError', "Couldn't save · Tap to retry", locale)}
+                    </span>
                   </span>
                 )}
               </span>
@@ -150,12 +154,12 @@ export function GroceryExtraRow({
                   {extra.name}
                 </span>
                 <span className="text-xs font-bold text-sunlight-ink">
-                  {t('grocery.extra', 'Extra')}
+                  {t('grocery.extra', 'Extra', locale)}
                 </span>
                 <span className="ml-2 text-xs font-bold text-ink-muted">
                   {extra.checked
-                    ? t('grocery.bought', 'Bought')
-                    : t('grocery.notBought', 'Not bought')}
+                    ? t('grocery.bought', 'Bought', locale)
+                    : t('grocery.notBought', 'Not bought', locale)}
                 </span>
               </span>
             </div>
@@ -165,7 +169,7 @@ export function GroceryExtraRow({
               <button
                 type="button"
                 className={CATEGORY_BUTTON_CLASS}
-                aria-label={`${t('grocery.changeSection', 'Change section for')} ${extra.name ?? ''}`}
+                aria-label={`${t('grocery.changeSection', 'Change section for', locale)} ${extra.name ?? ''}`}
                 aria-expanded={isSectionPickerOpen}
                 onClick={() => onToggleSectionPicker(id)}
               >
@@ -175,7 +179,7 @@ export function GroceryExtraRow({
                 type="button"
                 ref={handleEditButtonRef}
                 className="min-h-11 min-w-11 rounded-full text-icon-affordance hover:text-ink-body focus:ring-2 focus:ring-garden-ink"
-                aria-label={`${t('grocery.edit', 'Edit')} ${extra.name ?? ''}`}
+                aria-label={`${t('grocery.edit', 'Edit', locale)} ${extra.name ?? ''}`}
                 onClick={() => onStartEdit(id, extra.name ?? '')}
               >
                 <Edit3 size={16} className="mx-auto" />
@@ -195,8 +199,8 @@ export function GroceryExtraRow({
       {(pending || errorKind === 'mutation') && (
         <p className="px-3 text-xs font-bold" role={errorKind === 'mutation' ? 'alert' : 'status'}>
           {pending
-            ? t('grocery.savingExtra', 'Saving…')
-            : t('grocery.extraSaveError', 'Could not save. Refreshing; try again.')}
+            ? t('grocery.savingExtra', 'Saving…', locale)
+            : t('grocery.extraSaveError', 'Could not save. Refreshing; try again.', locale)}
         </p>
       )}
     </div>

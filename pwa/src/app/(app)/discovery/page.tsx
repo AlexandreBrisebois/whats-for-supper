@@ -5,13 +5,15 @@ import { Loader2, RefreshCcw, Star } from 'lucide-react';
 import { DiscoveryCard } from '@/components/discovery/DiscoveryCard';
 import { FamilyNudgeDialog } from '@/components/discovery/FamilyNudgeDialog';
 import { PassThePhone } from '@/components/discovery/PassThePhone';
-import { tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { t, tWithVars } from '@/locales';
 import { DiscoveryConvergedView } from './_components/DiscoveryConvergedView';
 import { DiscoveryEmptyState } from './_components/DiscoveryEmptyState';
 import { DiscoveryQuickVotesCheckIn } from './_components/DiscoveryQuickVotesCheckIn';
 import { useDiscoveryController } from './_components/useDiscoveryController';
 
 export default function DiscoveryPage() {
+  const { locale } = useLocale();
   const {
     recipes,
     visibleRecipes,
@@ -108,9 +110,14 @@ export default function DiscoveryPage() {
                       <Star size={36} fill="#E1AD01" stroke="#E1AD01" aria-hidden="true" />
                     </div>
                     <h1 className="max-w-full break-words font-heading text-2xl font-extrabold text-ink-body sm:text-3xl">
-                      {tWithVars('discovery.passThePhone.kidWrapUpTitle', 'Nice picks, {{name}}!', {
-                        name: handoffLock?.participantName ?? currentMember?.name ?? '',
-                      })}
+                      {tWithVars(
+                        'discovery.passThePhone.kidWrapUpTitle',
+                        'Nice picks, {{name}}!',
+                        {
+                          name: handoffLock?.participantName ?? currentMember?.name ?? '',
+                        },
+                        locale
+                      )}
                     </h1>
                   </motion.div>
                 ) : recipes.length > 0 ? (
@@ -147,7 +154,7 @@ export default function DiscoveryPage() {
                   if (topRecipe) handleSwipeLeft(topRecipe.id);
                 }}
                 data-testid="dislike-button"
-                aria-label="Dislike recipe"
+                aria-label={t('discovery.dislikeRecipeAria', 'Dislike recipe', locale)}
                 className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-hearth-ink shadow-card border border-hearth-line active:scale-90 transition-transform disabled:opacity-20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               >
                 <span className="text-2xl" aria-hidden="true">
@@ -160,7 +167,11 @@ export default function DiscoveryPage() {
                   type="button"
                   onClick={fetchSupperStack}
                   data-testid="refresh-button"
-                  aria-label="Refresh recipe suggestions"
+                  aria-label={t(
+                    'discovery.refreshSuggestionsAria',
+                    'Refresh recipe suggestions',
+                    locale
+                  )}
                   className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink-muted shadow-sm border border-chrome-line hover:bg-charcoal-50 active:rotate-180 transition-transform duration-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
                 >
                   <RefreshCcw size={18} aria-hidden="true" />
@@ -177,7 +188,7 @@ export default function DiscoveryPage() {
                   if (topRecipe) handleSwipeRight(topRecipe.id);
                 }}
                 data-testid="like-button"
-                aria-label="Like recipe"
+                aria-label={t('discovery.likeRecipeAria', 'Like recipe', locale)}
                 className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-garden-ink shadow-card border border-garden-line active:scale-90 transition-transform disabled:opacity-20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               >
                 <span className="text-3xl" aria-hidden="true">

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useId } from 'react';
 import { Ellipsis, Trash2, Pencil, Flag, RefreshCw } from 'lucide-react';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface ActionGearMenuProps {
   hasImportIssue: boolean;
@@ -27,6 +28,7 @@ export function ActionGearMenu({
   onMoveToBin,
   onReportImportIssue,
 }: ActionGearMenuProps) {
+  const { locale } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -103,8 +105,8 @@ export function ActionGearMenu({
         data-testid="action-gear-menu"
         onClick={() => setIsOpen(!isOpen)}
         className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-charcoal/5 text-ink-muted transition hover:bg-charcoal/10"
-        aria-label={t('recipes.actions', 'Recipe actions')}
-        title={t('recipes.actions', 'Recipe actions')}
+        aria-label={t('recipes.actions', 'Recipe actions', locale)}
+        title={t('recipes.actions', 'Recipe actions', locale)}
       >
         <Ellipsis size={20} />
       </button>
@@ -128,7 +130,7 @@ export function ActionGearMenu({
                   }}
                   className="flex min-h-[48px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-bold text-ink-body transition hover:bg-charcoal/5"
                 >
-                  {t('recipes.viewOriginalIngredients', 'View original ingredients')}
+                  {t('recipes.viewOriginalIngredients', 'View original ingredients', locale)}
                 </button>
               )}
               {onResetView && (
@@ -142,7 +144,7 @@ export function ActionGearMenu({
                   }}
                   className="flex min-h-[48px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-bold text-ink-body transition hover:bg-charcoal/5"
                 >
-                  {t('recipes.resetView', 'Reset view')}
+                  {t('recipes.resetView', 'Reset view', locale)}
                 </button>
               )}
               {onEdit && (
@@ -154,7 +156,7 @@ export function ActionGearMenu({
                   className="flex min-h-[48px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-bold text-ink-body transition hover:bg-charcoal/5"
                 >
                   <Pencil size={16} className="text-hearth-ink" />
-                  {t('common.edit', 'Edit')}
+                  {t('common.edit', 'Edit', locale)}
                 </button>
               )}
 
@@ -170,8 +172,8 @@ export function ActionGearMenu({
               >
                 <Flag size={16} className="text-hearth-ink" />
                 {hasImportIssue
-                  ? t('recipes.reviewIssue', 'Review issue')
-                  : t('recipes.reportIssue', 'Report issue')}
+                  ? t('recipes.reviewIssue', 'Review issue', locale)
+                  : t('recipes.reportIssue', 'Report issue', locale)}
               </button>
               {onReindex && (
                 <button
@@ -186,7 +188,7 @@ export function ActionGearMenu({
                   className="flex min-h-[48px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-bold text-garden-ink transition hover:bg-charcoal/5 disabled:opacity-50"
                 >
                   <RefreshCw size={16} aria-hidden="true" className="text-garden-ink" />
-                  {t('recipes.reindex', 'Reindex')}
+                  {t('recipes.reindex', 'Reindex', locale)}
                 </button>
               )}
               <button
@@ -197,7 +199,7 @@ export function ActionGearMenu({
                 className="flex min-h-[48px] w-full items-center gap-3 px-4 py-3 text-left text-sm font-bold text-ink-body transition hover:bg-charcoal/5"
               >
                 <Trash2 size={16} className="text-hearth-ink" />
-                {t('recipes.moveToBin', 'Move to Bin')}
+                {t('recipes.moveToBin', 'Move to Bin', locale)}
               </button>
             </div>
           </div>

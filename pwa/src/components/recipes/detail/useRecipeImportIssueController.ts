@@ -8,6 +8,8 @@ import {
   type Recipe,
 } from '@/lib/api/recipes';
 import { useUiStore } from '@/store/uiStore';
+import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 const IMPORT_STATUS_POLL_INTERVAL_MS = 1000;
 
@@ -24,6 +26,7 @@ export function useRecipeImportIssueController({
   initialReviewDuplicate,
   setRecipe,
 }: UseRecipeImportIssueControllerOptions) {
+  const { locale } = useLocale();
   const [showImportIssueSheet, setShowImportIssueSheet] = useState(false);
   const [showPairedDuplicateSheet, setShowPairedDuplicateSheet] = useState(false);
   const autoOpenedDuplicateForRef = useRef<string | null>(null);
@@ -105,13 +108,20 @@ export function useRecipeImportIssueController({
       watchedImportIdRef.current = submission.importId;
       if (importPollTimerRef.current) clearTimeout(importPollTimerRef.current);
       void pollImportUntilTerminal(recipe.id, submission.importId);
-      addToast({ type: 'success', message: 'Reimporting in background' });
+      addToast({
+        type: 'success',
+        message: t('recipes.reimportingInBackground', 'Reimporting in background', locale),
+      });
       return;
     }
     if (submission.recipe.importIssue?.reimportFailureMessage) {
       addToast({
         type: 'success',
-        message: 'Saved for review. Add new detail if you want us to try re-importing again.',
+        message: t(
+          'recipes.savedForReviewHint',
+          'Saved for review. Add new detail if you want us to try re-importing again.',
+          locale
+        ),
       });
     }
   };

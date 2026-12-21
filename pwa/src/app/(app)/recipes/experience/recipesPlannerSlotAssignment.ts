@@ -23,6 +23,7 @@ import {
 } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
+import type { Locale } from '@/lib/i18n';
 import { buildHostingPlannerReturnUrl } from './recipesSearchHelpers';
 import type { useRecipesPlanningTarget } from './useRecipesPlanningTarget';
 
@@ -59,6 +60,7 @@ interface ExecuteSelectForPlannerParams {
   setPendingRecovery: React.Dispatch<
     React.SetStateAction<{ slot: PlannerSlot; recipe: AssignmentRecipe } | null>
   >;
+  locale?: Locale;
 }
 
 export async function executeSelectForPlanner(
@@ -69,6 +71,7 @@ export async function executeSelectForPlanner(
     setNonCookingConfirmation,
     setAddOrReplace,
     setPendingRecovery,
+    locale,
   }: ExecuteSelectForPlannerParams,
   recipe: Recipe
 ) {
@@ -99,12 +102,20 @@ export async function executeSelectForPlanner(
   const active = () => isCurrentDetailContext(key);
   if (targetChecking)
     throw new Error(
-      t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
+      t(
+        'recipes.checkPlanFailed',
+        'Could not confirm this meal. Retry check before saving.',
+        locale
+      )
     );
   if (targetReadError) throw new Error(targetReadError);
   if (!visibleTarget)
     throw new Error(
-      t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
+      t(
+        'recipes.checkPlanFailed',
+        'Could not confirm this meal. Retry check before saving.',
+        locale
+      )
     );
   const previous = uncertainAssignment?.key === key ? uncertainAssignment : null;
   if (previous) {
@@ -116,7 +127,11 @@ export async function executeSelectForPlanner(
     if (!active()) return;
     if (!checked)
       throw new Error(
-        t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
+        t(
+          'recipes.checkPlanFailed',
+          'Could not confirm this meal. Retry check before saving.',
+          locale
+        )
       );
     const checkedPlan = resolveDayPlan(checked);
     if (mealIncludesRecipe(checkedPlan, previous.recipe.id)) {
@@ -143,8 +158,8 @@ export async function executeSelectForPlanner(
     else setTargetRead({ key, slot: checked });
     throw new Error(
       checkedPlan.kind !== 'empty' || checked.status !== 0
-        ? t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
-        : t('recipes.notSaved', 'This meal was not saved. Try saving again.')
+        ? t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.', locale)
+        : t('recipes.notSaved', 'This meal was not saved. Try saving again.', locale)
     );
   }
   if (targetReview || identicalTarget) {
@@ -199,7 +214,8 @@ export async function executeSelectForPlanner(
       slot: captured,
       error: t(
         'recipes.checkPlanFailed',
-        'Could not confirm this meal. Retry check before saving.'
+        'Could not confirm this meal. Retry check before saving.',
+        locale
       ),
     });
     return;
@@ -227,14 +243,16 @@ export async function executeSelectForPlanner(
   }
   if (slot.status !== 0 && slot.status !== 1 && slot.status !== undefined)
     throw new Error(
-      t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
+      t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.', locale)
     );
   if (slotPlan.kind === 'hosting' && slotPlan.status === 'open') {
     if (!slot.isPast) {
       try {
         await addHostingCandidate(slotPlan.occasionId, recipe.id, newHostingMutationId());
       } catch {
-        throw new Error(t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'));
+        throw new Error(
+          t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.', locale)
+        );
       }
       if (!active()) return;
     }
@@ -261,7 +279,11 @@ export async function executeSelectForPlanner(
         });
       } catch {
         throw new Error(
-          t('recipes.addDishFailed', 'Could not add this dish. Review the selected day in Planner.')
+          t(
+            'recipes.addDishFailed',
+            'Could not add this dish. Review the selected day in Planner.',
+            locale
+          )
         );
       }
       if (!active()) return;
@@ -313,7 +335,7 @@ export async function executeSelectForPlanner(
   }
   if (slot.removalToken)
     throw new Error(
-      t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
+      t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.', locale)
     );
   try {
     await assignRecipeToEmptySlot(
@@ -332,12 +354,13 @@ export async function executeSelectForPlanner(
       throw new Error(
         t(
           'recipes.checkPlanRequired',
-          'The save could not be confirmed. Activate again to check the selected day before another save.'
+          'The save could not be confirmed. Activate again to check the selected day before another save.',
+          locale
         )
       );
     }
     throw new Error(
-      t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.')
+      t('recipes.planChanged', 'Your plan changed. Review the selected day in Planner.', locale)
     );
   }
   if (!active()) return;

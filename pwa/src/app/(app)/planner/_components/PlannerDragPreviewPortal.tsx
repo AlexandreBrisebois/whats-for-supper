@@ -1,14 +1,15 @@
 'use client';
 
 import { createPortal } from 'react-dom';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { usePlannerDrag } from '@/components/planner/usePlannerDrag';
 import { displayHostingTitle } from '@/lib/api/hosting';
 import { headlineDish, planDishes, emptyPlan } from '@/lib/planner/supperPlan';
-import { t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 
 type DragPreview = NonNullable<ReturnType<typeof usePlannerDrag>['preview']>;
 
-function getDragPreviewLabel(dragPreview: DragPreview): string | null {
+function getDragPreviewLabel(dragPreview: DragPreview, locale: Locale): string | null {
   const fromDay = dragPreview.snapshot[dragPreview.from];
   const fromPlan = fromDay ? (fromDay.plan ?? emptyPlan()) : null;
   const dishes = planDishes(fromPlan);
@@ -21,13 +22,18 @@ function getDragPreviewLabel(dragPreview: DragPreview): string | null {
     return tWithVars(
       extraCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
       extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-      { name: headlineName, count: extraCount }
+      { name: headlineName, count: extraCount },
+      locale
     );
   }
   return headlineName;
 }
 
-function getDropFeedbackLabel(dragPreview: DragPreview, targetIndex: number): string {
+function getDropFeedbackLabel(
+  dragPreview: DragPreview,
+  targetIndex: number,
+  locale: Locale
+): string {
   const fromDay = dragPreview.snapshot[dragPreview.from];
   const fromPlan = fromDay ? (fromDay.plan ?? emptyPlan()) : null;
   const targetDay = dragPreview.snapshot[targetIndex];
@@ -37,7 +43,9 @@ function getDropFeedbackLabel(dragPreview: DragPreview, targetIndex: number): st
     ((targetPlan?.kind === 'meal' && Boolean(headlineDish(targetPlan)?.recipe?.id)) ||
       targetPlan?.kind === 'notCooking' ||
       targetPlan?.kind === 'mystery');
-  return canSwap ? t('planner.swapMeals', 'Swap meals') : t('planner.moveHere', 'Move here');
+  return canSwap
+    ? t('planner.swapMeals', 'Swap meals', locale)
+    : t('planner.moveHere', 'Move here', locale);
 }
 
 export function PlannerDragPreviewPortal({
@@ -45,6 +53,7 @@ export function PlannerDragPreviewPortal({
 }: {
   dragPreview: ReturnType<typeof usePlannerDrag>['preview'];
 }) {
+  const { locale } = useLocale();
   if (!dragPreview) return null;
 
   return createPortal(
@@ -54,13 +63,13 @@ export function PlannerDragPreviewPortal({
       className="fixed z-[999] pointer-events-none rounded-2xl border-2 border-sage-700 bg-white p-4 shadow-xl text-ink-body font-bold"
       style={{ left: dragPreview.x, top: dragPreview.y, width: dragPreview.width }}
     >
-      {getDragPreviewLabel(dragPreview)}
+      {getDragPreviewLabel(dragPreview, locale)}
       {dragPreview.target !== null && dragPreview.target !== dragPreview.from && (
         <span
           data-testid="planner-drop-feedback"
           className="block mt-2 text-xs font-bold text-garden-ink"
         >
-          {getDropFeedbackLabel(dragPreview, dragPreview.target)}
+          {getDropFeedbackLabel(dragPreview, dragPreview.target, locale)}
         </span>
       )}
     </div>,

@@ -1,6 +1,7 @@
 'use client';
 
 import { Calendar, Utensils } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import { Button } from '@/components/ui/button';
 import { focusClearance } from './useSupperServingsDraft';
@@ -18,6 +19,7 @@ export function SupperServingsStrip({
   onSave,
   onOpen,
 }: SupperServingsStripProps) {
+  const { locale } = useLocale();
   return (
     <div
       className={'mb-4 flex flex-wrap items-center gap-2 ' + focusClearance}
@@ -34,7 +36,7 @@ export function SupperServingsStrip({
           onClick={onSave}
         >
           <Calendar size={14} aria-hidden="true" />
-          {t('navigation.recipes', 'Recipes')}
+          {t('navigation.recipes', 'Recipes', locale)}
         </Button>
       ) : (
         <Button
@@ -46,7 +48,7 @@ export function SupperServingsStrip({
           onClick={onOpen}
         >
           <Utensils size={14} aria-hidden="true" />
-          {t('portions.atTable', 'Portions')}
+          {t('portions.atTable', 'Portions', locale)}
         </Button>
       )}
     </div>

@@ -8,6 +8,7 @@ import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 export interface HeroPhotoViewerProps {
   src: string;
@@ -17,6 +18,7 @@ export interface HeroPhotoViewerProps {
 }
 
 export function HeroPhotoViewer({ src, alt, onClose, returnFocus }: HeroPhotoViewerProps) {
+  const { locale } = useLocale();
   const { panelRef, onKeyDown } = useDialogFocus(onClose, returnFocus);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   useOverlayBackDismiss({ onDismiss: onClose });
@@ -45,7 +47,7 @@ export function HeroPhotoViewer({ src, alt, onClose, returnFocus }: HeroPhotoVie
       <button
         type="button"
         data-testid="hero-photo-viewer-close"
-        aria-label={t('common.close', 'Close')}
+        aria-label={t('common.close', 'Close', locale)}
         onClick={(event) => {
           event.stopPropagation();
           onClose();

@@ -2,7 +2,7 @@ import type { PlannerSlot, AssignmentRecipe } from './slotAssignment';
 import type { ScheduleDayDto } from '@/lib/api/generated/models/index';
 import { nonCookingLabel } from './nonCooking';
 import { headlineDish, resolveDayPlan } from './supperPlan';
-import { t, tWithVars } from '@/locales';
+import { getLocale, t, tWithVars, type Locale } from '@/locales';
 
 export type ReplacementAction = 'tomorrow' | 'next_week' | 'drop';
 export type ReplacementFeedback = {
@@ -48,7 +48,8 @@ type Dependencies = {
 };
 const empty = (day: ScheduleDayDto) => resolveDayPlan(day).kind === 'empty' && day.status === 0;
 
-function slotDisplayName(slot: PlannerSlot): string {
+function slotDisplayName(slot: PlannerSlot, locale?: Locale): string {
+  const resolvedLocale = locale ?? getLocale();
   const plan = resolveDayPlan(slot);
   const dish = headlineDish(plan);
   if (dish?.recipe.name) {
@@ -57,16 +58,23 @@ function slotDisplayName(slot: PlannerSlot): string {
       return tWithVars(
         extraCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
         extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-        { name: dish.recipe.name, count: extraCount }
+        { name: dish.recipe.name, count: extraCount },
+        resolvedLocale
       );
     }
     return dish.recipe.name;
   }
-  if (plan.kind === 'notCooking' || plan.kind === 'mystery') return nonCookingLabel(plan);
+  if (plan.kind === 'notCooking' || plan.kind === 'mystery')
+    return nonCookingLabel(plan, resolvedLocale);
   return '';
 }
 
-export async function continueReplacementSession(session: ReplacementSession, deps: Dependencies) {
+export async function continueReplacementSession(
+  session: ReplacementSession,
+  deps: Dependencies,
+  locale?: Locale
+) {
+  const resolvedLocale = locale ?? getLocale();
   const feedback = (phase: ReplacementFeedback['phase'], message: string) => {
     if (deps.active())
       deps.feedback({
@@ -94,7 +102,8 @@ export async function continueReplacementSession(session: ReplacementSession, de
           'retry',
           t(
             'planning.replacement.retry',
-            "Your original meal was updated. Your new meal wasn't saved."
+            "Your original meal was updated. Your new meal wasn't saved.",
+            resolvedLocale
           )
         );
       } else {
@@ -103,7 +112,8 @@ export async function continueReplacementSession(session: ReplacementSession, de
           'conflict',
           t(
             'planning.replacement.conflict',
-            'Your plan changed. Review it before replacing this meal.'
+            'Your plan changed. Review it before replacing this meal.',
+            resolvedLocale
           )
         );
       }
@@ -113,7 +123,8 @@ export async function continueReplacementSession(session: ReplacementSession, de
         'unknown',
         t(
           'planning.replacement.unknown',
-          'Your new meal could not be confirmed. Check your plan before saving again.'
+          'Your new meal could not be confirmed. Check your plan before saving again.',
+          resolvedLocale
         )
       );
     }
@@ -131,7 +142,7 @@ export async function continueReplacementSession(session: ReplacementSession, de
         session.dispositionUnknown = false;
         session.disposition = {
           action: 'drop',
-          recipeName: slotDisplayName(session.slot),
+          recipeName: slotDisplayName(session.slot, resolvedLocale),
           sourceDate: session.slot.date,
         };
       } else {
@@ -139,7 +150,8 @@ export async function continueReplacementSession(session: ReplacementSession, de
           'disposition_unknown',
           t(
             'planning.replacement.dispositionUnknown',
-            'The original meal could not be confirmed. Review your plan before choosing again.'
+            'The original meal could not be confirmed. Review your plan before choosing again.',
+            resolvedLocale
           )
         );
         return false;
@@ -149,14 +161,18 @@ export async function continueReplacementSession(session: ReplacementSession, de
         'disposition_unknown',
         t(
           'planning.replacement.dispositionUnknown',
-          'The original meal could not be confirmed. Review your plan before choosing again.'
+          'The original meal could not be confirmed. Review your plan before choosing again.',
+          resolvedLocale
         )
       );
       return false;
     }
   }
   if (!session.disposed) {
-    feedback('moving', t('planning.replacement.moving', 'Updating your original meal…'));
+    feedback(
+      'moving',
+      t('planning.replacement.moving', 'Updating your original meal…', resolvedLocale)
+    );
     try {
       session.disposition = await deps.dispose();
       session.disposed = true;
@@ -169,7 +185,8 @@ export async function continueReplacementSession(session: ReplacementSession, de
           'conflict',
           t(
             'planning.replacement.conflict',
-            'Your plan changed. Review it before replacing this meal.'
+            'Your plan changed. Review it before replacing this meal.',
+            resolvedLocale
           )
         );
       } else {
@@ -184,13 +201,14 @@ export async function continueReplacementSession(session: ReplacementSession, de
             session.disposition = {
               action: 'drop',
               sourceDate: session.slot.date,
-              recipeName: slotDisplayName(session.slot),
+              recipeName: slotDisplayName(session.slot, resolvedLocale),
             };
             feedback(
               'retry',
               t(
                 'planning.replacement.retry',
-                "Your original meal was updated. Your new meal wasn't saved."
+                "Your original meal was updated. Your new meal wasn't saved.",
+                resolvedLocale
               )
             );
             return false;
@@ -200,7 +218,8 @@ export async function continueReplacementSession(session: ReplacementSession, de
           'disposition_unknown',
           t(
             'planning.replacement.dispositionUnknown',
-            'The original meal could not be confirmed. Review your plan before choosing again.'
+            'The original meal could not be confirmed. Review your plan before choosing again.',
+            resolvedLocale
           )
         );
       }
@@ -208,7 +227,7 @@ export async function continueReplacementSession(session: ReplacementSession, de
     }
   }
   if (!session.saved) {
-    feedback('saving', t('planning.replacement.saving', 'Saving your new meal…'));
+    feedback('saving', t('planning.replacement.saving', 'Saving your new meal…', resolvedLocale));
     try {
       await deps.save();
       session.saved = true;

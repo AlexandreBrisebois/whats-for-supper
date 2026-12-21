@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { t, tWithVars } from '@/locales';
@@ -20,6 +21,7 @@ export function CooksModeIngredientsSheet({
   onClose,
   ...prepProps
 }: CooksModeIngredientsSheetProps) {
+  const { locale } = useLocale();
   const handleClose = () => {
     onClose();
     requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
@@ -38,7 +40,7 @@ export function CooksModeIngredientsSheet({
         onKeyDown={onKeyDown}
         role="dialog"
         aria-modal="true"
-        aria-label={t('cook.ingredients', 'Ingredients')}
+        aria-label={t('cook.ingredients', 'Ingredients', locale)}
         data-testid="cooks-mode-ingredients-sheet"
         onClick={(event) => event.stopPropagation()}
         className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-chrome-line bg-white shadow-2xl"
@@ -46,16 +48,21 @@ export function CooksModeIngredientsSheet({
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-chrome-line px-4 py-1.5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
             <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-heading text-base font-bold leading-tight text-ink-body sm:text-lg">
-              <span className="break-words">{t('cook.ingredients', 'Ingredients')}</span>
+              <span className="break-words">{t('cook.ingredients', 'Ingredients', locale)}</span>
               {prepProps.displayedServings != null ? (
                 <span
                   data-testid="cooking-portion-context"
                   className={`break-words font-semibold ${prepProps.showOriginalAmounts ? 'text-hearth-ink' : 'text-ink-muted'}`}
                 >
                   ·{' '}
-                  {tWithVars('recipes.portionCount', '{{count}} portions', {
-                    count: prepProps.displayedServings,
-                  })}
+                  {tWithVars(
+                    'recipes.portionCount',
+                    '{{count}} portions',
+                    {
+                      count: prepProps.displayedServings,
+                    },
+                    locale
+                  )}
                 </span>
               ) : prepProps.hasIngredientContext ? (
                 <span data-testid="cooking-portion-context" className="sr-only" />
@@ -65,7 +72,7 @@ export function CooksModeIngredientsSheet({
           </div>
           <button
             type="button"
-            aria-label={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
             onClick={handleClose}
             className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >

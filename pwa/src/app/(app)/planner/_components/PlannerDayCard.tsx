@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { HostingFindDateRequest } from '@/lib/planner/plannerOverlay';
 import { emptyPlan } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
@@ -57,6 +58,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
   onToggleExpand,
   onCollapse,
 }: PlannerDayCardProps) {
+  const { locale } = useLocale();
   const cardRef = useRef<HTMLDivElement>(null);
   const [localExpanded, setLocalExpanded] = useState(false);
 
@@ -125,7 +127,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
             data-testid="planner-today-label"
             className="min-w-0 max-w-full text-sm leading-5 font-semibold text-hearth-ink break-words"
           >
-            {t('planner.today', 'Today')}
+            {t('planner.today', 'Today', locale)}
           </p>
           <span
             data-testid="planner-today-separator"
@@ -164,7 +166,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
         >
           {isDragSource && (
             <span className="absolute -top-2.5 left-2 z-20 rounded-full bg-cream px-2 text-xs font-bold text-ink-body">
-              {t('planner.moveSource', 'Moving from this day')}
+              {t('planner.moveSource', 'Moving from this day', locale)}
             </span>
           )}
           {!effectiveExpanded && (

@@ -10,6 +10,7 @@ import {
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { DragHandle } from '@/components/ui/DragHandle';
 import { PlannerDragHandle } from '@/components/planner/PlannerDragHandle';
 import { displayHostingTitle } from '@/lib/api/hosting';
@@ -54,6 +55,7 @@ export function PlannerDayDishDrawer({
   startRecipeDrag,
   moveBySlot,
 }: PlannerDayDishDrawerProps) {
+  const { locale } = useLocale();
   const listRef = useRef<HTMLUListElement>(null);
   const dishRowRefs = useRef<Partial<Record<string, HTMLLIElement | null>>>({});
   const focusFrame = useRef<number | null>(null);
@@ -141,12 +143,20 @@ export function PlannerDayDishDrawer({
       >
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="line-clamp-1 min-w-0 break-words">
-            {tWithVars('planner.withDishes', 'with {{dishes}}', {
-              dishes: dishes
-                .slice(1)
-                .map((dish) => dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe'))
-                .join(', '),
-            })}
+            {tWithVars(
+              'planner.withDishes',
+              'with {{dishes}}',
+              {
+                dishes: dishes
+                  .slice(1)
+                  .map(
+                    (dish) =>
+                      dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe', locale)
+                  )
+                  .join(', '),
+              },
+              locale
+            )}
           </span>
           {showPartialPrep && (
             <span
@@ -159,7 +169,8 @@ export function PlannerDayDishDrawer({
                 {
                   prepared: preparedCount,
                   total: dishes.length,
-                }
+                },
+                locale
               )}
             </span>
           )}
@@ -187,9 +198,14 @@ export function PlannerDayDishDrawer({
         >
           <span className="min-w-0 flex-1">
             <span className="block min-w-0 break-words">
-              {tWithVars('planner.dishesHide', '{{count}} dishes · Hide', {
-                count: dishes.length,
-              })}
+              {tWithVars(
+                'planner.dishesHide',
+                '{{count}} dishes · Hide',
+                {
+                  count: dishes.length,
+                },
+                locale
+              )}
             </span>
             {plan.kind === 'hosting' && isHostingChosen && (
               <span
@@ -213,8 +229,8 @@ export function PlannerDayDishDrawer({
               }}
               className="flex min-h-12 min-w-12 items-center justify-center rounded-xl transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               data-testid="change-recipe-button"
-              title={t('planner.choosePathTitle', 'Change this recipe')}
-              aria-label={t('planner.choosePathTitle', 'Change this recipe')}
+              title={t('planner.choosePathTitle', 'Change this recipe', locale)}
+              aria-label={t('planner.choosePathTitle', 'Change this recipe', locale)}
             >
               <span
                 aria-hidden="true"
@@ -231,9 +247,14 @@ export function PlannerDayDishDrawer({
         ref={listRef}
         id={dishListId}
         data-testid="planner-dish-list"
-        aria-label={tWithVars('planner.dishesForDay', 'Dishes for {{day}}', {
-          day: day.date ? formatSupperPlanDate(day.date) : (day.day ?? ''),
-        })}
+        aria-label={tWithVars(
+          'planner.dishesForDay',
+          'Dishes for {{day}}',
+          {
+            day: day.date ? formatSupperPlanDate(day.date, locale) : (day.day ?? ''),
+          },
+          locale
+        )}
         className={cn(
           'divide-y divide-chrome-line border-t border-chrome-line',
           (isReadOnly || !onAddDish) && 'rounded-b-2xl overflow-hidden'
@@ -242,13 +263,18 @@ export function PlannerDayDishDrawer({
         {displayDishes.map((dish, dishIndex) => {
           const dishId = dish.recipe.id;
           const dishKey = dishId ?? `__idx_${dishIndex}`;
-          const dishName = dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe');
+          const dishName = dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe', locale);
           const dishPrep = dish.preparation ?? (day.status === 2 ? day.preparation : null);
           const prepDate = dishPrep?.preparedOn?.toString() ?? '';
           const prepLabel = prepDate
-            ? tWithVars('cook.preparedOn', 'Prepared {{date}}', {
-                date: formatSupperPlanDate(prepDate),
-              })
+            ? tWithVars(
+                'cook.preparedOn',
+                'Prepared {{date}}',
+                {
+                  date: formatSupperPlanDate(prepDate, locale),
+                },
+                locale
+              )
             : null;
           const showImage = Boolean(dish.recipe.image) && !erroredImages[dishKey];
 
@@ -309,9 +335,14 @@ export function PlannerDayDishDrawer({
                   <button
                     type="button"
                     data-testid={`remove-dish-${dishId}`}
-                    aria-label={tWithVars('planner.removeDishAria', 'Remove {{name}}', {
-                      name: dishName,
-                    })}
+                    aria-label={tWithVars(
+                      'planner.removeDishAria',
+                      'Remove {{name}}',
+                      {
+                        name: dishName,
+                      },
+                      locale
+                    )}
                     onClick={() => {
                       if (day.date) {
                         void useWeekStore.getState().removeDish(index, day.date, dishId);
@@ -326,12 +357,18 @@ export function PlannerDayDishDrawer({
                       testId={`dish-drag-handle-${dishId}`}
                       start={(event) => startDishDrag(dishId, event)}
                       moveBySlot={(direction) => moveDishBySlot(dishId, direction)}
-                      label={tWithVars('planner.holdToReorderDish', 'Hold to reorder {{name}}', {
-                        name: dishName,
-                      })}
+                      label={tWithVars(
+                        'planner.holdToReorderDish',
+                        'Hold to reorder {{name}}',
+                        {
+                          name: dishName,
+                        },
+                        locale
+                      )}
                       instructions={t(
                         'planner.reorderDishInstructions',
-                        'Hold to reorder. Use the Up and Down arrow keys to move this dish.'
+                        'Hold to reorder. Use the Up and Down arrow keys to move this dish.',
+                        locale
                       )}
                     />
                   )}
@@ -356,7 +393,7 @@ export function PlannerDayDishDrawer({
               <Plus size={18} />
             </span>
             <span className="text-sm font-bold text-hearth-ink">
-              {t('planner.addDish', 'Add a dish')}
+              {t('planner.addDish', 'Add a dish', locale)}
             </span>
           </button>
         </div>

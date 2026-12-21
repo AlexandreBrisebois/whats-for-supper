@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { GroceryList } from '@/components/planner/GroceryList';
 import type { usePlannerDrag } from '@/components/planner/usePlannerDrag';
 import { SolarLoader } from '@/components/ui/SolarLoader';
@@ -87,6 +88,7 @@ export function PlannerWeekPanel({
   authoritativeToday,
   showSuccess,
 }: PlannerWeekPanelProps) {
+  const { locale } = useLocale();
   const [expandedState, setExpandedState] = useState<{ weekOffset: number; date: string | null }>({
     weekOffset: currentWeekOffset,
     date: null,
@@ -116,7 +118,7 @@ export function PlannerWeekPanel({
             animate={{ opacity: 1 }}
             className="flex flex-col items-center justify-center py-20"
           >
-            <SolarLoader label={t('planner.curatingWeek', 'Curating your week...')} />
+            <SolarLoader label={t('planner.curatingWeek', 'Curating your week...', locale)} />
           </motion.div>
         ) : activeTab === 'grocery' && !isWide ? (
           <motion.div
@@ -248,12 +250,13 @@ export function PlannerWeekPanel({
               data-testid="planner-week-finalized"
               className="font-heading text-lg font-black tracking-tight leading-none"
             >
-              {t('planner.weekFinalized', 'Menu saved!')}
+              {t('planner.weekFinalized', 'Menu saved!', locale)}
             </h4>
             <p className="text-xs font-medium text-cream-100 mt-1">
               {t(
                 'planner.discoveryVotesPurged',
-                "Votes have been recorded and reset, we're ready for the next family voting session."
+                "Votes have been recorded and reset, we're ready for the next family voting session.",
+                locale
               )}
             </p>
           </div>

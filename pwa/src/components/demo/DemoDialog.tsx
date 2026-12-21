@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t, type Locale } from '@/locales';
 
 export function DemoDialog({
@@ -23,6 +24,8 @@ export function DemoDialog({
   returnFocus?: RefObject<HTMLElement | null>;
   showTitleFocusOutline?: boolean;
 }) {
+  const { locale: activeLocale } = useLocale();
+  const effectiveLocale = locale ?? activeLocale;
   const dialog = useRef<HTMLDialogElement>(null);
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -92,7 +95,7 @@ export function DemoDialog({
         <button
           type="button"
           onClick={dismiss}
-          aria-label={t('common.close', 'Close', locale)}
+          aria-label={t('common.close', 'Close', effectiveLocale)}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-charcoal/5 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <X size={20} aria-hidden="true" />

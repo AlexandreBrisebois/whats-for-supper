@@ -3,6 +3,7 @@
 import { useState, useRef, useId } from 'react';
 import { ChevronDown, UserCircle } from 'lucide-react';
 import { useFamily } from '@/hooks/useFamily';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { MemberPickerList } from '@/components/identity/MemberPickerList';
 import { t } from '@/locales';
 
@@ -11,6 +12,7 @@ interface ProfileDropdownProps {
 }
 
 export function ProfileDropdown({ onSelect }: ProfileDropdownProps) {
+  const { locale } = useLocale();
   const { familyMembers, selectedMember, isLoading } = useFamily();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -24,7 +26,7 @@ export function ProfileDropdown({ onSelect }: ProfileDropdownProps) {
         className="flex min-h-24 w-full items-center rounded-3xl bg-white border border-chrome-line p-5 shadow-[0_8px_28px_-8px_rgba(31,41,55,0.16)]"
       >
         <span className="text-sm text-ink-muted">
-          {t('profile.loading', 'Loading family members…')}
+          {t('profile.loading', 'Loading family members…', locale)}
         </span>
       </div>
     );
@@ -51,8 +53,8 @@ export function ProfileDropdown({ onSelect }: ProfileDropdownProps) {
         className="flex w-full items-center justify-between gap-4 min-h-24 rounded-3xl bg-white border border-chrome-line p-[20px] shadow-[0_8px_28px_-8px_rgba(31,41,55,0.16)] hover:bg-terracotta-50 active:bg-terracotta-100 scroll-mb-[calc(8rem+env(safe-area-inset-bottom))] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-hearth-ink"
         aria-label={
           isOpen
-            ? t('profile.closeMemberMenu', 'Close member menu')
-            : t('profile.openMemberMenu', 'Open member menu')
+            ? t('profile.closeMemberMenu', 'Close member menu', locale)
+            : t('profile.openMemberMenu', 'Open member menu', locale)
         }
       >
         <div className="flex min-w-0 items-center gap-[12px]">
@@ -61,13 +63,13 @@ export function ProfileDropdown({ onSelect }: ProfileDropdownProps) {
           </div>
           <div className="min-w-0 text-left">
             <p className="text-sm font-medium text-ink-muted">
-              {t('profile.activeMember', 'Active member')}
+              {t('profile.activeMember', 'Active member', locale)}
             </p>
             <p
               data-testid="selected-member-name"
               className="break-words font-outfit text-2xl font-bold text-ink-body leading-tight"
             >
-              {selectedMember?.name || t('profile.selectMember', 'Select member')}
+              {selectedMember?.name || t('profile.selectMember', 'Select member', locale)}
             </p>
           </div>
         </div>
@@ -81,7 +83,7 @@ export function ProfileDropdown({ onSelect }: ProfileDropdownProps) {
         <div className="relative z-10 mt-3 w-full">
           <MemberPickerList
             id={choicesId}
-            ariaLabel={t('profile.activeMember', 'Active member')}
+            ariaLabel={t('profile.activeMember', 'Active member', locale)}
             members={familyMembers ?? []}
             selectedMemberId={selectedMember?.id}
             onSelect={(member) => {

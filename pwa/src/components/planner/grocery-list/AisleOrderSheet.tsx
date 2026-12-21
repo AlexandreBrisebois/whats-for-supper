@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
 import { DragHandle } from '@/components/ui/DragHandle';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
@@ -29,6 +30,7 @@ export function AisleOrderSheet({ isOpen, onClose }: AisleOrderSheetProps) {
 }
 
 function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
+  const { locale } = useLocale();
   const aisleOrder = useFamilyStore((state) => state.aisleOrder);
   const aisleOrderLoaded = useFamilyStore((state) => state.aisleOrderLoaded);
   const loadAisleOrder = useFamilyStore((state) => state.loadAisleOrder);
@@ -204,10 +206,10 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
               tabIndex={-1}
               className="break-words font-heading text-xl font-bold text-ink-body focus:outline-none"
             >
-              {t('grocery.aisleOrder.title', 'Store aisle order')}
+              {t('grocery.aisleOrder.title', 'Store aisle order', locale)}
             </h2>
             <p id={subtitleId} className="mt-1 break-words text-sm font-medium text-ink-muted">
-              {t('grocery.aisleOrder.subtitle', 'Applies for the whole household')}
+              {t('grocery.aisleOrder.subtitle', 'Applies for the whole household', locale)}
             </p>
             <div
               data-testid="aisle-order-status"
@@ -226,9 +228,9 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
               )}
               <span>
                 {saveStatus === 'saving'
-                  ? t('grocery.aisleOrder.saving', 'Saving order…')
+                  ? t('grocery.aisleOrder.saving', 'Saving order…', locale)
                   : saveStatus === 'saved'
-                    ? t('grocery.aisleOrder.saved', 'Saved')
+                    ? t('grocery.aisleOrder.saved', 'Saved', locale)
                     : ''}
               </span>
             </div>
@@ -237,8 +239,8 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={onClose}
             data-testid="aisle-order-close"
-            aria-label={t('grocery.aisleOrder.close', 'Close aisle order')}
-            title={t('grocery.aisleOrder.close', 'Close aisle order')}
+            aria-label={t('grocery.aisleOrder.close', 'Close aisle order', locale)}
+            title={t('grocery.aisleOrder.close', 'Close aisle order', locale)}
             className="inline-flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-muted shadow-sm transition-colors hover:bg-charcoal/5 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
             <X size={20} aria-hidden="true" />
@@ -256,8 +258,12 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
             >
               <p role="alert" className="min-w-0 flex-1 font-medium text-hearth-ink">
                 {errorMode === 'load'
-                  ? t('grocery.aisleOrder.loadError', "Couldn't load your saved aisle order.")
-                  : t('grocery.aisleOrder.saveError', "Couldn't save order. Reverted.")}
+                  ? t(
+                      'grocery.aisleOrder.loadError',
+                      "Couldn't load your saved aisle order.",
+                      locale
+                    )
+                  : t('grocery.aisleOrder.saveError', "Couldn't save order. Reverted.", locale)}
               </p>
               <Button
                 type="button"
@@ -267,25 +273,25 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
                 disabled={reading || saveStatus === 'saving'}
                 onClick={handleRetry}
               >
-                {t('grocery.aisleOrder.retry', 'Retry')}
+                {t('grocery.aisleOrder.retry', 'Retry', locale)}
               </Button>
             </div>
           )}
 
           {showInitialLoading && (
             <p role="status" className="py-4 text-sm font-medium text-ink-muted">
-              {t('grocery.aisleOrder.loading', 'Loading aisle order…')}
+              {t('grocery.aisleOrder.loading', 'Loading aisle order…', locale)}
             </p>
           )}
 
           {!showInitialLoading && !showInitialLoadError && (
             <ol
               role="list"
-              aria-label={t('grocery.aisleOrder.listLabel', 'Grocery aisles')}
+              aria-label={t('grocery.aisleOrder.listLabel', 'Grocery aisles', locale)}
               className="space-y-2"
             >
               {displayOrder.map((section, index) => {
-                const localizedAisle = t(`grocery.aisles.${section}`, section);
+                const localizedAisle = t(`grocery.aisles.${section}`, section, locale);
                 const isDragged = dragState?.draggingSection === section;
 
                 return (
@@ -314,13 +320,19 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
                       start={(event) => startDrag(section, event)}
                       moveBySlot={(direction) => handleMove(index, direction)}
                       testId={`aisle-order-drag-handle-${section}`}
-                      label={tWithVars('grocery.aisleOrder.holdToMove', 'Hold to drag {{aisle}}', {
-                        aisle: localizedAisle,
-                      })}
+                      label={tWithVars(
+                        'grocery.aisleOrder.holdToMove',
+                        'Hold to drag {{aisle}}',
+                        {
+                          aisle: localizedAisle,
+                        },
+                        locale
+                      )}
                       instructions={tWithVars(
                         'grocery.aisleOrder.dragInstructions',
                         'Hold to drag {{aisle}}, or use the Up and Down arrow keys to reorder.',
-                        { aisle: localizedAisle }
+                        { aisle: localizedAisle },
+                        locale
                       )}
                     />
                   </li>
@@ -344,7 +356,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
             }
             onClick={handleReset}
           >
-            {t('grocery.aisleOrder.reset', 'Reset to default')}
+            {t('grocery.aisleOrder.reset', 'Reset to default', locale)}
           </Button>
           <Button
             type="button"
@@ -353,7 +365,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
             data-testid="aisle-order-done"
             onClick={onClose}
           >
-            {t('grocery.aisleOrder.done', 'Done')}
+            {t('grocery.aisleOrder.done', 'Done', locale)}
           </Button>
         </footer>
       </div>

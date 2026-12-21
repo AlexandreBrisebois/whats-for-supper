@@ -1,6 +1,7 @@
 'use client';
 
 import { Plus, UtensilsCrossed } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
@@ -35,10 +36,12 @@ export function HostingOverviewDishesSection({
   onOpenAddDish,
   onToggleChangeDish,
 }: HostingOverviewDishesSectionProps) {
+  const { locale } = useLocale();
+
   return (
     <div>
       <h4 className="font-heading text-sm font-extrabold text-ink-body">
-        {t('hostingHost.dishesSection', 'Menu ideas')}
+        {t('hostingHost.dishesSection', 'Menu ideas', locale)}
       </h4>
       <div className="mt-2 space-y-2">
         {orderedDishes.map((dish) => {
@@ -61,12 +64,12 @@ export function HostingOverviewDishesSection({
                   </p>
                   {isWinner && (
                     <span className="inline-flex items-center rounded-full border border-garden-line bg-sage-50 px-2 py-0.5 text-xs font-bold text-garden-ink">
-                      {t('hostingHost.winnerChosenBadge', 'Chosen')}
+                      {t('hostingHost.winnerChosenBadge', 'Chosen', locale)}
                     </span>
                   )}
                 </div>
                 <p className="text-xs font-medium text-ink-muted">
-                  {formatVoteCounts(dish.likes, dish.passes)}
+                  {formatVoteCounts(dish.likes, dish.passes, locale)}
                 </p>
               </div>
 
@@ -92,7 +95,7 @@ export function HostingOverviewDishesSection({
                   }
                   className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl border border-garden-line bg-sage-50 px-3.5 text-xs font-bold text-garden-ink transition-colors hover:bg-sage-100 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                 >
-                  {t('hostingHost.chooseDish', 'Choose')}
+                  {t('hostingHost.chooseDish', 'Choose', locale)}
                 </button>
               )}
             </div>
@@ -104,7 +107,11 @@ export function HostingOverviewDishesSection({
             data-testid="hosting-share-gate-hint"
             className="text-xs font-semibold text-hearth-ink"
           >
-            {t('hostingHost.needTwoDishesHint', 'Add at least 2 menu ideas to share invites')}
+            {t(
+              'hostingHost.needTwoDishesHint',
+              'Add at least 2 menu ideas to share invites',
+              locale
+            )}
           </p>
         )}
 
@@ -121,7 +128,7 @@ export function HostingOverviewDishesSection({
             )}
           >
             <Plus size={16} aria-hidden="true" />
-            <span>{t('hostingHost.addDish', 'Add a menu idea')}</span>
+            <span>{t('hostingHost.addDish', 'Add a menu idea', locale)}</span>
           </button>
         )}
 
@@ -129,7 +136,11 @@ export function HostingOverviewDishesSection({
           changingDish &&
           orderedDishes.filter((d) => d.recipeId !== chosenRecipeId).length === 0 && (
             <p className="text-xs font-medium text-ink-muted">
-              {t('hostingHost.changeDishNoAlternatives', 'No other dishes in this occasion')}
+              {t(
+                'hostingHost.changeDishNoAlternatives',
+                'No other dishes in this occasion',
+                locale
+              )}
             </p>
           )}
 
@@ -152,8 +163,8 @@ export function HostingOverviewDishesSection({
             <UtensilsCrossed size={16} aria-hidden="true" />
             <span>
               {changingDish
-                ? t('hostingHost.cancel', 'Cancel')
-                : t('hostingHost.changeDish', 'Change dish')}
+                ? t('hostingHost.cancel', 'Cancel', locale)
+                : t('hostingHost.changeDish', 'Change dish', locale)}
             </span>
           </button>
         )}

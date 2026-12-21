@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 
 interface DiscoveryQuickVotesCheckInProps {
@@ -16,6 +17,7 @@ export function DiscoveryQuickVotesCheckIn({
   ownsRound,
   onNudgeFamily,
 }: DiscoveryQuickVotesCheckInProps) {
+  const { locale } = useLocale();
   const checkInHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -38,12 +40,13 @@ export function DiscoveryQuickVotesCheckIn({
         tabIndex={-1}
         className="max-w-full break-words font-heading text-2xl font-bold text-ink-body focus:outline-none"
       >
-        {t('discovery.quickVotes.title', 'Your picks are in!')}
+        {t('discovery.quickVotes.title', 'Your picks are in!', locale)}
       </h1>
       <p className="mt-2 mb-6 max-w-full break-words px-2 text-sm font-medium leading-relaxed text-ink-muted">
         {t(
           'discovery.quickVotes.body',
-          "Let's see what the rest of the family thinks. Come back anytime, or keep going."
+          "Let's see what the rest of the family thinks. Come back anytime, or keep going.",
+          locale
         )}
       </p>
 
@@ -54,7 +57,7 @@ export function DiscoveryQuickVotesCheckIn({
           onClick={onKeepVoting}
           className="min-h-12 w-full min-w-0 break-words rounded-full bg-hearth-fill px-4 py-3.5 font-semibold text-cream-100 shadow-sm transition-all hover:bg-hearth-fill-hover active:scale-95 active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body sm:px-6"
         >
-          {t('discovery.quickVotes.keepVoting', 'Keep voting')}
+          {t('discovery.quickVotes.keepVoting', 'Keep voting', locale)}
         </button>
 
         {ownsRound && (
@@ -64,7 +67,7 @@ export function DiscoveryQuickVotesCheckIn({
             onClick={onNudgeFamily}
             className="min-h-12 w-full min-w-0 break-words rounded-full border border-garden-line bg-white px-4 py-3.5 font-semibold text-garden-ink transition-colors hover:bg-sage-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body sm:px-6"
           >
-            {t('planner.nudgeFamily', 'Nudge family')}
+            {t('planner.nudgeFamily', 'Nudge family', locale)}
           </button>
         )}
       </div>

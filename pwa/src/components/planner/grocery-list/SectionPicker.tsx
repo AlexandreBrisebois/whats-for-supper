@@ -1,3 +1,4 @@
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { GroceryExtraDto, GroceryLineItemDto } from '@/lib/api/generated/models';
 import type { GrocerySection } from '@/lib/grocery/aisleMapper';
 import { DEFAULT_AISLE_ORDER } from '@/lib/grocery/aisleOrder';
@@ -19,6 +20,7 @@ export function RecipeItemSectionPicker({
   onSelectSection,
   aisleOrder,
 }: RecipeItemSectionPickerProps) {
+  const { locale } = useLocale();
   const storeAisleOrder = useFamilyStore((state) => state.aisleOrder);
   const sections = aisleOrder ?? storeAisleOrder ?? DEFAULT_AISLE_ORDER;
 
@@ -34,18 +36,19 @@ export function RecipeItemSectionPicker({
           <p>
             {t(
               'grocery.categoryConflict',
-              'Different saved sections apply. Choose one for this food.'
+              'Different saved sections apply. Choose one for this food.',
+              locale
             )}
           </p>
           {(item.categoryChoices?.length ?? 0) > 0 && (
             <p data-testid="category-prior-choices">
-              {t('grocery.savedSections', 'Saved sections:')}{' '}
+              {t('grocery.savedSections', 'Saved sections:', locale)}{' '}
               {[
                 ...new Set(
                   item.categoryChoices?.map((choice) => choice.grocerySection).filter(Boolean)
                 ),
               ]
-                .map((section) => t(`grocery.aisles.${section}`, section ?? ''))
+                .map((section) => t(`grocery.aisles.${section}`, section ?? '', locale))
                 .join(', ')}
             </p>
           )}
@@ -64,7 +67,7 @@ export function RecipeItemSectionPicker({
           data-testid={`section-option-${section}`}
           disabled={isPending}
         >
-          {t(`grocery.aisles.${section}`, section)}
+          {t(`grocery.aisles.${section}`, section, locale)}
         </button>
       ))}
       {isPending && <span data-testid="reclassify-pending" data-item-name={itemLabel} />}
@@ -87,6 +90,7 @@ export function ExtraSectionPicker({
   onSelectSection,
   aisleOrder,
 }: ExtraSectionPickerProps) {
+  const { locale } = useLocale();
   const storeAisleOrder = useFamilyStore((state) => state.aisleOrder);
   const sections = aisleOrder ?? storeAisleOrder ?? DEFAULT_AISLE_ORDER;
 
@@ -94,7 +98,7 @@ export function ExtraSectionPicker({
     <div
       className="flex flex-wrap gap-2 px-3 pb-2"
       role="group"
-      aria-label={t('grocery.chooseSection', 'Choose section')}
+      aria-label={t('grocery.chooseSection', 'Choose section', locale)}
     >
       {sections.map((nextSection) => (
         <button
@@ -107,7 +111,7 @@ export function ExtraSectionPicker({
             else onSelectSection(nextSection);
           }}
         >
-          {t(`grocery.aisles.${nextSection}`, nextSection)}
+          {t(`grocery.aisles.${nextSection}`, nextSection, locale)}
         </button>
       ))}
     </div>

@@ -4,7 +4,8 @@ import { useState, useMemo, useEffect, useCallback, useRef, type RefObject } fro
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 
@@ -25,6 +26,7 @@ export function OriginalPhotosViewer({
   modal = false,
   returnFocus,
 }: OriginalPhotosViewerProps) {
+  const { locale } = useLocale();
   const imageIndices = useMemo(() => {
     const indices = Array.from({ length: imageCount }, (_, i) => i);
     const heroIndex =
@@ -145,7 +147,7 @@ export function OriginalPhotosViewer({
       ref={dialogRef}
       role={modal ? 'dialog' : undefined}
       aria-modal={modal || undefined}
-      aria-label={modal ? t('recipes.viewOriginal', 'View Original') : undefined}
+      aria-label={modal ? t('recipes.viewOriginal', 'View Original', locale) : undefined}
       onKeyDown={
         modal
           ? (event) => {
@@ -186,7 +188,7 @@ export function OriginalPhotosViewer({
       <div className="flex h-20 items-center justify-between px-6">
         <div className="flex flex-col">
           <span className="text-xs font-semibold text-white/80">
-            {t('recipes.viewOriginal', 'Original Photo')}
+            {t('recipes.viewOriginal', 'Original Photo', locale)}
           </span>
           <span className="text-sm font-bold text-white/90">
             {currentIndex + 1} / {imageCount}
@@ -195,7 +197,7 @@ export function OriginalPhotosViewer({
         <button
           ref={closeRef}
           type="button"
-          aria-label={t('common.close', 'Close')}
+          aria-label={t('common.close', 'Close', locale)}
           onClick={onClose}
           data-testid="action-close-viewer"
           className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95"
@@ -258,7 +260,12 @@ export function OriginalPhotosViewer({
             >
               <img
                 src={imageUrl}
-                alt={`Recipe photo ${currentIndex + 1}`}
+                alt={tWithVars(
+                  'recipes.photoAlt',
+                  'Recipe photo {{number}}',
+                  { number: currentIndex + 1 },
+                  locale
+                )}
                 className="max-h-full max-w-full object-contain select-none pointer-events-none"
                 draggable={false}
               />
@@ -271,8 +278,8 @@ export function OriginalPhotosViewer({
           onClick={toggleZoom}
           aria-label={
             scale > 1
-              ? t('recipes.fitToScreen', 'Fit to Screen')
-              : `${t('recipes.viewOriginal', 'View Original')} ×2.5`
+              ? t('recipes.fitToScreen', 'Fit to Screen', locale)
+              : `${t('recipes.viewOriginal', 'View Original', locale)} ×2.5`
           }
           className={`absolute bottom-10 right-6 flex h-14 items-center justify-center rounded-full bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active text-white shadow-2xl transition-all hover:scale-105 active:scale-95 ${
             scale > 1 ? 'px-6 gap-2' : 'w-14'
@@ -282,7 +289,7 @@ export function OriginalPhotosViewer({
             <>
               <Minimize2 size={20} />
               <span className="text-xs font-black uppercase tracking-wider">
-                {t('recipes.fitToScreen', 'Fit to Screen')}
+                {t('recipes.fitToScreen', 'Fit to Screen', locale)}
               </span>
             </>
           ) : (
@@ -294,7 +301,7 @@ export function OriginalPhotosViewer({
           <button
             type="button"
             onClick={handlePrev}
-            aria-label={t('cook.back', 'Back')}
+            aria-label={t('cook.back', 'Back', locale)}
             className="absolute left-6 top-1/2 -translate-y-1/2 flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20"
           >
             <ChevronLeft size={32} />
@@ -302,7 +309,7 @@ export function OriginalPhotosViewer({
           <button
             type="button"
             onClick={handleNext}
-            aria-label={t('cook.next', 'Next')}
+            aria-label={t('cook.next', 'Next', locale)}
             className="absolute right-6 top-1/2 -translate-y-1/2 flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20"
           >
             <ChevronRight size={32} />
@@ -314,7 +321,7 @@ export function OriginalPhotosViewer({
         <button
           type="button"
           onClick={handlePrev}
-          aria-label={t('cook.back', 'Back')}
+          aria-label={t('cook.back', 'Back', locale)}
           className="flex h-14 flex-1 items-center justify-center rounded-2xl bg-white/5 text-white/60 active:bg-white/10 sm:hidden"
         >
           <ChevronLeft size={24} />
@@ -323,7 +330,7 @@ export function OriginalPhotosViewer({
           {imageIndices.map((_, idx) => (
             <button
               key={idx}
-              aria-label={`${t('recipes.viewOriginal', 'View Original')} ${idx + 1} / ${imageCount}`}
+              aria-label={`${t('recipes.viewOriginal', 'View Original', locale)} ${idx + 1} / ${imageCount}`}
               aria-current={modal && idx === currentIndex ? 'true' : undefined}
               onClick={() => {
                 setDirection(idx > currentIndex ? 1 : -1);
@@ -351,7 +358,7 @@ export function OriginalPhotosViewer({
         <button
           type="button"
           onClick={handleNext}
-          aria-label={t('cook.next', 'Next')}
+          aria-label={t('cook.next', 'Next', locale)}
           className="flex h-14 flex-1 items-center justify-center rounded-2xl bg-white/5 text-white/60 active:bg-white/10 sm:hidden"
         >
           <ChevronRight size={24} />

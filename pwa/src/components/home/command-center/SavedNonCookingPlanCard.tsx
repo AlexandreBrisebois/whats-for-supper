@@ -6,6 +6,7 @@ import { TonightCardBase } from '@/components/home/TonightMenuCard';
 import { nonCookingLabel, nonCookingNote } from '@/lib/planner/nonCooking';
 import type { SupperPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface SavedNonCookingPlanCardProps {
   plan: SupperPlan | null | undefined;
@@ -13,7 +14,8 @@ interface SavedNonCookingPlanCardProps {
 }
 
 export function SavedNonCookingPlanCard({ plan, onEditPlan }: SavedNonCookingPlanCardProps) {
-  const label = nonCookingLabel(plan);
+  const { locale } = useLocale();
+  const label = nonCookingLabel(plan, locale);
   const note = nonCookingNote(plan);
   const contentKind =
     plan?.kind === 'notCooking'
@@ -29,7 +31,7 @@ export function SavedNonCookingPlanCard({ plan, onEditPlan }: SavedNonCookingPla
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <h2 className="font-heading text-base font-medium text-ink-muted">
-          {t('home.tonight', 'Tonight')}
+          {t('home.tonight', 'Tonight', locale)}
         </h2>
         <span
           data-testid="non-cooking-status-pill"
@@ -37,8 +39,8 @@ export function SavedNonCookingPlanCard({ plan, onEditPlan }: SavedNonCookingPla
         >
           <Check size={14} strokeWidth={2.5} aria-hidden="true" className="shrink-0" />
           {contentKind === 'custom'
-            ? t('planner.otherPlans', 'We made plans')
-            : t('home.planSet', 'Plan set')}
+            ? t('planner.otherPlans', 'We made plans', locale)
+            : t('home.planSet', 'Plan set', locale)}
         </span>
       </div>
       <NonCookingVignette kind={contentKind} testId="saved-plan-illustration" />
@@ -60,27 +62,27 @@ export function SavedNonCookingPlanCard({ plan, onEditPlan }: SavedNonCookingPla
               </p>
               <p className="text-xs leading-normal text-ink-muted">
                 {contentKind === 'eating_out'
-                  ? t('home.noCookingTonight', 'No cooking tonight')
-                  : t('home.takeoutNoCooking', 'Takeout or delivery · no cooking')}
+                  ? t('home.noCookingTonight', 'No cooking tonight', locale)
+                  : t('home.takeoutNoCooking', 'Takeout or delivery · no cooking', locale)}
               </p>
             </>
           ) : (
             <p className="text-sm leading-relaxed text-ink-muted">
               {contentKind === 'custom'
-                ? t('home.noCookingPlanSaved', 'No cooking tonight · plan saved')
+                ? t('home.noCookingPlanSaved', 'No cooking tonight · plan saved', locale)
                 : contentKind === 'eating_out'
-                  ? t('home.noCookingTonight', 'No cooking tonight')
-                  : t('home.takeoutNoCooking', 'Takeout or delivery · no cooking')}
+                  ? t('home.noCookingTonight', 'No cooking tonight', locale)
+                  : t('home.takeoutNoCooking', 'Takeout or delivery · no cooking', locale)}
             </p>
           )}
         </div>
       </div>
       <button
-        aria-label={`${t('home.tonight', 'Tonight')} ${[label, note].filter(Boolean).join(' ')} ${t('planner.editSupperPlan', 'Edit supper plan')}`}
+        aria-label={`${t('home.tonight', 'Tonight', locale)} ${[label, note].filter(Boolean).join(' ')} ${t('planner.editSupperPlan', 'Edit supper plan', locale)}`}
         onClick={onEditPlan}
         className="flex min-h-14 items-center justify-center rounded-[1.5rem] border border-hearth-line px-4 py-3 text-base font-semibold text-hearth-ink transition-colors hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
       >
-        {t('planner.editSupperPlan', 'Edit supper plan')}
+        {t('planner.editSupperPlan', 'Edit supper plan', locale)}
       </button>
     </TonightCardBase>
   );

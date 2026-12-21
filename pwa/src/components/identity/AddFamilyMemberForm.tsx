@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 
+import { useLocale } from '@/components/common/LocaleProvider';
 import { FormInput } from '@/components/common/FormInput';
 import { Button } from '@/components/ui/button';
 import { t } from '@/locales';
@@ -16,6 +17,7 @@ interface AddFamilyMemberFormProps {
 }
 
 export function AddFamilyMemberForm({ onSubmit, isLoading = false }: AddFamilyMemberFormProps) {
+  const { locale } = useLocale();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
 
@@ -24,7 +26,7 @@ export function AddFamilyMemberForm({ onSubmit, isLoading = false }: AddFamilyMe
     const trimmed = name.trim();
 
     if (!trimmed) {
-      setError(t('family.nameError', 'Please enter a name.'));
+      setError(t('family.nameError', 'Please enter a name.', locale));
       return;
     }
 
@@ -34,19 +36,19 @@ export function AddFamilyMemberForm({ onSubmit, isLoading = false }: AddFamilyMe
       setName('');
       return;
     }
-    setError(memberMutationErrorMessage(outcome));
+    setError(memberMutationErrorMessage(outcome, locale));
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <FormInput
-        label={t('family.nameLabel', 'Name')}
+        label={t('family.nameLabel', 'Name', locale)}
         value={name}
         onChange={(v) => {
           setName(v);
           if (error) setError('');
         }}
-        placeholder={t('family.namePlaceholder', 'e.g. Alex')}
+        placeholder={t('family.namePlaceholder', 'e.g. Alex', locale)}
         error={error}
         disabled={isLoading}
         autoComplete="given-name"
@@ -54,7 +56,7 @@ export function AddFamilyMemberForm({ onSubmit, isLoading = false }: AddFamilyMe
       />
 
       <Button type="submit" isLoading={isLoading} fullWidth data-testid="add-member-submit">
-        {t('family.addMemberButton', 'Add Member')}
+        {t('family.addMemberButton', 'Add Member', locale)}
       </Button>
     </form>
   );

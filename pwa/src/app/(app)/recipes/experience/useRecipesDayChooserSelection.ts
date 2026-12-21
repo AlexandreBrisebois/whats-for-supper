@@ -16,6 +16,7 @@ import {
 import { emptyPlan } from '@/lib/planner/supperPlan';
 import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { buildHostingPlannerReturnUrl } from './recipesSearchHelpers';
 import type {
   AddOrReplaceState,
@@ -36,6 +37,7 @@ export function useRecipesDayChooserSelection({
   router,
   setPendingRecovery,
 }: UseRecipesDayChooserSelectionParams) {
+  const { locale } = useLocale();
   const {
     suppliedReference,
     detailRecipeId,
@@ -60,7 +62,8 @@ export function useRecipesDayChooserSelection({
         ...current,
         error: t(
           'recipes.addDishFailed',
-          'Could not add this dish. Review the selected day in Planner.'
+          'Could not add this dish. Review the selected day in Planner.',
+          locale
         ),
       });
       return;
@@ -89,11 +92,12 @@ export function useRecipesDayChooserSelection({
         submitting: false,
         error: t(
           'recipes.addDishFailed',
-          'Could not add this dish. Review the selected day in Planner.'
+          'Could not add this dish. Review the selected day in Planner.',
+          locale
         ),
       });
     }
-  }, [addOrReplace, router, setDetailRecipeId]);
+  }, [addOrReplace, locale, router, setDetailRecipeId]);
 
   const handleConfirmReplaceMeal = useCallback(() => {
     const current = addOrReplace;
@@ -121,7 +125,11 @@ export function useRecipesDayChooserSelection({
           } catch {
             useUiStore.getState().addToast({
               type: 'error',
-              message: t('hostingHost.addCandidateFailed', 'Could not add this dish. Try again.'),
+              message: t(
+                'hostingHost.addCandidateFailed',
+                'Could not add this dish. Try again.',
+                locale
+              ),
             });
             return;
           }
@@ -219,6 +227,7 @@ export function useRecipesDayChooserSelection({
       detailRecipeId,
       detailTargetKey,
       isCurrentDetailContext,
+      locale,
       originalSourceReview,
       planningTarget,
       router,

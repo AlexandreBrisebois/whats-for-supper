@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import { useDemoMode } from './DemoModeProvider';
 
@@ -12,6 +13,7 @@ export function DemoAiActionGate({
   children: ReactNode;
   className?: string;
 }) {
+  const { locale } = useLocale();
   const { mode, loading, error, retry } = useDemoMode();
   if (mode === false) return <>{children}</>;
   return (
@@ -24,14 +26,16 @@ export function DemoAiActionGate({
         {mode === true
           ? t(
               'demoContext.aiUnavailable',
-              'AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.'
+              'AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
+              locale
             )
           : error
             ? t(
                 'demoContext.statusFailed',
-                'We could not check whether AI capture is available. Retry or explore the prepared recipes.'
+                'We could not check whether AI capture is available. Retry or explore the prepared recipes.',
+                locale
               )
-            : t('demoContext.checking', 'Checking whether AI capture is available…')}
+            : t('demoContext.checking', 'Checking whether AI capture is available…', locale)}
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {error && (
@@ -40,14 +44,14 @@ export function DemoAiActionGate({
             onClick={retry}
             className="min-h-12 rounded-xl border border-chrome-line bg-white px-4 text-sm font-semibold text-ink-body transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
-            {t('common.retry', 'Retry')}
+            {t('common.retry', 'Retry', locale)}
           </button>
         )}
         <Link
           href="/recipes"
           className="inline-flex min-h-12 items-center justify-center rounded-xl border border-chrome-line bg-white px-4 text-sm font-semibold text-ink-body transition-colors hover:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
         >
-          {t('demoContext.browse', 'Explore prepared recipes')}
+          {t('demoContext.browse', 'Explore prepared recipes', locale)}
         </Link>
       </div>
     </section>

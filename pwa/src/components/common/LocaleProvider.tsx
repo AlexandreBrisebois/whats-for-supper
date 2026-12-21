@@ -4,7 +4,12 @@ import { createContext, useContext, useState, useCallback, useEffect } from 'rea
 import { usePathname } from 'next/navigation';
 
 import { Locale, DEFAULT_LOCALE } from '@/lib/i18n';
-import { getLocale, setLocale as persistLocale, shareLocaleWithServer } from '@/locales';
+import {
+  getLocale,
+  setActiveLocale,
+  setLocale as persistLocale,
+  shareLocaleWithServer,
+} from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
 import { useIsBrowser } from '@/hooks/useIsBrowser';
 
@@ -40,8 +45,10 @@ export function LocaleProvider({
   );
 
   useEffect(() => {
-    if (!isHosting) shareLocaleWithServer(getLocale());
-  }, [isHosting]);
+    return () => {
+      setActiveLocale(null);
+    };
+  }, []);
 
   const member = isHosting ? undefined : familyMembers.find((m) => m.id === selectedFamilyMemberId);
   const backendLocale =
@@ -50,6 +57,17 @@ export function LocaleProvider({
       : undefined;
 
   const locale = isHosting ? DEFAULT_LOCALE : (backendLocale ?? localLocale);
+
+  if (typeof window !== 'undefined') {
+    setActiveLocale(isHosting ? null : locale);
+  }
+
+  useEffect(() => {
+    if (!isHosting) {
+      shareLocaleWithServer(locale);
+      document.documentElement.lang = locale;
+    }
+  }, [isHosting, locale]);
 
   return (
     <LocaleContext.Provider value={{ locale, setCurrentLocale }}>

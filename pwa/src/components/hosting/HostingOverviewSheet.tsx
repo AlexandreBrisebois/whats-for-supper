@@ -1,6 +1,7 @@
 'use client';
 
 import { Sparkles } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { HostingOverviewDto, HostingParticipantDto } from '@/lib/api/hosting';
 import { t, tWithVars } from '@/locales';
 import { HostingFullScreenShell } from './HostingFullScreenShell';
@@ -36,6 +37,7 @@ export function HostingOverviewSheet({
   onFindNewDate,
   onCancelled,
 }: HostingOverviewSheetProps) {
+  const { locale } = useLocale();
   const {
     overview,
     loadError,
@@ -83,7 +85,7 @@ export function HostingOverviewSheet({
   return (
     <>
       <HostingFullScreenShell
-        title={isChosen ? t('discovery.menuIsIn', "Menu's in!") : eyebrow}
+        title={isChosen ? t('discovery.menuIsIn', "Menu's in!", locale) : eyebrow}
         subtitle={isChosen ? eyebrow : undefined}
         onClose={onClose}
         childOverlayOpen={Boolean(
@@ -96,19 +98,20 @@ export function HostingOverviewSheet({
       >
         {loading ? (
           <div className="py-8 text-center text-sm font-medium text-ink-muted">
-            {t('common.loading', 'Loading…')}
+            {t('common.loading', 'Loading…', locale)}
           </div>
         ) : loadError || !overview ? (
           <div className="space-y-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4">
             <p role="alert" className="text-sm font-medium text-hearth-ink">
-              {loadError ?? t('hostingHost.overviewLoadError', 'Could not load this occasion.')}
+              {loadError ??
+                t('hostingHost.overviewLoadError', 'Could not load this occasion.', locale)}
             </p>
             <button
               type="button"
               onClick={handleRetry}
               className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-hearth-fill px-4 text-sm font-bold text-white"
             >
-              {t('hostingHost.retry', 'Try again')}
+              {t('hostingHost.retry', 'Try again', locale)}
             </button>
           </div>
         ) : (
@@ -119,17 +122,23 @@ export function HostingOverviewSheet({
                   ? tWithVars(
                       'hostingHost.votedProgressSingle',
                       '{{voted}} of {{voters}} voted · 1 portion',
-                      { voted: votedCount, voters: votersCount }
+                      { voted: votedCount, voters: votersCount },
+                      locale
                     )
                   : tWithVars(
                       'hostingHost.votedProgress',
                       '{{voted}} of {{voters}} voted · {{portions}} portions',
-                      { voted: votedCount, voters: votersCount, portions }
+                      { voted: votedCount, voters: votersCount, portions },
+                      locale
                     )}
               </h3>
               {!isChosen && votedCount === 0 && (
                 <p className="mt-1 text-xs font-medium text-ink-muted">
-                  {t('hostingHost.waitingForVotes', 'Waiting for votes — share invite links below')}
+                  {t(
+                    'hostingHost.waitingForVotes',
+                    'Waiting for votes — share invite links below',
+                    locale
+                  )}
                 </p>
               )}
               {canFamilyVote && (
@@ -141,7 +150,9 @@ export function HostingOverviewSheet({
                     className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-garden-fill px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-garden-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                   >
                     <Sparkles size={16} aria-hidden="true" />
-                    <span>{t('hostingHost.voteToHelpPick', 'Vote to help pick the menu')}</span>
+                    <span>
+                      {t('hostingHost.voteToHelpPick', 'Vote to help pick the menu', locale)}
+                    </span>
                   </button>
                 </div>
               )}

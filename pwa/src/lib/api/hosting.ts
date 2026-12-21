@@ -17,7 +17,7 @@ import type {
 } from './generated/models';
 import { civilDate } from '@/lib/deployment-calendar';
 import { formatShortSupperPlanDate } from '@/lib/planner/nonCooking';
-import { t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 
 export type {
   CancelHostingOccasionDto_dishDisposition,
@@ -66,13 +66,14 @@ export function unicodeScalarLength(value: string): number {
   return [...value].length;
 }
 
-export function displayHostingTitle(title: string | null | undefined): string {
+export function displayHostingTitle(title: string | null | undefined, locale?: Locale): string {
   const trimmed = title?.trim();
-  return trimmed ? trimmed : t('hostingHost.wereHosting', "We're hosting");
+  return trimmed ? trimmed : t('hostingHost.wereHosting', "We're hosting", locale);
 }
 
 export function validateHostingTitle(
-  raw: string
+  raw: string,
+  locale?: Locale
 ): { ok: true; title: string | null } | { ok: false; error: string } {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -81,7 +82,7 @@ export function validateHostingTitle(
   if (unicodeScalarLength(trimmed) > 80) {
     return {
       ok: false,
-      error: t('hostingHost.nameTooLong', 'Keep the name under 80 characters'),
+      error: t('hostingHost.nameTooLong', 'Keep the name under 80 characters', locale),
     };
   }
   return { ok: true, title: trimmed };
@@ -89,14 +90,15 @@ export function validateHostingTitle(
 
 export function validateGuestName(
   raw: string,
-  existingNames: readonly string[]
+  existingNames: readonly string[],
+  locale?: Locale
 ): { ok: true; name: string } | { ok: false; error: string } {
   const trimmed = raw.trim();
   const len = unicodeScalarLength(trimmed);
   if (len < 1 || len > 60) {
     return {
       ok: false,
-      error: t('hostingHost.guestNameInvalid', 'Enter a name (1-60 characters)'),
+      error: t('hostingHost.guestNameInvalid', 'Enter a name (1-60 characters)', locale),
     };
   }
   const lowered = trimmed.toLowerCase();
@@ -104,17 +106,22 @@ export function validateGuestName(
   if (existingMatch) {
     return {
       ok: false,
-      error: tWithVars('hostingHost.guestNameDuplicate', '{{name}} is already on the list', {
-        name: existingMatch.trim(),
-      }),
+      error: tWithVars(
+        'hostingHost.guestNameDuplicate',
+        '{{name}} is already on the list',
+        {
+          name: existingMatch.trim(),
+        },
+        locale
+      ),
     };
   }
   return { ok: true, name: trimmed };
 }
 
-export function formatHostingShortDate(value: unknown): string {
+export function formatHostingShortDate(value: unknown, locale?: Locale): string {
   const dateStr = civilDate(value);
-  return dateStr ? formatShortSupperPlanDate(dateStr) : '';
+  return dateStr ? formatShortSupperPlanDate(dateStr, locale) : '';
 }
 
 export function getApiErrorStatus(error: unknown): number | undefined {
@@ -609,7 +616,7 @@ export async function moveHostingDate(
     const details = getHostingConflictDetails(error);
     if (details.statusCode === 409) {
       throw new HostingDateConflictError(
-        getHostingErrorMessage(error) ?? 'Target date conflict.',
+        getHostingErrorMessage(error) ?? t('hostingHost.dateConflict', 'Target date conflict.'),
         409,
         details.code,
         {

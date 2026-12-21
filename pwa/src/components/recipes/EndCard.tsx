@@ -5,6 +5,8 @@ import { motion, useMotionValue, useTransform, useAnimation, PanInfo } from 'fra
 import { Compass, Search, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { ROUTES } from '@/lib/constants/routes';
+import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface EndCardProps {
   isEmpty?: boolean;
@@ -19,6 +21,7 @@ export const EndCard: React.FC<EndCardProps> = ({
   onSwipeLeft,
   onAddRecipe,
 }) => {
+  const { locale } = useLocale();
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-15, 15]);
   const controls = useAnimation();
@@ -85,13 +88,23 @@ export const EndCard: React.FC<EndCardProps> = ({
         </div>
 
         <h2 className="text-3xl font-bold tracking-tight font-heading text-center text-ink-body leading-none">
-          {isEmpty ? 'Your Library is Empty' : "What's for Supper?"}
+          {isEmpty
+            ? t('recipes.endCardEmptyTitle', 'Your Library is Empty', locale)
+            : t('recipes.endCardDoneTitle', "What's for Supper?", locale)}
         </h2>
 
         <p className="text-base text-ink-muted text-center leading-snug max-w-xs font-medium">
           {isEmpty
-            ? 'Start your collection by adding a favorite family recipe or capturing one from the web.'
-            : "You've flipped through your whole library. Did you find what you were looking for tonight?"}
+            ? t(
+                'recipes.endCardEmptyBody',
+                'Start your collection by adding a favorite family recipe or capturing one from the web.',
+                locale
+              )
+            : t(
+                'recipes.endCardDoneBody',
+                "You've flipped through your whole library. Did you find what you were looking for tonight?",
+                locale
+              )}
         </p>
 
         <Link
@@ -107,7 +120,9 @@ export const EndCard: React.FC<EndCardProps> = ({
         >
           <Plus size={20} strokeWidth={3} />
           <span className="font-semibold text-sm">
-            {isEmpty ? 'Add New Recipe' : 'Capture a Recipe'}
+            {isEmpty
+              ? t('recipes.endCardAddNew', 'Add New Recipe', locale)
+              : t('recipes.endCardCapture', 'Capture a Recipe', locale)}
           </span>
         </Link>
 
@@ -116,7 +131,7 @@ export const EndCard: React.FC<EndCardProps> = ({
             href={ROUTES.HOME}
             className="inline-flex min-h-12 items-center text-xs font-semibold text-hearth-ink hover:text-hearth-ink transition-colors"
           >
-            Back to Planner
+            {t('recipes.endCardBackToPlanner', 'Back to Planner', locale)}
           </Link>
         )}
       </div>

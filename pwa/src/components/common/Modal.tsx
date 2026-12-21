@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type ReactNode, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
+import { t } from '@/locales';
 
 interface ModalProps {
   isOpen: boolean;
@@ -11,6 +13,7 @@ interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, children }: ModalProps) {
+  const { locale } = useLocale();
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -72,7 +75,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
           <button
             ref={closeBtnRef}
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('common.closeModalAria', 'Close modal', locale)}
             className="ml-auto flex h-12 w-12 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-charcoal-100 hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
             <X size={20} aria-hidden="true" />

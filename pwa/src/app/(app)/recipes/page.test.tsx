@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { UnifiedRecipesPage, mocks, resetRecipesPageTestState } from './page.test-helpers';
+import { LocaleProvider } from '@/components/common/LocaleProvider';
 
 describe('RecipesPage', () => {
   beforeEach(resetRecipesPageTestState);
@@ -263,6 +264,40 @@ describe('RecipesPage', () => {
       expect.objectContaining({
         queryParameters: expect.objectContaining({ limit: 20 }),
       })
+    );
+  });
+
+  it('renders French UI labels when LocaleProvider has preferredLanguage fr and localStorage is empty', async () => {
+    localStorage.clear();
+    mocks.setSearchParams('');
+    mocks.setFamilyMembers([{ id: 'member-1', name: 'Alex', preferredLanguage: 'fr' }], 'member-1');
+
+    await act(async () => {
+      render(
+        <LocaleProvider>
+          <UnifiedRecipesPage />
+        </LocaleProvider>
+      );
+    });
+
+    await waitFor(() => expect(mocks.recipesGet).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('recipes-search-disclosure')).toHaveAttribute(
+      'aria-label',
+      'Rechercher'
+    );
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAttribute('aria-label', 'Filtres');
+    expect(screen.getByTestId('recipes-sort-toggle')).toHaveAttribute('aria-label', 'Tri : A–Z');
+    expect(screen.getByTestId('recipes-add-capture')).toHaveAttribute(
+      'aria-label',
+      'Ajouter une recette'
+    );
+    expect(screen.getByTestId('browse-view-stack')).toHaveAttribute(
+      'aria-label',
+      'Afficher les fiches de recettes'
+    );
+    expect(screen.getByTestId('browse-view-list')).toHaveAttribute(
+      'aria-label',
+      'Afficher la liste des recettes'
     );
   });
 });

@@ -19,7 +19,9 @@
     "loading": "Chargement...",
     "readyIn": "PRÊT EN {{time}}",
     "save": "Enregistrer",
-    "back": "Retour"
+    "back": "Retour",
+    "closeModalAria": "Fermer la fenêtre",
+    "dismissNotification": "Fermer la notification"
   },
   "errors": {
     "notFoundTitle": "Page introuvable",

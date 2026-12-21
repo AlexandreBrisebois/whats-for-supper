@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { SuccessCard } from '@/components/ui/SuccessCard';
 import { usePlannerStore } from '@/store/plannerStore';
 import { useUiStore } from '@/store/uiStore';
@@ -28,6 +29,7 @@ export function DiscoveryConvergedView({
   selectFamilyMember,
 }: DiscoveryConvergedViewProps) {
   const router = useRouter();
+  const { locale } = useLocale();
   const [isReturningFromConverged, setIsReturningFromConverged] = useState(false);
   const [convergedReturnError, setConvergedReturnError] = useState(false);
 
@@ -53,7 +55,8 @@ export function DiscoveryConvergedView({
           message: tWithVars(
             'discovery.passThePhone.welcomeBackToast',
             "Welcome back, {{origin}} — {{participant}}'s votes are saved.",
-            { origin: originName, participant: participantName }
+            { origin: originName, participant: participantName },
+            locale
           ),
         });
       } catch {
@@ -73,17 +76,23 @@ export function DiscoveryConvergedView({
 
   const actionLabel = handoffLock
     ? isReturningFromConverged
-      ? tWithVars('discovery.passThePhone.returningBusy', 'Returning to {{name}}…', {
-          name: originName,
-        })
+      ? tWithVars(
+          'discovery.passThePhone.returningBusy',
+          'Returning to {{name}}…',
+          {
+            name: originName,
+          },
+          locale
+        )
       : convergedReturnError
-        ? t('discovery.passThePhone.tryAgain', 'Try again')
+        ? t('discovery.passThePhone.tryAgain', 'Try again', locale)
         : tWithVars(
             'discovery.passThePhone.convergedReturnAction',
             'Back to {{name}} & see matches',
-            { name: originName }
+            { name: originName },
+            locale
           )
-    : t('discovery.seeMatches', 'See your matches');
+    : t('discovery.seeMatches', 'See your matches', locale);
 
   return (
     <div
@@ -98,8 +107,8 @@ export function DiscoveryConvergedView({
           actionTestId="discovery-see-matches"
           headingAs="h1"
           smallTextTone="dark"
-          title={t('discovery.menuIsIn', "Menu's in!")}
-          description={t('discovery.familyMatches', '')}
+          title={t('discovery.menuIsIn', "Menu's in!", locale)}
+          description={t('discovery.familyMatches', '', locale)}
           actionLabel={actionLabel}
           onAction={() => void handleConvergedAction()}
         />
@@ -113,13 +122,19 @@ export function DiscoveryConvergedView({
               {tWithVars(
                 'discovery.passThePhone.switchError',
                 "Couldn't switch to {{name}} just now.",
-                { name: originName }
+                { name: originName },
+                locale
               )}
             </p>
             <p className="mt-0.5">
-              {tWithVars('discovery.passThePhone.stillSelected', '{{name}} is still selected.', {
-                name: participantName,
-              })}
+              {tWithVars(
+                'discovery.passThePhone.stillSelected',
+                '{{name}} is still selected.',
+                {
+                  name: participantName,
+                },
+                locale
+              )}
             </p>
           </div>
         )}

@@ -114,7 +114,12 @@
     "planUpdatedForTonight": "Le plan de ce soir est mis à jour.",
     "droppedTonightConfirmation": "Le repas de ce soir a été retiré du planning.",
     "movedToTomorrowConfirmation": "{{recipe}} déplacé à demain.",
-    "movedToTomorrowFallback": "Le repas de ce soir a été déplacé à demain."
+    "movedToTomorrowFallback": "Le repas de ce soir a été déplacé à demain.",
+    "cookedTonightBadge": "Cuisiné ce soir !",
+    "tapToOpenCooksMode": "Touchez pour ouvrir le mode cuisine",
+    "originalSupperChanged": "Le souper d’origine a changé. Consultez votre plan.",
+    "confirmDateError": "Impossible de confirmer la date du jour. Réessayez.",
+    "moveMealFallbackError": "Impossible de déplacer ce repas. Actualisez votre plan."
   },
   "discovery": {
     "menuIsIn": "Le menu est prêt !",
@@ -154,6 +159,18 @@
       "title": "Vos choix sont notés !",
       "body": "Voyons ce que le reste de la famille en pense. Revenez quand vous voulez, ou continuez.",
       "keepVoting": "Continuer à voter"
+    },
+    "dislikeRecipeAria": "Ne pas aimer la recette",
+    "refreshSuggestionsAria": "Actualiser les suggestions de recettes",
+    "likeRecipeAria": "Aimer la recette",
+    "nudge": {
+      "title": "Relancer la famille",
+      "subtitle": "Partagez le lien de vote de cette semaine",
+      "shareText": "Aidez-nous à choisir le souper ! Votez ici :",
+      "generatingLink": "Génération du lien…",
+      "linkCopied": "Lien copié !",
+      "copy": "Copier",
+      "share": "Partager"
     }
   }
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRightLeft, Plus, Users } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { NonCookingIcon } from '@/components/planner/NonCookingIcon';
 import { PlannerDragHandle } from '@/components/planner/PlannerDragHandle';
 import { PreparationStatus } from '@/components/planner/PreparationStatus';
@@ -20,7 +21,7 @@ import {
   emptyPlan,
 } from '@/lib/planner/supperPlan';
 import { cn } from '@/lib/utils';
-import { t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 import type { UILocalScheduleDay } from '@/store/weekStore';
 
 interface PlannerDayMealBodyProps {
@@ -66,11 +67,13 @@ function CollapsedPreparationBadge({
 function HostingOpenMealBody({
   plan,
   isPast,
+  locale,
   onPivot,
   onOpenHostingOverview,
 }: {
   plan: HostingPlan;
   isPast: boolean;
+  locale: Locale;
   onPivot: () => void;
   onOpenHostingOverview?: (occasionId: string) => void;
 }) {
@@ -88,7 +91,7 @@ function HostingOpenMealBody({
             {displayHostingTitle(plan.title)}
           </span>
           <span className="text-xs font-medium text-ink-muted">
-            {t('hostingHost.cardNoMenuSet', 'no menu set')}
+            {t('hostingHost.cardNoMenuSet', 'no menu set', locale)}
           </span>
         </div>
       </div>
@@ -125,11 +128,16 @@ function HostingOpenMealBody({
           )}
         >
           {!plan.canShare
-            ? t('hostingHost.cardNeedsDishes', 'Needs 2+ menu ideas')
-            : tWithVars('hostingHost.cardVotedPill', '{{voted}}/{{voters}} voted', {
-                voted: plan.votedCount,
-                voters: plan.voterCount,
-              })}
+            ? t('hostingHost.cardNeedsDishes', 'Needs 2+ menu ideas', locale)
+            : tWithVars(
+                'hostingHost.cardVotedPill',
+                '{{voted}}/{{voters}} voted',
+                {
+                  voted: plan.votedCount,
+                  voters: plan.voterCount,
+                },
+                locale
+              )}
         </span>
       </div>
     </button>
@@ -139,10 +147,12 @@ function HostingOpenMealBody({
 function NonCookingMealBody({
   plan,
   isPast,
+  locale,
   onPivot,
 }: {
   plan: NotCookingPlan | MysteryPlan;
   isPast: boolean;
+  locale: Locale;
   onPivot: () => void;
 }) {
   const note = plan.kind === 'mystery' ? null : nonCookingNote(plan);
@@ -161,14 +171,14 @@ function NonCookingMealBody({
       <div className="min-w-0 flex flex-col gap-0.5">
         <span
           data-testid="non-cooking-indicator"
-          title={nonCookingLabel(plan)}
+          title={nonCookingLabel(plan, locale)}
           className="line-clamp-2 text-sm font-bold text-ink-muted"
         >
-          {nonCookingLabel(plan)}
+          {nonCookingLabel(plan, locale)}
         </span>
         {plan.kind === 'mystery' ? (
           <span className="text-xs font-medium text-ink-muted">
-            {t('planner.mysteryNightHint', 'We’ll figure out supper that day.')}
+            {t('planner.mysteryNightHint', 'We’ll figure out supper that day.', locale)}
           </span>
         ) : note ? (
           <span
@@ -187,9 +197,11 @@ function NonCookingMealBody({
 function VoteCountBadge({
   voteCount,
   isUnanimous,
+  locale,
 }: {
   voteCount: number | null;
   isUnanimous: boolean | null | undefined;
+  locale: Locale;
 }) {
   const hasVotes = voteCount != null && voteCount > 0;
   return (
@@ -208,9 +220,10 @@ function VoteCountBadge({
         ? tWithVars(
             voteCount === 1 ? 'planner.votedOne' : 'planner.votedOther',
             '{{count}} voted',
-            { count: voteCount }
+            { count: voteCount },
+            locale
           )
-        : t('planner.chosen', 'Chosen')}
+        : t('planner.chosen', 'Chosen', locale)}
     </span>
   );
 }
@@ -224,6 +237,7 @@ function RecipeMealBody({
   isPast,
   isHostingChosen,
   hasPrepIndicator,
+  locale,
   onViewRecipe,
 }: {
   day: UILocalScheduleDay;
@@ -234,6 +248,7 @@ function RecipeMealBody({
   isPast: boolean;
   isHostingChosen: boolean;
   hasPrepIndicator: boolean;
+  locale: Locale;
   onViewRecipe: (recipeId: string) => void;
 }) {
   const [erroredImageSrc, setErroredImageSrc] = useState<string | null>(null);
@@ -250,7 +265,7 @@ function RecipeMealBody({
         >
           <img
             src={getImageUrl(recipe.image)}
-            alt={recipe.name || 'Recipe'}
+            alt={recipe.name || t('planner.recipeFallbackAlt', 'Recipe', locale)}
             className="absolute inset-0 h-full w-full object-cover"
             onError={() => setErroredImageSrc(recipe.image ?? null)}
           />
@@ -291,6 +306,7 @@ function RecipeMealBody({
             <VoteCountBadge
               voteCount={day._voteCount ?? recipe.voteCount ?? null}
               isUnanimous={day._unanimousVote}
+              locale={locale}
             />
           )}
         </div>
@@ -299,7 +315,15 @@ function RecipeMealBody({
   );
 }
 
-function EmptyMealBody({ isWide, onPivot }: { isWide: boolean; onPivot: () => void }) {
+function EmptyMealBody({
+  isWide,
+  locale,
+  onPivot,
+}: {
+  isWide: boolean;
+  locale: Locale;
+  onPivot: () => void;
+}) {
   return (
     <div className="flex items-stretch w-full">
       <button
@@ -317,7 +341,7 @@ function EmptyMealBody({ isWide, onPivot }: { isWide: boolean; onPivot: () => vo
               isWide ? 'text-xs' : 'text-sm'
             )}
           >
-            {t('planner.planSupper', 'Plan supper')}
+            {t('planner.planSupper', 'Plan supper', locale)}
           </span>
         </div>
       </button>
@@ -336,6 +360,7 @@ export function PlannerDayMealBody({
   startRecipeDrag,
   moveBySlot,
 }: PlannerDayMealBodyProps) {
+  const { locale } = useLocale();
   const plan = day.plan ?? emptyPlan();
   const isHosting = plan.kind === 'hosting';
   const isHostingOpen = isHosting && plan.status === 'open';
@@ -365,11 +390,12 @@ export function PlannerDayMealBody({
           <HostingOpenMealBody
             plan={plan}
             isPast={isPast}
+            locale={locale}
             onPivot={onPivot}
             onOpenHostingOverview={onOpenHostingOverview}
           />
         ) : isNonCooking ? (
-          <NonCookingMealBody plan={plan} isPast={isPast} onPivot={onPivot} />
+          <NonCookingMealBody plan={plan} isPast={isPast} locale={locale} onPivot={onPivot} />
         ) : recipe && recipeId ? (
           <RecipeMealBody
             day={day}
@@ -380,10 +406,11 @@ export function PlannerDayMealBody({
             isPast={isPast}
             isHostingChosen={isHostingChosen}
             hasPrepIndicator={hasPrepIndicator}
+            locale={locale}
             onViewRecipe={onViewRecipe}
           />
         ) : (
-          <EmptyMealBody isWide={isWide} onPivot={onPivot} />
+          <EmptyMealBody isWide={isWide} locale={locale} onPivot={onPivot} />
         )}
       </div>
       {showRightRail && (
@@ -399,8 +426,8 @@ export function PlannerDayMealBody({
               }}
               className="flex min-h-12 min-w-12 items-center justify-center rounded-xl active:scale-90 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               data-testid="change-recipe-button"
-              title={t('planner.choosePathTitle', 'Change this recipe')}
-              aria-label={t('planner.choosePathTitle', 'Change this recipe')}
+              title={t('planner.choosePathTitle', 'Change this recipe', locale)}
+              aria-label={t('planner.choosePathTitle', 'Change this recipe', locale)}
             >
               <span
                 aria-hidden="true"

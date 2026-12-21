@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { motion, useTransform, PanInfo, useMotionValueEvent } from 'framer-motion';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t, tWithVars } from '@/locales';
 import { getImageUrl } from '@/lib/imageUtils';
 import { formatRecipeTime } from '@/lib/duration';
@@ -36,6 +37,7 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
   stackIndex,
   totalTime,
 }) => {
+  const { locale } = useLocale();
   const { x, controls, startDrag, dragProps, motionStyle } = useHorizontalCardMotion(isFront);
   const [failedImageKey, setFailedImageKey] = React.useState<string | null>(null);
   const imageKey = `${id}:${imageUrl ?? ''}`;
@@ -120,7 +122,7 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
     }
   };
 
-  const formattedTime = formatRecipeTime(totalTime);
+  const formattedTime = formatRecipeTime(totalTime, locale);
   const trimmedDescription = description?.trim() ?? '';
 
   return (
@@ -160,7 +162,7 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
             >
               <Clock size={14} aria-hidden="true" className="shrink-0" />
               <span>
-                {tWithVars('common.readyIn', 'READY IN {{time}}', { time: formattedTime })}
+                {tWithVars('common.readyIn', 'READY IN {{time}}', { time: formattedTime }, locale)}
               </span>
             </span>
           )}
@@ -176,7 +178,7 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
               >
                 <Heart size={48} fill="currentColor" aria-hidden="true" />
                 <span className="text-xl font-black tracking-widest">
-                  {t('discovery.love', 'LOVE')}
+                  {t('discovery.love', 'LOVE', locale)}
                 </span>
               </motion.div>
 
@@ -189,7 +191,7 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
               >
                 <X size={48} aria-hidden="true" />
                 <span className="text-xl font-black tracking-widest">
-                  {t('discovery.pass', 'PASS')}
+                  {t('discovery.pass', 'PASS', locale)}
                 </span>
               </motion.div>
             </div>

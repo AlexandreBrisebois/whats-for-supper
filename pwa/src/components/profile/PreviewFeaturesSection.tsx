@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import { ChevronDown } from 'lucide-react';
 import { useFeatureFlagStore } from '@/store/featureFlagStore';
 
 export function PreviewFeaturesSection() {
+  const { locale } = useLocale();
   const [expanded, setExpanded] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const flags = useFeatureFlagStore((state) => state.flags);
@@ -25,14 +27,14 @@ export function PreviewFeaturesSection() {
         className="w-full min-w-0 max-w-full rounded-[2rem] border border-hearth-line bg-white p-4 sm:p-6 shadow-glass"
       >
         <p className="text-sm font-semibold text-ink-body" role="alert">
-          {t('previewFeatures.loadError', 'Unable to load preview features.')}
+          {t('previewFeatures.loadError', 'Unable to load preview features.', locale)}
         </p>
         <button
           type="button"
           onClick={() => void refresh()}
           className="mt-3 min-h-11 rounded-xl px-3 text-sm font-bold text-hearth-ink underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hearth-ink"
         >
-          {t('previewFeatures.retry', 'Retry')}
+          {t('previewFeatures.retry', 'Retry', locale)}
         </button>
       </section>
     );
@@ -43,8 +45,8 @@ export function PreviewFeaturesSection() {
     if (saved)
       setAnnouncement(
         enabled
-          ? t('previewFeatures.enabled', 'Preview enabled')
-          : t('previewFeatures.disabled', 'Preview turned off')
+          ? t('previewFeatures.enabled', 'Preview enabled', locale)
+          : t('previewFeatures.disabled', 'Preview turned off', locale)
       );
   };
 
@@ -63,10 +65,10 @@ export function PreviewFeaturesSection() {
       >
         <span className="min-w-0 flex-1 break-words">
           <span className="block font-heading text-lg font-bold text-ink-body">
-            {t('previewFeatures.title', 'Preview features')}
+            {t('previewFeatures.title', 'Preview features', locale)}
           </span>
           <span className="text-sm text-ink-muted">
-            {t('previewFeatures.subtitle', 'Try upcoming ideas when you want to.')}
+            {t('previewFeatures.subtitle', 'Try upcoming ideas when you want to.', locale)}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-3">
@@ -84,7 +86,8 @@ export function PreviewFeaturesSection() {
           <p className="mb-5 text-sm text-ink-muted">
             {t(
               'previewFeatures.notice',
-              'Previews may change, and you can turn them off at any time.'
+              'Previews may change, and you can turn them off at any time.',
+              locale
             )}
           </p>
           <ul className="space-y-4">
@@ -99,10 +102,14 @@ export function PreviewFeaturesSection() {
                     className="min-w-0 w-full flex-1 cursor-pointer break-words sm:w-auto"
                   >
                     <span className="block font-heading text-base font-bold text-ink-body">
-                      {t(`previewFeatures.flags.${flag.key}.name`, flag.displayName ?? '')}
+                      {t(`previewFeatures.flags.${flag.key}.name`, flag.displayName ?? '', locale)}
                     </span>
                     <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
-                      {t(`previewFeatures.flags.${flag.key}.description`, flag.description ?? '')}
+                      {t(
+                        `previewFeatures.flags.${flag.key}.description`,
+                        flag.description ?? '',
+                        locale
+                      )}
                     </span>
                   </label>
                   <input
@@ -118,18 +125,18 @@ export function PreviewFeaturesSection() {
                 </div>
                 {pending[flag.key] && (
                   <p className="mt-2 text-sm text-ink-muted">
-                    {t('previewFeatures.saving', 'Saving…')}
+                    {t('previewFeatures.saving', 'Saving…', locale)}
                   </p>
                 )}
                 {errors[flag.key] && (
                   <p className="mt-2 text-sm font-semibold text-hearth-ink" role="alert">
-                    {t('previewFeatures.saveError', "Couldn't save. Try again.")}{' '}
+                    {t('previewFeatures.saveError', "Couldn't save. Try again.", locale)}{' '}
                     <button
                       type="button"
                       className="min-h-11 underline"
                       onClick={() => void change(flag.key, !(flag.memberEnabled ?? false))}
                     >
-                      {t('previewFeatures.tryAgain', 'Try again')}
+                      {t('previewFeatures.tryAgain', 'Try again', locale)}
                     </button>
                   </p>
                 )}

@@ -8,6 +8,7 @@ import type {
   RecipeSearchPreferencesDto,
 } from '@/lib/api/generated/models/index';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface RecipesStatusAndEmptyStatesProps {
   searchActive: boolean;
@@ -54,6 +55,7 @@ export function RecipesStatusAndEmptyStates({
   onClearSearchFilters,
   onClearSearch,
 }: RecipesStatusAndEmptyStatesProps) {
+  const { locale } = useLocale();
   return (
     <>
       {(searchActive
@@ -67,8 +69,8 @@ export function RecipesStatusAndEmptyStates({
           />
           <p className="text-sm font-medium text-ink-muted">
             {searchActive
-              ? t('recipes.searchLoading', 'Searching…')
-              : t('recipes.libraryLoading', 'Loading your library…')}
+              ? t('recipes.searchLoading', 'Searching…', locale)
+              : t('recipes.libraryLoading', 'Loading your library…', locale)}
           </p>
         </div>
       )}
@@ -80,7 +82,7 @@ export function RecipesStatusAndEmptyStates({
           className="mx-4 flex max-w-md flex-col items-center gap-4 rounded-2xl border border-hearth-line bg-terracotta-50 p-6 text-center text-ink-body shadow-sm"
         >
           <p className="font-heading text-base font-bold text-hearth-ink">
-            {t('recipes.browseFailed', 'Failed to load recipes.')}
+            {t('recipes.browseFailed', 'Failed to load recipes.', locale)}
           </p>
           <Button
             type="button"
@@ -89,7 +91,7 @@ export function RecipesStatusAndEmptyStates({
             data-testid="browse-request-retry"
             onClick={onRetryBrowse}
           >
-            {t('common.retry', 'Retry')}
+            {t('common.retry', 'Retry', locale)}
           </Button>
         </div>
       )}
@@ -102,7 +104,8 @@ export function RecipesStatusAndEmptyStates({
           <p>
             {t(
               'recipes.orderChanged',
-              'Recipe order changed. Your current cards are kept until the first page reloads.'
+              'Recipe order changed. Your current cards are kept until the first page reloads.',
+              locale
             )}
           </p>
           <Button
@@ -112,7 +115,7 @@ export function RecipesStatusAndEmptyStates({
             disabled={isPrefetching}
             onClick={onRestartFromFirstPage}
           >
-            {t('recipes.restartFirstPage', 'Restart from first page')}
+            {t('recipes.restartFirstPage', 'Restart from first page', locale)}
           </Button>
         </div>
       )}
@@ -125,7 +128,8 @@ export function RecipesStatusAndEmptyStates({
           <p className="text-sm text-ink-body">
             {t(
               'recipes.gotoNoMatches',
-              'No matching Go-To recipes. Clear this filter to find recipes and add stars.'
+              'No matching Go-To recipes. Clear this filter to find recipes and add stars.',
+              locale
             )}
           </p>
           <Button
@@ -135,7 +139,7 @@ export function RecipesStatusAndEmptyStates({
             data-testid="browse-goto-clear"
             onClick={onClearGotoOnly}
           >
-            {t('recipes.clearFilters', 'Clear filters')}
+            {t('recipes.clearFilters', 'Clear filters', locale)}
           </Button>
         </div>
       )}
@@ -149,7 +153,7 @@ export function RecipesStatusAndEmptyStates({
           className="mx-4 max-w-md space-y-4 rounded-2xl border border-hearth-line bg-terracotta-50 p-6 text-center text-ink-body shadow-sm"
         >
           <p className="font-heading text-base font-bold text-hearth-ink">
-            {t('recipes.searchFailed', 'Could not load recipes. Try again.')}
+            {t('recipes.searchFailed', 'Could not load recipes. Try again.', locale)}
           </p>
           <Button
             type="button"
@@ -158,7 +162,7 @@ export function RecipesStatusAndEmptyStates({
             data-testid="search-request-retry"
             onClick={onRetrySearch}
           >
-            {t('common.retry', 'Retry')}
+            {t('common.retry', 'Retry', locale)}
           </Button>
         </div>
       )}
@@ -170,10 +174,15 @@ export function RecipesStatusAndEmptyStates({
         >
           <p className="text-sm text-ink-body">
             {Object.keys(activeFilters).length || Object.keys(activePreferences).length
-              ? t('recipes.filterNoResults', 'No matches with these filters. Try removing one.')
+              ? t(
+                  'recipes.filterNoResults',
+                  'No matches with these filters. Try removing one.',
+                  locale
+                )
               : t(
                   'recipes.searchEmptyTitle',
-                  'No matches yet. Try a different description or clear filters.'
+                  'No matches yet. Try a different description or clear filters.',
+                  locale
                 )}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -184,7 +193,7 @@ export function RecipesStatusAndEmptyStates({
               data-testid="search-empty-clear-filters"
               onClick={onClearSearchFilters}
             >
-              {t('recipes.clearFilters', 'Clear filters')}
+              {t('recipes.clearFilters', 'Clear filters', locale)}
             </Button>
             <Button
               type="button"
@@ -193,7 +202,7 @@ export function RecipesStatusAndEmptyStates({
               data-testid="search-empty-clear-search"
               onClick={onClearSearch}
             >
-              {t('recipes.clearSearchAndBrowse', 'Clear search and browse')}
+              {t('recipes.clearSearchAndBrowse', 'Clear search and browse', locale)}
             </Button>
           </div>
         </div>

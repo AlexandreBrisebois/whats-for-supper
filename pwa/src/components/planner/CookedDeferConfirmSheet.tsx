@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { CalendarPlus, CheckCircle2 } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { PivotSheetShell, SheetMealContext } from '@/components/ui/PivotSheetShell';
 import { t, tWithVars } from '@/locales';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
@@ -27,6 +28,7 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
   pending = false,
   onSelect,
 }) => {
+  const { locale } = useLocale();
   if (!isOpen) return null;
 
   const extraDishCount = Math.max(0, (dishCount ?? 1) - 1);
@@ -35,14 +37,17 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
       ? tWithVars(
           extraDishCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
           extraDishCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-          { name: recipeName, count: extraDishCount }
+          { name: recipeName, count: extraDishCount },
+          locale
         )
-      : (recipeName ?? t('home.saveForNextWeek', 'Save for Next Week'));
+      : (recipeName ?? t('home.saveForNextWeek', 'Save for Next Week', locale));
 
   return (
     <PivotSheetShell
-      eyebrow={t('home.saveForNextWeek', 'Save for Next Week')}
-      subtitle={date ? <time dateTime={date}>{formatSupperPlanDate(date)}</time> : undefined}
+      eyebrow={t('home.saveForNextWeek', 'Save for Next Week', locale)}
+      subtitle={
+        date ? <time dateTime={date}>{formatSupperPlanDate(date, locale)}</time> : undefined
+      }
       onClose={onClose}
       pending={pending}
       trapFocus={true}
@@ -58,9 +63,14 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
           partlyPrepared
             ? t(
                 'planner.partlyPreparedDeferSubtitle',
-                'Some dishes are already prepared. Keep them prepared or reset all dishes to planned?'
+                'Some dishes are already prepared. Keep them prepared or reset all dishes to planned?',
+                locale
               )
-            : t('planner.cookedDeferSubtitle', 'This meal is marked cooked. How should we move it?')
+            : t(
+                'planner.cookedDeferSubtitle',
+                'This meal is marked cooked. How should we move it?',
+                locale
+              )
         }
       />
 
@@ -77,15 +87,20 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('planner.cookedDeferResetTitle', 'Cook it next week')}
+              {t('planner.cookedDeferResetTitle', 'Cook it next week', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
               {partlyPrepared
                 ? t(
                     'planner.partlyPreparedDeferResetDesc',
-                    'Move all dishes as planned and clear prepared status'
+                    'Move all dishes as planned and clear prepared status',
+                    locale
                   )
-                : t('planner.cookedDeferResetDesc', 'Move as planned and clear cooked status')}
+                : t(
+                    'planner.cookedDeferResetDesc',
+                    'Move as planned and clear cooked status',
+                    locale
+                  )}
             </span>
           </span>
         </button>
@@ -103,18 +118,20 @@ export const CookedDeferConfirmSheet: React.FC<CookedDeferConfirmSheetProps> = (
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
               {partlyPrepared
-                ? t('planner.partlyPreparedDeferPreserveTitle', 'Keep prepared dishes')
-                : t('planner.cookedDeferPreserveTitle', 'Already cooked')}
+                ? t('planner.partlyPreparedDeferPreserveTitle', 'Keep prepared dishes', locale)
+                : t('planner.cookedDeferPreserveTitle', 'Already cooked', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
               {partlyPrepared
                 ? t(
                     'planner.partlyPreparedDeferPreserveDesc',
-                    'Keep prepared dishes marked prepared'
+                    'Keep prepared dishes marked prepared',
+                    locale
                   )
                 : t(
                     'planner.cookedDeferPreserveDesc',
-                    'Keep it marked cooked (prepped ahead or frozen)'
+                    'Keep it marked cooked (prepped ahead or frozen)',
+                    locale
                   )}
             </span>
           </span>

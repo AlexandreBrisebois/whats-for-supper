@@ -21,6 +21,7 @@ import {
 } from '@/lib/cooking/stepParser';
 import { sliceStepBlocksWithSpans } from '@/lib/cooking/stepSpans';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { Recipe } from '@/lib/api/recipes';
 import type { IngredientPreview, IngredientProjection } from '@/lib/api/generated/models/index';
 
@@ -49,6 +50,7 @@ export function RecipeInstructionsSection({
   setDraftInstructions,
   displayedProjection,
 }: RecipeInstructionsSectionProps) {
+  const { locale } = useLocale();
   const projectedSteps = projectedCookingSteps(displayedProjection);
   const hasScaledStepSpans = projectionHasScaledStepSpans(displayedProjection);
   const steps = projectedSteps ?? parseRecipeSteps(recipe.recipeInstructions);
@@ -57,7 +59,7 @@ export function RecipeInstructionsSection({
   return (
     <section role="region" aria-labelledby="recipe-instructions-heading" className="min-w-0">
       <h3 id="recipe-instructions-heading" className="mb-4 text-xl font-semibold text-ink-body">
-        {t('recipes.instructions', 'Instructions')}
+        {t('recipes.instructions', 'Instructions', locale)}
       </h3>
       {!isEditing &&
         steps.length > 0 &&
@@ -66,7 +68,11 @@ export function RecipeInstructionsSection({
         displayedProjection.factor !== 1 &&
         displayedProjection.lines?.some((line) => line.status === 'scaled') && (
           <p data-testid="recipe-instruction-limitation" className="mb-4 text-sm text-ink-body">
-            {t('cook.originalAmounts', 'Ingredients are adjusted; step amounts remain original.')}
+            {t(
+              'cook.originalAmounts',
+              'Ingredients are adjusted; step amounts remain original.',
+              locale
+            )}
           </p>
         )}
       {isEditing ? (
@@ -90,9 +96,14 @@ export function RecipeInstructionsSection({
                     <div className="flex items-end gap-2">
                       <label className="grid min-w-0 flex-1 gap-2">
                         <span className="text-sm font-semibold text-ink-body">
-                          {tWithVars('recipes.sectionHeader', 'Section {{number}} header', {
-                            number: section.sectionIndex + 1,
-                          })}
+                          {tWithVars(
+                            'recipes.sectionHeader',
+                            'Section {{number}} header',
+                            {
+                              number: section.sectionIndex + 1,
+                            },
+                            locale
+                          )}
                         </span>
                         <input
                           type="text"
@@ -100,7 +111,8 @@ export function RecipeInstructionsSection({
                           disabled={isSavingRecipe}
                           placeholder={t(
                             'recipes.sectionHeaderPlaceholder',
-                            'Optional section header'
+                            'Optional section header',
+                            locale
                           )}
                           value={section.name}
                           onChange={(event) =>
@@ -124,11 +136,17 @@ export function RecipeInstructionsSection({
                           'Remove section {{number}}',
                           {
                             number: section.sectionIndex + 1,
-                          }
+                          },
+                          locale
                         )}
-                        title={tWithVars('recipes.removeSection', 'Remove section {{number}}', {
-                          number: section.sectionIndex + 1,
-                        })}
+                        title={tWithVars(
+                          'recipes.removeSection',
+                          'Remove section {{number}}',
+                          {
+                            number: section.sectionIndex + 1,
+                          },
+                          locale
+                        )}
                         onClick={() =>
                           setDraftInstructions(
                             removeInstructionSection(displayInstructions, section.sectionIndex)
@@ -146,20 +164,35 @@ export function RecipeInstructionsSection({
                             htmlFor={`recipe-edit-step-${row.stepNumber - 1}-input`}
                             className="text-sm font-semibold text-ink-body"
                           >
-                            {tWithVars('recipes.stepInstructions', 'Step {{number}} instructions', {
-                              number: row.stepNumber,
-                            })}
+                            {tWithVars(
+                              'recipes.stepInstructions',
+                              'Step {{number}} instructions',
+                              {
+                                number: row.stepNumber,
+                              },
+                              locale
+                            )}
                           </label>
                           <button
                             type="button"
                             data-testid={`recipe-remove-step-${row.stepNumber - 1}`}
                             disabled={isSavingRecipe}
-                            aria-label={tWithVars('recipes.removeStep', 'Remove step {{number}}', {
-                              number: row.stepNumber,
-                            })}
-                            title={tWithVars('recipes.removeStep', 'Remove step {{number}}', {
-                              number: row.stepNumber,
-                            })}
+                            aria-label={tWithVars(
+                              'recipes.removeStep',
+                              'Remove step {{number}}',
+                              {
+                                number: row.stepNumber,
+                              },
+                              locale
+                            )}
+                            title={tWithVars(
+                              'recipes.removeStep',
+                              'Remove step {{number}}',
+                              {
+                                number: row.stepNumber,
+                              },
+                              locale
+                            )}
                             onClick={() =>
                               setDraftInstructions(
                                 changeInstruction(displayInstructions, row.path, null)
@@ -198,7 +231,8 @@ export function RecipeInstructionsSection({
                               'Add step to section {{number}}',
                               {
                                 number: section.sectionIndex + 1,
-                              }
+                              },
+                              locale
                             )
                           : undefined
                       }
@@ -209,7 +243,7 @@ export function RecipeInstructionsSection({
                       }
                       className="rounded-xl border-chrome-line px-4 text-sm font-semibold text-ink-body hover:bg-cream"
                     >
-                      {t('recipes.addStep', 'Add step')}
+                      {t('recipes.addStep', 'Add step', locale)}
                     </Button>
                   </div>
                 ))}
@@ -222,7 +256,7 @@ export function RecipeInstructionsSection({
                     onClick={() => setDraftInstructions(addInstruction(currentInstructions))}
                     className="rounded-xl border-chrome-line px-4 text-sm font-semibold text-ink-body hover:bg-cream"
                   >
-                    {t('recipes.addStep', 'Add step')}
+                    {t('recipes.addStep', 'Add step', locale)}
                   </Button>
                 )}
                 <Button
@@ -240,7 +274,7 @@ export function RecipeInstructionsSection({
                   }
                   className="rounded-xl border-chrome-line px-4 text-sm font-semibold text-ink-body hover:bg-cream"
                 >
-                  {t('recipes.addSection', 'Add section')}
+                  {t('recipes.addSection', 'Add section', locale)}
                 </Button>
               </>
             );
@@ -285,7 +319,11 @@ export function RecipeInstructionsSection({
         </ol>
       ) : (
         <p className="text-base leading-relaxed text-ink-muted">
-          {t('recipes.instructionsUnavailable', 'Instructions are unavailable for this recipe.')}
+          {t(
+            'recipes.instructionsUnavailable',
+            'Instructions are unavailable for this recipe.',
+            locale
+          )}
         </p>
       )}
     </section>

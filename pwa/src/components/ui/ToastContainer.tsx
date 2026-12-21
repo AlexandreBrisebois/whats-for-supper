@@ -4,7 +4,9 @@ import { useUiStore } from '@/store/uiStore';
 import { motion } from 'framer-motion';
 import { X, CheckCircle2, AlertCircle, Info, Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { cn } from '@/lib/utils';
+import { t } from '@/locales';
 
 const TOAST_DURATION = 5000;
 
@@ -22,6 +24,7 @@ export function ToastContainer() {
 }
 
 function ToastItem({ toast, onDismiss }: { toast: any; onDismiss: (id: string) => void }) {
+  const { locale } = useLocale();
   useEffect(() => {
     if (toast.persistent) return;
 
@@ -62,8 +65,8 @@ function ToastItem({ toast, onDismiss }: { toast: any; onDismiss: (id: string) =
       <p className="text-sm font-bold text-ink-body leading-tight flex-1">{toast.message}</p>
       <button
         type="button"
-        aria-label="Dismiss notification"
-        title="Dismiss notification"
+        aria-label={t('common.dismissNotification', 'Dismiss notification', locale)}
+        title={t('common.dismissNotification', 'Dismiss notification', locale)}
         onClick={() => onDismiss(toast.id)}
         className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full hover:bg-charcoal-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
       >

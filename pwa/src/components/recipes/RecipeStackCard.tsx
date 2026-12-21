@@ -11,6 +11,7 @@ import {
   useComposedRefs,
 } from 'framer-motion';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { getImageUrl } from '@/lib/imageUtils';
 import { formatRecipeTime } from '@/lib/duration';
 import { isCardSurface, useHorizontalCardMotion } from '@/hooks/useHorizontalCardMotion';
@@ -54,6 +55,7 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
   onSwipeLeft,
   onTap,
 }) => {
+  const { locale } = useLocale();
   const { x, controls, startDrag, dragProps, motionStyle } = useHorizontalCardMotion(isFront);
   const [failedImageKey, setFailedImageKey] = React.useState<string | null>(null);
   const imageKey = `${id}:${imageUrl ?? ''}`;
@@ -109,7 +111,7 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
   const isPresent = useIsPresent();
   const lifecycle = React.useRef(0);
   const departing = React.useRef(false);
-  const formattedTime = formatRecipeTime(totalTime);
+  const formattedTime = formatRecipeTime(totalTime, locale);
 
   React.useLayoutEffect(() => {
     const version = ++lifecycle.current;
@@ -210,7 +212,9 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
       role={isFront ? 'button' : undefined}
       tabIndex={isFront ? 0 : -1}
       aria-label={
-        isFront ? `${t('cook.openRecipeDetails', 'Open recipe details')}: ${name}` : undefined
+        isFront
+          ? `${t('cook.openRecipeDetails', 'Open recipe details', locale)}: ${name}`
+          : undefined
       }
       onKeyDown={(event) => {
         if (
@@ -274,7 +278,7 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
               className="absolute bottom-4 left-4 z-30 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full border border-chrome-line/60 bg-cream px-3 py-2 text-xs font-semibold tracking-wide text-ink-body shadow-md"
             >
               <Clock size={14} aria-hidden="true" className="shrink-0" />
-              {tWithVars('common.readyIn', 'READY IN {{time}}', { time: formattedTime })}
+              {tWithVars('common.readyIn', 'READY IN {{time}}', { time: formattedTime }, locale)}
             </span>
           )}
 
@@ -289,7 +293,7 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
                 className="flex flex-col items-center rounded-full bg-terracotta/90 p-8 text-white shadow-2xl"
               >
                 <span className="text-xl font-black tracking-widest">
-                  {t('buttons.back', 'BACK')}
+                  {t('buttons.back', 'BACK', locale)}
                 </span>
               </motion.div>
 
@@ -302,7 +306,7 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
                 className="flex flex-col items-center rounded-full bg-garden-fill/90 p-8 text-white shadow-2xl"
               >
                 <span className="text-xl font-black tracking-widest">
-                  {t('buttons.next', 'NEXT')}
+                  {t('buttons.next', 'NEXT', locale)}
                 </span>
               </motion.div>
             </div>

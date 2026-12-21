@@ -1,10 +1,11 @@
 'use client';
 
 import { Calendar, ChevronLeft, ChevronRight, ShoppingCart } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
 import type { usePlanningConfirmation } from '@/lib/planner/usePlanningConfirmation';
 import { cn } from '@/lib/utils';
-import { getLocale, t, tWithVars } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import type { UILocalScheduleDay } from '@/store/weekStore';
 
 interface PlannerHeaderProps {
@@ -34,6 +35,7 @@ export function PlannerHeader({
   onNextWeek,
   onNavigateToWeekOffset,
 }: PlannerHeaderProps) {
+  const { locale } = useLocale();
   return (
     <header className="sticky top-0 z-30 px-4 pt-2 pb-2 sm:px-6 sm:pt-3 sm:pb-2 glass-nav">
       <div
@@ -52,7 +54,7 @@ export function PlannerHeader({
                 activeTab === 'planner' ? 'bg-white text-ink-body shadow-sm' : 'text-ink-muted'
               )}
             >
-              <Calendar size={14} /> {t('planner.planner', 'Planner')}
+              <Calendar size={14} /> {t('planner.planner', 'Planner', locale)}
             </button>
             <button
               onClick={() => requestPortionsDeparture(() => setActiveTab('grocery'))}
@@ -62,7 +64,7 @@ export function PlannerHeader({
                 activeTab === 'grocery' ? 'bg-white text-ink-body shadow-sm' : 'text-ink-muted'
               )}
             >
-              <ShoppingCart size={14} /> {t('planner.groceryList', 'Grocery list')}
+              <ShoppingCart size={14} /> {t('planner.groceryList', 'Grocery list', locale)}
             </button>
           </div>
         )}
@@ -72,8 +74,8 @@ export function PlannerHeader({
             data-testid="prev-week"
             onClick={onPrevWeek}
             className="p-3 rounded-full hover:bg-charcoal/5 active:scale-90 transition-all"
-            aria-label="Previous week"
-            title="Previous week"
+            aria-label={t('planner.previousWeek', 'Previous week', locale)}
+            title={t('planner.previousWeek', 'Previous week', locale)}
           >
             <ChevronLeft className="text-ink-muted" />
           </button>
@@ -84,12 +86,17 @@ export function PlannerHeader({
               data-testid="week-range"
             >
               {currentWeekOffset === 0
-                ? t('planner.thisWeek', 'This week')
+                ? t('planner.thisWeek', 'This week', locale)
                 : currentWeekOffset === 1
-                  ? t('planner.nextWeek', 'Next week')
-                  : tWithVars('planner.weekX', `Week ${currentWeekOffset}`, {
-                      count: currentWeekOffset,
-                    })}
+                  ? t('planner.nextWeek', 'Next week', locale)
+                  : tWithVars(
+                      'planner.weekX',
+                      `Week ${currentWeekOffset}`,
+                      {
+                        count: currentWeekOffset,
+                      },
+                      locale
+                    )}
             </span>
             <h2 className="text-lg font-heading font-bold text-ink-body flex items-center justify-center">
               {isVotingOpen && (
@@ -109,7 +116,7 @@ export function PlannerHeader({
                 ? (() => {
                     const start = new Date(schedule[0].date ?? '');
                     const end = new Date(schedule[6].date ?? '');
-                    const isFrench = getLocale() === 'fr';
+                    const isFrench = locale === 'fr';
                     const monthFormat = new Intl.DateTimeFormat(isFrench ? 'fr-CA' : 'en-CA', {
                       month: 'short',
                       timeZone: 'UTC',
@@ -129,7 +136,7 @@ export function PlannerHeader({
                     }
                     return `${startMonth} ${startDate} — ${endMonth} ${endDate}`;
                   })()
-                : t('messages.loading', 'Loading...')}
+                : t('messages.loading', 'Loading...', locale)}
             </h2>
             {currentWeekOffset !== 0 && (
               <button
@@ -137,13 +144,13 @@ export function PlannerHeader({
                 data-testid="planner-this-week-pill"
                 onClick={() => onNavigateToWeekOffset(0)}
                 className="mx-auto mt-2 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-hearth-line bg-white px-4 text-xs font-semibold text-hearth-ink shadow-sm transition-all hover:bg-terracotta-50 active:scale-95"
-                aria-label={t('planner.backToThisWeek', 'Back to this week')}
-                title={t('planner.backToThisWeek', 'Back to this week')}
+                aria-label={t('planner.backToThisWeek', 'Back to this week', locale)}
+                title={t('planner.backToThisWeek', 'Back to this week', locale)}
               >
                 {currentWeekOffset > 0 && (
                   <ChevronLeft size={12} strokeWidth={3} aria-hidden="true" />
                 )}
-                {t('planner.backToThisWeek', 'Back to this week')}
+                {t('planner.backToThisWeek', 'Back to this week', locale)}
                 {currentWeekOffset < 0 && (
                   <ChevronRight size={12} strokeWidth={3} aria-hidden="true" />
                 )}
@@ -155,8 +162,8 @@ export function PlannerHeader({
             data-testid="next-week"
             onClick={onNextWeek}
             className="p-3 rounded-full hover:bg-charcoal/5 active:scale-90 transition-all"
-            aria-label="Next week"
-            title="Next week"
+            aria-label={t('planner.nextWeek', 'Next week', locale)}
+            title={t('planner.nextWeek', 'Next week', locale)}
           >
             <ChevronRight className="text-ink-muted" />
           </button>
@@ -181,6 +188,7 @@ export function PlannerConfirmationBanner({
   onDismiss,
   onReviewDay,
 }: PlannerConfirmationBannerProps) {
+  const { locale } = useLocale();
   if (!visibleConfirmation) return null;
 
   return (
@@ -223,7 +231,7 @@ export function PlannerConfirmationBanner({
             className="min-w-12"
             onClick={onRetry}
           >
-            {t('common.refresh', 'Refresh')}
+            {t('common.refresh', 'Refresh', locale)}
           </Button>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
@@ -242,7 +250,7 @@ export function PlannerConfirmationBanner({
                 className="min-w-12"
                 onClick={onReviewDay}
               >
-                {t('planner.reviewDay', 'Review day')}
+                {t('planner.reviewDay', 'Review day', locale)}
               </Button>
             ) : null}
             <Button
@@ -257,7 +265,7 @@ export function PlannerConfirmationBanner({
               className="min-w-12"
               onClick={onDismiss}
             >
-              {t('common.close', 'Close')}
+              {t('common.close', 'Close', locale)}
             </Button>
           </div>
         )}

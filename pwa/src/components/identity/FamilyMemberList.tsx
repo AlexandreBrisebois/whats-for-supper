@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Pencil, Check, X, Share2 } from 'lucide-react';
 import type { FamilyMember } from '@/types/domain';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useFamily } from '@/hooks/useFamily';
 import { t, tWithVars } from '@/locales';
 import {
@@ -23,6 +24,7 @@ export function FamilyMemberList({
   onSelect,
   onInvite,
 }: FamilyMemberListProps) {
+  const { locale } = useLocale();
   const { updateMember, isLoading } = useFamily();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -44,7 +46,7 @@ export function FamilyMemberList({
     if (!editName.trim()) return;
     const updated = await updateMember(id, editName);
     if (!updated) {
-      setEditError(memberMutationErrorMessage(memberMutationFailure()));
+      setEditError(memberMutationErrorMessage(memberMutationFailure(), locale));
       return;
     }
     setEditingId(null);
@@ -55,10 +57,13 @@ export function FamilyMemberList({
     <div data-hint="family-list" data-testid="family-list" className="w-full">
       {!members || members.length === 0 ? (
         <p className="py-6 text-center text-sm text-ink-muted">
-          {t('family.noMembers', 'No family members yet. Add one below!')}
+          {t('family.noMembers', 'No family members yet. Add one below!', locale)}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2" aria-label="Family members">
+        <ul
+          className="flex flex-col gap-2"
+          aria-label={t('profile.familyMembersAria', 'Family members', locale)}
+        >
           {members.map((member) => {
             const selected = String(member.id).toLowerCase() === String(selectedId).toLowerCase();
             const isEditing = editingId === member.id;
@@ -80,9 +85,14 @@ export function FamilyMemberList({
                           editError ? `family-member-edit-error-${member.id}` : undefined
                         }
                         data-testid={`family-member-edit-input-${member.id}`}
-                        aria-label={tWithVars('family.editNameFor', 'Edit name for {name}', {
-                          name: member.name,
-                        })}
+                        aria-label={tWithVars(
+                          'family.editNameFor',
+                          'Edit name for {{name}}',
+                          {
+                            name: member.name,
+                          },
+                          locale
+                        )}
                         className="min-w-0 min-h-12 flex-1 rounded-xl bg-terracotta-50 px-3 py-2 text-sm font-medium text-ink-body focus:outline-none"
                         autoFocus
                         onKeyDown={(e) => {
@@ -96,7 +106,7 @@ export function FamilyMemberList({
                         disabled={isLoading || !editName.trim()}
                         data-testid={`family-member-save-${member.id}`}
                         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-hearth-ink hover:bg-terracotta-50 disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-hearth-ink"
-                        aria-label={t('family.saveName', 'Save name')}
+                        aria-label={t('family.saveName', 'Save name', locale)}
                       >
                         <Check className="h-4 w-4" />
                       </button>
@@ -106,7 +116,7 @@ export function FamilyMemberList({
                         disabled={isLoading}
                         data-testid={`family-member-cancel-${member.id}`}
                         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-ink-body"
-                        aria-label={t('family.cancelEditing', 'Cancel editing')}
+                        aria-label={t('family.cancelEditing', 'Cancel editing', locale)}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -142,9 +152,11 @@ export function FamilyMemberList({
                       {selected && (
                         <>
                           <span className="ml-auto shrink-0 text-xs font-semibold text-cream-100">
-                            {t('family.selected', 'you')}
+                            {t('family.selected', 'you', locale)}
                           </span>
-                          <span className="sr-only">Selected family member</span>
+                          <span className="sr-only">
+                            {t('profile.selectedMemberSrOnly', 'Selected family member', locale)}
+                          </span>
                         </>
                       )}
                     </button>
@@ -158,7 +170,7 @@ export function FamilyMemberList({
                             onInvite(member.id, member.name);
                           }}
                           data-testid={`family-member-invite-${member.id}`}
-                          aria-label={t('profile.invite', 'Invite')}
+                          aria-label={t('profile.invite', 'Invite', locale)}
                           className={[
                             'flex min-h-12 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-all shadow-sm focus-visible:outline-2 focus-visible:outline-hearth-ink',
                             selected
@@ -167,7 +179,7 @@ export function FamilyMemberList({
                           ].join(' ')}
                         >
                           <Share2 className="h-3.5 w-3.5" />
-                          <span>{t('profile.invite', 'Invite')}</span>
+                          <span>{t('profile.invite', 'Invite', locale)}</span>
                         </button>
                       )}
                       <button
@@ -183,9 +195,14 @@ export function FamilyMemberList({
                             ? 'text-white hover:bg-white/20'
                             : 'text-hearth-ink hover:bg-terracotta-50',
                         ].join(' ')}
-                        aria-label={tWithVars('family.editMember', 'Edit {{name}}', {
-                          name: member.name,
-                        })}
+                        aria-label={tWithVars(
+                          'family.editMember',
+                          'Edit {{name}}',
+                          {
+                            name: member.name,
+                          },
+                          locale
+                        )}
                       >
                         <Pencil className="h-4 w-4" />
                       </button>

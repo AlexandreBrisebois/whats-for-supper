@@ -9,6 +9,7 @@ import { TonightPivotCard } from './TonightPivotCard';
 import { SolarLoader } from '../ui/SolarLoader';
 import { useTodayPlan, useWeekStore } from '@/store/weekStore';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { displayHostingTitle } from '@/lib/api/hosting';
 import { headlineDish } from '@/lib/planner/supperPlan';
 import { HomeCommandOverlays } from './command-center/HomeCommandOverlays';
@@ -23,6 +24,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
   void todayStatus;
 
   const router = useRouter();
+  const { locale } = useLocale();
   const [retryStart, setRetryStart] = useState<(() => void) | null>(null);
 
   const { calendar, calendarError, plan, occurrenceId, preparation, status, isLoading } =
@@ -72,12 +74,12 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
           data-testid="take-out-save-error"
           className="rounded-2xl bg-cream border border-hearth-line p-4 text-base text-ink-body"
         >
-          <p>{t('planner.nonCookingSaveError', 'Could not save this plan. Try again.')}</p>
+          <p>{t('planner.nonCookingSaveError', 'Could not save this plan. Try again.', locale)}</p>
           <button
             onClick={() => void tonightActions.replaceMysteryWithTakeOut()}
             className="mt-2 min-h-12 px-3 font-semibold text-hearth-ink focus-visible:outline-2 focus-visible:outline-ink-body"
           >
-            {t('errors.tryAgain', 'Try again')}
+            {t('errors.tryAgain', 'Try again', locale)}
           </button>
         </div>
       )}
@@ -93,13 +95,13 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
               retryStart ? retryStart() : void useWeekStore.getState().retryCalendarAction()
             }
           >
-            Try again
+            {t('errors.tryAgain', 'Try again', locale)}
           </button>
         </div>
       )}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-20" data-testid="home-loader">
-          <SolarLoader label={t('home.aligningDay', 'Aligning your day...')} />
+          <SolarLoader label={t('home.aligningDay', 'Aligning your day...', locale)} />
         </div>
       ) : (
         <>
@@ -144,7 +146,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
                 recipeName={currentRecipe.name}
                 description={
                   currentRecipe.description ||
-                  t('home.defaultDescription', 'A delicious meal planned for tonight.')
+                  t('home.defaultDescription', 'A delicious meal planned for tonight.', locale)
                 }
                 imageUrl={currentRecipe.image || undefined}
                 ingredients={currentRecipe.ingredients || []}

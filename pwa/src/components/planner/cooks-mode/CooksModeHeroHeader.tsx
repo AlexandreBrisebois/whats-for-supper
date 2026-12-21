@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { ExternalLink, File, Flag, Images, Layers3, UtensilsCrossed, X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { Recipe, RecipeImportIssueReason } from '@/lib/api/recipes';
 import { getImageUrl } from '@/lib/imageUtils';
 import { t, tWithVars } from '@/locales';
@@ -19,10 +20,11 @@ export function CookingViewToggle({
   isCompleting,
   onChooseCookingView,
 }: CookingViewToggleProps) {
+  const { locale } = useLocale();
   return (
     <div
       role="group"
-      aria-label={t('cook.view', 'View')}
+      aria-label={t('cook.view', 'View', locale)}
       data-testid="cooking-view-toggle"
       onClick={(event) => event.stopPropagation()}
       className="relative z-20 inline-flex min-h-12 max-w-full flex-wrap rounded-3xl border border-chrome-line bg-white/95 p-0.5 text-ink-body shadow-sm backdrop-blur-md"
@@ -31,10 +33,12 @@ export function CookingViewToggle({
         const selected = cookingViewMode === mode;
         const label =
           mode === 'all-steps'
-            ? t('cook.viewAllSteps', 'All steps')
-            : t('cook.viewStepByStep', 'Step by step');
+            ? t('cook.viewAllSteps', 'All steps', locale)
+            : t('cook.viewStepByStep', 'Step by step', locale);
         const shortLabel =
-          mode === 'all-steps' ? t('cook.viewAllShort', 'All') : t('cook.viewStepsShort', 'Steps');
+          mode === 'all-steps'
+            ? t('cook.viewAllShort', 'All', locale)
+            : t('cook.viewStepsShort', 'Steps', locale);
         return (
           <button
             key={mode}
@@ -45,7 +49,7 @@ export function CookingViewToggle({
             disabled={isEditing || isCompleting}
             title={
               isEditing
-                ? t('cook.viewEditBlocked', 'Save or cancel your edit to change view.')
+                ? t('cook.viewEditBlocked', 'Save or cancel your edit to change view.', locale)
                 : label
             }
             onClick={() => onChooseCookingView(mode)}
@@ -75,7 +79,8 @@ function HeroPhotoOpenButton({
   buttonRef: RefObject<HTMLButtonElement | null>;
   onOpen: () => void;
 }) {
-  const label = t('recipes.viewPhoto', 'View photo');
+  const { locale } = useLocale();
+  const label = t('recipes.viewPhoto', 'View photo', locale);
   return (
     <button
       type="button"
@@ -137,6 +142,7 @@ export function CooksModeHeroHeader({
   onOpenReport,
   onClose,
 }: CooksModeHeroHeaderProps) {
+  const { locale } = useLocale();
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const originalUrl = recipeDetails?.sourceType === 'url' ? recipeDetails.sourceUrl : null;
   const hasUsablePhoto = Boolean(initialRecipe.image) && failedPhoto !== initialRecipe.image;
@@ -157,7 +163,7 @@ export function CooksModeHeroHeader({
               <img
                 src={getImageUrl(initialRecipe.image)}
                 onError={() => setFailedPhoto(initialRecipe.image)}
-                alt={initialRecipe.name || 'Recipe'}
+                alt={initialRecipe.name || t('planner.recipeFallbackAlt', 'Recipe', locale)}
                 className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (
@@ -178,7 +184,7 @@ export function CooksModeHeroHeader({
                     ref={originalActionRef}
                     disabled={originalPending}
                     aria-busy={originalPending}
-                    title={originalPending ? t('common.saving', 'Saving') : undefined}
+                    title={originalPending ? t('common.saving', 'Saving', locale) : undefined}
                     onClick={(event) => {
                       event.stopPropagation();
                       if (originalPending) return;
@@ -194,7 +200,7 @@ export function CooksModeHeroHeader({
                     ) : (
                       <Images size={18} aria-hidden="true" />
                     )}
-                    {t('recipes.viewOriginal', 'View Original')}
+                    {t('recipes.viewOriginal', 'View Original', locale)}
                   </button>
                 )}
               </div>
@@ -202,7 +208,7 @@ export function CooksModeHeroHeader({
                 data-testid="cooks-mode-recipe-name"
                 className="min-w-0 pr-14 font-heading break-words text-xl lg:text-2xl font-bold leading-tight text-white drop-shadow-sm"
               >
-                {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+                {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe', locale)}
               </h2>
             </div>
           </div>
@@ -250,7 +256,7 @@ export function CooksModeHeroHeader({
               ref={originalActionRef}
               disabled={originalPending}
               aria-busy={originalPending}
-              title={originalPending ? t('common.saving', 'Saving') : undefined}
+              title={originalPending ? t('common.saving', 'Saving', locale) : undefined}
               onClick={(event) => {
                 event.stopPropagation();
                 if (originalPending) return;
@@ -267,7 +273,7 @@ export function CooksModeHeroHeader({
                 <Images size={18} aria-hidden="true" className="shrink-0" />
               )}
               <span className="min-w-0 break-words">
-                {t('recipes.viewOriginal', 'View Original')}
+                {t('recipes.viewOriginal', 'View Original', locale)}
               </span>
             </button>
           )}
@@ -282,7 +288,9 @@ export function CooksModeHeroHeader({
                   isPrepStep ? 'cooks-mode-report-ingredients' : 'cooks-mode-report-steps'
                 }
                 aria-label={
-                  isPrepStep ? 'Report issue with ingredients' : 'Report issue with steps'
+                  isPrepStep
+                    ? t('cook.reportIngredientsIssue', 'Report issue with ingredients', locale)
+                    : t('cook.reportStepsIssue', 'Report issue with steps', locale)
                 }
                 onClick={(event) => {
                   event.stopPropagation();
@@ -296,8 +304,8 @@ export function CooksModeHeroHeader({
             {!showDetailId && (
               <button
                 data-testid="close-cooks-mode"
-                aria-label="Close cook's mode"
-                title="Close cook's mode"
+                aria-label={t('cook.closeCooksMode', "Close cook's mode", locale)}
+                title={t('cook.closeCooksMode', "Close cook's mode", locale)}
                 onClick={(event) => {
                   event.stopPropagation();
                   onClose();
@@ -311,13 +319,13 @@ export function CooksModeHeroHeader({
         </div>
         <div className="min-w-0 pr-14 md:mt-auto md:min-h-0 md:overflow-y-auto md:pr-0">
           <p className="mb-2 hidden text-xs font-semibold text-white/90 md:block">
-            {t('cook.cooksMode', "Cook's mode")}
+            {t('cook.cooksMode', "Cook's mode", locale)}
           </p>
           <h2
             data-testid="cooks-mode-recipe-name"
             className="font-heading break-words text-xl font-bold leading-tight text-white md:rounded-sm md:bg-charcoal/65 md:px-1 md:text-3xl md:drop-shadow-md"
           >
-            {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe')}
+            {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe', locale)}
           </h2>
         </div>
       </div>
@@ -348,9 +356,14 @@ export function CooksModeHeroHeader({
               >
                 <UtensilsCrossed size={16} aria-hidden="true" className="shrink-0" />
                 <span className="min-w-0 break-words">
-                  {tWithVars('cook.dishesCount', 'Dishes · {{count}}', {
-                    count: supperDishCount,
-                  })}
+                  {tWithVars(
+                    'cook.dishesCount',
+                    'Dishes · {{count}}',
+                    {
+                      count: supperDishCount,
+                    },
+                    locale
+                  )}
                 </span>
               </button>
             )}

@@ -3,6 +3,7 @@ import { RecipeCardPlaceholder } from '@/components/recipes/RecipeCardPlaceholde
 import { cn } from '@/lib/utils';
 import { getVersionedHeroUrl } from '@/store/heroMediaStore';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   RecipeEditorMetadataFields,
   type RecipeEditorMetadataFieldsProps,
@@ -69,6 +70,7 @@ export function RecipeDetailHeroAndHeader({
   onUserHeroFileChange,
   editorMetadataProps,
 }: RecipeDetailHeroAndHeaderProps) {
+  const { locale } = useLocale();
   const mealTypesForDisplay = (recipe.mealTypes ?? []).filter(Boolean);
   const heroSrc = getVersionedHeroUrl(recipe.imageUrl, heroRevision);
   const hasUsableHero = recipe.heroSource !== 'none' && Boolean(heroSrc) && failedHero !== heroSrc;
@@ -111,7 +113,7 @@ export function RecipeDetailHeroAndHeader({
             type="button"
             ref={heroPhotoButtonRef}
             data-testid="detail-hero-photo-open"
-            aria-label={t('recipes.viewPhoto', 'View photo')}
+            aria-label={t('recipes.viewPhoto', 'View photo', locale)}
             onClick={onOpenHeroPhoto}
             className="absolute inset-0 block cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink-body"
           >
@@ -142,7 +144,7 @@ export function RecipeDetailHeroAndHeader({
               <span data-testid="view-original-icon">
                 {recipe.sourceType === 'url' ? <ExternalLink size={18} /> : <Images size={18} />}
               </span>
-              <span>{t('recipes.viewOriginal', 'View Original')}</span>
+              <span>{t('recipes.viewOriginal', 'View Original', locale)}</span>
             </button>
           )}
         {!isEditing && readyTime && (
@@ -151,7 +153,7 @@ export function RecipeDetailHeroAndHeader({
             className="absolute top-4 left-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full bg-cream border border-chrome-line px-3 py-2 text-sm font-semibold text-ink-body shadow-sm"
           >
             <Clock size={14} aria-hidden="true" />
-            {tWithVars('common.readyIn', 'Ready in {{time}}', { time: readyTime })}
+            {tWithVars('common.readyIn', 'Ready in {{time}}', { time: readyTime }, locale)}
           </span>
         )}
         {!isEditing &&
@@ -159,8 +161,8 @@ export function RecipeDetailHeroAndHeader({
           (() => {
             const ready = recipe.importIssue.status === 'readyToReview';
             const accessibleLabel = ready
-              ? t('recipes.importIssueReadyToReviewDescription', 'Recipe ready for review')
-              : t('recipes.importIssueReportedDescription', 'Recipe reported');
+              ? t('recipes.importIssueReadyToReviewDescription', 'Recipe ready for review', locale)
+              : t('recipes.importIssueReportedDescription', 'Recipe reported', locale);
 
             return (
               <button
@@ -213,12 +215,17 @@ export function RecipeDetailHeroAndHeader({
           <Clock size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold leading-snug">
-              {t('recipes.heroRefreshQueuedTitle', 'Hero refresh queued · Updates within 24h')}
+              {t(
+                'recipes.heroRefreshQueuedTitle',
+                'Hero refresh queued · Updates within 24h',
+                locale
+              )}
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
               {t(
                 'recipes.heroRefreshQueuedDetail',
-                'Current photo stays visible until the new one is ready.'
+                'Current photo stays visible until the new one is ready.',
+                locale
               )}
             </p>
           </div>
@@ -278,7 +285,7 @@ export function RecipeDetailHeroAndHeader({
                     data-testid={`recipe-detail-meal-type-${mealType.toLowerCase()}`}
                     className="rounded-full bg-white border border-garden-line text-garden-ink px-3 py-1 text-xs font-bold uppercase"
                   >
-                    {t(`recipes.filterMeal${mealType}`, mealType)}
+                    {t(`recipes.filterMeal${mealType}`, mealType, locale)}
                   </span>
                 ))}
               </div>

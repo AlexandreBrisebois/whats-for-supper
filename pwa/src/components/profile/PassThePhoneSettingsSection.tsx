@@ -2,11 +2,13 @@
 
 import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
 import { useFamilyStore } from '@/store/familyStore';
 import { setPassThePhoneEnabled, usePassThePhoneEnabled } from '@/lib/discovery/passThePhone';
 
 export function PassThePhoneSettingsSection() {
+  const { locale } = useLocale();
   const enabled = usePassThePhoneEnabled();
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const familyMembers = useFamilyStore((s) => s.familyMembers);
@@ -27,10 +29,10 @@ export function PassThePhoneSettingsSection() {
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <h2 id={headingId} className="font-heading text-lg font-bold text-ink-body">
-            {t('settings.passThePhone.title', 'Pass the phone')}
+            {t('settings.passThePhone.title', 'Pass the phone', locale)}
           </h2>
           <p id={subtitleId} className="mt-0.5 text-sm font-medium text-ink-muted">
-            {t('settings.passThePhone.subtitle', 'Vote together on this device')}
+            {t('settings.passThePhone.subtitle', 'Vote together on this device', locale)}
           </p>
         </div>
 
@@ -66,7 +68,8 @@ export function PassThePhoneSettingsSection() {
         >
           {t(
             'settings.passThePhone.singleMemberHint',
-            'Add another family member in Settings to use this.'
+            'Add another family member in Settings to use this.',
+            locale
           )}
         </p>
       )}
@@ -82,8 +85,8 @@ export function PassThePhoneSettingsSection() {
         >
           <span>
             {howItWorksOpen
-              ? t('settings.passThePhone.hideDetails', 'Hide details')
-              : t('settings.passThePhone.howItWorks', 'How it works')}
+              ? t('settings.passThePhone.hideDetails', 'Hide details', locale)
+              : t('settings.passThePhone.howItWorks', 'How it works', locale)}
           </span>
           <ChevronDown
             aria-hidden="true"
@@ -102,17 +105,19 @@ export function PassThePhoneSettingsSection() {
             <p className="text-sm font-bold text-ink-body">
               {t(
                 'settings.passThePhone.howItWorksLead',
-                'Let the kids help pick supper from your phone.'
+                'Let the kids help pick supper from your phone.',
+                locale
               )}
             </p>
             <p className="text-sm leading-relaxed text-ink-muted">
               {t(
                 'settings.passThePhone.howItWorksBody',
-                'After you finish voting, pass your phone along — the rest of the app stays tucked away until they hand it back. For an OS-level lock, use iOS Guided Access or Android App Pinning.'
+                'After you finish voting, pass your phone along — the rest of the app stays tucked away until they hand it back. For an OS-level lock, use iOS Guided Access or Android App Pinning.',
+                locale
               )}
             </p>
             <p className="text-xs font-semibold text-garden-ink">
-              {t('settings.passThePhone.deviceScopeNote', 'Only turns on for this device.')}
+              {t('settings.passThePhone.deviceScopeNote', 'Only turns on for this device.', locale)}
             </p>
           </div>
         )}

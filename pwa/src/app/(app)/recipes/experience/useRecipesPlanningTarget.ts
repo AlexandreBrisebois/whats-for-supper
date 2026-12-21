@@ -13,6 +13,7 @@ import type { AssignmentRecipe, PlannerSlot } from '@/lib/planner/slotAssignment
 import { isMealFullyPrepared, mealIncludesRecipe } from '@/components/recipes/addOrReplace';
 import { resolveDayPlan } from '@/lib/planner/supperPlan';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   readAutomaticCalendarSnapshot,
   resolveTargetSlot,
@@ -35,6 +36,7 @@ export interface UncertainSlotAssignment {
 }
 
 export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'get' | 'has'>) {
+  const { locale } = useLocale();
   const urlContext = useRecipesUrlPlanningContext(searchParams);
   const {
     addToDay,
@@ -124,7 +126,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const targetReadError = targetRead?.key === detailTargetKey ? targetRead.error : undefined;
   const targetChecking = targetRead?.key === detailTargetKey && Boolean(targetRead.checking);
   const planningDayLabel = visibleTarget
-    ? formatSupperPlanDate(visibleTarget.date)
+    ? formatSupperPlanDate(visibleTarget.date, locale)
     : urlPlanningDayLabel;
   const targetCompleted =
     !targetChecking && Boolean(visibleTarget && isMealFullyPrepared(visibleTarget));
@@ -202,6 +204,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
           targetDay,
           suppliedReference,
           referenceWeekStartDate: calendar.referenceWeekStartDate,
+          locale,
         });
         if (!current()) return;
         if (automaticTarget && (!calendarAnchorIsFresh(anchor) || slot.date < calendar.today))
@@ -210,7 +213,11 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
         return;
       }
       throw new Error(
-        t('recipes.checkPlanFailed', 'Could not confirm this meal. Retry check before saving.')
+        t(
+          'recipes.checkPlanFailed',
+          'Could not confirm this meal. Retry check before saving.',
+          locale
+        )
       );
     })().catch((error) => {
       if (current())
@@ -222,7 +229,8 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
               ? error.message
               : t(
                   'recipes.weekReadFailed',
-                  'Could not read this week. Retry before choosing a day.'
+                  'Could not read this week. Retry before choosing a day.',
+                  locale
                 ),
         }));
     });
@@ -242,6 +250,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     targetReadAttempt,
     automaticTarget,
     isHostingAddDish,
+    locale,
     readAutomaticCalendar,
     setPlanningCalendar,
   ]);

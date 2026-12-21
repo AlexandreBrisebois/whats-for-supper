@@ -114,7 +114,12 @@
     "planUpdatedForTonight": "Tonight’s plan is updated.",
     "droppedTonightConfirmation": "Removed tonight’s meal from the plan.",
     "movedToTomorrowConfirmation": "{{recipe}} moved to tomorrow.",
-    "movedToTomorrowFallback": "Moved tonight’s meal to tomorrow."
+    "movedToTomorrowFallback": "Moved tonight’s meal to tomorrow.",
+    "cookedTonightBadge": "Cooked tonight!",
+    "tapToOpenCooksMode": "Tap to open Cook's Mode",
+    "originalSupperChanged": "The original supper changed. Review your plan.",
+    "confirmDateError": "Could not confirm today's date. Try again.",
+    "moveMealFallbackError": "This meal could not be moved. Please refresh your plan."
   },
   "discovery": {
     "menuIsIn": "Menu's in!",
@@ -154,6 +159,18 @@
       "title": "Your picks are in!",
       "body": "Let's see what the rest of the family thinks. Come back anytime, or keep going.",
       "keepVoting": "Keep voting"
+    },
+    "dislikeRecipeAria": "Dislike recipe",
+    "refreshSuggestionsAria": "Refresh recipe suggestions",
+    "likeRecipeAria": "Like recipe",
+    "nudge": {
+      "title": "Nudge the family",
+      "subtitle": "Share this week's voting link",
+      "shareText": "Help us choose what's for supper! Vote here:",
+      "generatingLink": "Generating link...",
+      "linkCopied": "Link copied!",
+      "copy": "Copy",
+      "share": "Share"
     }
   }
 }

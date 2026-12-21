@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
 import { PivotSheetShell } from '@/components/ui/PivotSheetShell';
 import { changeHostingDish, getHostingOverview, type HostingOverviewDto } from '@/lib/api/hosting';
@@ -26,6 +27,7 @@ export function HostingChangeDishSheet({
   onClose,
   onChanged,
 }: HostingChangeDishSheetProps) {
+  const { locale } = useLocale();
   const [options, setOptions] = useState<
     Array<{ recipeId: string; title: string; heroUrl?: string | null }>
   >([]);
@@ -46,7 +48,7 @@ export function HostingChangeDishSheet({
         const items = (overview.shortlist ?? [])
           .map((item) => ({
             recipeId: String(item.recipeId ?? ''),
-            title: item.title ?? t('recipes.unknownRecipe', 'Unknown Recipe'),
+            title: item.title ?? t('recipes.unknownRecipe', 'Unknown Recipe', locale),
             heroUrl: item.heroUrl ?? null,
           }))
           .filter((item) => Boolean(item.recipeId) && item.recipeId !== activeId);
@@ -56,13 +58,13 @@ export function HostingChangeDishSheet({
       })
       .catch(() => {
         if (!active) return;
-        setError(t('hostingHost.changeDishError', 'Could not change the dish. Try again.'));
+        setError(t('hostingHost.changeDishError', 'Could not change the dish. Try again.', locale));
         setSettledKey(key);
       });
     return () => {
       active = false;
     };
-  }, [occasionId, currentRecipeId, requestKey]);
+  }, [occasionId, currentRecipeId, requestKey, locale]);
 
   const handleSelect = async (recipeId: string) => {
     if (submittingId) return;
@@ -73,7 +75,7 @@ export function HostingChangeDishSheet({
       await syncHostingWeek([updated.supperDate], occasionId);
       onChanged(updated);
     } catch {
-      setError(t('hostingHost.changeDishError', 'Could not change the dish. Try again.'));
+      setError(t('hostingHost.changeDishError', 'Could not change the dish. Try again.', locale));
     } finally {
       setSubmittingId(null);
     }
@@ -91,7 +93,7 @@ export function HostingChangeDishSheet({
     >
       <div className="space-y-4">
         <h3 className="font-heading text-xl font-extrabold text-ink-body">
-          {t('hostingHost.changeDishHeading', 'Change main dish')}
+          {t('hostingHost.changeDishHeading', 'Change main dish', locale)}
         </h3>
 
         {error && (
@@ -105,11 +107,11 @@ export function HostingChangeDishSheet({
 
         {loading ? (
           <p className="py-6 text-center text-sm font-medium text-ink-muted">
-            {t('common.loading', 'Loading…')}
+            {t('common.loading', 'Loading…', locale)}
           </p>
         ) : options.length === 0 ? (
           <p className="py-6 text-center text-sm font-medium text-ink-muted">
-            {t('hostingHost.changeDishNoAlternatives', 'No other dishes in this occasion')}
+            {t('hostingHost.changeDishNoAlternatives', 'No other dishes in this occasion', locale)}
           </p>
         ) : (
           <ul className="space-y-2">

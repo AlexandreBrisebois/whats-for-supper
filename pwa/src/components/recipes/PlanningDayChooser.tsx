@@ -6,6 +6,7 @@ import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { classifyPlanningDay } from './classifyPlanningDay';
 import { RecipeThumb } from './RecipeThumb';
@@ -24,6 +25,7 @@ export function PlanningDayChooser({
   onSelect: (slot: PlannerSlot) => void;
   onClose: () => void;
 }) {
+  const { locale } = useLocale();
   const { week, setWeek, retry, current, weekRange } = usePlanningWeek(reference, weekOffset);
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
   useOverlayBackDismiss({ onDismiss: onClose });
@@ -50,12 +52,12 @@ export function PlanningDayChooser({
             id="planning-day-title"
             className="min-w-0 font-heading text-xl font-bold text-ink-body"
           >
-            {t('recipes.changeDay', 'Change day')}
+            {t('recipes.changeDay', 'Change day', locale)}
           </h2>
           <button
             type="button"
             data-testid="planning-day-close"
-            aria-label={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
             onClick={onClose}
             className={stepper}
           >
@@ -66,7 +68,7 @@ export function PlanningDayChooser({
           <button
             type="button"
             data-testid="planning-week-previous"
-            aria-label={t('planner.previousWeek', 'Previous week')}
+            aria-label={t('planner.previousWeek', 'Previous week', locale)}
             onClick={() => setWeek(week - 1)}
             className={stepper}
           >
@@ -82,7 +84,7 @@ export function PlanningDayChooser({
           <button
             type="button"
             data-testid="planning-week-next"
-            aria-label={t('planner.nextWeek', 'Next week')}
+            aria-label={t('planner.nextWeek', 'Next week', locale)}
             onClick={() => setWeek(week + 1)}
             className={stepper}
           >
@@ -91,7 +93,7 @@ export function PlanningDayChooser({
         </div>
         {!current && (
           <p role="status" className="text-ink-muted">
-            {t('common.loading', 'Loading…')}
+            {t('common.loading', 'Loading…', locale)}
           </p>
         )}
         {current?.error && (
@@ -102,17 +104,18 @@ export function PlanningDayChooser({
             <p>
               {t(
                 'recipes.weekReadFailed',
-                'Could not read this week. Retry before choosing a day.'
+                'Could not read this week. Retry before choosing a day.',
+                locale
               )}
             </p>
             <Button type="button" variant="primary" size="md" onClick={retry}>
-              {t('common.retry', 'Retry')}
+              {t('common.retry', 'Retry', locale)}
             </Button>
           </div>
         )}
         <div className="space-y-2">
           {current?.days?.map((day, index) => {
-            const c = classifyPlanningDay(day, current.today, selectedRecipeId);
+            const c = classifyPlanningDay(day, current.today, selectedRecipeId, locale);
 
             return (
               <button
@@ -148,7 +151,7 @@ export function PlanningDayChooser({
                   <span
                     className={`min-w-0 font-bold ${c.isReadOnly ? 'text-ink-muted' : 'text-ink-body'}`}
                   >
-                    {formatSupperPlanDate(day.date!)}
+                    {formatSupperPlanDate(day.date!, locale)}
                   </span>
                   {c.cue && (
                     <span
@@ -167,7 +170,7 @@ export function PlanningDayChooser({
 
                 {c.isVoting ? (
                   <span className="text-sm font-semibold text-sunlight-ink">
-                    {t('recipes.householdVotingCue', 'Household is voting')}
+                    {t('recipes.householdVotingCue', 'Household is voting', locale)}
                   </span>
                 ) : c.isHostingOpen ? (
                   <span className="text-sm font-semibold text-sunlight-ink">{c.daySummary}</span>

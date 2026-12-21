@@ -64,7 +64,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialMemberId = cookieStore.get('x-family-member-id')?.value || null;
   const serverLocale = parseLocale(cookieStore.get(LOCALE_KEY)?.value);
   return (
-    <html lang="en" className={`${outfit.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html
+      lang={serverLocale}
+      className={`${outfit.variable} ${inter.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link
           rel="apple-touch-startup-image"

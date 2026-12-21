@@ -11,6 +11,8 @@ import type {
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
+import type { Locale } from '@/lib/i18n';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 type RecipeBooleanFilterKey =
   | 'discoverableOnly'
@@ -123,12 +125,12 @@ interface RecipeFiltersSheetProps {
   onClose: () => void;
 }
 
-function mainLabel(main: RecipeSearchMainDefinitionDto) {
+function mainLabel(main: RecipeSearchMainDefinitionDto, locale?: Locale) {
   if (main.label?.trim()) return main.label;
   const fallback = main.id
     ? main.id.charAt(0).toUpperCase() + main.id.slice(1)
     : (main.concept ?? '');
-  return t(`recipes.filterMain${main.id ?? ''}`, fallback);
+  return t(`recipes.filterMain${main.id ?? ''}`, fallback, locale);
 }
 
 function Chip({
@@ -199,6 +201,7 @@ export function RecipeFiltersSheet({
   onApply,
   onClose,
 }: RecipeFiltersSheetProps) {
+  const { locale } = useLocale();
   const { panelRef, onKeyDown } = useDialogFocus(onClose);
   const [draftFilters, setDraftFilters] = useState<RecipeSearchFiltersDto>({ ...activeFilters });
   const [draftPreferences, setDraftPreferences] = useState<RecipeSearchPreferencesDto>({
@@ -301,11 +304,11 @@ export function RecipeFiltersSheet({
       >
         <div className="mb-3 flex shrink-0 items-center justify-between">
           <h2 id="recipe-filters-title" className="font-heading text-xl font-black text-ink-body">
-            {t('recipes.filterRecipes', 'Filter recipes')}
+            {t('recipes.filterRecipes', 'Filter recipes', locale)}
           </h2>
           <button
             type="button"
-            aria-label={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
             onClick={onClose}
             className="flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:bg-charcoal/5"
           >
@@ -315,7 +318,7 @@ export function RecipeFiltersSheet({
         <div className="min-h-0 space-y-5 overflow-y-auto pb-4">
           <section>
             <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-ink-muted">
-              {t('recipes.filterShortcuts', 'Shortcuts')}
+              {t('recipes.filterShortcuts', 'Shortcuts', locale)}
             </h3>
             <div className="flex flex-wrap gap-2">
               {existingVisible.map((key) => {
@@ -323,7 +326,7 @@ export function RecipeFiltersSheet({
                 return (
                   <Chip
                     key={key}
-                    label={t(option.labelKey, option.fallback)}
+                    label={t(option.labelKey, option.fallback, locale)}
                     selected={Boolean(draftFilters[key])}
                     onClick={() => toggleBoolean(key)}
                     testId={`mobile-${option.testId}`}
@@ -332,7 +335,7 @@ export function RecipeFiltersSheet({
               })}
             </div>
             <Disclosure
-              label="More filters"
+              label={t('recipes.moreFilters', 'More filters', locale)}
               expanded={existingExpanded}
               onClick={() => setExistingExpanded((current) => !current)}
               controls="more-existing-filters"
@@ -342,13 +345,13 @@ export function RecipeFiltersSheet({
           </section>
           <section>
             <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-ink-muted">
-              {t('recipes.filterMeal', 'Meal')}
+              {t('recipes.filterMeal', 'Meal', locale)}
             </h3>
             <div className="flex flex-wrap gap-2">
               {mealVisible.map((mealType) => (
                 <Chip
                   key={mealType}
-                  label={t(`recipes.filterMeal${mealType}`, mealType)}
+                  label={t(`recipes.filterMeal${mealType}`, mealType, locale)}
                   selected={(draftFilters.mealTypes ?? []).includes(mealType)}
                   onClick={() => toggleArray('mealTypes', mealType)}
                   testId={`mobile-filter-meal-${mealType}`}
@@ -357,7 +360,7 @@ export function RecipeFiltersSheet({
             </div>
             {secondaryMealTypes.length > 0 && (
               <Disclosure
-                label={t('recipes.filterAllMealTypes', 'All meal types')}
+                label={t('recipes.filterAllMealTypes', 'All meal types', locale)}
                 expanded={mealExpanded}
                 onClick={() => setMealExpanded((current) => !current)}
                 controls="more-meal-filters"
@@ -368,14 +371,14 @@ export function RecipeFiltersSheet({
           </section>
           <section>
             <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-ink-muted">
-              {t('recipes.filterFocus', 'Focus')}
+              {t('recipes.filterFocus', 'Focus', locale)}
             </h3>
             <div className="flex flex-wrap gap-2">
               {mainVisible.map((item) =>
                 item.concept ? (
                   <Chip
                     key={item.id ?? item.concept}
-                    label={mainLabel(item)}
+                    label={mainLabel(item, locale)}
                     selected={isMainSelected(item)}
                     onClick={() => toggleMain(item)}
                     testId={`mobile-filter-main-${item.id ?? item.concept}`}
@@ -385,7 +388,7 @@ export function RecipeFiltersSheet({
             </div>
             {main.length > 6 && (
               <Disclosure
-                label="All Main choices"
+                label={t('recipes.allMainChoices', 'All Main choices', locale)}
                 expanded={mainExpanded}
                 onClick={() => setMainExpanded((current) => !current)}
                 controls="more-main-filters"
@@ -397,7 +400,7 @@ export function RecipeFiltersSheet({
           {cuisines.length > 0 && (
             <section>
               <h3 className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-ink-muted">
-                Cuisine
+                {t('recipes.cuisineType', 'Cuisine', locale)}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {cuisineVisible.map((cuisine) => (
@@ -412,7 +415,7 @@ export function RecipeFiltersSheet({
               </div>
               {cuisines.some((cuisine) => !promotedCuisines.includes(cuisine)) && (
                 <Disclosure
-                  label="All cuisines"
+                  label={t('recipes.allCuisines', 'All cuisines', locale)}
                   expanded={cuisineExpanded}
                   onClick={() => setCuisineExpanded((current) => !current)}
                   controls="more-cuisine-filters"
@@ -433,7 +436,7 @@ export function RecipeFiltersSheet({
               }}
               className="min-h-11 rounded-full px-4 py-2 border border-charcoal/15 bg-white text-sm font-bold text-ink-body"
             >
-              {t('recipes.clearFilters', 'Clear filters')}
+              {t('recipes.clearFilters', 'Clear filters', locale)}
             </button>
             <button
               type="button"
@@ -441,7 +444,7 @@ export function RecipeFiltersSheet({
               onClick={() => onApply({ filters: draftFilters, preferences: draftPreferences })}
               className="min-h-11 rounded-full px-4 py-2 bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active text-sm font-bold text-white"
             >
-              {t('recipes.applyFilters', 'Apply filters')}
+              {t('recipes.applyFilters', 'Apply filters', locale)}
             </button>
           </div>
         </div>

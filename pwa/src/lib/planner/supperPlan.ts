@@ -1,4 +1,5 @@
 import { normalizeScheduleRecipe } from '@/lib/api/planner';
+import { t } from '@/locales';
 import type {
   DishPreparationDto,
   NonCookingPlanDto,
@@ -283,7 +284,9 @@ export function normalizeSupperPlan(plan: unknown): SupperPlan {
     const occasionId = typeof raw.occasionId === 'string' ? raw.occasionId : '';
     if (!occasionId) return emptyPlan();
     const title =
-      typeof raw.title === 'string' && raw.title.trim().length > 0 ? raw.title : "We're hosting";
+      typeof raw.title === 'string' && raw.title.trim().length > 0
+        ? raw.title
+        : t('hostingHost.wereHosting', "We're hosting");
     const status: HostingPlanStatus = raw.status === 'chosen' ? 'chosen' : 'open';
     const canShare = Boolean(raw.canShare);
     const votedCount =

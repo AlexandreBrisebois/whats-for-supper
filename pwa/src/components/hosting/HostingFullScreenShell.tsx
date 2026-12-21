@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { usePrefersReducedMotion } from '@/components/ui/PivotSheetShell';
 import { cn } from '@/lib/utils';
 import { t } from '@/locales';
@@ -44,6 +45,7 @@ export function HostingFullScreenShell({
   fillBody = false,
   children,
 }: HostingFullScreenShellProps) {
+  const { locale } = useLocale();
   const reducedMotion = usePrefersReducedMotion();
   const titleId = useId();
   const subtitleId = useId();
@@ -128,8 +130,8 @@ export function HostingFullScreenShell({
             disabled={pending}
             onClick={pending ? undefined : onClose}
             data-testid={closeTestId}
-            aria-label={t('common.close', 'Close')}
-            title={t('common.close', 'Close')}
+            aria-label={t('common.close', 'Close', locale)}
+            title={t('common.close', 'Close', locale)}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-muted hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-40 transition-colors motion-reduce:transition-none"
           >
             <X size={20} aria-hidden="true" />

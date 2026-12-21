@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { Check, PartyPopper } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { RecipeThumb } from '@/components/recipes/RecipeThumb';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 import {
@@ -13,7 +14,7 @@ import {
 } from '@/lib/api/hosting';
 import { civilDate } from '@/lib/deployment-calendar';
 import { syncHostingWeek } from '@/lib/planner/syncHostingWeek';
-import { getLocale, t, tWithVars } from '@/locales';
+import { t, tWithVars, type Locale } from '@/locales';
 
 export interface HostingChooseWinnerDialogProps {
   isOpen: boolean;
@@ -24,11 +25,11 @@ export interface HostingChooseWinnerDialogProps {
   onConflictRefresh?: () => Promise<void> | void;
 }
 
-function formatHostingWeekday(dateValue: unknown): string {
+function formatHostingWeekday(dateValue: unknown, locale: Locale): string {
   const iso = civilDate(dateValue);
   if (!iso) return '';
   const dt = new Date(`${iso}T12:00:00Z`);
-  const localeTag = getLocale() === 'fr' ? 'fr-CA' : 'en-US';
+  const localeTag = locale === 'fr' ? 'fr-CA' : 'en-CA';
   return new Intl.DateTimeFormat(localeTag, { weekday: 'long', timeZone: 'UTC' }).format(dt);
 }
 
@@ -40,6 +41,7 @@ export function HostingChooseWinnerDialog({
   onSuccess,
   onConflictRefresh,
 }: HostingChooseWinnerDialogProps) {
+  const { locale } = useLocale();
   const titleId = useId();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +74,7 @@ export function HostingChooseWinnerDialog({
   if (!isOpen || !dish) return null;
 
   const occasionId = String(overview.id ?? '');
-  const occasionTitle = displayHostingTitle(overview.title);
+  const occasionTitle = displayHostingTitle(overview.title, locale);
   const includedParticipants = (overview.participants ?? []).filter((p) => p.included !== false);
   const notVotedCount = includedParticipants.filter((p) => p.status !== 'voted').length;
 
@@ -94,9 +96,14 @@ export function HostingChooseWinnerDialog({
         const title = conflict.occasionTitle ?? occasionTitle;
         if (conflict.currentStatus === 'cancelled') {
           setError(
-            tWithVars('hostingHost.chooseConflictCancelled', '{{title}} was already cancelled.', {
-              title,
-            })
+            tWithVars(
+              'hostingHost.chooseConflictCancelled',
+              '{{title}} was already cancelled.',
+              {
+                title,
+              },
+              locale
+            )
           );
         } else if (conflict.currentStatus === 'chosen') {
           setError(
@@ -105,19 +112,21 @@ export function HostingChooseWinnerDialog({
               'A menu was already chosen for {{title}}.',
               {
                 title,
-              }
+              },
+              locale
             )
           );
         } else {
           setError(
             t(
               'hostingHost.chooseConflictGeneric',
-              'This occasion changed. Review the latest details.'
+              'This occasion changed. Review the latest details.',
+              locale
             )
           );
         }
       } else {
-        setError(t('hostingHost.chooseWinnerError', 'Could not set the menu. Try again.'));
+        setError(t('hostingHost.chooseWinnerError', 'Could not set the menu. Try again.', locale));
       }
     } finally {
       setSubmitting(false);
@@ -126,8 +135,11 @@ export function HostingChooseWinnerDialog({
 
   const activeOverview = chosenOverview ?? overview;
   const portions = activeOverview.portions ?? activeOverview.headcount ?? 1;
-  const formattedDate = formatHostingShortDate(activeOverview.supperDate ?? overview.supperDate);
-  const weekday = formatHostingWeekday(activeOverview.supperDate ?? overview.supperDate);
+  const formattedDate = formatHostingShortDate(
+    activeOverview.supperDate ?? overview.supperDate,
+    locale
+  );
+  const weekday = formatHostingWeekday(activeOverview.supperDate ?? overview.supperDate, locale);
 
   return (
     <div
@@ -157,7 +169,7 @@ export function HostingChooseWinnerDialog({
             <div className="flex items-center gap-2 text-garden-ink">
               <PartyPopper size={20} aria-hidden="true" />
               <p className="text-xs font-extrabold uppercase tracking-wider">
-                {t('discovery.menuIsIn', "Menu's in!")}
+                {t('discovery.menuIsIn', "Menu's in!", locale)}
               </p>
             </div>
 
@@ -174,10 +186,15 @@ export function HostingChooseWinnerDialog({
                 <p className="mt-0.5 text-xs font-medium text-ink-muted">
                   {formattedDate} ·{' '}
                   {portions === 1
-                    ? t('hostingHost.portionsOne', '1 portion')
-                    : tWithVars('hostingHost.portionsMany', '{{count}} portions', {
-                        count: portions,
-                      })}
+                    ? t('hostingHost.portionsOne', '1 portion', locale)
+                    : tWithVars(
+                        'hostingHost.portionsMany',
+                        '{{count}} portions',
+                        {
+                          count: portions,
+                        },
+                        locale
+                      )}
                 </p>
               </div>
             </div>
@@ -186,7 +203,8 @@ export function HostingChooseWinnerDialog({
               {tWithVars(
                 'hostingHost.menuIsInHint',
                 'Adding sides or dessert? Plan any recipe for {{day}} from Recipes.',
-                { day: weekday }
+                { day: weekday },
+                locale
               )}
             </p>
 
@@ -197,7 +215,7 @@ export function HostingChooseWinnerDialog({
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-garden-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-garden-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
               <Check size={16} aria-hidden="true" />
-              <span>{t('hostingHost.done', 'Done')}</span>
+              <span>{t('hostingHost.done', 'Done', locale)}</span>
             </button>
           </div>
         ) : (
@@ -206,7 +224,7 @@ export function HostingChooseWinnerDialog({
               {occasionTitle} · {formattedDate}
             </p>
             <h3 id={titleId} className="font-heading text-xl font-extrabold text-ink-body">
-              {t('hostingHost.setMenuHeading', 'Set the menu?')}
+              {t('hostingHost.setMenuHeading', 'Set the menu?', locale)}
             </h3>
 
             <div className="flex items-center gap-3 rounded-2xl border border-chrome-line bg-white p-3.5">
@@ -219,15 +237,24 @@ export function HostingChooseWinnerDialog({
             {notVotedCount > 0 && (
               <p className="text-xs font-semibold text-sunlight-ink">
                 {notVotedCount === 1
-                  ? t('hostingHost.chooseNotVotedOne', "1 hasn't voted yet")
-                  : tWithVars('hostingHost.chooseNotVotedMany', "{{count}} haven't voted yet", {
-                      count: notVotedCount,
-                    })}
+                  ? t('hostingHost.chooseNotVotedOne', "1 hasn't voted yet", locale)
+                  : tWithVars(
+                      'hostingHost.chooseNotVotedMany',
+                      "{{count}} haven't voted yet",
+                      {
+                        count: notVotedCount,
+                      },
+                      locale
+                    )}
               </p>
             )}
 
             <p className="text-xs font-medium text-ink-muted">
-              {t('hostingHost.votingClosesGuestsSee', 'Voting closes; guests will see the menu.')}
+              {t(
+                'hostingHost.votingClosesGuestsSee',
+                'Voting closes; guests will see the menu.',
+                locale
+              )}
             </p>
 
             {error && (
@@ -247,7 +274,7 @@ export function HostingChooseWinnerDialog({
                 data-testid="hosting-choose-confirm"
                 className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-garden-fill px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-garden-fill-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
               >
-                {t('hostingHost.setMenuAction', 'Set the menu')}
+                {t('hostingHost.setMenuAction', 'Set the menu', locale)}
               </button>
               <button
                 type="button"
@@ -256,7 +283,7 @@ export function HostingChooseWinnerDialog({
                 data-testid="hosting-choose-cancel"
                 className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-chrome-line bg-white px-4 py-3 text-sm font-bold text-ink-body transition-colors hover:bg-ochre-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
               >
-                {t('hostingHost.notYet', 'Not yet')}
+                {t('hostingHost.notYet', 'Not yet', locale)}
               </button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import type {
   RecipeSearchPreferencesDto,
 } from '@/lib/api/generated/models/index';
 import { getLocale } from '@/locales';
+import type { Locale } from '@/lib/i18n';
 
 export type BrowseViewMode = 'stack' | 'list';
 export type BrowseSortMode = 'alphabetical' | 'smart';
@@ -105,10 +106,10 @@ export function appliedSelectionCount(
   );
 }
 
-export function plannerDayName(dayValue: string | null): string | null {
+export function plannerDayName(dayValue: string | null, locale?: Locale): string | null {
   const day = Number(dayValue);
   if (dayValue === null || !Number.isInteger(day) || day < 0 || day > 6) return null;
-  return new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-CA' : 'en-CA', {
+  return new Intl.DateTimeFormat((locale ?? getLocale()) === 'fr' ? 'fr-CA' : 'en-CA', {
     weekday: 'long',
     timeZone: 'UTC',
   })

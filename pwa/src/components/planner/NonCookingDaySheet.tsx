@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { NonCookingPlanDto } from '@/lib/api/generated/models';
 import { t } from '@/locales';
 import { Check } from 'lucide-react';
@@ -28,6 +29,7 @@ export function NonCookingDaySheet({
   onBack,
   onClose,
 }: Props) {
+  const { locale } = useLocale();
   const [kind, setKind] = useState(plan?.kind ?? 'mystery');
   const [message, setMessage] = useState(plan?.customLabel ?? '');
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ export function NonCookingDaySheet({
       kind !== 'mystery' &&
       ((kind === 'custom' && !label) || Array.from(label).length > 80)
     ) {
-      setError(t('planner.nonCookingInvalid', 'Enter a message with 1–80 characters.'));
+      setError(t('planner.nonCookingInvalid', 'Enter a message with 1–80 characters.', locale));
       input.current?.focus();
       return;
     }
@@ -68,9 +70,10 @@ export function NonCookingDaySheet({
         status === 409
           ? t(
               'planner.nonCookingConflict',
-              'This day’s plan changed. Review it before trying again.'
+              'This day’s plan changed. Review it before trying again.',
+              locale
             )
-          : t('planner.nonCookingSaveError', 'Could not save this plan. Try again.')
+          : t('planner.nonCookingSaveError', 'Could not save this plan. Try again.', locale)
       );
     } finally {
       submitting.current = false;
@@ -80,12 +83,12 @@ export function NonCookingDaySheet({
 
   return (
     <PivotSheetShell
-      eyebrow={t('planner.noCooking', 'Other plans')}
-      subtitle={<time dateTime={date}>{formatSupperPlanDate(date)}</time>}
+      eyebrow={t('planner.noCooking', 'Other plans', locale)}
+      subtitle={<time dateTime={date}>{formatSupperPlanDate(date, locale)}</time>}
       subtitleId={dateId}
       ariaLabelledBy={`${titleId} ${dateId}`}
       onBack={onBack}
-      backLabel={t('common.back', 'Back')}
+      backLabel={t('common.back', 'Back', locale)}
       backTestId="non-cooking-back"
       onClose={onClose}
       closeTestId="non-cooking-close"
@@ -99,20 +102,20 @@ export function NonCookingDaySheet({
         id={titleId}
         className="font-heading text-xl font-extrabold leading-tight tracking-tight text-ink-body"
       >
-        {t('planner.supperPlanTitle', 'What’s the plan?')}
+        {t('planner.supperPlanTitle', 'What’s the plan?', locale)}
       </h3>
 
       <div
         className="my-3 grid grid-cols-1 gap-2"
         role="group"
-        aria-label={t('planner.nonCookingChoice', 'Supper plan')}
+        aria-label={t('planner.nonCookingChoice', 'Supper plan', locale)}
       >
         {(
           [
-            ['mystery', t('planner.mysteryNight', 'Mystery night'), 'non-cooking-mystery'],
-            ['order_in', t('home.orderingIn', 'Take Out'), 'non-cooking-order-in'],
-            ['eating_out', t('planner.eatingOut', 'Eating out'), 'non-cooking-eating-out'],
-            ['custom', t('planner.otherPlans', 'We made plans'), 'non-cooking-other-plans'],
+            ['mystery', t('planner.mysteryNight', 'Mystery night', locale), 'non-cooking-mystery'],
+            ['order_in', t('home.orderingIn', 'Take Out', locale), 'non-cooking-order-in'],
+            ['eating_out', t('planner.eatingOut', 'Eating out', locale), 'non-cooking-eating-out'],
+            ['custom', t('planner.otherPlans', 'We made plans', locale), 'non-cooking-other-plans'],
           ] as const
         ).map(([value, label, testId]) => {
           const selected = kind === value;
@@ -161,7 +164,7 @@ export function NonCookingDaySheet({
       {kind !== 'mystery' && (
         <div className="mb-3">
           <label htmlFor={inputId} className="block text-xs font-bold text-ink-body">
-            {t('planner.nonCookingMessage', 'Tell the family the plan')}
+            {t('planner.nonCookingMessage', 'Tell the family the plan', locale)}
           </label>
           <textarea
             rows={2}
@@ -176,7 +179,11 @@ export function NonCookingDaySheet({
             aria-describedby={error ? `${hintId} ${errorId}` : hintId}
           />
           <p id={hintId} className="mt-1 text-xs text-ink-muted">
-            {t('planner.nonCookingExamples', 'Supper at Grandma’s · Emma’s birthday supper')}
+            {t(
+              'planner.nonCookingExamples',
+              'Supper at Grandma’s · Emma’s birthday supper',
+              locale
+            )}
           </p>
         </div>
       )}
@@ -195,7 +202,7 @@ export function NonCookingDaySheet({
           data-testid="non-cooking-save"
           className="min-h-12 w-full rounded-2xl bg-hearth-fill px-4 py-3 text-base font-bold text-cream-100 transition-colors motion-reduce:transition-none hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
         >
-          {busy ? t('planner.savingPlan', 'Saving…') : t('common.save', 'Save')}
+          {busy ? t('planner.savingPlan', 'Saving…', locale) : t('common.save', 'Save', locale)}
         </button>
         {onPlanRecipe && (
           <button
@@ -205,7 +212,7 @@ export function NonCookingDaySheet({
             data-testid="non-cooking-plan-recipe"
             className="min-h-12 w-full rounded-2xl border border-hearth-line bg-white px-4 py-3 text-sm font-bold text-hearth-ink transition-colors motion-reduce:transition-none hover:bg-terracotta-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
           >
-            {t('planner.planRecipeInstead', 'Plan a recipe instead')}
+            {t('planner.planRecipeInstead', 'Plan a recipe instead', locale)}
           </button>
         )}
         {onClear && (
@@ -216,7 +223,7 @@ export function NonCookingDaySheet({
             data-testid="non-cooking-clear"
             className="min-h-12 w-full rounded-2xl border border-chrome-line bg-white px-4 py-3 text-sm font-bold text-ink-body transition-colors motion-reduce:transition-none hover:bg-charcoal-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:opacity-50"
           >
-            {t('planner.leaveDayUnplanned', 'Leave this day unplanned')}
+            {t('planner.leaveDayUnplanned', 'Leave this day unplanned', locale)}
           </button>
         )}
       </div>

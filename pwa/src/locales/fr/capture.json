@@ -87,6 +87,15 @@
       "possibleDuplicate": "Déjà dans votre bibliothèque",
       "bundleMeta": "{{ingredients}} ingrédients · {{steps}} étapes",
       "importSelectedCount": "Importer la sélection ({{count}})"
-    }
+    },
+    "photoCountOne": "{{count}} photo",
+    "photoCountMany": "{{count}} photos",
+    "gotoCapturedRecipe": "Votre recette capturée",
+    "gotoRecipeFromLink": "Recette depuis un lien",
+    "invalidImage": "Image invalide.",
+    "tooManyImages": "Trop d’images.",
+    "addAtLeastOnePhoto": "Veuillez ajouter au moins une photo.",
+    "invalidDishPhoto": "Sélection de photo de plat invalide. Réessayez.",
+    "invalidRating": "Note invalide. Choisissez une valeur entre 0 et 3."
   }
 }

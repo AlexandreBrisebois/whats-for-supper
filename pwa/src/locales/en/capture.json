@@ -87,6 +87,15 @@
       "possibleDuplicate": "Already in library",
       "bundleMeta": "{{ingredients}} ingredients · {{steps}} steps",
       "importSelectedCount": "Import selected ({{count}})"
-    }
+    },
+    "photoCountOne": "{{count}} photo",
+    "photoCountMany": "{{count}} photos",
+    "gotoCapturedRecipe": "Your captured recipe",
+    "gotoRecipeFromLink": "Recipe from link",
+    "invalidImage": "Invalid image.",
+    "tooManyImages": "Too many images.",
+    "addAtLeastOnePhoto": "Please add at least one photo.",
+    "invalidDishPhoto": "Invalid dish photo selection. Please try again.",
+    "invalidRating": "Invalid rating. Please select a value between 0 and 3."
   }
 }

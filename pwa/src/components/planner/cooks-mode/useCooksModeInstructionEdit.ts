@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { getIngredientProjection, getRecipe, updateRecipe } from '@/lib/api/recipes';
 import type { IngredientContext, Recipe } from '@/lib/api/recipes';
 import type { IngredientProjection } from '@/lib/api/generated/models';
 import { parseRecipeSteps, type CookingStep } from '@/lib/cooking/stepParser';
+import { t } from '@/locales';
 import type { ProjectionReadState, QuantityGenerationControls, QuantityNoticeState } from './types';
 
 export interface UseCooksModeInstructionEditOptions {
@@ -39,6 +41,7 @@ export function useCooksModeInstructionEdit({
   setQuantityNotice,
   generationControls,
 }: UseCooksModeInstructionEditOptions) {
+  const { locale } = useLocale();
   const [editingValue, setEditingValue] = useState('');
   const activeInstructionDraft = useRef(editingValue);
   useLayoutEffect(() => {
@@ -196,7 +199,7 @@ export function useCooksModeInstructionEdit({
       uncertainInstructionSave.current = false;
       setIsEditing(false);
       setEditingStepIndex(null);
-      setEditAnnouncement('Step saved');
+      setEditAnnouncement(t('cook.stepSavedAnnouncement', 'Step saved', locale));
     } catch (error) {
       if (isStale()) return;
       console.error('[CooksMode] Failed to save instruction edit:', error);

@@ -48,14 +48,15 @@ export function QuickCaptureTrigger() {
   );
 }
 export function CookedSuccessCard({ onDismiss }: { onDismiss?: () => void }) {
+  const { locale } = useLocale();
   return (
     <SuccessCard
       testId="cooked-success-card"
       titleTestId="cooked-success-title"
       actionTestId="cooked-success-dismiss"
-      title={t('home.enjoyMeal', 'Enjoy your meal!')}
-      description={t('home.markedAsCooked', 'Recipe marked as cooked')}
-      actionLabel={t('home.dismiss', 'Dismiss')}
+      title={t('home.enjoyMeal', 'Enjoy your meal!', locale)}
+      description={t('home.markedAsCooked', 'Recipe marked as cooked', locale)}
+      actionLabel={t('home.dismiss', 'Dismiss', locale)}
       onAction={onDismiss}
     />
   );

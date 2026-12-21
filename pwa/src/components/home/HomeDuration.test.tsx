@@ -58,10 +58,10 @@ beforeEach(() => {
 
 describe.each(['en', 'fr'] as const)('Home total duration (%s)', (locale) => {
   it.each([
-    ['PT6H', '6H'],
-    ['PT1H30M', '1H 30 MINS'],
-    ['PT45M', '45 MINS'],
-    ['PT360M', '6H'],
+    ['PT6H', locale === 'fr' ? '6 H' : '6H'],
+    ['PT1H30M', locale === 'fr' ? '1 H 30 MIN' : '1H 30 MINS'],
+    ['PT45M', locale === 'fr' ? '45 MIN' : '45 MINS'],
+    ['PT360M', locale === 'fr' ? '6 H' : '6H'],
   ])('preserves %s through the real card and formatter', async (totalTime, expected) => {
     setLocale(locale);
     fixture.recipe.totalTime = totalTime;

@@ -3,7 +3,8 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, RefreshCw, Trash2 } from 'lucide-react';
 import { SheetMealContext } from '@/components/ui/PivotSheetShell';
-import { getLocale, t, tWithVars } from '@/locales';
+import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { PlannerSlot } from '@/lib/planner/slotAssignment';
 import { formatShortSupperPlanDate, nonCookingLabel } from '@/lib/planner/nonCooking';
 import { headlineDish, resolveDayPlan, type NotCookingPlan } from '@/lib/planner/supperPlan';
@@ -32,29 +33,34 @@ export function SkipRecoveryStepTwo({
   backupIntent,
   onAction,
 }: SkipRecoveryStepTwoProps) {
+  const { locale } = useLocale();
   const followingDateIso = source?.date
     ? new Date(Date.parse(`${source.date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)
     : '';
-  const shortFollowingDate = followingDateIso ? formatShortSupperPlanDate(followingDateIso) : '';
+  const shortFollowingDate = followingDateIso
+    ? formatShortSupperPlanDate(followingDateIso, locale)
+    : '';
 
   const step2Subtitle = (() => {
     if (backupIntent?.kind === 'non_cooking') {
       const { plan } = backupIntent;
       const planText =
         plan.notCooking.kind === 'custom' && plan.notCooking.customLabel
-          ? getLocale() === 'fr'
+          ? locale === 'fr'
             ? `« ${plan.notCooking.customLabel} »`
             : `“${plan.notCooking.customLabel}”`
-          : nonCookingLabel(plan);
+          : nonCookingLabel(plan, locale);
       return tWithVars(
         'planning.replacement.chooseDispositionNonCooking',
         'Keep or move it before saving {{plan}}.',
-        { plan: planText }
+        { plan: planText },
+        locale
       );
     }
     return t(
       'planning.replacement.chooseDisposition',
-      'Choose where to keep the original meal before saving your new recipe.'
+      'Choose where to keep the original meal before saving your new recipe.',
+      locale
     );
   })();
 
@@ -66,10 +72,11 @@ export function SkipRecoveryStepTwo({
       return tWithVars(
         extraCount === 1 ? 'planner.mealWithOneDish' : 'planner.mealWithOtherDishes',
         extraCount === 1 ? '{{name}} + 1 dish' : '{{name}} + {{count}} dishes',
-        { name: headlineName, count: extraCount }
+        { name: headlineName, count: extraCount },
+        locale
       );
     }
-    return headlineName || t('home.tonightRecipeTitle', "What about tonight's recipe?");
+    return headlineName || t('home.tonightRecipeTitle', "What about tonight's recipe?", locale);
   })();
 
   return (
@@ -84,8 +91,8 @@ export function SkipRecoveryStepTwo({
         testId="recovery-meal-context"
         eyebrow={
           sourceDate
-            ? `${t('home.originalMeal', 'Original meal')} · ${sourceDate}`
-            : t('home.originalMeal', 'Original meal')
+            ? `${t('home.originalMeal', 'Original meal', locale)} · ${sourceDate}`
+            : t('home.originalMeal', 'Original meal', locale)
         }
         title={mealTitle}
         subtitle={step2Subtitle}
@@ -105,15 +112,21 @@ export function SkipRecoveryStepTwo({
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
               {source
-                ? tWithVars('planning.replacement.moveDate', 'Move to {{date}}', {
-                    date: shortFollowingDate,
-                  })
-                : t('home.moveTomorrow', 'Move to Tomorrow')}
+                ? tWithVars(
+                    'planning.replacement.moveDate',
+                    'Move to {{date}}',
+                    {
+                      date: shortFollowingDate,
+                    },
+                    locale
+                  )
+                : t('home.moveTomorrow', 'Move to Tomorrow', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
               {t(
                 'planning.replacement.tomorrowConsequence',
-                'Moves following meals forward as needed'
+                'Moves following meals forward as needed',
+                locale
               )}
             </span>
           </span>
@@ -131,12 +144,13 @@ export function SkipRecoveryStepTwo({
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('home.saveForNextWeek', 'Save for Next Week')}
+              {t('home.saveForNextWeek', 'Save for Next Week', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
               {t(
                 'planning.replacement.nextWeekConsequence',
-                'First open day from the following week; later if full'
+                'First open day from the following week; later if full',
+                locale
               )}
             </span>
           </span>
@@ -155,13 +169,22 @@ export function SkipRecoveryStepTwo({
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
               {source
-                ? tWithVars('planning.replacement.removeDate', 'Remove from {{date}}', {
-                    date: shortSourceDate,
-                  })
-                : t('home.dropTonight', 'Just Drop Tonight')}
+                ? tWithVars(
+                    'planning.replacement.removeDate',
+                    'Remove from {{date}}',
+                    {
+                      date: shortSourceDate,
+                    },
+                    locale
+                  )
+                : t('home.dropTonight', 'Just Drop Tonight', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
-              {t('planning.replacement.dropConsequence', 'Keeps the recipe in your library')}
+              {t(
+                'planning.replacement.dropConsequence',
+                'Keeps the recipe in your library',
+                locale
+              )}
             </span>
           </span>
         </button>

@@ -9,6 +9,7 @@ import { originalInstructions, structuredInstructionInput } from '@/lib/recipes/
 import { updateRecipe, type Recipe } from '@/lib/api/recipes';
 import { minutesToIsoDuration, parseRecipeTimeMinutes } from '@/lib/duration';
 import { t } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import {
   MEAL_TYPE_OPTIONS,
   resolveMealTypes,
@@ -36,6 +37,7 @@ export function useRecipeInlineEditor({
   installRecipeSnapshot,
   resetProjection,
 }: UseRecipeInlineEditorOptions) {
+  const { locale } = useLocale();
   const saveVisitRef = useRef(0);
 
   const [draftServings, setDraftServings] = useState('');
@@ -215,7 +217,7 @@ export function useRecipeInlineEditor({
     } catch (error) {
       console.error('Failed to update recipe fields', error);
       if (saveVisitRef.current !== savingVisit) return;
-      setEditError(t('recipes.editFailed', 'Could not save changes. Try again.'));
+      setEditError(t('recipes.editFailed', 'Could not save changes. Try again.', locale));
       reconciliation.requireReconcileAfterFailedSave();
     } finally {
       if (saveVisitRef.current === savingVisit) setIsSavingRecipe(false);

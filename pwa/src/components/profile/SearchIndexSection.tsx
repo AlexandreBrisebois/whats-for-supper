@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
 import {
   getSearchIndexStatus,
@@ -15,6 +16,7 @@ import { readSettingsStatusCache, writeSettingsStatusCache } from '@/lib/setting
 const SEARCH_INDEX_CACHE_KEY = 'search-index-status';
 
 export function SearchIndexSection() {
+  const { locale } = useLocale();
   const id = useId();
   const { isAiActive } = useAiCapability();
   const [initialCache] = useState(() =>
@@ -25,7 +27,7 @@ export function SearchIndexSection() {
   const [loadError, setLoadError] = useState(false);
   const [submitting, setSubmitting] = useState<'missing' | 'full' | null>(null);
   const [queuedNotice, setQueuedNotice] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState(false);
 
   const refreshStatus = useCallback(async () => {
     setLoading(true);
@@ -61,19 +63,14 @@ export function SearchIndexSection() {
 
   const handleTriggerBackfill = async (force: boolean) => {
     setSubmitting(force ? 'full' : 'missing');
-    setActionError(null);
+    setActionError(false);
     setQueuedNotice(false);
     try {
       await triggerSearchBackfill(force);
       setQueuedNotice(true);
       await refreshStatus();
     } catch {
-      setActionError(
-        t(
-          'searchIndex.triggerError',
-          'Could not start search reindex. Existing keyword search still works; try again.'
-        )
-      );
+      setActionError(true);
     } finally {
       setSubmitting(null);
     }
@@ -96,18 +93,20 @@ export function SearchIndexSection() {
       className="min-w-0 rounded-3xl border border-chrome-line bg-white p-6 shadow-sm"
     >
       <p className="text-xs font-bold text-garden-ink">
-        {t('searchIndex.eyebrow', 'Search index')}
+        {t('searchIndex.eyebrow', 'Search index', locale)}
       </p>
 
       {!status && loading && (
         <p role="status" className="mt-2 text-sm text-ink-muted">
-          {t('searchIndex.loading', 'Checking search index…')}
+          {t('searchIndex.loading', 'Checking search index…', locale)}
         </p>
       )}
 
       {loadError && !status && (
         <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 p-4 text-sm text-hearth-ink">
-          <p role="alert">{t('searchIndex.loadError', 'Unable to check search index health.')}</p>
+          <p role="alert">
+            {t('searchIndex.loadError', 'Unable to check search index health.', locale)}
+          </p>
           <Button
             type="button"
             variant="secondary"
@@ -115,7 +114,7 @@ export function SearchIndexSection() {
             className="self-start"
             onClick={() => void refreshStatus()}
           >
-            {t('searchIndex.retry', 'Retry search status')}
+            {t('searchIndex.retry', 'Retry search status', locale)}
           </Button>
         </div>
       )}
@@ -123,22 +122,29 @@ export function SearchIndexSection() {
       {status && (
         <>
           <h2 id={`${id}-heading`} className="mt-1 font-heading text-lg font-bold text-ink-body">
-            {tWithVars('searchIndex.heading', '{{searchable}} of {{total}} searchable', {
-              searchable,
-              total,
-            })}
+            {tWithVars(
+              'searchIndex.heading',
+              '{{searchable}} of {{total}} searchable',
+              {
+                searchable,
+                total,
+              },
+              locale
+            )}
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
             {missingCount > 0
               ? tWithVars(
                   'searchIndex.sublineMissing',
                   '{{enriched}} smart-search enriched · {{missing}} missing or paused',
-                  { enriched, missing: missingCount }
+                  { enriched, missing: missingCount },
+                  locale
                 )
               : tWithVars(
                   'searchIndex.sublineComplete',
                   '{{enriched}} of {{total}} smart-search enriched',
-                  { enriched, total }
+                  { enriched, total },
+                  locale
                 )}
           </p>
 
@@ -161,9 +167,10 @@ export function SearchIndexSection() {
               ? tWithVars(
                   'searchIndex.breakdown',
                   '{{enriched}} smart-search · {{keywordOnly}} keyword-only · {{notIndexed}} not indexed',
-                  { enriched, keywordOnly, notIndexed }
+                  { enriched, keywordOnly, notIndexed },
+                  locale
                 )
-              : t('searchIndex.allIndexed', 'Everything indexed and enriched')}
+              : t('searchIndex.allIndexed', 'Everything indexed and enriched', locale)}
           </p>
 
           {status.demoMode && (
@@ -173,7 +180,8 @@ export function SearchIndexSection() {
             >
               {t(
                 'searchIndex.demoModeNote',
-                'Demo Mode keeps keyword indexing active without external AI embeddings.'
+                'Demo Mode keeps keyword indexing active without external AI embeddings.',
+                locale
               )}
             </p>
           )}
@@ -201,7 +209,8 @@ export function SearchIndexSection() {
                       'Index missing recipes ({{count}})',
                       {
                         count: actionableCount,
-                      }
+                      },
+                      locale
                     )}
                   </span>
                 </Button>
@@ -210,7 +219,8 @@ export function SearchIndexSection() {
               <p className="mt-3 text-xs leading-relaxed text-ink-muted">
                 {t(
                   'searchIndex.backgroundHint',
-                  'Existing keyword search keeps working while missing or full reindex runs in the background.'
+                  'Existing keyword search keeps working while missing or full reindex runs in the background.',
+                  locale
                 )}
               </p>
             </>
@@ -222,7 +232,7 @@ export function SearchIndexSection() {
               data-testid="search-index-queued"
               className="mt-3 rounded-2xl border border-garden-line bg-sage-50 px-4 py-3 text-xs font-bold text-garden-ink"
             >
-              {t('searchIndex.queued', 'Reindexing in background… (updates live)')}
+              {t('searchIndex.queued', 'Reindexing in background… (updates live)', locale)}
             </p>
           )}
 
@@ -232,7 +242,11 @@ export function SearchIndexSection() {
               data-testid="search-index-error"
               className="mt-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-xs font-medium text-hearth-ink"
             >
-              {actionError}
+              {t(
+                'searchIndex.triggerError',
+                'Could not start search reindex. Existing keyword search still works; try again.',
+                locale
+              )}
             </p>
           )}
         </>

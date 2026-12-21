@@ -1,6 +1,7 @@
 'use client';
 
 import { Link2 } from 'lucide-react';
+import { useLocale } from '@/components/common/LocaleProvider';
 import type { HostingOverviewDto, HostingParticipantDto } from '@/lib/api/hosting';
 import { cn } from '@/lib/utils';
 import { t, tWithVars } from '@/locales';
@@ -31,23 +32,31 @@ export function HostingOverviewParticipantsSection({
   onInvite,
   onGuestAdded,
 }: HostingOverviewParticipantsSectionProps) {
+  const { locale } = useLocale();
+
   return (
     <div data-testid="hosting-at-the-table">
       <h4 className="font-heading text-sm font-extrabold text-ink-body">
-        {tWithVars('hostingHost.atTheTable', 'At the table ({{count}})', {
-          count: votersCount,
-        })}
+        {tWithVars(
+          'hostingHost.atTheTable',
+          'At the table ({{count}})',
+          {
+            count: votersCount,
+          },
+          locale
+        )}
       </h4>
       {votersCount > 0 && !isChosen && (
         <p className="mt-0.5 text-xs font-medium text-garden-ink">
           {notVotedCount === 0
-            ? t('hostingHost.everyoneVotedHint', 'Everyone has voted — ready to choose')
+            ? t('hostingHost.everyoneVotedHint', 'Everyone has voted — ready to choose', locale)
             : notVotedCount === 1
-              ? t('hostingHost.notVotedHintOne', "1 hasn't voted yet — share their link")
+              ? t('hostingHost.notVotedHintOne', "1 hasn't voted yet — share their link", locale)
               : tWithVars(
                   'hostingHost.notVotedHint',
                   "{{count}} haven't voted yet — share their links",
-                  { count: notVotedCount }
+                  { count: notVotedCount },
+                  locale
                 )}
         </p>
       )}
@@ -59,16 +68,21 @@ export function HostingOverviewParticipantsSection({
           const hasCollision =
             participant.kind === 'guest' && householdNamesLower.has(rawName.trim().toLowerCase());
           const shownName = hasCollision
-            ? tWithVars('hostingHost.guestCollisionTag', '{{name}} (guest)', {
-                name: rawName,
-              })
+            ? tWithVars(
+                'hostingHost.guestCollisionTag',
+                '{{name}} (guest)',
+                {
+                  name: rawName,
+                },
+                locale
+              )
             : rawName;
           const isVoted = participant.status === 'voted';
           const statusLabel = isVoted
-            ? t('hostingHost.statusVoted', 'Voted')
+            ? t('hostingHost.statusVoted', 'Voted', locale)
             : participant.status === 'opened'
-              ? t('hostingHost.statusOpened', 'Opened')
-              : t('hostingHost.statusNotYet', 'Not yet');
+              ? t('hostingHost.statusOpened', 'Opened', locale)
+              : t('hostingHost.statusNotYet', 'Not yet', locale);
 
           return (
             <li
@@ -82,15 +96,20 @@ export function HostingOverviewParticipantsSection({
                   {participant.kind === 'household' && (
                     <span className="font-medium text-ink-muted">
                       {' '}
-                      · {t('hostingHost.familyTag', 'Family')}
+                      · {t('hostingHost.familyTag', 'Family', locale)}
                     </span>
                   )}
                 </p>
                 {participant.addedByName && (
                   <p className="text-xs font-medium text-ink-muted">
-                    {tWithVars('hostingHost.plusOneVia', '+1 via {{name}}', {
-                      name: participant.addedByName,
-                    })}
+                    {tWithVars(
+                      'hostingHost.plusOneVia',
+                      '+1 via {{name}}',
+                      {
+                        name: participant.addedByName,
+                      },
+                      locale
+                    )}
                   </p>
                 )}
               </div>
@@ -108,9 +127,14 @@ export function HostingOverviewParticipantsSection({
                 type="button"
                 disabled={!canShare}
                 onClick={() => onInvite(participant, overview)}
-                aria-label={tWithVars('hostingHost.inviteAction', 'Invite {{name}}', {
-                  name: rawName,
-                })}
+                aria-label={tWithVars(
+                  'hostingHost.inviteAction',
+                  'Invite {{name}}',
+                  {
+                    name: rawName,
+                  },
+                  locale
+                )}
                 data-testid={`hosting-invite-button-${pid}`}
                 className={cn(
                   'flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body',
