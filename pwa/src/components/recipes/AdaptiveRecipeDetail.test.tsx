@@ -9,6 +9,7 @@ import { RecipesListView } from '@/app/(app)/recipes/experience/RecipesListView'
 import { RecipeDetailToolbar } from './detail/RecipeDetailToolbar';
 import { RecipeDetailHeroAndHeader } from './detail/RecipeDetailHeroAndHeader';
 import { RecipeDetailReadingBody } from './detail/RecipeDetailReadingBody';
+import { RecipeAiUpgradeActions } from './detail/RecipeAiUpgradeActions';
 import { RecipeEditorMetadataFields } from './detail/RecipeEditorMetadataFields';
 import { RecipeImportIssueSheet } from './RecipeImportIssueSheet';
 import { RecipeImportIssueReasonObject } from '@/lib/api/generated/models/index';
@@ -450,5 +451,51 @@ describe('Adaptive Recipe Detail & Placeholder Cards', () => {
         note: 'Duplicate of grandma soup',
       })
     );
+  });
+
+  it('hides RecipeAiUpgradeActions when a recipe is fully processed, indexed, and vector-embedded', () => {
+    const completeRecipe: Recipe = {
+      ...baseRecipe,
+      mealTypes: null,
+      cuisineType: null,
+      servings: 2,
+      heroSource: 'none',
+      sourceUrl: 'https://example.test/soup',
+      indexStatus: 'ready',
+      embeddingStatus: 'ready',
+      ingredientLines: [
+        {
+          id: 'ing-1',
+          rawText: '2 cups broth',
+          amount: 2,
+          unit: { id: 'cup', display: 'cups', singular: 'cup', plural: 'cups' },
+          food: { id: 'broth', name: 'broth', canonicalName: 'broth' },
+          preparation: null,
+          notes: null,
+          optional: false,
+          annotations: [],
+          marginalia: null,
+        } as unknown as NonNullable<Recipe['ingredientLines']>[number],
+      ],
+      instructionSections: [
+        {
+          id: 'sec-1',
+          name: null,
+          steps: [{ id: 'step-1', text: 'Simmer for 20 minutes.' }],
+        },
+      ],
+    };
+
+    render(
+      <RecipeAiUpgradeActions
+        recipe={completeRecipe}
+        isAiFilling={false}
+        aiFillFeedback={null}
+        onFillMissing={vi.fn()}
+        onRereadOriginal={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByTestId('recipe-ai-upgrade-actions')).not.toBeInTheDocument();
   });
 });

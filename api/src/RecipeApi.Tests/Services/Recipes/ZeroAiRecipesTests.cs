@@ -501,4 +501,41 @@ public sealed class ZeroAiRecipesTests
         Assert.True(fillDto.Queued);
         Assert.Equal(created.Id, fillDto.RecipeId);
     }
+
+    [Fact]
+    public async Task GetRecipeDetail_ProjectsSearchDocumentIndexAndEmbeddingStatus()
+    {
+        await using var host = await AiBatchTestHost.CreateAsync();
+        using var client = await CreateMemberClientAsync(host);
+
+        var createResp = await client.PostAsJsonAsync("/api/recipes/manual", new CreateManualRecipeDto
+        {
+            Name = "Indexed & Embedded Soup",
+            Description = "Warm soup",
+            TotalTime = "PT30M",
+            CuisineType = "French",
+            MealTypes = ["Supper"],
+            Servings = 4
+        }, WebJson);
+        createResp.EnsureSuccessStatusCode();
+        var created = (await createResp.Content.ReadFromJsonAsync<JsonElement>(WebJson))
+            .GetProperty("recipe").Deserialize<RecipeDto>(WebJson)!;
+
+        await host.InScopeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<RecipeDbContext>();
+            var doc = await db.RecipeSearchDocuments.SingleAsync(d => d.RecipeId == created.Id);
+            doc.IndexStatus = "ready";
+            doc.EmbeddingStatus = "ready";
+            await db.SaveChangesAsync();
+        });
+
+        var detailResp = await client.GetAsync($"/api/recipes/{created.Id}");
+        detailResp.EnsureSuccessStatusCode();
+        var detail = (await detailResp.Content.ReadFromJsonAsync<JsonElement>(WebJson))
+            .GetProperty("recipe").Deserialize<RecipeDto>(WebJson)!;
+
+        Assert.Equal("ready", detail.IndexStatus);
+        Assert.Equal("ready", detail.EmbeddingStatus);
+    }
 }

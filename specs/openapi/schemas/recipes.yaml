@@ -280,6 +280,14 @@
       properties:
         id: { type: string, format: uuid }
         isReady: { type: boolean }
+        indexStatus:
+          type: [string, 'null']
+          enum: [pending, indexing, ready, failed]
+          description: Lexical search index status from the recipe search document, populated on detail responses.
+        embeddingStatus:
+          type: [string, 'null']
+          enum: [pending, indexing, ready, failed]
+          description: Vector embedding status from the recipe search document, populated on detail responses.
         name: { type: [string, 'null'] }
         description: { type: [string, 'null'] }
         imageUrl: { type: [string, 'null'], example: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c' }

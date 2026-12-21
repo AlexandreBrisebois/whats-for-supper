@@ -15,6 +15,20 @@ export interface RecipeAiUpgradeActionsProps {
   onRereadOriginal: () => Promise<void>;
 }
 
+function isRecipeFullyProcessedAndIndexed(recipe: Recipe): boolean {
+  if (!recipe.isReady || recipe.indexStatus !== 'ready' || recipe.embeddingStatus !== 'ready') {
+    return false;
+  }
+
+  const hasIngredients =
+    (recipe.ingredientLines?.length ?? 0) > 0 || (recipe.ingredients?.length ?? 0) > 0;
+  const hasInstructions =
+    (recipe.instructionSections?.some((section) => (section.steps?.length ?? 0) > 0) ?? false) ||
+    (Array.isArray(recipe.recipeInstructions) && recipe.recipeInstructions.length > 0);
+
+  return Boolean(recipe.name?.trim()) && hasIngredients && hasInstructions;
+}
+
 export function RecipeAiUpgradeActions({
   recipe,
   isAiFilling,
@@ -27,6 +41,10 @@ export function RecipeAiUpgradeActions({
   const [confirmingReread, setConfirmingReread] = useState(false);
 
   if (aiStatus !== 'active' || mode !== false) {
+    return null;
+  }
+
+  if (isRecipeFullyProcessedAndIndexed(recipe) && !isAiFilling && aiFillFeedback === null) {
     return null;
   }
 

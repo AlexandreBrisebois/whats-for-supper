@@ -34,6 +34,8 @@ export interface Recipe {
   heroSource?: 'none' | 'user' | 'ai';
   sourceUrl?: string | null;
   isReady: boolean;
+  indexStatus?: 'pending' | 'indexing' | 'ready' | 'failed' | null;
+  embeddingStatus?: 'pending' | 'indexing' | 'ready' | 'failed' | null;
   cuisineType?: string | null;
   mealTypes?: UpdateRecipeDto_mealTypes[] | null;
   importIssue?: RecipeImportIssue | null;

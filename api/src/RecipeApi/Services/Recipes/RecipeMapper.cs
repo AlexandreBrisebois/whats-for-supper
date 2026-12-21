@@ -102,8 +102,14 @@ public static class RecipeMapper
             var match = await DuplicateRecipeDetector.FindBestMatchAsync(db, recipe);
             suspectedDuplicateId = match?.RecipeId;
         }
+        var searchDoc = await db.RecipeSearchDocuments.AsNoTracking()
+            .Where(d => d.RecipeId == recipe.Id)
+            .Select(d => new { d.IndexStatus, d.EmbeddingStatus })
+            .SingleOrDefaultAsync();
         var dto = MapToDto(recipe);
         dto.ImportIssue = RecipeImportReportService.ToPublicDto(report, suspectedDuplicateId);
+        dto.IndexStatus = searchDoc?.IndexStatus;
+        dto.EmbeddingStatus = searchDoc?.EmbeddingStatus;
         return dto;
     }
 

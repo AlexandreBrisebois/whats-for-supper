@@ -117,6 +117,8 @@ export function mapToRecipe(dto: RecipeDto): Recipe {
           : 'none',
     sourceUrl: dto.sourceUrl ?? null,
     isReady: dto.isReady ?? false,
+    indexStatus: dto.indexStatus ?? null,
+    embeddingStatus: dto.embeddingStatus ?? null,
     cuisineType: dto.cuisineType ?? null,
     mealTypes: dto.mealTypes ?? null,
     importIssue: mapImportIssue(dto.importIssue),

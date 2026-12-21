@@ -100,6 +100,12 @@ public class RecipeDto
     [JsonPropertyName("isReady")]
     public bool IsReady { get; set; }
 
+    [JsonPropertyName("indexStatus")]
+    public string? IndexStatus { get; set; }
+
+    [JsonPropertyName("embeddingStatus")]
+    public string? EmbeddingStatus { get; set; }
+
     [JsonPropertyName("deletedAt")]
     public DateTimeOffset? DeletedAt { get; set; }
 }

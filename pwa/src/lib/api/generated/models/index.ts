@@ -7257,6 +7257,11 @@ export function deserializeIntoRecipeDto(
     description: (n) => {
       recipeDto.description = n.getStringValue();
     },
+    embeddingStatus: (n) => {
+      recipeDto.embeddingStatus = n.getEnumValue<RecipeDto_embeddingStatus>(
+        RecipeDto_embeddingStatusObject
+      );
+    },
     finishedDishIndex: (n) => {
       recipeDto.finishedDishIndex = n.getNumberValue() ?? -1;
     },
@@ -7284,6 +7289,9 @@ export function deserializeIntoRecipeDto(
     },
     inCooldown: (n) => {
       recipeDto.inCooldown = n.getBooleanValue();
+    },
+    indexStatus: (n) => {
+      recipeDto.indexStatus = n.getEnumValue<RecipeDto_indexStatus>(RecipeDto_indexStatusObject);
     },
     ingredientLines: (n) => {
       recipeDto.ingredientLines = n.getCollectionOfObjectValues<RecipeIngredientLine>(
@@ -11706,6 +11714,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    */
   description?: string | null;
   /**
+   * Vector embedding status from the recipe search document, populated on detail responses.
+   */
+  embeddingStatus?: RecipeDto_embeddingStatus | null;
+  /**
    * The finishedDishIndex property
    */
   finishedDishIndex?: number | null;
@@ -11737,6 +11749,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    * The inCooldown property
    */
   inCooldown?: boolean | null;
+  /**
+   * Lexical search index status from the recipe search document, populated on detail responses.
+   */
+  indexStatus?: RecipeDto_indexStatus | null;
   /**
    * The ingredientLines property
    */
@@ -11806,8 +11822,12 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    */
   voteCount?: number | null;
 }
+export type RecipeDto_embeddingStatus =
+  (typeof RecipeDto_embeddingStatusObject)[keyof typeof RecipeDto_embeddingStatusObject];
 export type RecipeDto_heroSource =
   (typeof RecipeDto_heroSourceObject)[keyof typeof RecipeDto_heroSourceObject];
+export type RecipeDto_indexStatus =
+  (typeof RecipeDto_indexStatusObject)[keyof typeof RecipeDto_indexStatusObject];
 export type RecipeDto_mealTypes =
   (typeof RecipeDto_mealTypesObject)[keyof typeof RecipeDto_mealTypesObject];
 export type RecipeDto_sourceType =
@@ -16280,6 +16300,7 @@ export function serializeRecipeDto(
   writer.writeStringValue('cuisineType', recipeDto.cuisineType);
   writer.writeDateValue('deletedAt', recipeDto.deletedAt);
   writer.writeStringValue('description', recipeDto.description);
+  writer.writeEnumValue<RecipeDto_embeddingStatus>('embeddingStatus', recipeDto.embeddingStatus);
   writer.writeNumberValue('finishedDishIndex', recipeDto.finishedDishIndex ?? -1);
   writer.writeEnumValue<RecipeDto_heroSource>(
     'heroSource',
@@ -16295,6 +16316,7 @@ export function serializeRecipeDto(
     serializeRecipeImportIssueDto
   );
   writer.writeBooleanValue('inCooldown', recipeDto.inCooldown);
+  writer.writeEnumValue<RecipeDto_indexStatus>('indexStatus', recipeDto.indexStatus);
   writer.writeCollectionOfObjectValues<RecipeIngredientLine>(
     'ingredientLines',
     recipeDto.ingredientLines,
@@ -19427,12 +19449,30 @@ export const RecipeAiFillRequestDto_processingPaceObject = {
     'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
 } as const;
 /**
+ * Vector embedding status from the recipe search document, populated on detail responses.
+ */
+export const RecipeDto_embeddingStatusObject = {
+  Pending: 'pending',
+  Indexing: 'indexing',
+  Ready: 'ready',
+  Failed: 'failed',
+} as const;
+/**
  * Origin of the saved hero cover. User-uploaded covers are protected from automatic AI overwrite.
  */
 export const RecipeDto_heroSourceObject = {
   None: 'none',
   User: 'user',
   Ai: 'ai',
+} as const;
+/**
+ * Lexical search index status from the recipe search document, populated on detail responses.
+ */
+export const RecipeDto_indexStatusObject = {
+  Pending: 'pending',
+  Indexing: 'indexing',
+  Ready: 'ready',
+  Failed: 'failed',
 } as const;
 export const RecipeDto_mealTypesObject = {
   Breakfast: 'Breakfast',
