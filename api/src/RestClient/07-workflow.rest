@@ -88,46 +88,10 @@ GET {{baseUrl}}/api/workflows/instances/{{reindexRecipe.response.body.$.data.ins
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### B2. START + AI — Regenerate the description
-# Steps: generate description → sync recipe → categorize recipe.
-# @name regenerateDescription
-POST {{baseUrl}}/api/workflows/recipe-description-regeneration/trigger
-Content-Type: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-{
-  "parameters": {
-    "recipeId": "{{recipeId}}"
-  }
-}
-
-### B2 check
-GET {{baseUrl}}/api/workflows/instances/{{regenerateDescription.response.body.$.data.instanceId}}
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
 ### B3. START + AI — Regenerate the hero image
 # Uses the recipe endpoint, which applies the demo-mode AI guard.
 # It does not return an instance ID. Use A1 to watch the job.
 POST {{baseUrl}}/api/recipes/{{recipeId}}/hero/regenerate
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-### B4. START + AI — Recategorize ingredients
-# Steps: categorize ingredients → mark recipe ready.
-# @name recategorizeIngredients
-POST {{baseUrl}}/api/workflows/recategorize-ingredients/trigger
-Content-Type: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-{
-  "parameters": {
-    "recipeId": "{{recipeId}}"
-  }
-}
-
-### B4 check
-GET {{baseUrl}}/api/workflows/instances/{{recategorizeIngredients.response.body.$.data.instanceId}}
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
@@ -176,7 +140,7 @@ X-Hearth-Secret: {{hearthSecret}}
 ### C2. START + AI — Vegetarian classification backfill
 # Classifies recipes that are not classified yet and skips the others.
 # Queues one B5 job per recipe, 25 recipes per batch.
-# After A1 shows no backfill left, run C3 and then C1.
+# After A1 shows no backfill left, run C1.
 # @name vegetarianBackfill
 POST {{baseUrl}}/api/workflows/vegetarian-classification-backfill/trigger
 Content-Type: application/json
@@ -188,21 +152,6 @@ X-Hearth-Secret: {{hearthSecret}}
 
 ### C2 check — result: total, classified, unknown, vegetarian, nonVegetarian, queued
 GET {{baseUrl}}/api/workflows/instances/{{vegetarianBackfill.response.body.$.data.instanceId}}
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-### C3. START — Vegetarian classification counts (no AI, changes nothing)
-# @name vegetarianStatus
-POST {{baseUrl}}/api/workflows/vegetarian-classification-status/trigger
-Content-Type: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-{
-  "parameters": {}
-}
-
-### C3 check — result: total, classified, unknown, vegetarian, nonVegetarian
-GET {{baseUrl}}/api/workflows/instances/{{vegetarianStatus.response.body.$.data.instanceId}}
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 

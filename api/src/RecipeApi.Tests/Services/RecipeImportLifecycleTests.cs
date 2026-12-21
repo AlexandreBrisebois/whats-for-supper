@@ -205,7 +205,6 @@ public class RecipeImportLifecycleTests
     [InlineData("recipe-import", "categorize_recipe")]
     [InlineData("url-import", "categorize_recipe")]
     [InlineData("goto-synthesis", "categorize_recipe")]
-    [InlineData("recategorize-ingredients", "categorize_ingredients")]
     public void CompletionWorkflow_ReachesRecipeReadyWithoutRetiredHealthProcessors(
         string workflowId,
         string expectedPredecessor)
@@ -262,7 +261,6 @@ public class RecipeImportLifecycleTests
 
     [Theory]
     [InlineData("goto-synthesis")]
-    [InlineData("recategorize-ingredients")]
     public void UnrelatedWorkflow_DoesNotMutateImportReport(string workflowId)
     {
         var definition = ReadWorkflow(workflowId);
