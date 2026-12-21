@@ -33,6 +33,14 @@ export interface RecipeInstructionsSectionProps {
   displayedProjection?: IngredientPreview | IngredientProjection;
 }
 
+const INITIAL_EMPTY_INSTRUCTIONS = [
+  {
+    clientId: 'initial-empty-section',
+    name: null,
+    steps: [{ clientId: 'initial-empty-step', text: '' }],
+  },
+];
+
 export function RecipeInstructionsSection({
   recipe,
   isEditing,
@@ -65,7 +73,12 @@ export function RecipeInstructionsSection({
         <div className="grid min-w-0 gap-4">
           {(() => {
             const currentInstructions = draftInstructions ?? originalInstructions(recipe);
-            const editableSections = instructionSections(currentInstructions);
+            const showInitialStep =
+              draftInstructions === undefined && currentInstructions.length === 0;
+            const displayInstructions = showInitialStep
+              ? INITIAL_EMPTY_INSTRUCTIONS
+              : currentInstructions;
+            const editableSections = instructionSections(displayInstructions);
             return (
               <>
                 {editableSections.map((section) => (
@@ -93,7 +106,7 @@ export function RecipeInstructionsSection({
                           onChange={(event) =>
                             setDraftInstructions(
                               changeInstructionSectionName(
-                                currentInstructions,
+                                displayInstructions,
                                 section.sectionIndex,
                                 event.target.value
                               )
@@ -118,7 +131,7 @@ export function RecipeInstructionsSection({
                         })}
                         onClick={() =>
                           setDraftInstructions(
-                            removeInstructionSection(currentInstructions, section.sectionIndex)
+                            removeInstructionSection(displayInstructions, section.sectionIndex)
                           )
                         }
                         className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition hover:bg-charcoal/5 hover:text-ink-body disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
@@ -149,7 +162,7 @@ export function RecipeInstructionsSection({
                             })}
                             onClick={() =>
                               setDraftInstructions(
-                                changeInstruction(currentInstructions, row.path, null)
+                                changeInstruction(displayInstructions, row.path, null)
                               )
                             }
                             className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-icon-affordance transition hover:bg-charcoal/5 hover:text-ink-body disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
@@ -165,7 +178,7 @@ export function RecipeInstructionsSection({
                           value={row.text}
                           onChange={(event) =>
                             setDraftInstructions(
-                              changeInstruction(currentInstructions, row.path, event.target.value)
+                              changeInstruction(displayInstructions, row.path, event.target.value)
                             )
                           }
                           className="min-w-0 w-full rounded-2xl border border-chrome-line bg-white p-3 text-base text-ink-body"
@@ -191,7 +204,7 @@ export function RecipeInstructionsSection({
                       }
                       onClick={() =>
                         setDraftInstructions(
-                          addInstruction(currentInstructions, section.sectionIndex)
+                          addInstruction(displayInstructions, section.sectionIndex)
                         )
                       }
                       className="rounded-xl border-chrome-line px-4 text-sm font-semibold text-ink-body hover:bg-cream"
@@ -218,7 +231,13 @@ export function RecipeInstructionsSection({
                   size="md"
                   data-testid="recipe-add-section"
                   disabled={isSavingRecipe}
-                  onClick={() => setDraftInstructions(addInstructionSection(currentInstructions))}
+                  onClick={() =>
+                    setDraftInstructions(
+                      addInstructionSection(
+                        showInitialStep ? currentInstructions : displayInstructions
+                      )
+                    )
+                  }
                   className="rounded-xl border-chrome-line px-4 text-sm font-semibold text-ink-body hover:bg-cream"
                 >
                   {t('recipes.addSection', 'Add section')}

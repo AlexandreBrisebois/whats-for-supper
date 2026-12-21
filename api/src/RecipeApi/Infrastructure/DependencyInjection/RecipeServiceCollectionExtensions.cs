@@ -1,5 +1,6 @@
 using RecipeApi.Data;
 using RecipeApi.Services;
+using RecipeApi.Services.Ai;
 using RecipeApi.Services.Captures;
 using RecipeApi.Services.Categorization;
 using RecipeApi.Services.ImportReports;
@@ -11,8 +12,13 @@ public static class RecipeServiceCollectionExtensions
 {
     public static IServiceCollection AddRecipeServices(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHttpClient();
         services.AddScoped<RecipeRepository>();
         services.AddScoped<RecipeImportAndStatusService>();
+        services.AddScoped<ManualRecipeCreationService>();
+        services.AddScoped<UserRecipeHeroService>();
+        services.AddScoped<ZeroAiUrlRecipeExtractor>();
+        services.AddScoped<RecipeAiFillService>();
         services.AddScoped<RecipeQueryService>();
         services.AddScoped<RecipeShareBundleService>();
         services.AddScoped<RecipeMutationService>();
@@ -37,7 +43,8 @@ public static class RecipeServiceCollectionExtensions
             sp.GetService<IWorkflowOrchestrator>(),
             sp.GetService<ILogger<RecipeImportReportService>>(),
             sp.GetRequiredService<SuspectedDuplicateReportService>(),
-            sp.GetRequiredService<RecipeImportReportLifecycleService>()));
+            sp.GetRequiredService<RecipeImportReportLifecycleService>(),
+            sp.GetService<IAiCapabilityService>()));
         services.AddScoped<RecipeImportBulkService>();
         services.AddScoped<FoodVocabularyStore>();
         services.AddScoped<FoodVocabularySeeder>();

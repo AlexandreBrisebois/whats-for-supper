@@ -33,6 +33,7 @@ public class SseEventContractTests
         "grocery_extras_updated",
         "hosting_updated",
         "hero_updated",
+        "ai_status_changed",
     };
 
     [Fact]
@@ -200,6 +201,10 @@ public class SseEventContractTests
                 p => p.PublishWeekUpdatedWithoutVotingRefreshAsync(scheduleDto),
                 "week_updated",
                 ["schedule"]),
+            (nameof(IScheduleEventPublisher.PublishAiStatusChangedAsync),
+                p => p.PublishAiStatusChangedAsync("paused", "limit_reached"),
+                "ai_status_changed",
+                ["aiStatus", "aiPausedReason"]),
         };
 
         var interfaceMethods = typeof(IScheduleEventPublisher)

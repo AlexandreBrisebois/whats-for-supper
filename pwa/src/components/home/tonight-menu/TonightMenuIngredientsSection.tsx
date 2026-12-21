@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { FlatIngredientChecklist } from '@/components/cooking/IngredientChecklistRow';
 import type { IngredientContext } from '@/lib/api/recipes';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useDishChecklist } from './useDishChecklist';
 import { useDishIngredientProjection } from './useDishIngredientProjection';
 
@@ -21,6 +22,7 @@ export function TonightMenuIngredientsSection({
   ingredients,
   ingredientContext,
 }: TonightMenuIngredientsSectionProps) {
+  const { locale } = useLocale();
   const detailsId = useId();
   const [disclosure, setDisclosure] = useState({ recipeId, expanded: false });
   if (disclosure.recipeId !== recipeId) {
@@ -56,8 +58,8 @@ export function TonightMenuIngredientsSection({
       >
         <span className="min-w-0 break-words">
           {expanded
-            ? t('home.hideIngredients', 'Hide ingredients')
-            : t('home.viewIngredients', 'View ingredients')}
+            ? t('home.hideIngredients', 'Hide ingredients', locale)
+            : t('home.viewIngredients', 'View ingredients', locale)}
         </span>
         {readyLabel && (
           <span
@@ -85,9 +87,9 @@ export function TonightMenuIngredientsSection({
                 className="text-base font-semibold text-ink-body"
                 data-testid="ingredients-info-title"
               >
-                {t('home.ingredientsAndInfo', 'Ingredients & info')}
+                {t('home.ingredientsAndInfo', 'Ingredients & info', locale)}
                 {projection?.targetServings != null &&
-                  ` · ${tWithVars('recipes.portionCount', '{{count}} portions', { count: projection.targetServings })}`}
+                  ` · ${tWithVars('recipes.portionCount', '{{count}} portions', { count: projection.targetServings }, locale)}`}
               </h4>
               <Sparkles size={16} className="shrink-0 text-sunlight-ink" aria-hidden="true" />
             </div>
@@ -99,7 +101,7 @@ export function TonightMenuIngredientsSection({
 
             {datedReading && !projection && !projectionError && (
               <p role="status" className="mb-4 text-sm text-ink-muted">
-                {t('recipes.projectionLoading', 'Loading ingredients for this date…')}
+                {t('recipes.projectionLoading', 'Loading ingredients for this date…', locale)}
               </p>
             )}
             {projectionError && (
@@ -108,7 +110,11 @@ export function TonightMenuIngredientsSection({
                 className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-ink-body"
               >
                 <p className="min-w-0 flex-1 font-semibold">
-                  {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}
+                  {t(
+                    'recipes.projectionFailed',
+                    'Could not confirm ingredients for this supper.',
+                    locale
+                  )}
                 </p>
                 {ingredientContext && (
                   <button
@@ -117,7 +123,7 @@ export function TonightMenuIngredientsSection({
                     className="min-h-12 min-w-12 rounded-xl bg-hearth-fill px-4 py-2 text-sm font-semibold text-cream-100 hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     onClick={() => reloadProjection.current()}
                   >
-                    {t('common.retry', 'Retry')}
+                    {t('common.retry', 'Retry', locale)}
                   </button>
                 )}
               </div>
@@ -126,7 +132,8 @@ export function TonightMenuIngredientsSection({
               <p className="mb-4 text-sm text-ink-muted">
                 {t(
                   'recipes.projectionReview',
-                  'Some amounts need review. Consult the original recipe.'
+                  'Some amounts need review. Consult the original recipe.',
+                  locale
                 )}
               </p>
             )}
@@ -136,7 +143,7 @@ export function TonightMenuIngredientsSection({
               )}
               {items.length === 0 && (!datedReading || projection) && (
                 <span className="text-sm text-ink-muted italic">
-                  {t('home.noIngredients', 'No ingredients listed')}
+                  {t('home.noIngredients', 'No ingredients listed', locale)}
                 </span>
               )}
             </div>

@@ -555,7 +555,7 @@
         schema: { type: string, format: uuid }
     get:
       summary: Export a Zero-PII / Zero-AI portable recipe bundle (wfs-share 2.0)
-      description: Reads one coherent saved recipe, strict Boundary 1 Schema.org v3 JSON-LD (recipeJson), search index sidecar, ingredient categories, and selected media snapshot. Household PII is scrubbed and delivered as .txt (text/plain) for Android native share targets. A pending file publication must be reconciled before export.
+      description: Reads one coherent saved recipe, strict Boundary 1 Schema.org v3 JSON-LD (recipeJson), search index sidecar, ingredient categories, optional hero image (null when absent), and selected original media snapshot. Household PII is scrubbed and delivered as .txt (text/plain) for Android native share targets. A pending file publication must be reconciled before export.
       operationId: exportRecipeShareBundle
       security: [{ FamilyMemberId: [] }]
       responses:
@@ -866,6 +866,45 @@
           description: Hero image unchanged for the supplied If-None-Match ETag
         '404':
           description: Hero image not found
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Upload a user-owned finished dish hero photo without AI
+      operationId: uploadUserRecipeHero
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '400': { description: Invalid or empty image file }
+        '404': { description: Recipe not found }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: User hero saved and protected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/UserHeroUploadResponseDto' }
 
   /api/recipes/{id}/originals:
     parameters:
@@ -1038,3 +1077,68 @@
                 cuisines:
                   promoted: []
                   all: []
+
+  /api/recipes/manual:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Create a ready recipe manually without AI
+      operationId: createManualRecipe
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateManualRecipeDto' }
+      responses:
+        '400': { description: Invalid recipe payload or missing name }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '201':
+          description: Created ready recipe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeDetailResponse' }
+
+  /api/recipes/{id}/ai-fill:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Fill missing details or re-read from original using AI
+      operationId: aiFillRecipe
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeAiFillRequestDto' }
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '404': { description: Recipe not found }
+        '409': { description: AI capability is not active or recipe lacks source data for re-read }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: AI fill or re-read queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/RecipeAiFillResponseDto' }

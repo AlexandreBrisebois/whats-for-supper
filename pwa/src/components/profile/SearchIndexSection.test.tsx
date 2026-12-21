@@ -17,10 +17,12 @@ vi.mock('@/locales', () => ({
     fallback.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => String(vars[key])),
 }));
 
+import { useAiCapabilityStore } from '@/components/ai/AiCapabilityProvider';
 import { SearchIndexSection } from './SearchIndexSection';
 
 describe('SearchIndexSection', () => {
   beforeEach(() => {
+    useAiCapabilityStore.getState().setAiCapability('active', null);
     getSearchIndexStatus.mockReset().mockResolvedValue({
       totalReadyRecipes: 145,
       searchableRecipes: 142,
@@ -87,5 +89,49 @@ describe('SearchIndexSection', () => {
     render(<SearchIndexSection />);
     await screen.findByText('12 of 12 searchable');
     expect(screen.getByTestId('search-index-demo-note')).toBeVisible();
+    expect(screen.queryByTestId('search-index-missing-btn')).not.toBeInTheDocument();
+  });
+
+  it('hides the refresh button when AI is unconfigured and all recipes are keyword-searchable', async () => {
+    useAiCapabilityStore.getState().setAiCapability('unconfigured', null);
+    getSearchIndexStatus.mockResolvedValueOnce({
+      totalReadyRecipes: 277,
+      searchableRecipes: 277,
+      enrichedRecipes: 271,
+      activeIndexingJobs: 0,
+      demoMode: false,
+    });
+    render(<SearchIndexSection />);
+    await screen.findByText('277 of 277 searchable');
+    expect(screen.getByText('271 smart-search · 6 keyword-only · 0 not indexed')).toBeVisible();
+    expect(screen.queryByTestId('search-index-missing-btn')).not.toBeInTheDocument();
+  });
+
+  it('shows only the not-indexed count on the refresh button when AI is unconfigured and recipes need keyword indexing', async () => {
+    useAiCapabilityStore.getState().setAiCapability('unconfigured', null);
+    getSearchIndexStatus.mockResolvedValueOnce({
+      totalReadyRecipes: 277,
+      searchableRecipes: 274,
+      enrichedRecipes: 271,
+      activeIndexingJobs: 0,
+      demoMode: false,
+    });
+    render(<SearchIndexSection />);
+    const missingBtn = await screen.findByRole('button', { name: 'Index missing recipes (3)' });
+    expect(missingBtn).toBeVisible();
+  });
+
+  it('hides the refresh button when AI is active and all recipes are smart-search enriched', async () => {
+    useAiCapabilityStore.getState().setAiCapability('active', null);
+    getSearchIndexStatus.mockResolvedValueOnce({
+      totalReadyRecipes: 145,
+      searchableRecipes: 145,
+      enrichedRecipes: 145,
+      activeIndexingJobs: 0,
+      demoMode: false,
+    });
+    render(<SearchIndexSection />);
+    await screen.findByText('145 of 145 searchable');
+    expect(screen.queryByTestId('search-index-missing-btn')).not.toBeInTheDocument();
   });
 });

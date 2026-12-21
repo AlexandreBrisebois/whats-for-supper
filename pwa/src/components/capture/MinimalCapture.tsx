@@ -1,7 +1,10 @@
 'use client';
 
 import { Globe, Image as ImageIcon } from 'lucide-react';
+import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
+import { useDemoMode } from '@/components/demo/DemoModeProvider';
 import { RecipeDetailSheet } from '@/components/recipes/RecipeDetailSheet';
+import { ManualCaptureWorkspace } from './manual/ManualCaptureWorkspace';
 import { t } from '@/locales';
 import {
   useMinimalCaptureController,
@@ -15,8 +18,20 @@ import { CaptureSaveDock } from './minimal/CaptureSaveDock';
 
 export default function MinimalCapture(props: MinimalCaptureProps) {
   const preparedOnly = props.preparedOnly ?? false;
+  const { mode } = useDemoMode();
+  const { aiStatus } = useAiCapability();
   const ctrl = useMinimalCaptureController(props);
   const { locale, ids, refs } = ctrl;
+
+  if (!preparedOnly && mode === false && aiStatus !== 'active') {
+    return (
+      <ManualCaptureWorkspace
+        initialUrl={props.initialUrl}
+        initialReturnTo={props.initialReturnTo}
+        intent={props.intent}
+      />
+    );
+  }
 
   if (ctrl.parsedBundle) {
     return (

@@ -46,6 +46,7 @@ export function useRecipeInlineEditor({
   const [draftCuisineType, setDraftCuisineType] = useState('');
   const [draftTotalTime, setDraftTotalTime] = useState('');
   const [draftMealTypes, setDraftMealTypes] = useState<UpdateRecipeDto_mealTypes[]>([]);
+  const [draftIsVegetarian, setDraftIsVegetarian] = useState(false);
 
   const [isSavingRecipe, setIsSavingRecipe] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -101,11 +102,13 @@ export function useRecipeInlineEditor({
     reconciliation.resetReconciliationSession(source);
     setDraftServings(source.servings == null ? '' : String(source.servings));
     setIngredientDrafts((source.ingredientLines ?? []).map(ingredientDraft));
-    setDraftInstructions(originalInstructions(source));
+    const initialInstructions = originalInstructions(source);
+    setDraftInstructions(initialInstructions.length > 0 ? initialInstructions : undefined);
     setDraftName(source.name);
     setDraftDescription(source.description ?? '');
     setDraftCuisineType(source.cuisineType ?? '');
     setDraftMealTypes(resolveMealTypes(source));
+    setDraftIsVegetarian(Boolean(source.isVegetarian));
     setEditError(null);
   };
 
@@ -178,6 +181,7 @@ export function useRecipeInlineEditor({
       name: draftName.trim(),
       description: draftDescription.trim(),
       mealTypes: draftMealTypes,
+      isVegetarian: draftIsVegetarian,
     };
 
     setIsSavingRecipe(true);
@@ -199,6 +203,7 @@ export function useRecipeInlineEditor({
           : {}),
         ...(cuisineUpdate === undefined ? {} : { cuisineType: cuisineUpdate }),
         mealTypes: nextRecipe.mealTypes ?? [],
+        isVegetarian: draftIsVegetarian,
       });
       if (saveVisitRef.current !== savingVisit) return;
       if (!saved) throw new Error('Authoritative saved recipe is absent.');
@@ -230,6 +235,8 @@ export function useRecipeInlineEditor({
     setDraftCuisineType,
     draftMealTypes,
     setDraftMealTypes,
+    draftIsVegetarian,
+    setDraftIsVegetarian,
     ingredientDrafts,
     setIngredientDrafts,
     draftInstructions,

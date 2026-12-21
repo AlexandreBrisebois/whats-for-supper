@@ -10,8 +10,13 @@ for (const route of ['/welcome', '/profile']) {
     await page
       .context()
       .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: baseURL! }]);
-    await page.addInitScript(() => localStorage.setItem('locale', 'fr'));
-    await page.goto(route);
+    if (route === '/profile') {
+      await page.goto(route);
+      await page.getByTestId('locale-btn-fr').click();
+    } else {
+      await page.addInitScript(() => localStorage.setItem('locale', 'fr'));
+      await page.goto(route);
+    }
     await expect
       .poll(async () => (await page.context().cookies()).find((c) => c.name === 'locale')?.value)
       .toBe('fr');

@@ -192,6 +192,58 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
     return route.fallback();
   });
 
+  await page.route('**/api/settings/ai-status', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    return ctx.fulfill(route, {
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          aiStatus: ctx.aiStatus,
+          aiPausedReason: ctx.aiPausedReason,
+          checkedAt: FIXED_E2E_TIMESTAMP,
+        },
+      }),
+    });
+  });
+
+  await page.route('**/api/settings/ai-status/check', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const extendedOptions = ctx.recoveryOptions as typeof ctx.recoveryOptions & {
+      aiCheckNextStatus?: 'unconfigured' | 'paused' | 'active';
+    };
+    const nextStatus = extendedOptions.aiCheckNextStatus ?? 'active';
+    ctx.aiStatus = nextStatus;
+    ctx.aiPausedReason = nextStatus === 'paused' ? (ctx.aiPausedReason ?? 'limit_reached') : null;
+    return ctx.fulfill(route, {
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          aiStatus: ctx.aiStatus,
+          aiPausedReason: ctx.aiPausedReason,
+          checkedAt: FIXED_E2E_TIMESTAMP,
+        },
+      }),
+    });
+  });
+
+  await page.route('**/api/settings/ai-status/fill-unfinished', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    if (ctx.aiStatus !== 'active') {
+      return ctx.fulfill(route, {
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Automatic recipe reading is currently unavailable.' }),
+      });
+    }
+    return ctx.fulfill(route, {
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { queuedCount: 2 } }),
+    });
+  });
+
   await page.route('**/api/captures/activity', async (route) => {
     if (route.request().method() !== 'GET') {
       await route.fallback();

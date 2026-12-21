@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 using RecipeApi.Services.ImportReports;
 
 namespace RecipeApi.Services;
@@ -19,6 +20,7 @@ public class RecipeImportReportService
     private readonly ILogger<RecipeImportReportService>? _logger;
     private readonly SuspectedDuplicateReportService _duplicateReports;
     private readonly RecipeImportReportLifecycleService _lifecycle;
+    private readonly IAiCapabilityService? _aiCapability;
 
     public RecipeImportReportService(IClock clock, RecipeDbContext db)
         : this(clock, db, null, null)
@@ -52,6 +54,18 @@ public class RecipeImportReportService
         ILogger<RecipeImportReportService>? logger,
         SuspectedDuplicateReportService duplicateReports,
         RecipeImportReportLifecycleService lifecycle)
+        : this(clock, db, orchestrator, logger, duplicateReports, lifecycle, null)
+    {
+    }
+
+    public RecipeImportReportService(
+        IClock clock,
+        RecipeDbContext db,
+        IWorkflowOrchestrator? orchestrator,
+        ILogger<RecipeImportReportService>? logger,
+        SuspectedDuplicateReportService duplicateReports,
+        RecipeImportReportLifecycleService lifecycle,
+        IAiCapabilityService? aiCapability)
     {
         _clock = clock;
         _db = db;
@@ -59,6 +73,7 @@ public class RecipeImportReportService
         _logger = logger;
         _duplicateReports = duplicateReports;
         _lifecycle = lifecycle;
+        _aiCapability = aiCapability;
     }
 
     internal static SemaphoreSlim GetRecipeLock(Guid recipeId) =>
@@ -86,13 +101,16 @@ public class RecipeImportReportService
             if (active && (!matchingPriorFeedback || materiallyChanged))
                 throw new RecipeImportReportActiveException("This report cannot change while re-import is active.");
 
+            var aiActive = _aiCapability?.IsActive ?? true;
+            var eligibleForAiRepair = aiActive && RecipeImportReportMapper.IsEligible(recipe, reasons, note);
+
             if (report is not null && !materiallyChanged && !active &&
                 (report.Status == RecipeImportReportStatus.ReadyToReview && report.RepairIntentId is null
-                    || !RecipeImportReportMapper.IsEligible(recipe, reasons, note)))
+                    || !eligibleForAiRepair))
                 return await ToSubmissionResponseAsync(recipe, report, false, null, false);
 
             RecipeRepairIntent? intent = null;
-            if (RecipeImportReportMapper.IsEligible(recipe, reasons, note) && !active && !matchingPriorFeedback)
+            if (eligibleForAiRepair && !active && !matchingPriorFeedback)
             {
                 if (!materiallyChanged && report?.RepairIntentId is Guid savedId)
                     intent = await _db.RecipeRepairIntents.AsNoTracking().SingleOrDefaultAsync(x => x.Id == savedId)
@@ -121,7 +139,7 @@ public class RecipeImportReportService
             await PersistAsync(recipeId, familyMemberId, reasons, note, intent?.Id);
             report = await _db.RecipeImportReports.SingleAsync(entry => entry.RecipeId == recipeId);
 
-            if (!RecipeImportReportMapper.IsEligible(recipe, reasons, note))
+            if (!eligibleForAiRepair)
                 return await ToSubmissionResponseAsync(recipe, report, false, null, false);
 
             if (active && matchingPriorFeedback)
@@ -173,6 +191,8 @@ public class RecipeImportReportService
 
     public async Task<int> ReconcilePendingAsync(CancellationToken ct = default)
     {
+        if (_aiCapability is { IsActive: false })
+            return 0;
         var candidates = await _db.RecipeImportReports.AsNoTracking()
             .Where(x => x.RepairIntentId != null && x.LastWorkflowInstanceId == null && x.Status == RecipeImportReportStatus.Reported)
             .Select(x => x.RecipeId).ToListAsync(ct);
@@ -277,7 +297,8 @@ public class RecipeImportReportService
         if (reasons.Distinct(StringComparer.Ordinal).Count() != reasons.Length)
             throw new ArgumentException("Import issue reasons must be unique.");
         var hasContentReason = reasons.Contains("ingredients") || reasons.Contains("steps");
-        if (hasContentReason && !reasons.Contains("duplicate") && !RecipeMapper.CanReimport(recipe))
+        var aiActive = _aiCapability?.IsActive ?? true;
+        if (hasContentReason && !reasons.Contains("duplicate") && aiActive && !RecipeMapper.CanReimport(recipe))
         {
             throw new RecipeImportReportIneligibleException(
                 "Ingredient and step issues can only be reported for recipes that can be re-imported.");

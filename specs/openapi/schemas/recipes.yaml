@@ -309,6 +309,11 @@
           nullable: true
         imageCount: { type: integer }
         finishedDishIndex: { type: integer, default: -1 }
+        heroSource:
+          type: string
+          enum: [none, user, ai]
+          default: none
+          description: Origin of the saved hero cover. User-uploaded covers are protected from automatic AI overwrite.
         addedBy: { type: [string, 'null'], format: uuid }
         servings:
           type: [integer, 'null']
@@ -605,3 +610,58 @@
           type: string
           enum: [lexical-only, hybrid, fallback-lexical, browse]
         nextCursor: { type: [string, 'null'] }
+
+    CreateManualRecipeDto:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: [string, 'null'] }
+        servings: { type: [integer, 'null'], minimum: 1 }
+        totalTime: { type: [string, 'null'] }
+        cuisineType: { type: [string, 'null'] }
+        mealTypes:
+          type: [array, 'null']
+          items:
+            type: string
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
+        isVegetarian: { type: [boolean, 'null'] }
+        rating: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        notes: { type: [string, 'null'] }
+        sourceUrl: { type: [string, 'null'] }
+        ingredients:
+          type: [array, 'null']
+          items: { type: string }
+        steps:
+          type: [array, 'null']
+          items: { type: string }
+
+    UserHeroUploadResponseDto:
+      type: object
+      required: [imageUrl, heroSource, etag, updatedAt]
+      properties:
+        imageUrl: { type: string }
+        heroSource: { type: string, enum: [user] }
+        etag: { type: string }
+        updatedAt: { type: string, format: date-time }
+
+    RecipeAiFillRequestDto:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [fill_missing, reread_original]
+        processingPace:
+          type: [string, 'null']
+          enum: [fast, economy, null]
+
+    RecipeAiFillResponseDto:
+      type: object
+      required: [queued, recipeId]
+      properties:
+        queued: { type: boolean }
+        recipeId: { type: string, format: uuid }
+        workflowInstanceId: { type: [string, 'null'], format: uuid }

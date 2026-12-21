@@ -167,8 +167,8 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
         </>
       )}
 
-      <CaptureActivityBar />
       <QuickCaptureTrigger />
+      <CaptureActivityBar />
 
       <HomeCommandOverlays
         showCooksMode={tonightActions.showCooksMode}

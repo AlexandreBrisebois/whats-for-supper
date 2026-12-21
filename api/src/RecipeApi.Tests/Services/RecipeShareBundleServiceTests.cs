@@ -189,7 +189,7 @@ public sealed class RecipeShareBundleServiceTests
     }
 
     [Fact]
-    public async Task ExportRecipeShareBundle_ThrowsWhenHeroImageMissing()
+    public async Task ExportRecipeShareBundle_ReturnsNullHeroWhenHeroImageMissing()
     {
         await using var db = CreateDb();
         var store = new InMemoryRecipeStore();
@@ -205,7 +205,8 @@ public sealed class RecipeShareBundleServiceTests
         await db.SaveChangesAsync();
 
         var service = CreateService(db, store);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ExportRecipeShareBundle(recipeId));
+        var bundle = await service.ExportRecipeShareBundle(recipeId);
+        Assert.Null(bundle.Hero);
     }
 
     [Fact]

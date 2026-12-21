@@ -4,6 +4,7 @@ import type { RefObject } from 'react';
 import type { IngredientContext, Recipe } from '@/lib/api/recipes';
 import type { useRecipeDetailController } from './useRecipeDetailController';
 import { RecipeDetailHeroAndHeader } from './RecipeDetailHeroAndHeader';
+import { RecipeAiUpgradeActions } from './RecipeAiUpgradeActions';
 import { RecipePortionsAndIngredientsSection } from './RecipePortionsAndIngredientsSection';
 import { RecipeInstructionsSection } from './RecipeInstructionsSection';
 import { RecipeNotesAndParticipationSection } from './RecipeNotesAndParticipationSection';
@@ -69,18 +70,22 @@ export function RecipeDetailReadingBody({
         heroRevision={actions.heroRevision}
         isHeroRefreshQueued={actions.isHeroRefreshQueued}
         isRequestingHeroRefresh={actions.isRequestingHeroRefresh}
+        isUploadingUserHero={actions.isUploadingUserHero}
         heroRegenerateError={actions.heroRegenerateError}
         readyTime={readyTime}
         shareError={actions.shareError}
         originalButtonRef={originalButtonRef}
         heroPhotoButtonRef={heroPhotoButtonRef}
         fileInputRef={actions.fileInputRef}
+        userHeroFileInputRef={actions.userHeroFileInputRef}
         onOpenOriginalPhotos={() => actions.setShowOriginals(true)}
         onOpenHeroPhoto={() => actions.setShowHeroPhoto(true)}
         onOpenIssueReview={importIssues.openIssueReview}
         onHeroRegenerate={() => void actions.handleHeroRegenerateClick()}
         onHeroCameraClick={actions.handleHeroCameraClick}
+        onUserHeroClick={actions.handleUserHeroClick}
         onFileChange={actions.handleFileChange}
+        onUserHeroFileChange={actions.handleUserHeroFileChange}
         editorMetadataProps={{
           isSavingRecipe: editor.isSavingRecipe,
           draftName: editor.draftName,
@@ -98,10 +103,22 @@ export function RecipeDetailReadingBody({
                 ? current.filter((value) => value !== mealType)
                 : [...current, mealType]
             ),
+          draftIsVegetarian: editor.draftIsVegetarian,
+          onToggleVegetarian: () => editor.setDraftIsVegetarian((prev) => !prev),
           draftDescription: editor.draftDescription,
           onDraftDescriptionChange: editor.setDraftDescription,
         }}
       />
+
+      {!isEditing && (
+        <RecipeAiUpgradeActions
+          recipe={recipe}
+          isAiFilling={actions.isAiFilling}
+          aiFillFeedback={actions.aiFillFeedback}
+          onFillMissing={actions.handleAiFillMissing}
+          onRereadOriginal={actions.handleAiRereadOriginal}
+        />
+      )}
 
       <div className="mb-5 grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <RecipePortionsAndIngredientsSection

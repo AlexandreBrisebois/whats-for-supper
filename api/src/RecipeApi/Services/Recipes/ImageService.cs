@@ -65,7 +65,7 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
 
     public async Task<HeroImage> ReplaceHeroImageAsync(Guid recipeId, byte[] generated, CancellationToken ct)
     {
-        var hero = new HeroImage(NormalizeHero(generated), "image/webp");
+        var hero = new HeroImage(NormalizeHeroBytes(generated), "image/webp");
         using (var master = new MemoryStream(generated))
             await recipeStore.SaveHeroMasterAsync(recipeId, Agents.RecipeAgentSupport.DetectImageMediaType(generated), master, ct);
         using var source = new MemoryStream(hero.Bytes);
@@ -73,9 +73,9 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
         return hero;
     }
 
-    private static byte[] NormalizeHero(byte[] generated)
+    public static byte[] NormalizeHeroBytes(byte[] raw)
     {
-        using var data = SKData.CreateCopy(generated);
+        using var data = SKData.CreateCopy(raw);
         using var codec = SKCodec.Create(data) ?? throw new InvalidDataException("The generated hero image could not be decoded.");
         var source = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var decoded = new SKBitmap(source);

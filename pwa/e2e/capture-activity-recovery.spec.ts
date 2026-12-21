@@ -317,13 +317,15 @@ test.describe('Home Capture Activity & Unified Recovery', () => {
 
       await page.goto('/profile');
       await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
-      const prefSave = page.waitForResponse(
-        (r) =>
-          r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
-          r.request().method() === 'PUT'
-      );
-      await page.getByTestId(`contrast-btn-${mode}`).click();
-      await prefSave;
+      if (mode === 'high') {
+        const prefSave = page.waitForResponse(
+          (r) =>
+            r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
+            r.request().method() === 'PUT'
+        );
+        await page.getByTestId('contrast-switch').click();
+        await prefSave;
+      }
 
       if (mode === 'high') {
         const langSave = page.waitForResponse(

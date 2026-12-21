@@ -56,6 +56,7 @@ CREATE TABLE recipes (
     updated_at timestamptz DEFAULT now() NOT NULL,
     last_cooked_date timestamptz,
     finished_dish_index integer DEFAULT -1 NOT NULL,
+    hero_source text DEFAULT 'none' NOT NULL,
     deleted_at timestamptz DEFAULT NULL,
     deleted_by uuid DEFAULT NULL,
     delete_note text DEFAULT NULL,
@@ -67,7 +68,8 @@ CREATE TABLE recipes (
     cook_time text,
     CONSTRAINT recipes_servings_check CHECK (servings IS NULL OR servings > 0),
     CONSTRAINT recipes_rating_check CHECK (rating >= 0 AND rating <= 3),
-    CONSTRAINT recipes_content_schema_version_check CHECK (content_schema_version IN (2, 3))
+    CONSTRAINT recipes_content_schema_version_check CHECK (content_schema_version IN (2, 3)),
+    CONSTRAINT recipes_hero_source_check CHECK (hero_source IN ('none', 'user', 'ai'))
 );
 
 COMMENT ON COLUMN recipes.is_vegetarian IS 'wfs-vegetarian-classification-nullable-v1';

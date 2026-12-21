@@ -10,6 +10,7 @@ import { TonightMenuIngredientsSection } from './tonight-menu/TonightMenuIngredi
 import { TonightSecondaryDishes } from './tonight-menu/TonightSecondaryDishes';
 import { t, tWithVars } from '@/locales';
 import { formatRecipeTime } from '@/lib/duration';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 interface TonightCardBaseProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -57,6 +58,7 @@ export function TonightMenuCard({
   onCookMode,
   onSkip,
 }: TonightMenuCardProps) {
+  const { locale } = useLocale();
   const otherDishes = dishes && dishes.length > 1 ? dishes.slice(1) : [];
   const headlinePrepDate = dishes?.[0]?.preparation?.preparedOn?.toString() ?? '';
   const firstUnpreparedRecipeId = dishes?.find((d) => !d.preparation)?.recipe.id ?? recipeId;
@@ -67,14 +69,19 @@ export function TonightMenuCard({
       <TonightCardBase className="flex flex-col p-6 [container-type:inline-size]">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-3 px-1">
           <h2 className="font-heading text-base font-medium text-ink-muted">
-            {t('home.tonightsMenu', "Tonight's menu")}
+            {t('home.tonightsMenu', "Tonight's menu", locale)}
           </h2>
           {formattedTime && (
             <span className="inline-flex max-w-full items-center gap-2 text-sm font-semibold text-hearth-ink bg-terracotta-50 px-3 py-2 rounded-full uppercase tracking-wide">
               <Clock size={14} aria-hidden="true" className="shrink-0" />
-              {tWithVars('common.readyIn', 'READY IN {{time}}', {
-                time: formattedTime,
-              })}
+              {tWithVars(
+                'common.readyIn',
+                'READY IN {{time}}',
+                {
+                  time: formattedTime,
+                },
+                locale
+              )}
             </span>
           )}
         </div>
@@ -95,16 +102,21 @@ export function TonightMenuCard({
             >
               <Users size={14} aria-hidden="true" className="shrink-0" />
               <span className="truncate">
-                {tWithVars('hostingHost.tonightHostingBadge', 'Hosting · {{title}}', {
-                  title: hostingTitle,
-                })}
+                {tWithVars(
+                  'hostingHost.tonightHostingBadge',
+                  'Hosting · {{title}}',
+                  {
+                    title: hostingTitle,
+                  },
+                  locale
+                )}
               </span>
             </p>
           )}
           <h3 className="font-heading text-[2rem] font-black text-ink-body leading-tight tracking-tight">
             {recipeName || (
               <span className="text-ink-muted italic text-xl">
-                {t('home.preparingRecipe', 'Preparing recipe…')}
+                {t('home.preparingRecipe', 'Preparing recipe…', locale)}
               </span>
             )}
           </h3>
@@ -113,9 +125,14 @@ export function TonightMenuCard({
               data-testid="tonight-headline-prepared"
               className="text-sm font-semibold text-garden-ink"
             >
-              {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
-                date: formatSupperPlanDate(headlinePrepDate),
-              })}
+              {tWithVars(
+                'cook.preparedOn',
+                'Prepared {{date}}',
+                {
+                  date: formatSupperPlanDate(headlinePrepDate),
+                },
+                locale
+              )}
             </p>
           )}
         </div>
@@ -127,7 +144,7 @@ export function TonightMenuCard({
           >
             <UtensilsCrossed size={16} aria-hidden="true" className="shrink-0" />
             <span className="text-base font-semibold leading-normal [overflow-wrap:normal]">
-              {t('home.cook', 'Cook')}
+              {t('home.cook', 'Cook', locale)}
             </span>
           </button>
           <button
@@ -137,7 +154,7 @@ export function TonightMenuCard({
           >
             <ArrowRightLeft size={16} aria-hidden="true" className="shrink-0" />
             <span className="min-w-0 text-base font-semibold leading-normal [overflow-wrap:normal]">
-              {t('home.changePlan', 'Change plan')}
+              {t('home.changePlan', 'Change plan', locale)}
             </span>
           </button>
         </div>

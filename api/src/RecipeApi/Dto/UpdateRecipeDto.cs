@@ -69,6 +69,9 @@ public class UpdateRecipeDto
     [JsonPropertyName("isDiscoverable")]
     public bool? IsDiscoverable { get; set; }
 
+    [JsonPropertyName("isVegetarian")]
+    public bool? IsVegetarian { get; set; }
+
     [JsonPropertyName("cuisineType")]
     public string? CuisineType { get; set; }
 

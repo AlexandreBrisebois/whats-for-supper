@@ -25,6 +25,7 @@ public static class PortableRecipeEnvelopeBuilder
             Description = recipe.Description,
             ImageCount = recipe.ImageCount,
             FinishedDishImageIndex = recipe.FinishedDishIndex,
+            HeroSource = recipe.HeroSource,
             IsSynthesized = recipe.IsSynthesized,
             AddedBy = null,
             Notes = includeNotes ? recipe.Notes : null,
@@ -198,7 +199,7 @@ public static class PortableRecipeEnvelopeBuilder
     public static RecipeShareBundleDto BuildShareBundle(
         Recipe recipe,
         StructuredRecipeContent? content,
-        SharedImageDto hero,
+        SharedImageDto? hero,
         List<SharedImageDto> originals,
         RecipeSearchDocument? searchDoc,
         IReadOnlyList<IngredientCategory> categories,

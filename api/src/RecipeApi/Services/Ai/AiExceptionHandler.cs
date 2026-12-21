@@ -1,5 +1,6 @@
 using System.ClientModel;
 using System.Text.Json;
+using Google.GenAI;
 using RecipeApi.Models.Ai;
 
 namespace RecipeApi.Services.Ai;
@@ -51,6 +52,11 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
                 }
             }
         }
+        else if (ex is ApiException apiEx)
+        {
+            detail.Provider = "Google.GenAI";
+            detail.StatusCode = apiEx.StatusCode;
+        }
         else if (ex is HttpRequestException hre)
         {
             detail.Provider = "Network/HTTP";
@@ -91,9 +97,19 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
 
     public bool IsTransient(Exception ex)
     {
+        if (AiCapabilityService.IsHardFailure(ex))
+        {
+            return false;
+        }
+
         if (ex is ClientResultException cre)
         {
             return cre.Status == 429 || cre.Status == 503;
+        }
+
+        if (ex is ApiException apiEx)
+        {
+            return apiEx.StatusCode == 429 || apiEx.StatusCode == 503;
         }
 
         if (ex is HttpRequestException hre)

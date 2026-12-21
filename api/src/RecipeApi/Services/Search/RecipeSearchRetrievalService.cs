@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services;
 
@@ -12,15 +13,49 @@ internal sealed record RecipeSearchRetrievalResult(
     long LexicalDurationMs,
     long SemanticAttemptDurationMs);
 
-public sealed class RecipeSearchRetrievalService(
-    RecipeDbContext db,
-    IEmbeddingProvider? embeddingProvider,
-    RecipeLexicalSearchRepository lexicalRepository,
-    RecipeSemanticSearchRepository? semanticRepository,
-    RecipeSearchRolloutOptions? rolloutOptions,
-    DemoModeOptions? demoMode)
+public sealed class RecipeSearchRetrievalService
 {
     private const int LexicalCandidateLimit = 50;
+
+    private readonly RecipeDbContext db;
+    private readonly IEmbeddingProvider? embeddingProvider;
+    private readonly RecipeLexicalSearchRepository lexicalRepository;
+    private readonly RecipeSemanticSearchRepository? semanticRepository;
+    private readonly RecipeSearchRolloutOptions? rolloutOptions;
+    private readonly DemoModeOptions? demoMode;
+    private readonly IAiCapabilityService? aiCapability;
+
+    internal Func<string, RecipeSearchFiltersDto?, CancellationToken, Task<List<RankedRecipe>>>? LexicalSearchOverride { get; set; }
+
+    public RecipeSearchRetrievalService(
+        RecipeDbContext db,
+        IEmbeddingProvider? embeddingProvider,
+        RecipeLexicalSearchRepository lexicalRepository,
+        RecipeSemanticSearchRepository? semanticRepository,
+        RecipeSearchRolloutOptions? rolloutOptions,
+        DemoModeOptions? demoMode)
+    {
+        this.db = db;
+        this.embeddingProvider = embeddingProvider;
+        this.lexicalRepository = lexicalRepository;
+        this.semanticRepository = semanticRepository;
+        this.rolloutOptions = rolloutOptions;
+        this.demoMode = demoMode;
+    }
+
+    [ActivatorUtilitiesConstructor]
+    public RecipeSearchRetrievalService(
+        RecipeDbContext db,
+        IEmbeddingProvider? embeddingProvider,
+        RecipeLexicalSearchRepository lexicalRepository,
+        RecipeSemanticSearchRepository? semanticRepository,
+        RecipeSearchRolloutOptions? rolloutOptions,
+        DemoModeOptions? demoMode,
+        IAiCapabilityService aiCapability)
+        : this(db, embeddingProvider, lexicalRepository, semanticRepository, rolloutOptions, demoMode)
+    {
+        this.aiCapability = aiCapability;
+    }
 
     internal string ConfigurationVersion => rolloutOptions?.ConfigurationVersion ?? "hybrid-search-v1";
 
@@ -50,7 +85,8 @@ public sealed class RecipeSearchRetrievalService(
             lexicalDurationMs = lexicalStopwatch.ElapsedMilliseconds;
         }
 
-        if (demoMode?.Enabled != true && embeddingProvider is not null && semanticRepository is not null && SemanticOptions.Enabled)
+        var aiActive = aiCapability?.IsActive ?? (embeddingProvider is GeminiEmbeddingProvider gep ? gep.IsAiActive : true);
+        if (demoMode?.Enabled != true && aiActive && embeddingProvider is not null && semanticRepository is not null && SemanticOptions.Enabled)
         {
             var semanticAttemptStopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
@@ -147,6 +183,11 @@ public sealed class RecipeSearchRetrievalService(
         Guid[]? gotoRecipeIds = null,
         bool prioritizeMultiTermMatches = true)
     {
+        if (LexicalSearchOverride is not null)
+        {
+            return await LexicalSearchOverride(query, filters, ct);
+        }
+
         var databaseCandidates = await lexicalRepository.SearchAsync(query, filters ?? new RecipeSearchFiltersDto(), LexicalCandidateLimit, excludedRecipeId, ct, gotoRecipeIds, prioritizeMultiTermMatches);
         var candidateIds = databaseCandidates.Select(candidate => candidate.RecipeId).ToArray();
         var recipesById = candidateIds.Length == 0

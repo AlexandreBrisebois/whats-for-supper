@@ -520,6 +520,11 @@ components:
           nullable: true
         imageCount: { type: integer }
         finishedDishIndex: { type: integer, default: -1 }
+        heroSource:
+          type: string
+          enum: [none, user, ai]
+          default: none
+          description: Origin of the saved hero cover. User-uploaded covers are protected from automatic AI overwrite.
         addedBy: { type: [string, 'null'], format: uuid }
         servings:
           type: [integer, 'null']
@@ -816,6 +821,61 @@ components:
           type: string
           enum: [lexical-only, hybrid, fallback-lexical, browse]
         nextCursor: { type: [string, 'null'] }
+
+    CreateManualRecipeDto:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: [string, 'null'] }
+        servings: { type: [integer, 'null'], minimum: 1 }
+        totalTime: { type: [string, 'null'] }
+        cuisineType: { type: [string, 'null'] }
+        mealTypes:
+          type: [array, 'null']
+          items:
+            type: string
+            enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
+        isVegetarian: { type: [boolean, 'null'] }
+        rating: { type: [integer, 'null'], minimum: 0, maximum: 3 }
+        notes: { type: [string, 'null'] }
+        sourceUrl: { type: [string, 'null'] }
+        ingredients:
+          type: [array, 'null']
+          items: { type: string }
+        steps:
+          type: [array, 'null']
+          items: { type: string }
+
+    UserHeroUploadResponseDto:
+      type: object
+      required: [imageUrl, heroSource, etag, updatedAt]
+      properties:
+        imageUrl: { type: string }
+        heroSource: { type: string, enum: [user] }
+        etag: { type: string }
+        updatedAt: { type: string, format: date-time }
+
+    RecipeAiFillRequestDto:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [fill_missing, reread_original]
+        processingPace:
+          type: [string, 'null']
+          enum: [fast, economy, null]
+
+    RecipeAiFillResponseDto:
+      type: object
+      required: [queued, recipeId]
+      properties:
+        queued: { type: boolean }
+        recipeId: { type: string, format: uuid }
+        workflowInstanceId: { type: [string, 'null'], format: uuid }
 
     # --- Schedule ---
     DeploymentCalendarContext:
@@ -1217,6 +1277,9 @@ components:
         isDiscoverable:
           type: [boolean, 'null']
           description: Human OFF remains off until explicit ON. ON requires supper suitability and clears effective cooldown until the next successful Dreaming pass. Omitted/null preserves intent.
+        isVegetarian:
+          type: [boolean, 'null']
+          description: Explicit vegetarian classification toggle; omitted or null preserves existing classification.
         cuisineType: { type: [string, 'null'] }
         mealTypes:
           type: [array, 'null']
@@ -1481,6 +1544,29 @@ components:
           type: string
           enum: [fast, economy]
 
+    AiStatus:
+      type: string
+      enum: [unconfigured, paused, active]
+      description: Runtime AI capability status, decoupled from demoMode.
+
+    AiPausedReason:
+      type: [string, 'null']
+      enum: [limit_reached, service_unavailable, null]
+
+    AiCapabilityStatusDto:
+      type: object
+      required: [aiStatus]
+      properties:
+        aiStatus: { $ref: '#/components/schemas/AiStatus' }
+        aiPausedReason: { $ref: '#/components/schemas/AiPausedReason' }
+        checkedAt: { type: [string, 'null'], format: date-time }
+
+    AiUnfinishedFillResponseDto:
+      type: object
+      required: [queuedCount]
+      properties:
+        queuedCount: { type: integer, minimum: 0 }
+
     # --- SSE Stream Events ---
     # Base discriminated union for all SSE event payloads.
     # EventSource delivers these as JSON in the `data:` field of each SSE frame.
@@ -1506,6 +1592,7 @@ components:
           grocery_extras_updated: '#/components/schemas/GroceryExtrasUpdatedEvent'
           discovery_nudge: '#/components/schemas/DiscoveryNudgeEvent'
           hosting_updated: '#/components/schemas/HostingUpdatedEvent'
+          ai_status_changed: '#/components/schemas/AiStatusChangedEvent'
       properties:
         type: { type: string }
 
@@ -1676,6 +1763,15 @@ components:
             weekStartDate: { type: string, format: date }
             revision: { type: [integer, 'null'], format: int64, minimum: 0 }
             occasionVersion: { type: integer, minimum: 1 }
+
+    AiStatusChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [aiStatus]
+          properties:
+            aiStatus: { $ref: '#/components/schemas/AiStatus' }
+            aiPausedReason: { $ref: '#/components/schemas/AiPausedReason' }
 
     # --- Health ---
     HealthCheckResponse:
@@ -2395,7 +2491,7 @@ components:
     BootstrapDto:
       type: object
       description: Atomic authenticated app-shell bootstrap payload.
-      required: [currentMemberId, familyMembers, featureFlags, demoMode, currentWeek, votingSession, captureActivity, activeGoto]
+      required: [currentMemberId, familyMembers, featureFlags, demoMode, aiStatus, currentWeek, votingSession, captureActivity, activeGoto]
       properties:
         currentMemberId:
           type: [string, 'null']
@@ -2410,6 +2506,10 @@ components:
         demoMode:
           type: boolean
           description: True when the API is running in resettable demo mode.
+        aiStatus:
+          $ref: '#/components/schemas/AiStatus'
+        aiPausedReason:
+          $ref: '#/components/schemas/AiPausedReason'
         currentWeek:
           $ref: '#/components/schemas/ScheduleDays'
         votingSession:
@@ -4180,7 +4280,7 @@ paths:
         schema: { type: string, format: uuid }
     get:
       summary: Export a Zero-PII / Zero-AI portable recipe bundle (wfs-share 2.0)
-      description: Reads one coherent saved recipe, strict Boundary 1 Schema.org v3 JSON-LD (recipeJson), search index sidecar, ingredient categories, and selected media snapshot. Household PII is scrubbed and delivered as .txt (text/plain) for Android native share targets. A pending file publication must be reconciled before export.
+      description: Reads one coherent saved recipe, strict Boundary 1 Schema.org v3 JSON-LD (recipeJson), search index sidecar, ingredient categories, optional hero image (null when absent), and selected original media snapshot. Household PII is scrubbed and delivered as .txt (text/plain) for Android native share targets. A pending file publication must be reconciled before export.
       operationId: exportRecipeShareBundle
       security: [{ FamilyMemberId: [] }]
       responses:
@@ -4491,6 +4591,45 @@ paths:
           description: Hero image unchanged for the supplied If-None-Match ETag
         '404':
           description: Hero image not found
+    put:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Upload a user-owned finished dish hero photo without AI
+      operationId: uploadUserRecipeHero
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '400': { description: Invalid or empty image file }
+        '404': { description: Recipe not found }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: User hero saved and protected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/UserHeroUploadResponseDto' }
 
   /api/recipes/{id}/originals:
     parameters:
@@ -4663,6 +4802,71 @@ paths:
                 cuisines:
                   promoted: []
                   all: []
+
+  /api/recipes/manual:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/DemoGeneration'
+      summary: Create a ready recipe manually without AI
+      operationId: createManualRecipe
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateManualRecipeDto' }
+      responses:
+        '400': { description: Invalid recipe payload or missing name }
+        '412':
+          description: Demo generation is absent or stale; refresh authoritative state without replaying the old write
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DemoResetRequiredError' }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '201':
+          description: Created ready recipe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeDetailResponse' }
+
+  /api/recipes/{id}/ai-fill:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Fill missing details or re-read from original using AI
+      operationId: aiFillRecipe
+      security: [{ FamilyMemberId: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecipeAiFillRequestDto' }
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '404': { description: Recipe not found }
+        '409': { description: AI capability is not active or recipe lacks source data for re-read }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: AI fill or re-read queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/RecipeAiFillResponseDto' }
 
   /api/schedule/servings:
     get:
@@ -6372,6 +6576,73 @@ paths:
                   message: 'Task reset successfully.'
         '404':
           description: Task not found
+
+  /api/settings/ai-status:
+    get:
+      summary: Get the current runtime AI capability status
+      operationId: getAiCapabilityStatus
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Current AI capability status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiCapabilityStatusDto' }
+
+  /api/settings/ai-status/check:
+    post:
+      summary: Manually check if paused AI capability is available again
+      operationId: checkAiCapabilityStatus
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Updated AI capability status after check
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiCapabilityStatusDto' }
+
+  /api/settings/ai-status/fill-unfinished:
+    post:
+      summary: Queue overnight AI gap-fill for unfinished recipes without overwriting user edits or user dish heroes
+      operationId: fillUnfinishedRecipes
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Unfinished recipes queued for overnight gap-fill
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiUnfinishedFillResponseDto' }
 
   /api/settings/capture-pace:
     get:

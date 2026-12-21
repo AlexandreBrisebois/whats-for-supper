@@ -1,4 +1,5 @@
 import { Share2, Star, UtensilsCrossed, X } from 'lucide-react';
+import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 import { ActionGearMenu } from '../ActionGearMenu';
 import { t } from '@/locales';
 import type { IngredientContext, PreviewPortions, Recipe } from '@/lib/api/recipes';
@@ -59,6 +60,7 @@ export function RecipeDetailToolbar({
   onOpenIssueReview,
   onCloseDetail,
 }: RecipeDetailToolbarProps) {
+  const { aiStatus } = useAiCapability();
   return (
     <>
       <div
@@ -121,24 +123,19 @@ export function RecipeDetailToolbar({
             </button>
           )}
 
-          {!isLoading &&
-            recipe &&
-            !isEditing &&
-            recipe.imageUrl &&
-            !recipe.imageUrl.includes('placeholder') &&
-            recipe.isReady && (
-              <button
-                type="button"
-                data-testid="recipe-share-btn"
-                aria-label={t('recipes.shareRecipe', 'Share recipe')}
-                title={t('recipes.shareRecipe', 'Share recipe')}
-                onClick={onShareRecipe}
-                disabled={isSharingRecipe}
-                className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-charcoal/5"
-              >
-                <Share2 size={14} />
-              </button>
-            )}
+          {!isLoading && recipe && !isEditing && recipe.isReady && (
+            <button
+              type="button"
+              data-testid="recipe-share-btn"
+              aria-label={t('recipes.shareRecipe', 'Share recipe')}
+              title={t('recipes.shareRecipe', 'Share recipe')}
+              onClick={onShareRecipe}
+              disabled={isSharingRecipe}
+              className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-body shadow-sm transition hover:bg-charcoal/5"
+            >
+              <Share2 size={14} />
+            </button>
+          )}
           {recipe && !isEditing && (
             <fieldset disabled={isLoading} className="contents">
               <ActionGearMenu
@@ -147,7 +144,9 @@ export function RecipeDetailToolbar({
                 originalQuantitiesDisabled={Boolean(ingredientContext && !projection)}
                 onOriginalQuantities={!showingOriginalEvidence ? onOriginalQuantities : undefined}
                 onResetView={previewTarget || showingOriginalEvidence ? onResetView : undefined}
-                onReindex={recipe.isReady ? onReindexRecipe : undefined}
+                onReindex={
+                  recipe.isReady && aiStatus !== 'unconfigured' ? onReindexRecipe : undefined
+                }
                 reindexing={isReindexing}
                 onMoveToBin={onMoveToBin}
                 onReportImportIssue={onOpenIssueReview}

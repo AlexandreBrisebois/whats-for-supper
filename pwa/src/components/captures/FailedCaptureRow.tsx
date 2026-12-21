@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Copy, RotateCcw, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { Copy, PencilLine, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { getCaptureFailureDetails } from '@/lib/api/captures';
@@ -9,6 +10,7 @@ import { t } from '@/locales';
 
 export interface FailedCaptureRowProps {
   id: string;
+  recipeId?: string | null;
   title?: string | null;
   friendlyReason: string;
   previewText?: string | null;
@@ -25,6 +27,7 @@ export interface FailedCaptureRowProps {
 
 export function FailedCaptureRow({
   id,
+  recipeId,
   title,
   friendlyReason,
   previewText,
@@ -157,47 +160,61 @@ export function FailedCaptureRow({
           </div>
         </div>
       ) : (
-        <div className="flex min-w-0 items-center gap-2">
-          {retrying ? (
-            <span
-              data-testid={`action-retry-${id}-retrying`}
-              className="flex min-h-12 flex-1 items-center text-xs font-semibold text-hearth-ink"
-            >
-              {t('settings.retrying', 'Retrying...', locale)}
-            </span>
-          ) : (
+        <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {retrying ? (
+              <span
+                data-testid={`action-retry-${id}-retrying`}
+                className="flex min-h-12 flex-1 items-center text-xs font-semibold text-hearth-ink"
+              >
+                {t('settings.retrying', 'Retrying...', locale)}
+              </span>
+            ) : (
+              <button
+                type="button"
+                data-testid={`action-retry-${id}`}
+                onClick={() => onRetry(id)}
+                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-hearth-fill px-4 text-xs font-semibold text-cream-100 shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+              >
+                <RotateCcw size={15} aria-hidden="true" className="shrink-0" />
+                <span>{t('settings.retry', 'Retry', locale)}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              data-testid={`action-retry-${id}`}
-              onClick={() => onRetry(id)}
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-hearth-fill px-4 text-xs font-semibold text-cream-100 shadow-sm transition-colors hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+              data-testid={`action-copy-${id}`}
+              onClick={() => void handleCopyDetails()}
+              disabled={copyPending}
+              aria-label={t('settings.copyDetails', 'Copy support details', locale)}
+              className="flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border border-chrome-line bg-white text-ink-body transition-colors hover:border-ink-body disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
-              <RotateCcw size={15} aria-hidden="true" className="shrink-0" />
-              <span>{t('settings.retry', 'Retry', locale)}</span>
+              <Copy size={16} aria-hidden="true" />
             </button>
+
+            <button
+              type="button"
+              data-testid={`action-clear-${id}`}
+              onClick={() => onRequestClear(id)}
+              disabled={clearing}
+              aria-label={t('settings.clearFailedCapture', 'Clear failed capture', locale)}
+              className="flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border border-hearth-line bg-terracotta-50 text-hearth-ink transition-colors hover:border-hearth-ink hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+            >
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </div>
+          {recipeId && (
+            <Link
+              href={`/recipes?open=${encodeURIComponent(recipeId)}`}
+              data-testid={`action-finish-${id}`}
+              className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-chrome-line bg-white px-4 text-xs font-semibold text-ink-body transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+            >
+              <PencilLine size={15} aria-hidden="true" className="shrink-0" />
+              <span className="min-w-0 break-words">
+                {t('settings.finishRecipeYourself', 'Finish recipe yourself', locale)}
+              </span>
+            </Link>
           )}
-
-          <button
-            type="button"
-            data-testid={`action-copy-${id}`}
-            onClick={() => void handleCopyDetails()}
-            disabled={copyPending}
-            aria-label={t('settings.copyDetails', 'Copy technical details', locale)}
-            className="flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border border-chrome-line bg-white text-ink-body transition-colors hover:border-ink-body disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-          >
-            <Copy size={16} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            data-testid={`action-clear-${id}`}
-            onClick={() => onRequestClear(id)}
-            disabled={clearing}
-            aria-label={t('settings.clearFailedCapture', 'Clear failed capture', locale)}
-            className="flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border border-hearth-line bg-terracotta-50 text-hearth-ink transition-colors hover:border-hearth-ink hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-          >
-            <Trash2 size={16} aria-hidden="true" />
-          </button>
         </div>
       )}
 

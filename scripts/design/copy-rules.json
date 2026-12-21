@@ -19,6 +19,11 @@
     { "phrase": "Already prepared", "why": "prepared supper copy: avoid redundant 'Already prepared' phrasing", "scope": ["svg", "locales"] },
     { "phrase": "Déjà préparé", "why": "prepared supper copy (FR): avoid redundant 'Déjà préparé' phrasing", "scope": ["svg", "locales"] },
     { "phrase": "Ballot", "why": "hosting ontology: use occasion/picks terminology instead of 'Ballot'", "scope": ["svg", "locales"] },
-    { "phrase": "ballot", "why": "hosting ontology: use occasion/picks terminology instead of 'ballot'", "scope": ["svg", "locales"] }
+    { "phrase": "ballot", "why": "hosting ontology: use occasion/picks terminology instead of 'ballot'", "scope": ["svg", "locales"] },
+    { "phrase": "GEMINI_API_KEY", "why": "Adaptive AI Tiers D8: zero technical jargon in user-facing UI/SVG copy", "scope": ["svg", "locales"] },
+    { "phrase": "RESOURCE_EXHAUSTED", "why": "Adaptive AI Tiers D8: zero technical jargon in user-facing UI/SVG copy", "scope": ["svg", "locales"] },
+    { "phrase": "embeddings", "why": "Adaptive AI Tiers D8: zero technical jargon in user-facing UI/SVG copy", "scope": ["svg", "locales"], "files": ["adaptive-ai-cookbook-suite.svg", "adaptive-ai-cookbook-journeys.svg"] },
+    { "phrase": "Search index", "why": "Adaptive AI Tiers D8: plain household language instead of 'Search index'", "scope": ["svg", "locales"], "files": ["adaptive-ai-cookbook-suite.svg", "adaptive-ai-cookbook-journeys.svg"] },
+    { "phrase": "smart-search enriched", "why": "Adaptive AI Tiers D8: plain household language instead of 'smart-search enriched'", "scope": ["svg", "locales"], "files": ["adaptive-ai-cookbook-suite.svg", "adaptive-ai-cookbook-journeys.svg"] }
   ]
 }

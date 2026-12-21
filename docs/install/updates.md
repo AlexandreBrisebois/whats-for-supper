@@ -117,3 +117,42 @@ schema and table inventory: an older 0.1.20 snapshot is not directly restorable 
 0.1.21. See [exact recovery compatibility](https://github.com/AlexandreBrisebois/whats-for-supper/blob/main/docs/operations/exact-recovery.md#authoritative-coverage-and-compatibility),
 and capture/test a new independent snapshot after upgrading if you use that
 facility.
+
+## Upgrading to optional Gemini AI (`compose.yaml` reconciliation)
+
+Releases that introduce optional AI change `compose.yaml` so `GEMINI_API_KEY`
+uses `${GEMINI_API_KEY:-}` (allowing the API to start with an empty or omitted
+key) instead of requiring a non-empty key. Because `compose.yaml` differs from
+earlier bundles, `update.sh` intentionally stops with **Compose changed between
+versions**. Do not bypass that check or overwrite your installation folder with
+the extracted ZIP.
+
+1. Complete the consistent PostgreSQL + `data/app` backup and restore checks
+   above. Keep private copies of your current `.env`, Compose files, and
+   `traefik.yml`.
+2. Download and verify the target release ZIP and its `.sha256` checksum, then
+   extract the ZIP into a **separate** review directory.
+3. Compare the new `compose.yaml` against your installed `compose.yaml`. For
+   an unmodified installation, adopt the new `compose.yaml` (which updates
+   `GEMINI_API_KEY: ${GEMINI_API_KEY:-}` and any release-specific service
+   settings). If you have custom Compose overrides, reconcile the
+   `GEMINI_API_KEY: ${GEMINI_API_KEY:-}` change into your `compose.yaml`
+   deliberately instead of replacing custom settings blindly.
+4. Preserve your existing `.env` and all `data/` contents. Update `WFS_VERSION`
+   in `.env` to the target release version, keeping your existing
+   `GEMINI_API_KEY` (or leaving it blank if you want to run without AI), secrets,
+   timezone, and `COMPOSE_FILE`.
+5. From the installed project directory, validate, pull, and recreate the
+   stack (wait for each command to succeed before running the next):
+
+   ```sh
+   docker compose config --quiet
+   docker compose pull
+   docker compose stop api pwa
+   docker compose up -d
+   docker compose ps -a
+   docker compose logs --tail=100 migration
+   ```
+
+6. Confirm that `migration` exited cleanly and `api` and `pwa` are running. Open
+   your HTTPS address and verify your recipes, meal plans, and groceries.

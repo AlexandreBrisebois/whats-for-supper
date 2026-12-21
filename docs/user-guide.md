@@ -180,7 +180,7 @@ The **Recipes** tab brings browsing and searching together in one place.
 
 Choose the recipe-card stack or the scrollable recipe list using the view controls at the top, and toggle the **All / Discovery** or **Go-To** controls to focus on voting candidates or family favourites. A successfully saved view choice is remembered for the selected family member.
 
-When you know what you're looking for, or have a specific craving, expand **Search** inside the **Recipes** tab. Search by recipe name, ingredient, or short phrase. The app searches saved recipe text and uses Gemini semantic matching alongside keyword matching. If semantic matching is unavailable, text search still works. Results depend on your library and its search index; a match is not guaranteed.
+When you know what you're looking for, or have a specific craving, expand **Search** inside the **Recipes** tab. Search by recipe name, ingredient, or short phrase. Keyword search always works across your saved recipes. When **Automatic Recipe Reading** is active, meaning-based search also helps match cravings and related phrases alongside keyword matching. Results depend on the recipes in your library; a match is not guaranteed.
 
 Opening **Recipes** from the planner keeps the day you're choosing for. Typed searches, active filters and **Find similar** keep their search or similarity order: ratings, family votes, past interest and already-planned meals do not move a recipe up or down. With no search words, Focus choices or filters, Search instead offers library suggestions that can use household preferences and cooking history.
 
@@ -203,9 +203,10 @@ You can add a recipe in these ways:
 - **Photo** — snap a page from a cookbook or a screenshot
 - **PDF** — import a single-recipe document; see the PDF guide below
 - **URL** — share a link from any recipe site
-- **Describe it** — type a few words and let the app fill in the details
+- **Describe it** — type a few words and let the app fill in the details (available when Automatic Recipe Reading is active)
+- **Write it yourself** — enter a recipe name, ingredients, steps, notes, and an optional real dish photo without needing AI
 
-After you submit, the recipe queues while it's being processed. Ready or failed feedback can appear during your session; if you miss it, check your library and Settings.
+After you submit, the recipe queues while it's being processed (or saves straight to your library when created manually or saved without AI). Ready or failed feedback can appear during your session; if you miss it, check your library and Settings.
 
 ### Sharing photos straight from your Android camera (hidden tip)
 
@@ -241,6 +242,50 @@ While overnight recipes wait, Home shows a calm **N recipes queued** bar below T
 Regenerating a recipe's illustrated photo, or adding an original photo, always runs in the background. The recipe stays ready with its current photo, shows **Hero refresh queued · Updates within 24h**, and swaps to the new photo by itself when it arrives. If the new photo cannot be made, the current one is kept.
 
 Adding recipes saves you from retyping Grandma's lasagna off a crumpled index card.
+
+---
+
+## Automatic Recipe Reading (With AI vs. Without It)
+
+What's for Supper works as a complete **Family Cookbook** out of the box—even with no AI key configured.
+
+### With Automatic Recipe Reading vs. Without It
+
+| What you want to do | Without AI (Built-in Family Cookbook) | With Automatic Recipe Reading (AI active) |
+| :--- | :--- | :--- |
+| **Tonight, Weekly Planner, Discovery voting, Pass-the-Phone, Hosting, Cook's Mode, and Groceries** | Full support | Full support |
+| **Keyword search** | Full support | Full support, plus **meaning-based search** for cravings and related phrases |
+| **Manual recipe creation** | Full support (name, ingredients, steps, notes, time, portions, vegetarian, meal types) | Full support |
+| **Original recipe photos & real dish cover photos** | Full support — save cookbook/card photos and upload real photos of your own cooked dishes | Full support (real dish cover photos are never overwritten automatically) |
+| **`.txt` recipe sharing** | Full support (import and share `.txt` recipe bundles, with or without a cover photo) | Full support |
+| **PDF recipe cards** | Saves PDF pages directly as a ready recipe card you can view in **View original** and cook from | Also reads the PDF automatically to extract title, ingredients, and steps |
+| **Website recipe links** | Extracts standard recipe data when the site provides it, or saves the link ready to fill in | Reads any recipe webpage automatically |
+| **Illustrated dish covers & Describe it** | Not used | Generates illustrated dish covers when no real dish photo exists, and drafts recipes from a short description |
+
+### Activating Automatic Recipe Reading
+
+If your household started without AI and wants to turn on **Automatic Recipe Reading**, ask the person who manages your home server to add a Google Gemini API key (`GEMINI_API_KEY`):
+
+- **During initial setup:** paste the key when `setup.sh` asks for **Gemini API key** (or press **Enter** to skip and run without AI).
+- **Later on an existing server:** add `GEMINI_API_KEY` to the server's `.env` file and recreate the `api` container (`docker compose up -d`). See the [Gemini API key guide](install/gemini-key.md).
+
+### What Happens If Your AI Limit Runs Out (and How to Recover)
+
+If your server's Google Gemini quota or billing limit is reached, automatic recipe reading pauses calmly without disrupting your household:
+
+- **Zero interruption to daily meals:** Tonight, the Weekly Planner, Discovery voting, Cook's Mode, Groceries, and keyword search keep working normally.
+- **Zero lost photos or links:** Any recipe photos, PDFs, or website links you already captured stay safely saved.
+- **Finish an interrupted capture yourself:** If a new recipe was paused mid-way, open it from Home's **Capture activity** bar and tap **Finish recipe yourself** to add the title, ingredients, or steps manually right away.
+- **Resume automatic reading:** Once the quota or billing limit is resolved on Google's side, open **Profile → Settings → Automatic recipe reading** and tap **Check again** (or have your server helper restart the `api` container).
+
+### Starting Without AI and Adding It Later
+
+If you build your cookbook without AI and connect a Gemini key later:
+
+- **Zero automatic surprise charges:** Existing recipes stay just as you saved them—nothing is sent to AI automatically in the background.
+- **On individual recipes:** Open any recipe and choose **Fill in missing details** (to populate only empty fields, ingredients, or steps without overwriting your manual edits, notes, ratings, or real dish photos) or **Re-read from original** (with confirmation, to do a fresh read from a saved photo, PDF, or link).
+- **Across your library:** Open **Profile → Settings → Automatic recipe reading** and tap **Fill in unfinished recipes (overnight)** to queue unfinished recipes in the background at lower overnight cost.
+- **Real family photos stay protected:** Dish cover photos you uploaded yourself are never overwritten by **Fill in missing details**, **Re-read from original**, or overnight batch fills.
 
 ---
 
@@ -299,7 +344,7 @@ In **Cook's Mode**, use the flag in the recipe header while viewing ingredients 
 
 ---
 
-## Profile, Preferences, and Search Index
+## Profile, Preferences, and Automatic Recipe Reading
 
 Open the **Profile** tab to switch the active family member, change **Language** (English or French), or toggle **Contrast** (Standard or High contrast).
 
@@ -309,8 +354,8 @@ Tap the gear icon on **Profile** to open **Settings**, which contains:
 2. **Usual portions** — set the default household portion count.
 3. **Quick Votes** — configure Discovery voting round targets.
 4. **Pass the phone** — opt this device into handoff turns during Discovery.
-5. **Prepare recipes overnight** — toggle ON (default) to queue new recipes overnight at lower AI cost, or OFF to prepare them right away (~2 min).
-6. **Search index** — inspect searchable and smart-search-enriched recipe counts, and run **Index missing recipes** or **Rebuild full search index** in the background without interrupting keyword search.
+5. **Prepare recipes overnight** *(shown when Automatic recipe reading is active)* — toggle ON (default) to queue new recipes overnight at lower AI cost, or OFF to prepare them right away (~2 min).
+6. **Automatic recipe reading** *(shown when an AI key is configured)* — see whether automatic reading is active or paused, tap **Check again** after resolving an AI limit, run **Fill in unfinished recipes (overnight)**, or update smart search in the background without interrupting keyword search.
 7. **Failed Captures** — review, retry, or delete failed recipe imports.
 
 ---

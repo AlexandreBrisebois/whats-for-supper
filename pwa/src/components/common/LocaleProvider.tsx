@@ -13,10 +13,7 @@ interface LocaleContextValue {
   setCurrentLocale: (locale: Locale) => void;
 }
 
-const LocaleContext = createContext<LocaleContextValue>({
-  locale: DEFAULT_LOCALE,
-  setCurrentLocale: () => {},
-});
+const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 export function LocaleProvider({
   children,
@@ -61,6 +58,15 @@ export function LocaleProvider({
   );
 }
 
+function readFallbackLocale(): Locale {
+  try {
+    return getLocale();
+  } catch {
+    return DEFAULT_LOCALE;
+  }
+}
+
 export function useLocale(): LocaleContextValue {
-  return useContext(LocaleContext);
+  const ctx = useContext(LocaleContext);
+  return ctx ?? { locale: readFallbackLocale(), setCurrentLocale: () => {} };
 }

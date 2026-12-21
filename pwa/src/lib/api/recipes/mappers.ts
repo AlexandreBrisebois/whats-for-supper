@@ -109,6 +109,12 @@ export function mapToRecipe(dto: RecipeDto): Recipe {
     canReimport: dto.canReimport ?? false,
     imageCount: dto.imageCount || 0,
     finishedDishIndex: dto.finishedDishIndex ?? -1,
+    heroSource:
+      dto.heroSource === 'user' || dto.heroSource === 'ai' || dto.heroSource === 'none'
+        ? dto.heroSource
+        : dto.imageUrl
+          ? 'ai'
+          : 'none',
     sourceUrl: dto.sourceUrl ?? null,
     isReady: dto.isReady ?? false,
     cuisineType: dto.cuisineType ?? null,

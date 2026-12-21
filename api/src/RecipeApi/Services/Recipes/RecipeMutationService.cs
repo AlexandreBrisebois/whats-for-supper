@@ -34,6 +34,11 @@ public sealed class RecipeMutationService(
                 var result = await structuredEditor.EditAsync(id,
                     StructuredRecipeContentStore.InspectSourceRevision(baseline), Guid.NewGuid(), dto);
                 var saved = await db.Recipes.SingleAsync(x => x.Id == id);
+                if (dto.IsVegetarian.HasValue && saved.IsVegetarian != dto.IsVegetarian.Value)
+                {
+                    saved.IsVegetarian = dto.IsVegetarian.Value;
+                    await db.SaveChangesAsync();
+                }
                 if (dto.HasServings || dto.IngredientLines.ValueKind != JsonValueKind.Undefined)
                     await projectionPublisher.PublishAsync(await projectionInvalidation.AffectedWeeksAsync(id));
                 var response = new RecipeDetailResponseDto
@@ -64,6 +69,7 @@ public sealed class RecipeMutationService(
             dto.HasTotalTime ||
             dto.Rating.HasValue ||
             dto.IsDiscoverable.HasValue ||
+            dto.IsVegetarian.HasValue ||
             dto.CuisineType is not null ||
             dto.MealTypes is not null;
 
@@ -158,6 +164,9 @@ public sealed class RecipeMutationService(
             recipe.SupperSuitable = suitable;
             if (!suitable) recipe.IsDiscoverable = false;
         }
+
+        if (dto.IsVegetarian.HasValue)
+            recipe.IsVegetarian = dto.IsVegetarian.Value;
     }
 
     private async Task SynchronizeDetailMetadata(Guid id, UpdateRecipeDto dto, Recipe recipe)
@@ -173,7 +182,7 @@ public sealed class RecipeMutationService(
             hasTotalTime: dto.HasTotalTime,
             totalTime: recipe.TotalTime);
 
-        if (dto.IsDiscoverable.HasValue || dto.MealTypes is not null || dto.CuisineType is not null)
+        if (dto.IsDiscoverable.HasValue || dto.MealTypes is not null || dto.CuisineType is not null || dto.IsVegetarian.HasValue)
         {
             var info = await recipeStore.ReadInfoAsync(id) ?? new RecipeInfo { Id = id };
             info.IsDiscoverable = recipe.IsDiscoverable;
@@ -184,19 +193,26 @@ public sealed class RecipeMutationService(
             info.SupperSuitable = recipe.SupperSuitable;
             info.MealTypes = recipe.MealTypes;
             info.CuisineType = recipe.CuisineType;
+            info.IsVegetarian = recipe.IsVegetarian;
             await recipeStore.WriteInfoAsync(info);
         }
         if (recipe.StructuredContent is not null && StructuredRecipeContentStore.Read(recipe) is { } structuredContent)
         {
             var existingDiskJson = await recipeStore.ReadRecipeJsonAsync(id) ?? recipe.RawMetadata;
-            var schemaOrgJson = StructuredRecipeContentStore.ToSchemaOrgJson(
+            var schemaOrgJson = SchemaOrgRecipeDocumentWriter.Write(
                 structuredContent,
                 existingDiskJson,
                 recipe.Name,
                 recipe.Description,
                 syncTotalTime: dto.HasTotalTime,
                 totalTime: recipe.TotalTime,
-                recipeId: id);
+                recipeId: id,
+                inLanguage: recipe.InLanguage,
+                prepTime: recipe.PrepTime,
+                cookTime: recipe.CookTime,
+                isBasedOn: recipe.SourceUrl,
+                recipeCuisine: recipe.CuisineType,
+                isVegetarian: recipe.IsVegetarian);
             await recipeStore.WriteRecipeJsonAsync(id, schemaOrgJson);
         }
 

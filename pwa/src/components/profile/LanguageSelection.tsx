@@ -27,7 +27,7 @@ export function LanguageSelection() {
       <div className="mb-4 flex items-center gap-3">
         <Languages aria-hidden="true" className="h-5 w-5 text-hearth-ink" />
         <h2 id={headingId} className="text-base font-semibold text-ink-body">
-          {t('profile.language', 'Language')}
+          {t('profile.language', 'Language', locale)}
         </h2>
       </div>
       <div className="flex flex-wrap gap-3">
@@ -35,6 +35,7 @@ export function LanguageSelection() {
           <button
             key={choice}
             type="button"
+            lang={choice}
             data-testid={`locale-btn-${choice}`}
             aria-pressed={locale === choice}
             onClick={() => handleLanguageChange(choice)}
@@ -48,7 +49,7 @@ export function LanguageSelection() {
             {locale === choice && (
               <Check data-language-check aria-hidden="true" className="h-5 w-5 shrink-0" />
             )}
-            {choice === 'en' ? t('profile.english', 'English') : t('profile.french', 'French')}
+            {choice === 'en' ? 'English' : 'Français'}
           </button>
         ))}
       </div>

@@ -24,9 +24,11 @@ Every household's collection will look different. Vegetarian favourites, food in
 - **Cook your way.** Read **All steps** or choose **Step by step** in **Cook's Mode**, or use **View original** to keep the saved recipe card beside you.
 - **Find your next supper.** Browse your collection, search for a favourite, or look for similar dishes.
 
-Have a favourite on a handwritten recipe card? Take a photo to add it to your collection. AI helps turn it into a digital recipe and can generate an image of the dish. That image is an illustration, not a photo of a meal you cooked. Check the extracted ingredients and steps against the original before cooking. You can also add recipes from a PDF, a link, or a short description.
+Have a favourite on a handwritten recipe card? Take a photo to add it to your collection, or type in your own recipe with a real photo of the dish. The built-in **Family Cookbook** works out of the box with zero external AI dependency: manual recipes, original recipe photos, real dish cover photos, PDF recipe cards, website recipe links, `.txt` recipe sharing, Discovery voting, the weekly planner, Hosting, Cook's Mode, shared groceries, and keyword search all work without an AI key.
 
-Your recipe collection and meal plans are stored on your own server. AI features use Gemini (a Gemini API key is required; there is no model-free version); self-hosting does not mean all processing happens locally. There are no individual accounts to manage; your household shares access through a family passphrase.
+If you choose to connect an optional Google Gemini API key, **Automatic Recipe Reading** adds AI-powered photo, PDF, and website extraction, recipe-from-description, illustrated dish covers, and meaning-based search. When enabled, AI-generated dish images are illustrations rather than photos of a meal you cooked; always check extracted ingredients and steps against the original before cooking.
+
+Your recipe collection and meal plans are stored on your own server. When optional Gemini features are enabled, recipe reading and illustrations are processed through Google Gemini; self-hosting does not mean AI processing happens locally. There are no individual accounts to manage; your household shares access through a family passphrase.
 
 ## A look inside
 

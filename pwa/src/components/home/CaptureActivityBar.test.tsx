@@ -134,7 +134,7 @@ describe('CaptureActivityBar', () => {
     expect(screen.queryByTestId('capture-activity-progress')).toBeNull();
   });
 
-  it('renders Garden Searchable · Still enriching bar when only vector enrichment remains', () => {
+  it('renders warm neutral Adding finishing touches bar when only vector enrichment remains', () => {
     mockState.activityItems = [
       buildItem({
         id: 'e1',
@@ -146,9 +146,8 @@ describe('CaptureActivityBar', () => {
     render(<CaptureActivityBar />);
 
     const bar = screen.getByTestId('capture-activity-bar');
-    expect(bar).toHaveClass('bg-sage-50', 'border-garden-line', 'text-garden-ink');
-    expect(bar).toHaveTextContent(/Searchable/i);
-    expect(bar).toHaveTextContent(/Still enriching/i);
+    expect(bar).toHaveClass('bg-white', 'border-chrome-line', 'text-ink-body', 'rounded-[2.5rem]');
+    expect(bar).toHaveTextContent(/Adding finishing touches/i);
   });
 
   it('opens CaptureActivitySheet when clicked', () => {
@@ -256,7 +255,7 @@ describe('CaptureActivityBar', () => {
     ];
     const { rerender } = render(<CaptureActivityBar />);
     expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
-      /Searchable · Still enriching/
+      /Adding finishing touches/
     );
 
     mockState.activityItems = [
@@ -265,7 +264,7 @@ describe('CaptureActivityBar', () => {
     ];
     rerender(<CaptureActivityBar />);
     expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
-      /Searchable · Enrichment paused/
+      /Finishing touches paused/
     );
 
     mockState.activityItems = [
@@ -287,7 +286,7 @@ describe('CaptureActivityBar', () => {
     ];
     rerender(<CaptureActivityBar />);
     expect(screen.getByTestId('capture-activity-bar')).toHaveTextContent(
-      /Searchable · Still enriching/
+      /Adding finishing touches/
     );
   });
 

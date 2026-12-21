@@ -3,6 +3,7 @@ using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services.Recipes;
 
@@ -13,6 +14,7 @@ public sealed class RecipeMediaService(
     IRecipeStore recipeStore,
     IWorkflowOrchestrator orchestrator,
     IRecipeImageOptimizer imageOptimizer,
+    IAiCapabilityService aiCapability,
     ILogger<RecipeMediaService> logger)
 {
     public async Task<int> AddOriginalImageAsync(Guid recipeId, IFormFile file)
@@ -36,11 +38,13 @@ public sealed class RecipeMediaService(
         var optimized = imageOptimizer.Optimize(buffer.ToArray());
 
         int newIndex;
+        string heroSource;
         await using (var transaction = await RecipeRotation.LockAsync(db, recipeId))
         {
             var recipe = await db.Recipes.SingleOrDefaultAsync(r => r.Id == recipeId)
                 ?? throw new KeyNotFoundException($"Recipe {recipeId} not found.");
             newIndex = recipe.ImageCount;
+            heroSource = recipe.HeroSource;
             validation.ValidateImageCount(newIndex + 1);
 
             using var optimizedStream = new MemoryStream(optimized.Bytes);
@@ -56,7 +60,8 @@ public sealed class RecipeMediaService(
             if (transaction is not null) await transaction.CommitAsync();
         }
 
-        await TriggerHeroRegenerationAsync(recipeId);
+        if (aiCapability.IsActive && !string.Equals(heroSource, "user", StringComparison.Ordinal))
+            await TriggerHeroRegenerationAsync(recipeId);
         return newIndex;
     }
 

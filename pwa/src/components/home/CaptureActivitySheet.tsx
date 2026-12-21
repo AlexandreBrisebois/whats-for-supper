@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, ChevronRight, PencilLine, RefreshCw, Sparkles } from 'lucide-react';
 import { PivotSheetShell } from '@/components/ui/PivotSheetShell';
 import { FailedCaptureRow } from '@/components/captures/FailedCaptureRow';
 import { PreparingCapturesGroup } from './PreparingCapturesGroup';
@@ -135,8 +135,12 @@ export function CaptureActivitySheet({
 
   return (
     <PivotSheetShell
-      eyebrow={t('home.captureActivity.sheetTitle', 'Capture activity', locale)}
-      subtitle={t('home.captureActivity.sheetSubtitle', 'Preparation, search & recovery', locale)}
+      eyebrow={t('home.captureActivity.sheetTitle', 'Adding recipes', locale)}
+      subtitle={t(
+        'home.captureActivity.sheetSubtitle',
+        'In progress, overnight & needing review',
+        locale
+      )}
       onClose={onClose}
       panelTestId="capture-activity-sheet"
       closeTestId="capture-activity-sheet-close"
@@ -162,6 +166,7 @@ export function CaptureActivitySheet({
                   <FailedCaptureRow
                     key={item.id}
                     id={failureId}
+                    recipeId={item.recipeId}
                     title={item.title || item.previewText}
                     friendlyReason={
                       item.friendlyReason ||
@@ -197,10 +202,10 @@ export function CaptureActivitySheet({
         {searchableItems.length > 0 && (
           <section
             className="flex flex-col gap-2.5"
-            aria-label={t('home.captureActivity.sectionSearchable', 'Searchable', locale)}
+            aria-label={t('home.captureActivity.sectionSearchable', 'Ready to view', locale)}
           >
             <h3 className="text-xs font-semibold text-ink-muted">
-              {t('home.captureActivity.sectionSearchable', 'Searchable', locale)}
+              {t('home.captureActivity.sectionSearchable', 'Ready to view', locale)}
             </h3>
             <ul className="flex flex-col gap-3">
               {searchableItems.map((item) => {
@@ -227,7 +232,7 @@ export function CaptureActivitySheet({
                           <span className="inline-block rounded-full border border-sunlight-line bg-white px-2.5 py-0.5 text-xs font-semibold text-sunlight-ink">
                             {t(
                               'home.captureActivity.searchableEnrichmentPaused',
-                              'Searchable · Enrichment paused',
+                              'Finishing touches paused',
                               locale
                             )}
                           </span>
@@ -243,7 +248,7 @@ export function CaptureActivitySheet({
                                 )
                               : t(
                                   'home.captureActivity.pausedHint',
-                                  'Tap card to open · Or retry enrichment below.',
+                                  'Ready to open · Or retry below',
                                   locale
                                 )}
                           </p>
@@ -273,14 +278,23 @@ export function CaptureActivitySheet({
                         />
                         <span>
                           {retrying
-                            ? t(
-                                'home.captureActivity.retryingEnrichment',
-                                'Retrying enrichment…',
-                                locale
-                              )
-                            : t('home.captureActivity.retryEnrichment', 'Retry enrichment', locale)}
+                            ? t('home.captureActivity.retryingEnrichment', 'Retrying…', locale)
+                            : t('home.captureActivity.retryEnrichment', 'Retry finishing', locale)}
                         </span>
                       </button>
+
+                      {item.recipeId && (
+                        <Link
+                          href={href}
+                          data-testid={`action-finish-recipe-${recipeId}`}
+                          className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-chrome-line bg-white px-4 text-xs font-semibold text-ink-body transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                        >
+                          <PencilLine size={15} aria-hidden="true" className="shrink-0" />
+                          <span className="min-w-0 break-words">
+                            {t('settings.finishRecipeYourself', 'Finish recipe yourself', locale)}
+                          </span>
+                        </Link>
+                      )}
 
                       {enrichErrorIds.has(recipeId) && (
                         <p role="alert" className="text-xs font-semibold text-hearth-ink">
@@ -300,15 +314,15 @@ export function CaptureActivitySheet({
                     <Link
                       href={href}
                       data-testid={`activity-recipe-link-${recipeId}`}
-                      className="group flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-garden-line bg-sage-50 p-4 text-garden-ink shadow-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+                      className="group flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-chrome-line bg-white p-4 text-ink-body shadow-sm transition-colors hover:border-hearth-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-garden-ink">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-sunlight-ink">
                           <Sparkles size={14} aria-hidden="true" className="shrink-0" />
                           <span>
                             {t(
                               'home.captureActivity.searchableStillEnriching',
-                              'Searchable · Still enriching',
+                              'Adding finishing touches',
                               locale
                             )}
                           </span>
@@ -325,7 +339,7 @@ export function CaptureActivitySheet({
                               )
                             : t(
                                 'home.captureActivity.openRecipeHint',
-                                'Saved and keyword-searchable',
+                                'Saved · Tap to open',
                                 locale
                               )}
                         </p>

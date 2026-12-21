@@ -9,11 +9,20 @@ using File = System.IO.File;
 
 namespace RecipeApi.Services.Ai.Batch;
 
+[method: ActivatorUtilitiesConstructor]
 public sealed class GeminiBatchClient(
     IHttpClientFactory httpClientFactory,
     IOptions<GeminiOptions> options,
-    DemoModeOptions demoMode) : IGeminiBatchClient
+    DemoModeOptions demoMode,
+    IAiCapabilityService aiCapability) : IGeminiBatchClient
 {
+    public GeminiBatchClient(
+        IHttpClientFactory httpClientFactory,
+        IOptions<GeminiOptions> options,
+        DemoModeOptions demoMode)
+        : this(httpClientFactory, options, demoMode, ActiveAiCapabilityService.Instance)
+    {
+    }
     private const string HttpClientName = "gemini-batch";
     private const int TimeoutMilliseconds = 600_000;
     private readonly GeminiOptions _options = options.Value;
@@ -125,8 +134,9 @@ public sealed class GeminiBatchClient(
     private async Task<T> CallAsync<T>(Func<Client, Task<T>> call)
     {
         demoMode.EnsureAiAvailable();
+        EnsureAiActive();
         using var client = new Client(
-            apiKey: _options.ApiKeyOrNone,
+            apiKey: _options.ApiKey,
             httpOptions: new HttpOptions { Timeout = TimeoutMilliseconds },
             clientOptions: new ClientOptions
             {
@@ -138,20 +148,42 @@ public sealed class GeminiBatchClient(
                 }
             });
         try { return await call(client); }
-        catch (ApiException ex) { throw new HttpRequestException(ex.Message, ex, (HttpStatusCode)ex.StatusCode); }
+        catch (ApiException ex)
+        {
+            await aiCapability.RecordExceptionAsync(ex);
+            throw new HttpRequestException(ex.Message, ex, (HttpStatusCode)ex.StatusCode);
+        }
+        catch (Exception ex)
+        {
+            await aiCapability.RecordExceptionAsync(ex);
+            throw;
+        }
     }
 
     private async Task<JsonDocument> SendAsync(HttpMethod method, string resource, HttpContent? content, CancellationToken ct)
     {
         demoMode.EnsureAiAvailable();
+        EnsureAiActive();
         using var client = httpClientFactory.CreateClient(HttpClientName);
         client.Timeout = TimeSpan.FromMilliseconds(TimeoutMilliseconds);
         var origin = new Uri(new Uri(_options.Endpoint).GetLeftPart(UriPartial.Authority));
         using var request = new HttpRequestMessage(method, new Uri(origin, "/v1beta/" + resource)) { Content = content };
-        request.Headers.Add("x-goog-api-key", _options.ApiKeyOrNone);
+        request.Headers.Add("x-goog-api-key", _options.ApiKey);
         using var response = await client.SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            var ex = new HttpRequestException($"Gemini batch request failed with status {response.StatusCode}: {body}", null, response.StatusCode);
+            await aiCapability.RecordExceptionAsync(ex, ct);
+            throw ex;
+        }
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+    }
+
+    private void EnsureAiActive()
+    {
+        if (!aiCapability.IsActive)
+            throw new InvalidOperationException($"Gemini batch calls are unavailable while AI status is {aiCapability.Status}.");
     }
 
     private static string TemporaryPath() => Path.Combine(Path.GetTempPath(), $"gemini-batch-{Guid.NewGuid():N}.jsonl");

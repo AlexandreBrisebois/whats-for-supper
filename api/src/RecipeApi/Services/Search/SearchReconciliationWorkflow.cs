@@ -16,6 +16,7 @@ public enum RecipeReindexStatus
     Queued,
 }
 
+[method: ActivatorUtilitiesConstructor]
 public sealed class SearchReconciliationWorkflow(
     RecipeDbContext db,
     IWorkflowOrchestrator orchestrator,
@@ -23,8 +24,20 @@ public sealed class SearchReconciliationWorkflow(
     SearchIndexWorkflow indexing,
     DemoModeOptions demoMode,
     ILogger<SearchReconciliationWorkflow> logger,
-    IOptions<GeminiOptions>? geminiOptions = null) : IWorkflowProcessor
+    IOptions<GeminiOptions>? geminiOptions,
+    IAiCapabilityService aiCapability) : IWorkflowProcessor
 {
+    public SearchReconciliationWorkflow(
+        RecipeDbContext db,
+        IWorkflowOrchestrator orchestrator,
+        IRecipeSearchDocumentBuilder builder,
+        SearchIndexWorkflow indexing,
+        DemoModeOptions demoMode,
+        ILogger<SearchReconciliationWorkflow> logger,
+        IOptions<GeminiOptions>? geminiOptions = null)
+        : this(db, orchestrator, builder, indexing, demoMode, logger, geminiOptions, ActiveAiCapabilityService.Instance)
+    {
+    }
     private const int BatchSize = 50;
     private readonly GeminiOptions _geminiOptions = geminiOptions?.Value ?? GeminiOptions.FromConfiguration();
     public string ProcessorName => "ReconcileRecipeSearch";
@@ -67,6 +80,7 @@ public sealed class SearchReconciliationWorkflow(
             && sidecar.SchemaVersion == content.SchemaVersion
             && sidecar.SourceFingerprint == fingerprint;
         var needsEmbedding = !demoMode.Enabled
+            && aiCapability.IsActive
             && (force || sidecar is null || !indexing.HasReadyVector(sidecar, fingerprint))
             && !await HasOpenBatchItemAsync(recipeId, fingerprint, ct);
         if (isSearchable && !force && !needsEmbedding) return false;
@@ -121,6 +135,64 @@ public sealed class SearchReconciliationWorkflow(
         });
 
         return RecipeReindexStatus.Queued;
+    }
+
+    public async Task<int> QueueUnfinishedGapFillAsync(CancellationToken ct = default)
+    {
+        if (demoMode.Enabled || !aiCapability.IsActive)
+            return 0;
+
+        var unfinished = await ReadyRecipes()
+            .Where(r => r.HeroSource == "none"
+                || r.CuisineType == null
+                || r.MealTypes == null
+                || r.MealTypes.Length == 0
+                || r.IsVegetarian == null)
+            .Select(r => new
+            {
+                r.Id,
+                NeedsHero = r.HeroSource == "none",
+                NeedsCategorize = r.CuisineType == null || r.MealTypes == null || r.MealTypes.Length == 0,
+                NeedsVegetarian = r.IsVegetarian == null
+            })
+            .ToListAsync(ct);
+
+        var queuedCount = 0;
+        foreach (var recipe in unfinished)
+        {
+            var recipeKey = recipe.Id.ToString();
+            if (recipe.NeedsHero)
+            {
+                await orchestrator.TriggerAsync("recipe-hero-regeneration", new Dictionary<string, string>
+                {
+                    ["recipeId"] = recipeKey,
+                    [CapturePace.ExecutionTierParameter] = CapturePace.Economy
+                });
+            }
+
+            if (recipe.NeedsCategorize)
+            {
+                await orchestrator.TriggerAsync("categorize-recipe", new Dictionary<string, string>
+                {
+                    ["recipeId"] = recipeKey,
+                    [CapturePace.ExecutionTierParameter] = CapturePace.Economy
+                });
+            }
+
+            if (recipe.NeedsVegetarian)
+            {
+                await orchestrator.TriggerAsync("classify-recipe-vegetarian", new Dictionary<string, string>
+                {
+                    ["recipeId"] = recipeKey,
+                    [CapturePace.ExecutionTierParameter] = CapturePace.Economy
+                });
+            }
+
+            queuedCount++;
+        }
+
+        await orchestrator.TriggerAsync("search-reconciliation", new Dictionary<string, string>());
+        return queuedCount;
     }
 
     private IQueryable<Recipe> ReadyRecipes() =>

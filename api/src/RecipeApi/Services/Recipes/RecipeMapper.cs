@@ -46,6 +46,7 @@ public static class RecipeMapper
             CanReimport = CanReimport(r),
             ImageCount = r.ImageCount,
             FinishedDishIndex = r.FinishedDishIndex,
+            HeroSource = r.HeroSource is "user" or "ai" or "none" ? r.HeroSource : "none",
             IsReady = r.IsReady
         };
     }

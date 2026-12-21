@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,8 @@ export function CapturePaceSection() {
   const subtitleId = useId();
   const { locale } = useLocale();
   const { mode: demoMode } = useDemoMode();
+  const { aiStatus } = useAiCapability();
+  const isUnconfigured = aiStatus === 'unconfigured';
 
   const [pace, setPace] = useState<CapturePace | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +27,7 @@ export function CapturePaceSection() {
   const lastConfirmedSeqRef = useRef(0);
 
   useEffect(() => {
+    if (isUnconfigured) return;
     let active = true;
     void readCapturePace()
       .then((loaded) => {
@@ -42,7 +46,7 @@ export function CapturePaceSection() {
     return () => {
       active = false;
     };
-  }, [loadAttempt]);
+  }, [isUnconfigured, loadAttempt]);
 
   const retryLoad = useCallback(() => {
     setLoading(true);
@@ -71,6 +75,8 @@ export function CapturePaceSection() {
   }, []);
 
   const isOvernight = pace === 'economy';
+
+  if (isUnconfigured) return null;
 
   return (
     <section

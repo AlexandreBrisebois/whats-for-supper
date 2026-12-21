@@ -28,6 +28,8 @@ export interface MockCommonContext
   calendarContext: CalendarContext | undefined;
   recoveryOptions: SetupCommonRecoveryOptions;
   servingMock: Awaited<ReturnType<typeof mockSupperServings>>;
+  aiStatus: 'unconfigured' | 'paused' | 'active';
+  aiPausedReason: 'limit_reached' | 'service_unavailable' | null;
 }
 
 export async function createMockCommonContext(
@@ -36,6 +38,13 @@ export async function createMockCommonContext(
   recoveryOptions: SetupCommonRecoveryOptions
 ): Promise<MockCommonContext> {
   const ctx = { page, calendarContext, recoveryOptions } as MockCommonContext;
+  const extendedOptions = recoveryOptions as SetupCommonRecoveryOptions & {
+    aiStatus?: 'unconfigured' | 'paused' | 'active';
+    aiPausedReason?: 'limit_reached' | 'service_unavailable' | null;
+  };
+  ctx.aiStatus = extendedOptions.aiStatus ?? 'active';
+  ctx.aiPausedReason =
+    ctx.aiStatus === 'paused' ? (extendedOptions.aiPausedReason ?? 'limit_reached') : null;
   Object.assign(ctx, createCoreState(ctx));
   Object.assign(ctx, createCaptureState(ctx));
   Object.assign(ctx, createFamilyState());

@@ -36,11 +36,14 @@ For guided setup, use the quick start above and keep the default tunnel choice.
 
 You need a home server with a working Docker Engine and Docker Compose deployment
 method, persistent storage, and permission to create project files and directories.
-You also need the values documented in `.env.example`, including a Google Gemini
-API key with billing/supported model access (no model-free mode is supported),
-the application's required secrets, and a Cloudflare Tunnel token if using the
-bundled connector. An existing independent tunnel keeps its token in its own
-project. Choose a setup below before starting the app.
+You also need the values documented in `.env.example`: the application's required
+secrets, a Cloudflare Tunnel token if using the bundled connector, and an
+**optional** Google Gemini API key (`GEMINI_API_KEY`). Without `GEMINI_API_KEY`,
+the app runs in built-in Family Cookbook mode (manual recipes, original photos,
+real dish covers, PDF recipe cards, website links, planning, Discovery, Cook's
+Mode, Groceries, and keyword search all work). Adding `GEMINI_API_KEY` enables
+Automatic Recipe Reading and AI illustrations. An existing independent tunnel keeps
+its token in its own project. Choose a setup below before starting the app.
 
 The template is currently maintained in `release-template/synology/` for
 compatibility with existing installations and links. That directory name does not
@@ -293,8 +296,10 @@ demo-mode resets, and `Recovery__*` exact-recovery settings), and
 [`DEPLOY.md`](../../DEPLOY.md#environment-variable-reference) for the full
 application reference.
 
-- Runtime `.env` changes take effect when you recreate the affected containers
-  (`docker compose up -d` — restarting alone does not reload `.env`).
+- Runtime `.env` changes (including adding or changing `GEMINI_API_KEY` later)
+  take effect only when you recreate the affected containers (`docker compose up -d`,
+  or recreating the `api` service/project in Synology Container Manager — restarting
+  alone does not reload `.env`).
 - `NEXT_PUBLIC_*` PWA settings (such as `NEXT_PUBLIC_DEFAULT_LOCALE`) are baked
   into the published PWA image at build time and cannot be changed via runtime
   `.env` in prebuilt release bundles.

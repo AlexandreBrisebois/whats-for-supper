@@ -613,4 +613,43 @@ describe('structured original ingredient editing — sections and save recovery'
 
     expect(screen.queryByText('Save recipe edits')).not.toBeInTheDocument();
   });
+
+  it('opens Step 1 ready for input when editing a recipe with no instructions yet', async () => {
+    const emptyInstructionsRecipe = {
+      ...structured,
+      name: 'Manual Soup',
+      instructionSections: [],
+      recipeInstructions: [],
+    };
+    mockGetRecipe.mockResolvedValue(emptyInstructionsRecipe);
+    mockUpdateRecipe.mockImplementation(async (_id, update) => ({
+      ...emptyInstructionsRecipe,
+      contentRevision: 'saved-step',
+      instructionSections: update.instructionSections,
+    }));
+
+    render(<RecipeDetailSheet {...props} />);
+    await screen.findByTestId('recipe-detail-name');
+    await edit();
+
+    const stepInput = screen.getByTestId('recipe-edit-step-0');
+    expect(stepInput).toHaveValue('');
+    fireEvent.change(stepInput, { target: { value: 'Simmer for 20 minutes.' } });
+
+    fireEvent.click(screen.getByTestId('recipe-save-edits'));
+    await waitFor(() =>
+      expect(mockUpdateRecipe).toHaveBeenCalledWith(
+        structured.id,
+        expect.objectContaining({
+          instructionSections: [
+            {
+              clientId: expect.any(String),
+              name: null,
+              steps: [{ clientId: expect.any(String), text: 'Simmer for 20 minutes.' }],
+            },
+          ],
+        })
+      )
+    );
+  });
 });

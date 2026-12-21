@@ -43,25 +43,18 @@ describe('ContrastSelection', () => {
     familyState.familyMembers = [{ id: 'member-123', name: 'Alex', contrastMode: 'standard' }];
   });
 
-  it('renders readable sentence-case EN labels, pressed state, and check cue for standard', () => {
+  it('renders readable sentence-case EN labels and unchecked switch state for standard', () => {
     render(<ContrastSelection />);
 
-    expect(screen.getByRole('group', { name: 'Contrast' })).toBeInTheDocument();
-    const standardBtn = screen.getByTestId('contrast-btn-standard');
-    const highBtn = screen.getByTestId('contrast-btn-high');
-
-    expect(standardBtn).toHaveTextContent('Standard');
-    expect(highBtn).toHaveTextContent('High contrast');
-    expect(standardBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(highBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(highBtn).toBeEnabled();
-    expect(standardBtn.querySelector('[data-contrast-check]')).not.toBeNull();
-    expect(highBtn.querySelector('[data-contrast-check]')).toBeNull();
-    expect(standardBtn.className).toContain('min-h-12');
-    expect(highBtn.className).toContain('min-h-12');
+    const contrastSwitch = screen.getByRole('switch', { name: 'High contrast' });
+    expect(contrastSwitch).toHaveAttribute('data-testid', 'contrast-switch');
+    expect(contrastSwitch).toHaveAttribute('aria-checked', 'false');
+    expect(contrastSwitch).toBeEnabled();
+    expect(contrastSwitch.className).toContain('min-h-12');
+    expect(screen.getByText('Stronger borders and darker text')).toBeInTheDocument();
   });
 
-  it('renders accurate FR translations when French locale is active', () => {
+  it('renders accurate FR translations and checked switch state when French locale and high contrast are active', () => {
     setLocale('fr');
     contrastState.contrastMode = 'high';
     render(
@@ -70,22 +63,16 @@ describe('ContrastSelection', () => {
       </LocaleProvider>
     );
 
-    expect(screen.getByRole('group', { name: 'Contraste' })).toBeInTheDocument();
-    const standardBtn = screen.getByTestId('contrast-btn-standard');
-    const highBtn = screen.getByTestId('contrast-btn-high');
-
-    expect(standardBtn).toHaveTextContent('Standard');
-    expect(highBtn).toHaveTextContent('Contraste élevé');
-    expect(highBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(standardBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(highBtn.querySelector('[data-contrast-check]')).not.toBeNull();
+    const contrastSwitch = screen.getByRole('switch', { name: 'Contraste élevé' });
+    expect(contrastSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('Bordures plus nettes et texte plus foncé')).toBeInTheDocument();
   });
 
   it('updates member preference via API without mutating local-only state when member is loaded', () => {
     contrastState.contrastMode = 'standard';
     render(<ContrastSelection />);
 
-    fireEvent.click(screen.getByTestId('contrast-btn-high'));
+    fireEvent.click(screen.getByTestId('contrast-switch'));
 
     expect(familyState.updateMemberPreferences).toHaveBeenCalledWith('member-123', {
       contrastMode: 'high',
@@ -96,12 +83,12 @@ describe('ContrastSelection', () => {
   it('updates only local contrast without calling API when no member is selected', () => {
     familyState.selectedFamilyMemberId = null;
     familyState.familyMembers = [];
-    contrastState.contrastMode = 'standard';
+    contrastState.contrastMode = 'high';
     render(<ContrastSelection />);
 
-    fireEvent.click(screen.getByTestId('contrast-btn-high'));
+    fireEvent.click(screen.getByTestId('contrast-switch'));
 
-    expect(contrastState.setLocalContrastMode).toHaveBeenCalledExactlyOnceWith('high');
+    expect(contrastState.setLocalContrastMode).toHaveBeenCalledExactlyOnceWith('standard');
     expect(familyState.updateMemberPreferences).not.toHaveBeenCalled();
   });
 });

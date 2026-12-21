@@ -24,7 +24,7 @@ const suites = {
     'demo-reset',
     'hydration', 'install-identity', 'onboarding',
     'pdf-capture', 'profile', 'recipe-import-reporting', 'saved-language',
-    'settings', 'settings-portions-and-reindex',
+    'settings', 'settings-portions-and-reindex', 'adaptive-ai-tiers',
   ],
 };
 

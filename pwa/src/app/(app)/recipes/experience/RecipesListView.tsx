@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { RecipeCardPlaceholder } from '@/components/recipes/RecipeCardPlaceholder';
 import { RecipeImportIssueBadge } from '@/components/recipes/RecipeImportIssueBadge';
 import { Button } from '@/components/ui/button';
 import type { RecipeDto } from '@/lib/api/generated/models/index';
@@ -37,6 +38,7 @@ export function RecipesListView({
   onRetryLoadMoreSearch,
 }: RecipesListViewProps) {
   const heroRevisions = useHeroMediaStore((s) => s.revisions);
+  const [failedHeroIds, setFailedHeroIds] = useState<Record<string, boolean>>({});
 
   return (
     <div
@@ -65,16 +67,27 @@ export function RecipesListView({
             className="group flex flex-col justify-start items-stretch overflow-hidden rounded-lg bg-white/95 text-left shadow-sm border border-charcoal/8 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body focus:ring-2 focus:ring-ochre focus:ring-offset-2"
           >
             <div className="relative aspect-[4/3] bg-sage/10 overflow-hidden">
-              <img
-                src={getVersionedHeroUrl(
-                  searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`,
-                  recipe.id ? heroRevisions[recipe.id.toLowerCase()] : undefined
-                )}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-              />
+              {recipe.heroSource === 'none' ||
+              !recipe.imageUrl ||
+              (recipe.id && failedHeroIds[recipe.id]) ? (
+                <RecipeCardPlaceholder />
+              ) : (
+                <img
+                  src={getVersionedHeroUrl(
+                    searchActive ? recipe.imageUrl : `/api/recipes/${recipe.id}/hero`,
+                    recipe.id ? heroRevisions[recipe.id.toLowerCase()] : undefined
+                  )}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => {
+                    if (recipe.id) {
+                      setFailedHeroIds((prev) => ({ ...prev, [recipe.id!]: true }));
+                    }
+                  }}
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+              )}
               {recipe.importIssue?.status && (
                 <div className="absolute left-2 top-2">
                   <RecipeImportIssueBadge status={recipe.importIssue.status} />

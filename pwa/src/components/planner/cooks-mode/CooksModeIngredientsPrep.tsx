@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { compareChecklistItems } from '@/lib/cooking/ingredientChecklist';
 import type { CookingStep } from '@/lib/cooking/stepParser';
 import { t, tWithVars } from '@/locales';
+import type { Recipe } from '@/lib/api/recipes';
 import {
   CookSectionHeading,
   formatSectionHeading,
@@ -13,6 +14,7 @@ import {
   type SectionHeading,
   type StepSectionHeadingEntry,
 } from './CookSectionHeading';
+import { CooksModeOriginalCardFallback } from './CooksModeOriginalCardFallback';
 import type { CookingIngredientItem } from './types';
 
 export interface CooksModeAmountsPillProps {
@@ -59,18 +61,38 @@ export function CooksModeAmountsPill({
 export interface CooksModeNoStepsCardProps {
   contentError: boolean;
   canReimport?: boolean;
+  recipeDetails?: Recipe | null;
   onRetry: () => void;
   onReportSteps: () => void;
   onOpenDetails: () => void;
+  onOpenOriginals?: () => void;
 }
 
 export function CooksModeNoStepsCard({
   contentError,
   canReimport,
+  recipeDetails,
   onRetry,
   onReportSteps,
   onOpenDetails,
+  onOpenOriginals,
 }: CooksModeNoStepsCardProps) {
+  if (
+    !contentError &&
+    !canReimport &&
+    recipeDetails?.isReady &&
+    onOpenOriginals &&
+    ((recipeDetails.imageCount ?? 0) > 0 || Boolean(recipeDetails.sourceUrl))
+  ) {
+    return (
+      <CooksModeOriginalCardFallback
+        recipe={recipeDetails}
+        onOpenOriginals={onOpenOriginals}
+        onOpenDetails={onOpenDetails}
+      />
+    );
+  }
+
   return (
     <div
       data-testid="cooks-mode-no-steps"

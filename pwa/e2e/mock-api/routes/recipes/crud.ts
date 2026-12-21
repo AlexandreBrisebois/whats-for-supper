@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type RecipeDto } from '../../../../src/lib/api/generated/models/index';
 import { builders } from '../../../../src/testing/builders';
 import { MOCK_IDS } from '../../../../src/testing/mock-ids';
@@ -397,6 +398,49 @@ export async function registerRecipeCrudRoutes(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ data: { purged: true } }),
+    });
+  });
+
+  await page.route('**/api/recipes/manual', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const body = (route.request().postDataJSON() ?? {}) as {
+      name?: string | null;
+      ingredients?: string[] | null;
+      steps?: string[] | null;
+      servings?: number | null;
+      isVegetarian?: boolean | null;
+      notes?: string | null;
+      sourceUrl?: string | null;
+    };
+    const id = randomUUID();
+    const ingredients = Array.isArray(body.ingredients)
+      ? body.ingredients.map((item) => String(item).trim()).filter(Boolean)
+      : [];
+    const steps = Array.isArray(body.steps)
+      ? body.steps.map((item) => String(item).trim()).filter(Boolean)
+      : [];
+    const created = builders.recipe({
+      id,
+      name: body.name?.trim() || 'Manual Recipe',
+      description: null,
+      imageUrl: null,
+      heroSource: 'none' as never,
+      isReady: true,
+      isVegetarian: Boolean(body.isVegetarian),
+      servings: body.servings ?? null,
+      notes: body.notes ?? null,
+      sourceUrl: body.sourceUrl ?? null,
+      ingredients,
+      recipeInstructions: steps as never,
+      imageCount: 0,
+      canReimport: Boolean(body.sourceUrl),
+    } as Partial<RecipeDto>);
+    ctx.recipeUpdates.set(id, created);
+    ctx.browseRecipes.unshift(created);
+    return ctx.fulfill(route, {
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: created }),
     });
   });
 }

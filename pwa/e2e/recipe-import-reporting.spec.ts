@@ -848,7 +848,7 @@ test.describe('Recipe import issue reporting', () => {
     sseReleased = true;
     releaseSse();
     const activityBar = page.getByTestId('capture-activity-bar');
-    await expect(activityBar).toContainText('Searchable · Still enriching', { timeout: 15_000 });
+    await expect(activityBar).toContainText('Adding finishing touches', { timeout: 15_000 });
     await activityBar.click();
     await expect(page.getByTestId('capture-activity-sheet')).toBeVisible();
     const dupLink = page.getByTestId(`activity-recipe-link-${newRecipeId}`);

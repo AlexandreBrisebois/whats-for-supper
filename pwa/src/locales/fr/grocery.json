@@ -54,6 +54,13 @@
       "Dairy": "Produits Laitiers"
     },
     "knownSubtotal": "{{amount}} connus",
+    "unlistedMeals": {
+      "title": "Repas sans ingrédients listés",
+      "oneTitle": "1 repas prévu n’a pas encore d’ingrédients",
+      "manyTitle": "{{count}} repas prévus n’ont pas encore d’ingrédients",
+      "subtitle": "Ajoutez des ingrédients pour les inclure dans votre liste de courses.",
+      "addIngredients": "Ajouter les ingrédients"
+    },
     "aisleOrder": {
       "triggerAria": "Ordre des rayons",
       "title": "Ordre des rayons",

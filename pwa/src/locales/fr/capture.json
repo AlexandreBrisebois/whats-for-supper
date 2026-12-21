@@ -69,6 +69,24 @@
     "missingRecipeName": "Veuillez saisir un nom de recette.",
     "noRecipeIdReturned": "Aucun identifiant de recette renvoyé.",
     "linkCaptureFailed": "Impossible de capturer le lien.",
-    "submitFailed": "Échec de l'envoi. Veuillez réessayer."
+    "submitFailed": "Échec de l'envoi. Veuillez réessayer.",
+    "manual": {
+      "pausedNotice": "La lecture intelligente est en pause pour le moment. Vous pouvez toujours écrire une recette, enregistrer un lien, sauvegarder un PDF ou importer des fichiers de recette.",
+      "reviewSettings": "Vérifier les réglages de lecture",
+      "modeLink": "Lien web",
+      "modePdf": "Fiche PDF",
+      "modeBundle": "Fichiers de recette",
+      "addDishCover": "Ajouter une photo du plat (facultatif)",
+      "addCardPhotos": "Enregistrer des photos de la fiche",
+      "addDetails": "Détails, type de repas et notes",
+      "servingsLabel": "Portions",
+      "missingUrl": "Veuillez saisir un lien de site web.",
+      "bundleHint": "Choisissez un ou plusieurs fichiers .txt de recette partagés à importer.",
+      "batchReviewTitle": "Vérifier les fichiers de recette",
+      "batchReviewCount": "{{count}} fichier(s) prêt(s) à vérifier.",
+      "possibleDuplicate": "Déjà dans votre bibliothèque",
+      "bundleMeta": "{{ingredients}} ingrédients · {{steps}} étapes",
+      "importSelectedCount": "Importer la sélection ({{count}})"
+    }
   }
 }

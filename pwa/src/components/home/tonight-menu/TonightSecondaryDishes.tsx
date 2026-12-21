@@ -8,6 +8,7 @@ import { getImageUrl } from '@/lib/imageUtils';
 import { formatSupperPlanDate } from '@/lib/planner/nonCooking';
 import type { SupperDish } from '@/lib/planner/supperPlan';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 import { useDishChecklist } from './useDishChecklist';
 import { useDishIngredientProjection } from './useDishIngredientProjection';
 
@@ -40,6 +41,7 @@ function SecondaryDishIngredients({
   recipeId: string;
   ingredientContext?: IngredientContext | null;
 }) {
+  const { locale } = useLocale();
   const detailsId = useId();
   const [expanded, setExpanded] = useState(false);
   const { projection, projectionError, resetProjection, reloadProjection } =
@@ -70,8 +72,8 @@ function SecondaryDishIngredients({
       >
         <span className="min-w-0 break-words">
           {expanded
-            ? t('home.hideIngredients', 'Hide ingredients')
-            : t('home.viewIngredients', 'View ingredients')}
+            ? t('home.hideIngredients', 'Hide ingredients', locale)
+            : t('home.viewIngredients', 'View ingredients', locale)}
         </span>
         {readyLabel && (
           <span
@@ -92,14 +94,19 @@ function SecondaryDishIngredients({
           <div data-testid={`tonight-dish-ingredients-list-${dishId}`} className="mt-2 pb-2">
             {projection?.targetServings != null && (
               <p className="mb-2 text-xs font-semibold text-ink-muted">
-                {tWithVars('recipes.portionCount', '{{count}} portions', {
-                  count: projection.targetServings,
-                })}
+                {tWithVars(
+                  'recipes.portionCount',
+                  '{{count}} portions',
+                  {
+                    count: projection.targetServings,
+                  },
+                  locale
+                )}
               </p>
             )}
             {datedReading && !projection && !projectionError && (
               <p role="status" className="mb-2 text-xs text-ink-muted">
-                {t('recipes.projectionLoading', 'Loading ingredients for this date…')}
+                {t('recipes.projectionLoading', 'Loading ingredients for this date…', locale)}
               </p>
             )}
             {projectionError && (
@@ -108,7 +115,11 @@ function SecondaryDishIngredients({
                 className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hearth-line bg-terracotta-50 px-3 py-2 text-xs text-ink-body"
               >
                 <p className="min-w-0 flex-1 font-semibold">
-                  {t('recipes.projectionFailed', 'Could not confirm ingredients for this supper.')}
+                  {t(
+                    'recipes.projectionFailed',
+                    'Could not confirm ingredients for this supper.',
+                    locale
+                  )}
                 </p>
                 {ingredientContext && (
                   <button
@@ -117,7 +128,7 @@ function SecondaryDishIngredients({
                     className="min-h-12 min-w-12 rounded-xl bg-hearth-fill px-3 py-2 text-xs font-semibold text-cream-100 hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                     onClick={() => reloadProjection.current()}
                   >
-                    {t('common.retry', 'Retry')}
+                    {t('common.retry', 'Retry', locale)}
                   </button>
                 )}
               </div>
@@ -126,7 +137,8 @@ function SecondaryDishIngredients({
               <p className="mb-2 text-xs text-ink-muted">
                 {t(
                   'recipes.projectionReview',
-                  'Some amounts need review. Consult the original recipe.'
+                  'Some amounts need review. Consult the original recipe.',
+                  locale
                 )}
               </p>
             )}
@@ -135,7 +147,7 @@ function SecondaryDishIngredients({
             )}
             {items.length === 0 && (!datedReading || projection) && (
               <span className="text-xs text-ink-muted italic">
-                {t('home.noIngredients', 'No ingredients listed')}
+                {t('home.noIngredients', 'No ingredients listed', locale)}
               </span>
             )}
           </div>
@@ -156,6 +168,7 @@ export function TonightSecondaryDishes({
   ingredientContext,
   onCookMode,
 }: TonightSecondaryDishesProps) {
+  const { locale } = useLocale();
   if (dishes.length === 0) return null;
 
   return (
@@ -165,7 +178,7 @@ export function TonightSecondaryDishes({
     >
       {dishes.map((dish, idx) => {
         const dishId = dish.recipe.id ?? `dish-${idx}`;
-        const dishName = dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe');
+        const dishName = dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe', locale);
         const prepDate = dish.preparation?.preparedOn?.toString() ?? '';
         return (
           <li key={dishId}>
@@ -184,9 +197,14 @@ export function TonightSecondaryDishes({
                 </p>
                 {prepDate && (
                   <p className="text-xs font-semibold text-garden-ink">
-                    {tWithVars('cook.preparedOn', 'Prepared {{date}}', {
-                      date: formatSupperPlanDate(prepDate),
-                    })}
+                    {tWithVars(
+                      'cook.preparedOn',
+                      'Prepared {{date}}',
+                      {
+                        date: formatSupperPlanDate(prepDate),
+                      },
+                      locale
+                    )}
                   </p>
                 )}
               </div>

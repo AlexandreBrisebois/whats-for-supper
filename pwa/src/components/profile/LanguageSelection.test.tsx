@@ -47,6 +47,8 @@ describe('LanguageSelection', () => {
       expect(screen.getByRole('group', { name: 'Language' })).toBeInTheDocument();
       const selected = screen.getByTestId(`locale-btn-${locale}`);
       const other = screen.getByTestId(`locale-btn-${locale === 'en' ? 'fr' : 'en'}`);
+      expect(screen.getByTestId('locale-btn-en')).toHaveTextContent('English');
+      expect(screen.getByTestId('locale-btn-fr')).toHaveTextContent('Français');
       expect(selected).toHaveAttribute('aria-pressed', 'true');
       expect(other).toHaveAttribute('aria-pressed', 'false');
       expect(selected.querySelector('[data-language-check]')).not.toBeNull();
@@ -68,7 +70,7 @@ describe('LanguageSelection', () => {
     currentLocale = 'en';
     render(<LanguageSelection />);
 
-    fireEvent.click(screen.getByText('French'));
+    fireEvent.click(screen.getByText('Français'));
 
     expect(mockSetCurrentLocale).toHaveBeenCalledWith('fr');
     expect(mockUpdateMemberPreferences).toHaveBeenCalledWith('member-123', {

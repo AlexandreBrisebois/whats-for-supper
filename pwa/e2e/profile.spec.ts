@@ -60,8 +60,7 @@ test.describe('Profile Page', () => {
         await expect(page.getByTestId('settings-btn')).toBeVisible();
         await expect(page.getByTestId('locale-btn-en')).toBeEnabled();
         await expect(page.getByTestId('locale-btn-fr')).toBeEnabled();
-        await expect(page.getByTestId('contrast-btn-standard')).toBeEnabled();
-        await expect(page.getByTestId('contrast-btn-high')).toBeEnabled();
+        await expect(page.getByTestId('contrast-switch')).toBeEnabled();
         await expect(page).toHaveURL(/\/profile$/);
       });
     });
@@ -233,8 +232,7 @@ for (const [locale, viewport] of [
         'profile-dropdown-toggle',
         'locale-btn-en',
         'locale-btn-fr',
-        'contrast-btn-standard',
-        'contrast-btn-high',
+        'contrast-switch',
       ]) {
         const control = page.getByTestId(id);
         await control.scrollIntoViewIfNeeded();
@@ -250,8 +248,7 @@ for (const [locale, viewport] of [
         'profile-dropdown-toggle',
         'locale-btn-en',
         'locale-btn-fr',
-        'contrast-btn-standard',
-        'contrast-btn-high',
+        'contrast-switch',
       ]) {
         await page.getByTestId(id).focus();
         expect(
@@ -334,7 +331,7 @@ test.describe('Profile contrast integration', () => {
     await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
 
     const languageGroup = page.getByRole('group', { name: 'Language' });
-    const contrastGroup = page.getByRole('group', { name: 'Contrast' });
+    const contrastGroup = page.getByRole('group', { name: 'High contrast' });
     await expect(languageGroup).toBeVisible();
     await expect(contrastGroup).toBeVisible();
 
@@ -342,26 +339,20 @@ test.describe('Profile contrast integration', () => {
     const contrastBox = await contrastGroup.boundingBox();
     expect(contrastBox!.y).toBeGreaterThanOrEqual(languageBox!.y + languageBox!.height - 1);
 
-    const standardBtn = page.getByTestId('contrast-btn-standard');
-    const highBtn = page.getByTestId('contrast-btn-high');
-    await expect(standardBtn).toHaveText('Standard');
-    await expect(highBtn).toHaveText('High contrast');
-    await expect(standardBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(highBtn).toHaveAttribute('aria-pressed', 'false');
-    await expect(standardBtn.locator('[data-contrast-check]')).toBeVisible();
+    const contrastSwitch = page.getByTestId('contrast-switch');
+    await expect(contrastGroup.getByRole('heading')).toHaveText('High contrast');
+    await expect(contrastSwitch).toHaveAttribute('aria-checked', 'false');
 
     const save = page.waitForResponse(
       (r) =>
         r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
         r.request().method() === 'PUT'
     );
-    await highBtn.click();
+    await contrastSwitch.click();
     expect((await save).request().postDataJSON()).toEqual({ contrastMode: 'high' });
 
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high');
-    await expect(highBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(standardBtn).toHaveAttribute('aria-pressed', 'false');
-    await expect(highBtn.locator('[data-contrast-check]')).toBeVisible();
+    await expect(contrastSwitch).toHaveAttribute('aria-checked', 'true');
     expect(await page.evaluate(() => localStorage.getItem('contrastMode'))).toBe('high');
     await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
     await expect(page).toHaveURL(/\/profile$/);
@@ -374,9 +365,7 @@ test.describe('Profile contrast integration', () => {
     );
     await page.getByTestId('locale-btn-fr').click();
     await langSave;
-    await expect(page.getByRole('group', { name: 'Contraste' })).toBeVisible();
-    await expect(standardBtn).toHaveText('Standard');
-    await expect(highBtn).toHaveText('Contraste élevé');
+    await expect(page.getByRole('group', { name: 'Contraste élevé' })).toBeVisible();
 
     await page.addInitScript(() => {
       const transitions: string[] = [];
@@ -406,7 +395,7 @@ test.describe('Profile contrast integration', () => {
 
     await page.reload();
     await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
-    await expect(highBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(contrastSwitch).toHaveAttribute('aria-checked', 'true');
     const boot = await page.evaluate(() =>
       (
         window as unknown as {
@@ -490,12 +479,11 @@ test.describe('Profile contrast integration', () => {
     const rejected = page.waitForResponse(
       (r) => r.url().includes('/preferences') && r.status() === 500
     );
-    await page.getByTestId('contrast-btn-high').click();
+    await page.getByTestId('contrast-switch').click();
     expect((await rejected).request().postDataJSON()).toEqual({ contrastMode: 'high' });
 
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'standard');
-    await expect(page.getByTestId('contrast-btn-standard')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('contrast-btn-high')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('contrast-switch')).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('status').filter({ hasText: /saved|enregistr/i })).toHaveCount(0);
     await expect(page.getByRole('alert').filter({ hasText: /saved|enregistr/i })).toHaveCount(0);
   });
@@ -547,13 +535,15 @@ test.describe('Profile contrast integration', () => {
 
       await page.goto('/profile');
       await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
-      const save = page.waitForResponse(
-        (r) =>
-          r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
-          r.request().method() === 'PUT'
-      );
-      await page.getByTestId(`contrast-btn-${mode}`).click();
-      await save;
+      if (mode === 'high') {
+        const save = page.waitForResponse(
+          (r) =>
+            r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
+            r.request().method() === 'PUT'
+        );
+        await page.getByTestId('contrast-switch').click();
+        await save;
+      }
       await expect(page.locator('html')).toHaveAttribute('data-contrast', mode);
       await page.evaluate(async () => {
         await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));

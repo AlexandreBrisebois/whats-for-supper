@@ -58,7 +58,9 @@ export function PreparingCapturesGroup({ items, resolveRecipeHref }: PreparingCa
                     data-testid={`activity-recipe-link-${item.recipeId}`}
                     className="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-garden-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
                   >
-                    <span>{t('home.captureActivity.sectionSearchable', 'Searchable', locale)}</span>
+                    <span>
+                      {t('home.captureActivity.sectionSearchable', 'Ready to view', locale)}
+                    </span>
                     <ChevronRight size={16} aria-hidden="true" />
                   </Link>
                 )}

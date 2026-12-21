@@ -152,10 +152,17 @@ public static class FoodMappingQualification
             if (old?.Shopping.FoodId is not null && line.Shopping.FoodId is null) kind = "protected_clear";
             FoodVocabularyMatch? match = null;
             if (kind == "source" && SourceAligned(export, line)) match = active?.Resolve(line.Shopping.Name);
-            if (kind == "explicit_private" && old?.Shopping.FoodId is not null && line.Shopping.FoodId == old.Shopping.FoodId)
+            if (kind == "explicit_private")
             {
-                var same = active?.Resolve(line.Shopping.Name);
-                if (same?.Food.Id == old.Shopping.FoodId) match = same;
+                if (old?.Shopping.FoodId is not null && line.Shopping.FoodId == old.Shopping.FoodId)
+                {
+                    var same = active?.Resolve(line.Shopping.Name);
+                    if (same?.Food.Id == old.Shopping.FoodId) match = same;
+                }
+                else
+                {
+                    match = active?.Resolve(line.Shopping.Name);
+                }
             }
             var mappingRevision = match is null ? null : $"mapping.{operationId:N}.{line.Id:N}";
             var next = line with { Shopping = new(line.Shopping.Name, match?.Food.Id, mappingRevision) };

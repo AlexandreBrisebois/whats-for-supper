@@ -169,7 +169,7 @@ export function QueuedBatchCapturesGroup({ items }: QueuedBatchCapturesGroupProp
                     >
                       {t(
                         'home.captureActivity.batchSubstateSubmitted',
-                        'Sent for background processing · Up to 24h',
+                        'Queued for tonight · Ready within 24h',
                         locale
                       )}
                     </p>
@@ -187,7 +187,7 @@ export function QueuedBatchCapturesGroup({ items }: QueuedBatchCapturesGroupProp
                 >
                   {promoting
                     ? t('home.captureActivity.processingNow', 'Starting now…', locale)
-                    : t('home.captureActivity.processNow', 'Process now (~2 min)', locale)}
+                    : t('home.captureActivity.processNow', 'Prepare now (~2 min)', locale)}
                 </button>
               )}
 

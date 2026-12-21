@@ -56,6 +56,28 @@ Ask your helper to confirm that this web address reaches the intended installati
 and that it is using the original data folders. Do not run setup in a new folder,
 replace `.env`, delete data or change image versions to try to recover it.
 
+## I added or changed `GEMINI_API_KEY` in `.env`, but automatic recipe reading is still off
+
+Restarting containers (`docker compose restart`) does not reload changes made to
+`.env`. Ask your helper to recreate the `api` container from the installation
+folder so it picks up the new environment variable:
+
+```sh
+docker compose up -d
+```
+
+## Automatic recipe reading paused ("limit reached")
+
+Your Google Gemini project hit a quota, billing, or key limit. Tonight, Planner,
+Discovery, Cook's Mode, Groceries, and keyword search continue working normally,
+and any photos, PDFs, or links you already captured remain saved.
+
+1. Check your project's quota, billing status, and API key in
+   [Google AI Studio](https://aistudio.google.com/app/apikey) or Google Cloud.
+2. Once the limit is resolved, open **Profile → Settings → Automatic recipe reading**
+   in the app and tap **Check again** (or have your helper restart the `api`
+   container).
+
 ## For the person helping
 
 - **Storage permissions:** the API container runs as non-root UID `1654` and must

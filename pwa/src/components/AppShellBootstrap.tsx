@@ -18,6 +18,11 @@ import { calendarTime, readCalendar, type CalendarContext } from '@/lib/deployme
 import { useCaptureStore } from '@/store/captureStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useFamilyStore } from '@/store/familyStore';
+import {
+  normalizeAiPausedReason,
+  normalizeAiStatus,
+  useAiCapabilityStore,
+} from '@/components/ai/AiCapabilityProvider';
 import { useFeatureFlagStore } from '@/store/featureFlagStore';
 import { useWeekStore } from '@/store/weekStore';
 import type { FamilyMember } from '@/types/domain';
@@ -42,6 +47,7 @@ let inflightBootstrap: Promise<void> | null = null;
 
 export function resetShellBootstrapForTests(): void {
   inflightBootstrap = null;
+  useAiCapabilityStore.getState().resetAiCapability();
   useShellBootstrapStore.setState({
     status: 'idle',
     demoMode: null,
@@ -184,6 +190,12 @@ export function runShellBootstrap(): Promise<void> {
         settled: true,
         error: null,
       });
+      useAiCapabilityStore
+        .getState()
+        .setAiCapability(
+          normalizeAiStatus(data.aiStatus),
+          normalizeAiPausedReason(data.aiPausedReason)
+        );
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Bootstrap failed';
       useFamilyStore.getState().endBootstrapError(message);

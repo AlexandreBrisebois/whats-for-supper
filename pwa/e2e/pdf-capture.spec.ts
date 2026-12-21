@@ -148,13 +148,15 @@ test.describe('PDF import', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/profile');
       await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
-      const save = page.waitForResponse(
-        (r) =>
-          r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
-          r.request().method() === 'PUT'
-      );
-      await page.getByTestId(`contrast-btn-${mode}`).click();
-      await save;
+      if (mode === 'high') {
+        const save = page.waitForResponse(
+          (r) =>
+            r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
+            r.request().method() === 'PUT'
+        );
+        await page.getByTestId('contrast-switch').click();
+        await save;
+      }
       await expect(page.locator('html')).toHaveAttribute('data-contrast', mode);
 
       await page.goto('/capture');

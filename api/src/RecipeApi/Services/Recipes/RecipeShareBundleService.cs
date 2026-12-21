@@ -54,8 +54,7 @@ public sealed class RecipeShareBundleService
         var recipe = await _db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new KeyNotFoundException($"Recipe {id} not found.");
         var content = StructuredRecipeContentStore.Read(recipe);
-        var hero = await RecipeMediaService.ReadHeroImageAsync(_images, id)
-            ?? throw new InvalidOperationException("Recipe must have a hero image before it can be shared.");
+        var hero = await RecipeMediaService.ReadHeroImageAsync(_images, id);
         var originals = await RecipeMediaService.ReadOriginalImagesAsync(_images, id, recipe.ImageCount);
         var searchDoc = await _db.RecipeSearchDocuments
             .AsNoTracking()
@@ -139,6 +138,7 @@ public sealed class RecipeShareBundleService
             CookTime = bundle.Recipe.CookTime,
             TotalTime = resolvedTotalTime,
             FinishedDishIndex = resolvedFinishedDishIndex,
+            HeroSource = bundle.Hero is not null ? "ai" : "none",
             ImageCount = originalCount,
             IsSynthesized = bundle.Recipe.IsSynthesized,
             IsReady = true,
@@ -167,6 +167,7 @@ public sealed class RecipeShareBundleService
             Description = entity.Description,
             ImageCount = originalCount,
             FinishedDishImageIndex = resolvedFinishedDishIndex,
+            HeroSource = entity.HeroSource,
             AddedBy = familyMemberId,
             SourceUrl = entity.SourceUrl,
             CuisineType = entity.CuisineType,

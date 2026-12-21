@@ -61,7 +61,9 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
               hero: ctx.importedShares.get(id)!.hero,
               originals: (ctx.importedShares.get(id)!.originals ?? []).slice(0, 5),
             }
-          : {}),
+          : !recipe.imageUrl || (recipe as { heroSource?: string }).heroSource === 'none'
+            ? { hero: null }
+            : {}),
         recipe: {
           ...builders.recipeShareBundle().recipe,
           name: recipe.name ?? '',
@@ -188,7 +190,8 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
             ? RecipeDto_sourceTypeObject.Photos
             : RecipeDto_sourceTypeObject.Synthesized,
         canReimport: Boolean(source.sourceUrl || body.originals.length),
-        imageUrl: '/api/recipes/' + id + '/hero',
+        imageUrl: body.hero ? '/api/recipes/' + id + '/hero' : null,
+        heroSource: (body.hero ? 'user' : 'none') as never,
         imageCount: body.originals.length,
         images: body.originals.map((_, index) => index),
         finishedDishIndex: -1,

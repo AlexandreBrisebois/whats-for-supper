@@ -40,14 +40,16 @@ public static class AiServiceCollectionExtensions
         });
 
         services.AddSingleton<AiExceptionHandler>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IAiCapabilityService, AiCapabilityService>();
 
         var modelId = geminiOptions.ModelId;
         var endpoint = geminiOptions.Endpoint;
         var apiKey = geminiOptions.ApiKey;
-        if (string.IsNullOrWhiteSpace(apiKey))
+        var hasApiKey = !string.IsNullOrWhiteSpace(apiKey);
+        if (!hasApiKey)
         {
-            apiKey = "none";
-            Log.Warning("GEMINI_API_KEY is not set. AI features will fail.");
+            Log.Warning("GEMINI_API_KEY is not set. AI features will start unconfigured.");
         }
 
         Log.Information("─── AI CONFIGURATION ───");
@@ -57,22 +59,45 @@ public static class AiServiceCollectionExtensions
         Log.Information("Embedding ID:   {EmbeddingModel} ({Dimensions}d)", geminiOptions.EmbeddingModelId, geminiOptions.EmbeddingDimensions);
         Log.Information("────────────────────────");
 
-        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<EconomyChatClientFactory>();
-        services.AddChatClient(new OpenAIClient(
-            new ApiKeyCredential(apiKey),
-            new OpenAIClientOptions
-            {
-                Endpoint = new Uri(endpoint),
-                NetworkTimeout = TimeSpan.FromMinutes(5),
-                RetryPolicy = new ClientRetryPolicy(maxRetries: 3)
-            })
-            .GetChatClient(modelId)
-            .AsIChatClient())
+        services.AddChatClient(_ => hasApiKey
+            ? new OpenAIClient(
+                new ApiKeyCredential(apiKey),
+                new OpenAIClientOptions
+                {
+                    Endpoint = new Uri(endpoint),
+                    NetworkTimeout = TimeSpan.FromMinutes(5),
+                    RetryPolicy = new ClientRetryPolicy(maxRetries: 3)
+                })
+                .GetChatClient(modelId)
+                .AsIChatClient()
+            : new UnconfiguredChatClient())
             .Use(inner => new DemoModeChatClient(inner, new DemoModeOptions(configuration)))
+            .Use((inner, provider) => new CapabilityGuardedChatClient(inner, provider.GetRequiredService<IAiCapabilityService>()))
             .Use((inner, provider) => provider.GetRequiredService<EconomyChatClientFactory>().RouteByTier(inner));
 
         services.AddScoped<IEmbeddingProvider, GeminiEmbeddingProvider>();
         return services;
+    }
+
+    private sealed class UnconfiguredChatClient : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("GEMINI_API_KEY is not configured.");
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("GEMINI_API_KEY is not configured.");
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose()
+        {
+        }
     }
 }

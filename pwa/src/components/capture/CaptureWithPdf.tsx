@@ -5,6 +5,7 @@ import MinimalCapture from './MinimalCapture';
 import { PdfCapturePanel } from './PdfCapturePanel';
 import { RapidCaptureSessionProvider } from './minimal/useRapidCaptureSession';
 import { usePdfCaptureStore } from '@/store/pdfCaptureStore';
+import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 
@@ -15,19 +16,21 @@ export default function CaptureWithPdf(props: ComponentProps<typeof MinimalCaptu
 
 function CaptureInputs(props: ComponentProps<typeof MinimalCapture>) {
   const { mode } = useDemoMode();
+  const { aiStatus } = useAiCapability();
   const selection = usePdfCaptureStore((state) => state.selection);
+  const aiActive = mode === false && aiStatus === 'active';
   return (
-    <RapidCaptureSessionProvider enabled={mode === false}>
-      {mode === false ? (
+    <RapidCaptureSessionProvider enabled={aiActive}>
+      {aiActive ? (
         <PdfCapturePanel
           isGoto={props.intent === 'goto'}
           resetPhotos={resetPhotos}
           initialReturnTo={props.initialReturnTo}
         />
-      ) : (
+      ) : mode !== false ? (
         <DemoAiActionGate>{null}</DemoAiActionGate>
-      )}
-      <div hidden={mode === false && Boolean(selection)}>
+      ) : null}
+      <div hidden={aiActive && Boolean(selection)}>
         <MinimalCapture {...props} preparedOnly={mode !== false} />
       </div>
     </RapidCaptureSessionProvider>

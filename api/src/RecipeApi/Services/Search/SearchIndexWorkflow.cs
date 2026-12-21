@@ -10,18 +10,34 @@ using RecipeApi.Workflow;
 
 namespace RecipeApi.Services;
 
+[method: ActivatorUtilitiesConstructor]
 public class SearchIndexWorkflow(
     IClock clock,
     RecipeDbContext db,
     AiBatchCoordinatorService batches,
-    IEmbeddingProvider? embeddingProvider = null,
-    ILogger<SearchIndexWorkflow>? logger = null,
-    ISearchTelemetry? telemetry = null,
-    IRecipeSearchDocumentBuilder? documentBuilder = null,
-    DemoModeOptions? demoMode = null,
-    IScheduleEventPublisher? publisher = null,
-    IOptions<GeminiOptions>? geminiOptions = null) : IWorkflowProcessor
+    IEmbeddingProvider? embeddingProvider,
+    ILogger<SearchIndexWorkflow>? logger,
+    ISearchTelemetry? telemetry,
+    IRecipeSearchDocumentBuilder? documentBuilder,
+    DemoModeOptions? demoMode,
+    IScheduleEventPublisher? publisher,
+    IOptions<GeminiOptions>? geminiOptions,
+    IAiCapabilityService aiCapability) : IWorkflowProcessor
 {
+    public SearchIndexWorkflow(
+        IClock clock,
+        RecipeDbContext db,
+        AiBatchCoordinatorService batches,
+        IEmbeddingProvider? embeddingProvider = null,
+        ILogger<SearchIndexWorkflow>? logger = null,
+        ISearchTelemetry? telemetry = null,
+        IRecipeSearchDocumentBuilder? documentBuilder = null,
+        DemoModeOptions? demoMode = null,
+        IScheduleEventPublisher? publisher = null,
+        IOptions<GeminiOptions>? geminiOptions = null)
+        : this(clock, db, batches, embeddingProvider, logger, telemetry, documentBuilder, demoMode, publisher, geminiOptions, ActiveAiCapabilityService.Instance)
+    {
+    }
     public string ProcessorName => "IndexRecipeSearch";
 
     private readonly GeminiOptions _geminiOptions =
@@ -96,11 +112,11 @@ public class SearchIndexWorkflow(
         if (doc is null) return;
 
         var demo = demoMode?.Enabled == true;
-        if (demo || executionTier == CapturePace.Economy)
+        if (ShouldShortCircuitEmbedding(demo, aiCapability.IsActive, executionTier))
         {
             await SaveLexicalDocumentAsync(doc, content, currentFingerprint, ct);
             await PublishSearchableSafeAsync(recipe, ct);
-            if (!demo) await QueueEmbeddingAsync(recipeId, content, currentFingerprint, ct);
+            if (!demo && aiCapability.IsActive) await QueueEmbeddingAsync(recipeId, content, currentFingerprint, ct);
             return;
         }
 
@@ -142,6 +158,9 @@ public class SearchIndexWorkflow(
             throw;
         }
     }
+
+    internal static bool ShouldShortCircuitEmbedding(bool demo, bool aiActive, string? executionTier) =>
+        demo || !aiActive || executionTier == CapturePace.Economy;
 
     internal async Task SaveLexicalDocumentAsync(
         RecipeSearchDocument doc,

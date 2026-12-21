@@ -35,4 +35,6 @@ public interface IScheduleEventPublisher
         => Task.CompletedTask;
     Task PublishWeekUpdatedWithoutVotingRefreshAsync(ScheduleDays schedule, string? excludeConnectionId = null)
         => Task.CompletedTask;
+    Task PublishAiStatusChangedAsync(string aiStatus, string? aiPausedReason = null, string? excludeConnectionId = null)
+        => Task.CompletedTask;
 }

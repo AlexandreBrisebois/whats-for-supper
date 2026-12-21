@@ -108,6 +108,9 @@ public class Recipe
     [Column("finished_dish_index")]
     public int FinishedDishIndex { get; set; } = -1;
 
+    [Column("hero_source")]
+    public string HeroSource { get; set; } = "none";
+
     [Column("content_schema_version")]
     public int ContentSchemaVersion { get; set; } = 2;
 

@@ -6,6 +6,7 @@ import { displayHostingTitle } from '@/lib/api/hosting';
 import type { SupperPlan } from '@/lib/planner/supperPlan';
 import { TonightCardBase } from './TonightMenuCard';
 import { t, tWithVars } from '@/locales';
+import { useLocale } from '@/components/common/LocaleProvider';
 
 type OpenHostingPlan = Extract<SupperPlan, { kind: 'hosting' }> & { status: 'open' };
 
@@ -20,6 +21,7 @@ export function HostingOpenPivotCard({
   actionPending = false,
   onChangePlan,
 }: HostingOpenPivotCardProps) {
+  const { locale } = useLocale();
   const overviewHref = `/planner?hostingOccasion=${encodeURIComponent(plan.occasionId)}&hostingSheet=overview`;
   const needsDishes = !plan.canShare;
 
@@ -35,7 +37,7 @@ export function HostingOpenPivotCard({
             data-testid="pivot-card-header"
             className="font-heading text-base font-medium text-ink-muted"
           >
-            {t('home.tonight', 'Tonight')}
+            {t('home.tonight', 'Tonight', locale)}
           </h2>
         </div>
 
@@ -61,14 +63,15 @@ export function HostingOpenPivotCard({
             }
           >
             {needsDishes
-              ? t('hostingHost.cardNeedsDishes', 'Needs 2+ menu ideas')
+              ? t('hostingHost.cardNeedsDishes', 'Needs 2+ menu ideas', locale)
               : tWithVars(
                   'hostingHost.tonightVotingOpen',
                   'Voting open · {{voted}}/{{voters}} voted',
                   {
                     voted: plan.votedCount,
                     voters: plan.voterCount,
-                  }
+                  },
+                  locale
                 )}
           </p>
         </div>
@@ -82,8 +85,8 @@ export function HostingOpenPivotCard({
             <Users size={18} aria-hidden="true" className="shrink-0" />
             <span>
               {needsDishes
-                ? t('hostingHost.finishSettingUpMenu', 'Finish setting up menu')
-                : t('hostingHost.pickTonightMenu', "Pick tonight's menu")}
+                ? t('hostingHost.finishSettingUpMenu', 'Finish setting up menu', locale)
+                : t('hostingHost.pickTonightMenu', "Pick tonight's menu", locale)}
             </span>
           </Link>
           {onChangePlan && (
@@ -94,7 +97,7 @@ export function HostingOpenPivotCard({
               className="flex min-h-14 items-center justify-center gap-1.5 rounded-[1.5rem] border border-hearth-line bg-white px-4 py-3 text-base font-semibold leading-normal text-hearth-ink transition-colors hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
             >
               <ArrowRightLeft size={16} aria-hidden="true" className="shrink-0" />
-              <span>{t('home.changePlan', 'Change plan')}</span>
+              <span>{t('home.changePlan', 'Change plan', locale)}</span>
             </button>
           )}
         </div>

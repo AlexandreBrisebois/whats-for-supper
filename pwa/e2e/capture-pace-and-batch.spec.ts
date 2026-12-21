@@ -66,8 +66,8 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
       const trigger = document.querySelector('[data-testid="quick-capture-trigger"]');
       if (!tonight || !activity || !trigger) return false;
       return (
-        Boolean(tonight.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-        Boolean(activity.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING)
+        Boolean(tonight.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        Boolean(trigger.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING)
       );
     });
     expect(homeOrderOk).toBe(true);
@@ -127,7 +127,7 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
       'Waiting for next batch'
     );
     await expect(page.getByTestId(`queued-batch-substate-${wfSubmitted}`)).toHaveText(
-      'Sent for background processing · Up to 24h'
+      'Queued for tonight · Ready within 24h'
     );
     await expect(
       page.getByTestId(`queued-batch-thumb-${MOCK_IDS.CAPTURE_BATCH_RECIPE_01}`)
@@ -144,7 +144,7 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
     await page.getByTestId('action-start-overnight-run').click();
     expect((await flushResPromise).status()).toBe(202);
     await expect(page.getByTestId(`queued-batch-substate-${wfCollecting}`)).toHaveText(
-      'Sent for background processing · Up to 24h'
+      'Queued for tonight · Ready within 24h'
     );
     await expect(page.getByTestId('action-start-overnight-run')).toHaveCount(0);
 
@@ -430,13 +430,15 @@ test.describe('Capture pace, rapid scan & overnight batch queue', () => {
       await page.goto('/profile');
       await expect(page.getByTestId('selected-member-name')).toHaveText('Alex');
 
-      const contrastSave = page.waitForResponse(
-        (r) =>
-          r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
-          r.request().method() === 'PUT'
-      );
-      await page.getByTestId(`contrast-btn-${mode}`).click();
-      await contrastSave;
+      if (mode === 'high') {
+        const contrastSave = page.waitForResponse(
+          (r) =>
+            r.url().endsWith(`/api/family/${MOCK_IDS.MEMBER_ALEX}/preferences`) &&
+            r.request().method() === 'PUT'
+        );
+        await page.getByTestId('contrast-switch').click();
+        await contrastSave;
+      }
 
       if (locale === 'fr') {
         const langSave = page.waitForResponse(

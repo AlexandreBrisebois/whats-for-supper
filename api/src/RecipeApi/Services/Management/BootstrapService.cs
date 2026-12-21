@@ -1,8 +1,10 @@
 using RecipeApi.Dto;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services;
 
+[method: ActivatorUtilitiesConstructor]
 public sealed class BootstrapService(
     FamilyService familyService,
     FeatureFlagService featureFlagService,
@@ -11,8 +13,30 @@ public sealed class BootstrapService(
     ScheduleReadService scheduleRead,
     VotingSession votingSession,
     CaptureFailureService captureFailureService,
-    GoToService goToService)
+    GoToService goToService,
+    IAiCapabilityService aiCapability)
 {
+    public BootstrapService(
+        FamilyService familyService,
+        FeatureFlagService featureFlagService,
+        FeatureFlagRegistry featureFlagRegistry,
+        DemoModeOptions demoMode,
+        ScheduleReadService scheduleRead,
+        VotingSession votingSession,
+        CaptureFailureService captureFailureService,
+        GoToService goToService)
+        : this(
+            familyService,
+            featureFlagService,
+            featureFlagRegistry,
+            demoMode,
+            scheduleRead,
+            votingSession,
+            captureFailureService,
+            goToService,
+            ActiveAiCapabilityService.Instance)
+    {
+    }
     public async Task<BootstrapDto> GetBootstrapAsync(
         Guid? familyMemberId,
         CancellationToken cancellationToken = default)
@@ -43,6 +67,8 @@ public sealed class BootstrapService(
             FamilyMembers = memberDtos,
             FeatureFlags = featureFlags,
             DemoMode = demoMode.Enabled,
+            AiStatus = AiCapabilityService.ToApiStatus(aiCapability.Status),
+            AiPausedReason = AiCapabilityService.ToApiPausedReason(aiCapability.PausedReason),
             CurrentWeek = currentWeek,
             VotingSession = voting,
             CaptureActivity = captureActivity,

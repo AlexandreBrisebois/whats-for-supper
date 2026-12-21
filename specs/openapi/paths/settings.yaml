@@ -1,3 +1,70 @@
+  /api/settings/ai-status:
+    get:
+      summary: Get the current runtime AI capability status
+      operationId: getAiCapabilityStatus
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Current AI capability status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiCapabilityStatusDto' }
+
+  /api/settings/ai-status/check:
+    post:
+      summary: Manually check if paused AI capability is available again
+      operationId: checkAiCapabilityStatus
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '200':
+          description: Updated AI capability status after check
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiCapabilityStatusDto' }
+
+  /api/settings/ai-status/fill-unfinished:
+    post:
+      summary: Queue overnight AI gap-fill for unfinished recipes without overwriting user edits or user dish heroes
+      operationId: fillUnfinishedRecipes
+      security: [{ FamilyMemberId: [] }]
+      responses:
+        '403':
+          $ref: '#/components/responses/DemoAiUnavailable'
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Unfinished recipes queued for overnight gap-fill
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/AiUnfinishedFillResponseDto' }
+
   /api/settings/capture-pace:
     get:
       summary: Get the household default capture speed

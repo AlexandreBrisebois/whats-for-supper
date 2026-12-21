@@ -367,11 +367,6 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
                 'GEMINI_API_KEY=valid-key\n'
                 'ELEVATED_ACTIONS_PIN=123456\n'
             ),
-            'missing-gemini-key': (
-                'SCENARIO=1\n'
-                'CLOUDFLARE_TUNNEL_TOKEN=valid-token\n'
-                'ELEVATED_ACTIONS_PIN=123456\n'
-            ),
         }
         for name, payload in invalid_payloads.items():
             with self.subTest(case=name):

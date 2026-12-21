@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="2700" viewBox="0 0 1440 2700" role="img" aria-labelledby="t d">
+  <title id="t">Adaptive AI Tiers &amp; Family Cookbook Visual Design Suite (Era 3)</title>
+  <desc id="d">Era 3 visual design suite covering AI-Active 1-tap non-regression, invisible No-AI native Family Cookbook capture and multi-.txt import, Paused-Limit contextual Sunlight notice and 320px French reflow, universal warm cream card placeholders, direct $0 real dish hero photo vs AI illustration, on-demand Fill in missing details, Cook's Mode View Original fallback, Grocery 0-ingredient planned-meal reminder, and plain-language Settings with High Contrast AAA contrast.</desc>
+  <defs>
+    <linearGradient id="photo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D97E54"/>
+      <stop offset="55%" stop-color="#B85542"/>
+      <stop offset="100%" stop-color="#524A43"/>
+    </linearGradient>
+    <filter id="soft" x="-8%" y="-8%" width="116%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#28231F" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <style>
+    text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .heading { font-family: Outfit, Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+  <rect x="0" y="0" width="1440" height="2700" fill="#FDFCF0"/>
+  <text x="40" y="44" font-size="14" font-weight="700" fill="#A44A37" text-anchor="start">WFS / Shared Table · Family Cookbook · Adaptive AI Tiers</text>
+  <text x="40" y="84" font-size="28" font-weight="700" fill="#28231F" text-anchor="start" class="heading">One warm cookbook across every AI tier</text>
+  <text x="40" y="112" font-size="15" font-weight="400" fill="#6E645B" text-anchor="start">AI-first 1-tap capture stays intact when active; No-AI feels native; Paused notices stay calm and local.</text>
+
+  <!-- ROW 1: CAPTURE ACROSS 3 TIERS -->
+  <text x="40" y="156" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">1A · Active AI · 1-tap capture (390 px · AA)</text>
+  <rect x="40" y="172" width="390" height="660" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(40 172)">
+    <text x="20" y="40" font-size="20" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Add a recipe</text>
+    <circle cx="350" cy="34" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <path d="M343 27l14 14M357 27l-14 14" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round"/>
+    <rect x="20" y="76" width="350" height="250" rx="28" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="2" stroke-dasharray="6 6"/>
+    <circle cx="195" cy="176" r="52" fill="#B85542"/>
+    <text x="195" y="182" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Camera</text>
+    <rect x="95" y="250" width="200" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="195" y="279" font-size="14" font-weight="600" fill="#A44A37" text-anchor="middle">Pick from Gallery</text>
+    <rect x="20" y="348" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="377" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Paste a website link</text>
+    <rect x="20" y="408" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="437" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Describe a family recipe</text>
+    <rect x="20" y="468" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="497" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Import PDF or .txt file</text>
+    <text x="20" y="556" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Zero extra taps or forced title gates.</text>
+    <text x="20" y="578" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Overnight or Need this tonight? preserved.</text>
+  </g>
+
+  <text x="480" y="156" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">1B · No AI · Native Cookbook (390 px · AA)</text>
+  <rect x="480" y="172" width="390" height="660" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(480 172)">
+    <text x="20" y="40" font-size="20" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Add a recipe</text>
+    <circle cx="350" cy="34" r="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <path d="M343 27l14 14M357 27l-14 14" fill="none" stroke="#28231F" stroke-width="2" stroke-linecap="round"/>
+    <text x="20" y="72" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Zero AI gates, zero disabled cards.</text>
+    <rect x="20" y="92" width="350" height="52" rx="14" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="36" y="123" font-size="14" font-weight="500" fill="#28231F" text-anchor="start">Recipe name (required)</text>
+    <rect x="20" y="160" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="189" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Add recipe card photos</text>
+    <rect x="20" y="220" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="249" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Add finished dish photo</text>
+    <rect x="20" y="280" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="309" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">+ Ingredients, steps &amp; details</text>
+    <rect x="20" y="344" width="350" height="48" rx="24" fill="#B85542"/>
+    <text x="195" y="373" font-size="15" font-weight="700" fill="#FDFCF0" text-anchor="middle">Save recipe</text>
+    <text x="20" y="424" font-size="13" font-weight="700" fill="#6E645B" text-anchor="start">Or import without AI</text>
+    <rect x="20" y="440" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="469" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Import from website link</text>
+    <rect x="20" y="500" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="529" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Import .txt recipe files (multi-select)</text>
+    <rect x="20" y="560" width="350" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="195" y="589" font-size="14" font-weight="600" fill="#28231F" text-anchor="middle">Save PDF recipe card</text>
+  </g>
+
+  <text x="920" y="156" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">1C · Paused AI · Local notice (320 px · FR · AAA)</text>
+  <rect x="920" y="172" width="320" height="660" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(920 172)">
+    <text x="16" y="40" font-size="20" font-weight="700" fill="#191512" text-anchor="start" class="heading">Ajouter une recette</text>
+    <circle cx="280" cy="34" r="24" fill="#FFFFFF" stroke="#524A43" stroke-width="1.5"/>
+    <path d="M273 27l14 14M287 27l-14 14" fill="none" stroke="#191512" stroke-width="2" stroke-linecap="round"/>
+    <rect x="16" y="64" width="288" height="124" rx="16" fill="#FFFBE6" stroke="#FFE666" stroke-width="1.5"/>
+    <text x="32" y="92" font-size="14" font-weight="700" fill="#664E01" text-anchor="start">Lecture automatique en pause</text>
+    <text x="32" y="116" font-size="13" font-weight="400" fill="#191512" text-anchor="start">Votre limite a été atteinte. Vos</text>
+    <text x="32" y="136" font-size="13" font-weight="400" fill="#191512" text-anchor="start">recettes et photos sont intactes.</text>
+    <text x="32" y="160" font-size="13" font-weight="600" fill="#664E01" text-anchor="start">Saisissez une recette ci-dessous.</text>
+    <rect x="16" y="210" width="288" height="52" rx="14" fill="#FFFFFF" stroke="#524A43" stroke-width="1.5"/>
+    <text x="32" y="241" font-size="14" font-weight="500" fill="#191512" text-anchor="start">Nom de la recette</text>
+    <rect x="16" y="278" width="288" height="48" rx="24" fill="#7B3829"/>
+    <text x="160" y="307" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Enregistrer</text>
+    <rect x="16" y="344" width="288" height="110" rx="16" fill="#FFFFFF" stroke="#524A43" stroke-width="1"/>
+    <text x="32" y="374" font-size="14" font-weight="700" fill="#191512" text-anchor="start">Import par lot (.txt)</text>
+    <text x="32" y="398" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">3 fichiers prêts · 1 doublon détecté</text>
+    <text x="32" y="422" font-size="13" font-weight="600" fill="#324D36" text-anchor="start">Importer les recettes sélectionnées</text>
+    <text x="16" y="500" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Zéro bannière globale sur Accueil,</text>
+    <text x="16" y="522" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Planificateur, Découverte ou Épicerie.</text>
+  </g>
+
+  <!-- ROW 2: HERO PHOTOS, PLACEHOLDERS & DETAIL -->
+  <text x="40" y="920" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">2A · Universal hero-less card placeholder</text>
+  <rect x="40" y="940" width="420" height="580" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(40 940)">
+    <rect x="20" y="20" width="180" height="220" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="20" y="20" width="180" height="130" rx="16" fill="#FDFCF0"/>
+    <circle cx="110" cy="85" r="26" fill="#F1F3EB"/>
+    <text x="110" y="90" font-size="12" font-weight="700" fill="#3D5940" text-anchor="middle">Dish</text>
+    <text x="32" y="176" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Grandma’s Meatloaf</text>
+    <text x="32" y="200" font-size="12" font-weight="500" fill="#6E645B" text-anchor="start">Ready in 55m</text>
+    <text x="32" y="222" font-size="12" font-weight="500" fill="#3D5940" text-anchor="start">Browse card · bg-cream</text>
+
+    <rect x="220" y="20" width="180" height="220" rx="16" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <rect x="220" y="20" width="180" height="130" rx="16" fill="#FDFCF0"/>
+    <circle cx="310" cy="85" r="26" fill="#F1F3EB"/>
+    <text x="310" y="90" font-size="12" font-weight="700" fill="#3D5940" text-anchor="middle">Dish</text>
+    <text x="232" y="176" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Lentil Soup</text>
+    <text x="232" y="200" font-size="12" font-weight="500" fill="#6E645B" text-anchor="start">Ready in 35m</text>
+    <text x="232" y="222" font-size="12" font-weight="500" fill="#3D5940" text-anchor="start">Stack / Discovery</text>
+
+    <rect x="20" y="270" width="380" height="120" rx="16" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1"/>
+    <text x="36" y="302" font-size="14" font-weight="700" fill="#28231F" text-anchor="start">Hero-less .txt sharing enabled</text>
+    <text x="36" y="326" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Export and import wfs-share bundles with hero: null.</text>
+    <text x="36" y="350" font-size="13" font-weight="400" fill="#524A43" text-anchor="start">Deterministic vocabulary links human groceries.</text>
+  </g>
+
+  <text x="490" y="920" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">2B · Detail Edit · Real dish photo ($0) &amp; Vegetarian</text>
+  <rect x="490" y="940" width="440" height="580" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(490 940)">
+    <rect x="20" y="20" width="400" height="180" rx="20" fill="url(#photo)"/>
+    <rect x="36" y="136" width="196" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="134" y="165" font-size="13" font-weight="700" fill="#28231F" text-anchor="middle">Use your own dish photo</text>
+    <rect x="244" y="136" width="160" height="48" rx="24" fill="#FDFCF0" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="324" y="165" font-size="13" font-weight="700" fill="#A44A37" text-anchor="middle">Create illustration</text>
+    <text x="20" y="230" font-size="13" font-weight="600" fill="#3D5940" text-anchor="start">Protected cover: later AI runs never overwrite user photo</text>
+    <rect x="20" y="254" width="160" height="48" rx="24" fill="#4E6E52"/>
+    <text x="100" y="283" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">Vegetarian: Yes</text>
+    <text x="20" y="338" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Shown on edit mode across all 3 tiers; Create illustration</text>
+    <text x="20" y="360" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">button appears only when AI is active.</text>
+  </g>
+
+  <text x="960" y="920" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">2C · Future AI Upgrade (On-Demand, Never Surprise-Billing)</text>
+  <rect x="960" y="940" width="440" height="580" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(960 940)">
+    <rect x="20" y="20" width="400" height="190" rx="18" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="36" y="54" font-size="16" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Complete this recipe with automatic reading</text>
+    <text x="36" y="80" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Fills empty ingredients, steps, or details without</text>
+    <text x="36" y="100" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">overwriting your notes, ratings, or real dish photo.</text>
+    <rect x="36" y="126" width="210" height="48" rx="24" fill="#B85542"/>
+    <text x="141" y="155" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Fill in missing details</text>
+    <rect x="258" y="126" width="146" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="331" y="155" font-size="13" font-weight="600" fill="#A44A37" text-anchor="middle">Re-read original</text>
+  </g>
+
+  <!-- ROW 3: 5:15 PM SAFEGUARDS & SETTINGS -->
+  <text x="40" y="1600" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">3A · Cook’s Mode · Ready card with 0 typed steps</text>
+  <rect x="40" y="1620" width="420" height="500" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(40 1620)">
+    <rect x="20" y="20" width="380" height="220" rx="18" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
+    <text x="36" y="56" font-size="17" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Cook from your saved recipe card</text>
+    <text x="36" y="84" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">This recipe has saved original pages or a link,</text>
+    <text x="36" y="104" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">with no typed steps yet.</text>
+    <rect x="36" y="132" width="160" height="48" rx="24" fill="#B85542"/>
+    <text x="116" y="161" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">View Original</text>
+    <rect x="208" y="132" width="176" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
+    <text x="296" y="161" font-size="13" font-weight="600" fill="#A44A37" text-anchor="middle">Add ingredients &amp; steps</text>
+  </g>
+
+  <text x="490" y="1600" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">3B · Grocery List · 0-ingredient planned-meal reminder</text>
+  <rect x="490" y="1620" width="440" height="500" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(490 1620)">
+    <rect x="20" y="20" width="400" height="140" rx="18" fill="#FFFBE6" stroke="#FFE666" stroke-width="1.5"/>
+    <text x="36" y="52" font-size="14" font-weight="700" fill="#856400" text-anchor="start">1 planned meal has no ingredients listed yet</text>
+    <text x="36" y="76" font-size="13" font-weight="400" fill="#28231F" text-anchor="start">Grandma’s Meatloaf (Thursday) won’t add items until listed.</text>
+    <rect x="36" y="96" width="180" height="48" rx="24" fill="#FFFFFF" stroke="#856400" stroke-width="1"/>
+    <text x="126" y="125" font-size="13" font-weight="700" fill="#856400" text-anchor="middle">Add ingredients</text>
+  </g>
+
+  <text x="960" y="1600" font-size="16" font-weight="700" fill="#28231F" text-anchor="start">3C · Settings · Automatic recipe reading (Paused / Active)</text>
+  <rect x="960" y="1620" width="440" height="500" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#soft)"/>
+  <g transform="translate(960 1620)">
+    <rect x="20" y="20" width="400" height="190" rx="18" fill="#FFFBE6" stroke="#FFE666" stroke-width="1.5"/>
+    <text x="36" y="52" font-size="12" font-weight="700" fill="#856400" text-anchor="start">Automatic recipe reading · Paused</text>
+    <text x="36" y="80" font-size="16" font-weight="700" fill="#28231F" text-anchor="start" class="heading">Reading limit reached</text>
+    <text x="36" y="106" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Check again once your limit resets or billing updates.</text>
+    <rect x="36" y="132" width="160" height="48" rx="24" fill="#B85542"/>
+    <text x="116" y="161" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Check again</text>
+
+    <rect x="20" y="236" width="400" height="170" rx="18" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.5"/>
+    <text x="36" y="268" font-size="12" font-weight="700" fill="#3D5940" text-anchor="start">Automatic recipe reading · Ready</text>
+    <text x="36" y="296" font-size="15" font-weight="700" fill="#28231F" text-anchor="start">12 recipes waiting for details</text>
+    <rect x="36" y="326" width="280" height="48" rx="24" fill="#4E6E52"/>
+    <text x="176" y="355" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">Fill in unfinished recipes (overnight)</text>
+    <text x="20" y="444" font-size="13" font-weight="400" fill="#6E645B" text-anchor="start">Card completely omitted when No-AI is active.</text>
+  </g>
+</svg>

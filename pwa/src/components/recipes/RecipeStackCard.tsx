@@ -14,6 +14,7 @@ import { t, tWithVars } from '@/locales';
 import { getImageUrl } from '@/lib/imageUtils';
 import { formatRecipeTime } from '@/lib/duration';
 import { isCardSurface, useHorizontalCardMotion } from '@/hooks/useHorizontalCardMotion';
+import { RecipeCardPlaceholder } from './RecipeCardPlaceholder';
 import { RecipeImportIssueBadge } from './RecipeImportIssueBadge';
 import type { RecipeImportIssueStatus } from '@/lib/api/recipes';
 
@@ -23,6 +24,7 @@ interface RecipeStackCardProps {
   name: string;
   description: string;
   imageUrl: string;
+  heroSource?: 'none' | 'user' | 'ai';
   totalTime: string;
   cuisineType?: string | null;
   mealTypes?: string[] | null;
@@ -41,6 +43,7 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
   id,
   name,
   imageUrl,
+  heroSource,
   totalTime,
   importIssueStatus,
   isFront,
@@ -52,6 +55,9 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
   onTap,
 }) => {
   const { x, controls, startDrag, dragProps, motionStyle } = useHorizontalCardMotion(isFront);
+  const [failedImageKey, setFailedImageKey] = React.useState<string | null>(null);
+  const imageKey = `${id}:${imageUrl ?? ''}`;
+  const imageError = failedImageKey === imageKey;
 
   const [hasVibrated, setHasVibrated] = React.useState(false);
   useMotionValueEvent(x, 'change', (latest) => {
@@ -251,11 +257,16 @@ export const RecipeStackCard: React.FC<RecipeStackCardProps> = ({
           aria-hidden={!isFront}
           className={`relative h-[clamp(192px,35vh,320px)] shrink-0 w-full overflow-hidden ${stackIndex > 1 ? 'invisible' : ''}`}
         >
-          <img
-            src={getImageUrl(imageUrl)}
-            alt={isFront ? name : ''}
-            className="absolute inset-0 h-full w-full object-cover select-none pointer-events-none"
-          />
+          {heroSource === 'none' || !imageUrl || imageError ? (
+            <RecipeCardPlaceholder iconSize={44} />
+          ) : (
+            <img
+              src={getImageUrl(imageUrl)}
+              alt={isFront ? name : ''}
+              onError={() => setFailedImageKey(imageKey)}
+              className="absolute inset-0 h-full w-full object-cover select-none pointer-events-none"
+            />
+          )}
 
           {formattedTime && (
             <span

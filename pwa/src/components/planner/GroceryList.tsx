@@ -10,6 +10,7 @@ import { AisleOrderSheet } from './grocery-list/AisleOrderSheet';
 import { GroceryAisleSection } from './grocery-list/GroceryAisleSection';
 import { GroceryExtraComposer } from './grocery-list/GroceryExtraComposer';
 import { GroceryEmptyState, GroceryListHeader } from './grocery-list/GroceryListHeader';
+import { UnlistedMealIngredientsNotice } from './grocery-list/UnlistedMealIngredientsNotice';
 import {
   groupExtrasBySection,
   groupItemsBySection,
@@ -167,6 +168,8 @@ export function GroceryList({
             isEmbedded ? 'max-w-full pt-2 pb-20 px-[16px]' : 'max-w-2xl py-8 px-[16px] sm:px-6'
           )}
         >
+          <UnlistedMealIngredientsNotice />
+
           <AnimatePresence mode="wait">
             {Object.keys(grouped).length === 0 && extras.length === 0 ? (
               <GroceryEmptyState onClose={onClose} />

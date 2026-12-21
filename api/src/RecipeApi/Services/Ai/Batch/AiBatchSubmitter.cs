@@ -8,13 +8,24 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Ai.Batch;
 
+[method: ActivatorUtilitiesConstructor]
 public sealed class AiBatchSubmitter(
     RecipeDbContext db,
     IClock clock,
     IGeminiBatchClient client,
     IRecipeStore recipeStore,
-    ILogger<AiBatchSubmitter> logger)
+    ILogger<AiBatchSubmitter> logger,
+    IAiCapabilityService aiCapability)
 {
+    public AiBatchSubmitter(
+        RecipeDbContext db,
+        IClock clock,
+        IGeminiBatchClient client,
+        IRecipeStore recipeStore,
+        ILogger<AiBatchSubmitter> logger)
+        : this(db, clock, client, recipeStore, logger, ActiveAiCapabilityService.Instance)
+    {
+    }
     private static readonly TimeSpan InterruptedAfter = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan GiveUpAfter = TimeSpan.FromHours(24);
@@ -43,6 +54,11 @@ public sealed class AiBatchSubmitter(
 
     public async Task<GeminiBatchJobState?> SubmitAsync(AiBatchJob job, CancellationToken ct)
     {
+        if (!aiCapability.IsActive)
+        {
+            return null;
+        }
+
         var started = clock.UtcNow;
         await db.AiBatchJobs.Where(x => x.Id == job.Id).ExecuteUpdateAsync(x => x
             .SetProperty(j => j.Status, AiBatchJobStatus.Submitting)
@@ -70,6 +86,7 @@ public sealed class AiBatchSubmitter(
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            await aiCapability.RecordExceptionAsync(ex, ct);
             if (!IsPermanent(ex) && clock.UtcNow - job.CreatedAt < GiveUpAfter)
             {
                 logger.LogWarning(ex, "Batch job {BatchJobId} could not be submitted; retrying in {RetryDelay}", job.Id, RetryDelay);
@@ -163,7 +180,8 @@ public sealed class AiBatchSubmitter(
     }
 
     private static bool IsPermanent(Exception ex) =>
-        ex is HttpRequestException { StatusCode: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError and not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests) };
+        AiCapabilityService.IsHardFailure(ex)
+        || ex is HttpRequestException { StatusCode: >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError and not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests) };
 
     private static AiBatchItemPayload ReadPayload(AiBatchJobItem item) =>
         JsonSerializer.Deserialize<AiBatchItemPayload>(item.RequestPayload, JsonDefaults.CamelCase)!;

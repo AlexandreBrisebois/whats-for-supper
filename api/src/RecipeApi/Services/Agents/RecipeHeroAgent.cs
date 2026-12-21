@@ -107,7 +107,7 @@ public class RecipeHeroAgent : IWorkflowProcessor
         var parameters = await db.WorkflowInstances.Where(x => x.Id == task.InstanceId).Select(x => x.Parameters).SingleAsync(ct);
         var tier = JsonNode.Parse(parameters ?? "{}")?[CapturePace.ExecutionTierParameter]?.GetValue<string>();
         if (tier != CapturePace.Economy && !force) return null;
-        if (!force && await recipeStore.HasHeroImageAsync(recipeId, ct)) return null;
+        if (!force && (await recipeStore.HasHeroImageAsync(recipeId, ct) || await IsUserHeroAsync(recipeId, ct))) return null;
 
         var prompt = await BuildPromptAsync(recipeId, ct);
         return await batches.EnqueueAsync(new(
@@ -154,9 +154,9 @@ public class RecipeHeroAgent : IWorkflowProcessor
     {
         _demoMode.EnsureAiAvailable();
         var modelId = GetModelId();
-        if (!force && await recipeStore.HasHeroImageAsync(recipeId, ct))
+        if (!force && (await recipeStore.HasHeroImageAsync(recipeId, ct) || await IsUserHeroAsync(recipeId, ct)))
         {
-            logger.LogInformation("Hero image already exists for recipe {RecipeId}. Skipping.", recipeId);
+            logger.LogInformation("Hero image already exists or is user-uploaded for recipe {RecipeId}. Skipping.", recipeId);
             return;
         }
 
@@ -203,6 +203,12 @@ public class RecipeHeroAgent : IWorkflowProcessor
             if (part?.InlineData?.Data != null)
             {
                 await images.ReplaceHeroImageAsync(recipeId, part.InlineData.Data, ct);
+                var recipe = await db.Recipes.SingleOrDefaultAsync(r => r.Id == recipeId, ct);
+                if (recipe is not null)
+                {
+                    recipe.HeroSource = "ai";
+                    await db.SaveChangesAsync(ct);
+                }
                 logger.LogInformation("Saved hero image for recipe {RecipeId}", recipeId);
             }
             else
@@ -218,4 +224,10 @@ public class RecipeHeroAgent : IWorkflowProcessor
             throw;
         }
     }
+
+    private async Task<bool> IsUserHeroAsync(Guid recipeId, CancellationToken ct) =>
+        await db.Recipes.AsNoTracking()
+            .Where(r => r.Id == recipeId)
+            .Select(r => r.HeroSource)
+            .SingleOrDefaultAsync(ct) == "user";
 }

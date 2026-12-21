@@ -4,6 +4,7 @@ public class RecipeInfo
 {
     public Guid Id { get; set; }
     public int FinishedDishImageIndex { get; set; } = -1;
+    public string HeroSource { get; set; } = "none";
     public int ImageCount { get; set; }
     public bool IsSynthesized { get; set; } = false;
     public Guid? AddedBy { get; set; }

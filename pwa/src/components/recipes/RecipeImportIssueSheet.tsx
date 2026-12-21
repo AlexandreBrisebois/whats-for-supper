@@ -13,6 +13,7 @@ import { useLocale } from '@/components/common/LocaleProvider';
 import { useOverlayBackDismiss } from '@/hooks/useOverlayBackDismiss';
 import { useDemoMode } from '@/components/demo/DemoModeProvider';
 import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
+import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 
 interface RecipeImportIssueSheetProps {
   issue: RecipeImportIssue | null;
@@ -54,7 +55,11 @@ function RecipeImportIssueEditor({
 }: RecipeImportIssueSheetProps) {
   const { locale } = useLocale();
   const { mode } = useDemoMode();
-  const aiUnavailable = mode !== false;
+  const { aiStatus } = useAiCapability();
+  const demoRestricted = mode !== false;
+  const aiAutoRepairUnavailable = demoRestricted || aiStatus !== 'active';
+  const contentReportingAllowed =
+    canReportContentIssues || (aiStatus !== 'active' && !demoRestricted);
   const reimportingDescriptionId = 'import-issue-reimporting-description';
   const [reasons, setReasons] = useState<RecipeImportIssueReason[]>(() =>
     mergeReasons(issue, contextualReason)
@@ -85,11 +90,11 @@ function RecipeImportIssueEditor({
     (reason) => reason !== RecipeImportIssueReasonObject.Duplicate
   );
   const duplicateSelected = reasons.includes(RecipeImportIssueReasonObject.Duplicate);
-  const noteEligible = contentSelected && canReportContentIssues;
+  const noteEligible = contentSelected && contentReportingAllowed;
 
   const toggleReason = (reason: RecipeImportIssueReason) => {
-    if (isReimporting || aiUnavailable) return;
-    if (reason !== RecipeImportIssueReasonObject.Duplicate && canReportContentIssues) {
+    if (isReimporting || demoRestricted) return;
+    if (reason !== RecipeImportIssueReasonObject.Duplicate && contentReportingAllowed) {
       setNoteOpen(true);
     }
     setReasons((current) => {
@@ -133,7 +138,7 @@ function RecipeImportIssueEditor({
   };
 
   const save = async () => {
-    if (aiUnavailable || reasons.length === 0 || busy || isReimporting) return;
+    if (demoRestricted || reasons.length === 0 || busy || isReimporting) return;
     setBusy(true);
     setError(null);
     try {
@@ -211,7 +216,7 @@ function RecipeImportIssueEditor({
           </button>
         </div>
 
-        {aiUnavailable && (
+        {demoRestricted && (
           <div className="mt-4">
             <DemoAiActionGate>{null}</DemoAiActionGate>
           </div>
@@ -227,7 +232,7 @@ function RecipeImportIssueEditor({
           ].map((reason) => {
             const selected = reasons.includes(reason);
             const isContentReason = reason !== RecipeImportIssueReasonObject.Duplicate;
-            const disabled = isContentReason && !canReportContentIssues && !selected;
+            const disabled = isContentReason && !contentReportingAllowed && !selected;
             return (
               <button
                 key={reason}
@@ -235,7 +240,7 @@ function RecipeImportIssueEditor({
                 data-testid={`import-issue-reason-${reason}`}
                 aria-pressed={selected}
                 aria-describedby={isReimporting ? reimportingDescriptionId : undefined}
-                disabled={disabled || isReimporting || aiUnavailable}
+                disabled={disabled || isReimporting || demoRestricted}
                 onClick={() => toggleReason(reason)}
                 className={`inline-flex min-h-12 items-center justify-center rounded-full border px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${
                   selected
@@ -255,7 +260,7 @@ function RecipeImportIssueEditor({
         <p className="sr-only" role="status" aria-live="polite">
           {reasonAnnouncement}
         </p>
-        {!canReportContentIssues && (
+        {!contentReportingAllowed && (
           <p data-testid="import-issue-content-ineligible" className="mt-3 text-sm text-ink-muted">
             {t(
               'recipes.importIssue.contentIneligible',
@@ -331,7 +336,7 @@ function RecipeImportIssueEditor({
           data-testid="import-issue-note-disclosure"
           aria-expanded={noteOpen}
           aria-describedby={isReimporting ? reimportingDescriptionId : undefined}
-          disabled={isReimporting || aiUnavailable}
+          disabled={isReimporting || demoRestricted}
           onClick={() => setNoteOpen((open) => !open)}
           className="mt-4 flex min-h-12 items-center gap-2 rounded-xl px-1 text-sm font-bold text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-45"
         >
@@ -340,11 +345,20 @@ function RecipeImportIssueEditor({
             ? t('recipes.importIssue.whatToCheck', 'What should we check?', locale)
             : t('recipes.importIssue.addNote', 'Add a note', locale)}
         </button>
-        {noteEligible && !aiUnavailable && (
+        {noteEligible && !aiAutoRepairUnavailable && (
           <p className="mt-1 text-sm text-ink-muted">
             {t(
               'recipes.importIssueCorrectionGuidance',
               'Add or change the note to request automatic correction.',
+              locale
+            )}
+          </p>
+        )}
+        {noteEligible && aiAutoRepairUnavailable && !demoRestricted && (
+          <p data-testid="import-issue-human-fix-guidance" className="mt-1 text-sm text-ink-muted">
+            {t(
+              'recipes.importIssueHumanFixGuidance',
+              'Saved for someone in your household to review and edit by hand.',
               locale
             )}
           </p>
@@ -362,7 +376,7 @@ function RecipeImportIssueEditor({
               maxLength={500}
               value={note}
               aria-describedby={isReimporting ? reimportingDescriptionId : undefined}
-              disabled={isReimporting || aiUnavailable}
+              disabled={isReimporting || demoRestricted}
               onChange={(event) => setNote(event.target.value)}
               className="mt-2 min-h-28 w-full resize-y rounded-2xl border border-icon-affordance bg-white px-4 py-3 text-ink-body transition focus:border-hearth-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             />
@@ -376,7 +390,7 @@ function RecipeImportIssueEditor({
         )}
         {reasons.length === 0 && (
           <p className="mt-3 text-sm text-ink-muted">
-            {canReportContentIssues
+            {contentReportingAllowed
               ? t(
                   'recipes.importIssue.chooseAny',
                   'Choose Ingredients, Steps, Duplicate, or any combination.',
@@ -385,7 +399,7 @@ function RecipeImportIssueEditor({
               : t('recipes.importIssue.chooseDuplicate', 'Choose Duplicate.', locale)}
           </p>
         )}
-        {!aiUnavailable && (
+        {!demoRestricted && (
           <button
             type="button"
             data-testid="import-issue-save"

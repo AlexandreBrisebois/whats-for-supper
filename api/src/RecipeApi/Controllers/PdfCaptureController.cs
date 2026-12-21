@@ -58,6 +58,7 @@ public sealed class PdfCaptureController(RecipeDbContext db, PdfCaptureService c
             return Accepted(new { data = new { id } });
         }
         catch (PdfUploadTooLargeException) { return Reject(413, "Choose a PDF up to 20 MiB."); }
+        catch (InvalidDataException ex) { return Reject(400, ex.Message); }
     }
 
     private sealed class ManualPdfFormAttribute : Attribute, IResourceFilter

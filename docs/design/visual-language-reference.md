@@ -42,6 +42,8 @@ New surfaces start here: author paired `*-suite.svg` and `*-journeys.svg` boards
 - [Design · Household Capture & Import Journeys](visual-language/designs/capture-journeys.svg)
 - [Design · Capture Progress, Failure Recovery & Success Suite](visual-language/designs/capture-activity-recovery-suite.svg)
 - [Design · End-to-End Capture, Parallel Progress & Recovery Journeys](visual-language/designs/capture-activity-recovery-journeys.svg)
+- [Design · Adaptive AI Tiers & Family Cookbook Suite](visual-language/designs/adaptive-ai-cookbook-suite.svg)
+- [Design · Adaptive AI Tiers & Family Cookbook Journeys](visual-language/designs/adaptive-ai-cookbook-journeys.svg)
 
 ### Discovery & Pass-the-Phone
 

@@ -69,6 +69,24 @@
     "missingRecipeName": "Please enter a recipe name.",
     "noRecipeIdReturned": "No recipe ID returned.",
     "linkCaptureFailed": "Failed to capture link.",
-    "submitFailed": "Failed to submit. Please try again."
+    "submitFailed": "Failed to submit. Please try again.",
+    "manual": {
+      "pausedNotice": "Smart recipe reading is paused right now. You can still write a recipe, save a website link, save a PDF card, or import recipe files.",
+      "reviewSettings": "Review reading settings",
+      "modeLink": "Website link",
+      "modePdf": "PDF card",
+      "modeBundle": "Recipe files",
+      "addDishCover": "Add dish photo (optional)",
+      "addCardPhotos": "Save recipe card photos",
+      "addDetails": "Details, meal type & notes",
+      "servingsLabel": "Servings",
+      "missingUrl": "Please enter a website link.",
+      "bundleHint": "Choose one or more shared .txt recipe files to import.",
+      "batchReviewTitle": "Review recipe files",
+      "batchReviewCount": "{{count}} file(s) ready to review.",
+      "possibleDuplicate": "Already in library",
+      "bundleMeta": "{{ingredients}} ingredients · {{steps}} steps",
+      "importSelectedCount": "Import selected ({{count}})"
+    }
   }
 }

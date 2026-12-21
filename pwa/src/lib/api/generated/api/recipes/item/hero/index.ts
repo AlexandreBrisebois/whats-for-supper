@@ -6,8 +6,11 @@
 import {
   createDemoResetRequiredErrorFromDiscriminatorValue,
   createRecoveryBusyErrorFromDiscriminatorValue,
+  createUserHeroUploadResponseDtoFromDiscriminatorValue,
+  serializeUserHeroUploadResponseDto,
   type DemoResetRequiredError,
   type RecoveryBusyError,
+  type UserHeroUploadResponseDto,
 } from '../../../../models/index';
 // @ts-ignore
 import {
@@ -16,17 +19,56 @@ import {
 } from './regenerate/index';
 // @ts-ignore
 import {
+  MultipartBody,
+  serializeMultipartBody,
+  type AdditionalDataHolder,
   type BaseRequestBuilder,
   type Guid,
   type KeysToExcludeForNavigationMetadata,
   type NavigationMetadata,
   type Parsable,
   type ParsableFactory,
+  type ParseNode,
   type RequestConfiguration,
   type RequestInformation,
   type RequestsMetadata,
+  type SerializationWriter,
 } from '@microsoft/kiota-abstractions';
 
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {HeroPutResponse}
+ */
+// @ts-ignore
+export function createHeroPutResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoHeroPutResponse;
+}
+/**
+ * The deserialization information for the current model
+ * @param HeroPutResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoHeroPutResponse(
+  heroPutResponse: Partial<HeroPutResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    data: (n) => {
+      heroPutResponse.data = n.getObjectValue<UserHeroUploadResponseDto>(
+        createUserHeroUploadResponseDtoFromDiscriminatorValue
+      );
+    },
+  };
+}
+export interface HeroPutResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The data property
+   */
+  data?: UserHeroUploadResponseDto | null;
+}
 /**
  * Builds and executes requests for operations under /api/recipes/{-id}/hero
  */
@@ -45,12 +87,34 @@ export interface HeroRequestBuilder extends BaseRequestBuilder<HeroRequestBuilde
     requestConfiguration?: RequestConfiguration<HeroRequestBuilderGetQueryParameters> | undefined
   ): Promise<void>;
   /**
+   * Upload a user-owned finished dish hero photo without AI
+   * @param body The request body
+   * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
+   * @returns {Promise<HeroPutResponse>}
+   * @throws {DemoResetRequiredError} error when the service returns a 412 status code
+   * @throws {RecoveryBusyError} error when the service returns a 503 status code
+   */
+  put(
+    body: MultipartBody,
+    requestConfiguration?: RequestConfiguration<object> | undefined
+  ): Promise<HeroPutResponse | undefined>;
+  /**
    * Returns the current plated AI hero asset with ETag and Cache-Control public, max-age=60, must-revalidate so batched hero regenerations refresh cleanly.
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */
   toGetRequestInformation(
     requestConfiguration?: RequestConfiguration<HeroRequestBuilderGetQueryParameters> | undefined
+  ): RequestInformation;
+  /**
+   * Upload a user-owned finished dish hero photo without AI
+   * @param body The request body
+   * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
+   * @returns {RequestInformation}
+   */
+  toPutRequestInformation(
+    body: MultipartBody,
+    requestConfiguration?: RequestConfiguration<object> | undefined
   ): RequestInformation;
 }
 /**
@@ -61,6 +125,28 @@ export interface HeroRequestBuilderGetQueryParameters {
    * Optional demo generation for a cache-distinct recipe asset URL; stale generations return 412 rather than caching different bytes under an obsolete key.
    */
   demoGeneration?: Guid;
+}
+/**
+ * Serializes information the current object
+ * @param HeroPutResponse The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeHeroPutResponse(
+  writer: SerializationWriter,
+  heroPutResponse: Partial<HeroPutResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!heroPutResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeObjectValue<UserHeroUploadResponseDto>(
+    'data',
+    heroPutResponse.data,
+    serializeUserHeroUploadResponseDto
+  );
+  writer.writeAdditionalData(heroPutResponse.additionalData);
 }
 /**
  * Uri template for the request builder.
@@ -90,6 +176,19 @@ export const HeroRequestBuilderRequestsMetadata: RequestsMetadata = {
       503: createRecoveryBusyErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
     },
     adapterMethodName: 'sendNoResponseContent',
+  },
+  put: {
+    uriTemplate: HeroRequestBuilderUriTemplate,
+    responseBodyContentType: 'application/json',
+    errorMappings: {
+      412: createDemoResetRequiredErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
+      503: createRecoveryBusyErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
+    },
+    adapterMethodName: 'send',
+    responseBodyFactory: createHeroPutResponseFromDiscriminatorValue,
+    requestBodyContentType: 'multipart/form-data',
+    requestBodySerializer: serializeMultipartBody,
+    requestInformationContentSetMethod: 'setContentFromParsable',
   },
 };
 /* tslint:enable */

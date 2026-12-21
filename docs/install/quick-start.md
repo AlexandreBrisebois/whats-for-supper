@@ -11,7 +11,7 @@ Have these ready:
 - A home server with **Docker Compose already installed**. Need help with that?
   Ask the person who manages your server before continuing.
   [Using Synology Container Manager? Read the platform notes.](https://github.com/AlexandreBrisebois/whats-for-supper/blob/main/release-template/synology/README.md#synology-container-manager)
-- A [Gemini API key](gemini-key.md) with billing enabled for the app's recipe features (no model-free version exists).
+- An optional [Gemini API key](gemini-key.md) if you want **Automatic Recipe Reading** (AI photo/PDF/website extraction, recipe-from-description, illustrated dish covers, and meaning-based search). You can also press **Enter** during setup to run without AI—the built-in Family Cookbook works out of the box—and add a key later if you want.
 - A Cloudflare account and a domain you manage there, such as `example.com`.
   [Get your tunnel token first](cloudflare.md),
   then return here. This connects your server to your secure web address.
@@ -42,7 +42,7 @@ bash setup.sh
 Follow the questions in order:
 
 1. **Tunnel setup, if asked:** press **Enter** to use the recommended setup.
-2. **Gemini API key:** paste the key you prepared.
+2. **Gemini API key (optional):** paste your key to enable Automatic Recipe Reading, or press **Enter** to skip and run without AI (you can add a key later).
 3. **Cloudflare Tunnel token:** paste the token you prepared.
 4. **Administrator PIN:** choose at least six digits. Keep it somewhere safe.
 5. **Start What's for Supper now?:** press **Enter** to start.

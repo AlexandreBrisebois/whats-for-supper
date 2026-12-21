@@ -54,6 +54,13 @@
       "Dairy": "Dairy"
     },
     "knownSubtotal": "{{amount}} known",
+    "unlistedMeals": {
+      "title": "Meals without listed ingredients",
+      "oneTitle": "1 planned meal has no ingredients listed yet",
+      "manyTitle": "{{count}} planned meals have no ingredients listed yet",
+      "subtitle": "Add ingredients to include them on your shopping list.",
+      "addIngredients": "Add ingredients"
+    },
     "aisleOrder": {
       "triggerAria": "Store aisle order",
       "title": "Store aisle order",

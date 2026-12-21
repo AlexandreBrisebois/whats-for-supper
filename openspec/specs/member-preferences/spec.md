@@ -435,19 +435,19 @@ Cooking SHALL select its preview experience using effective enabled, rather than
 
 ### Requirement: Present Profile language as a readable preference choice
 
-Profile SHALL group English and French under a readable sentence-case Language heading. The resolved choice SHALL use a restrained tonal selected treatment, a visible non-colour cue and a programmatically exposed pressed state. The other choice SHALL remain visibly enabled. Language choices SHALL remain subordinate to member identity in the page hierarchy and follow Profile contrast, target-size, reflow and motion requirements.
+Profile SHALL group `English` and `Français` (each labeled in its own language with matching `lang` attributes) under a sentence-case `Language` / `Langue` heading. The resolved choice SHALL use a tonal selected surface, a check cue, and pressed state true, while the other remains enabled, subordinate to member identity and meeting contrast, target-size, and reflow rules.
 
 #### Scenario: English is the resolved language
 
 - **WHEN** Profile resolves English as its language
-- **THEN** English has a tonal selected surface, a visible check cue and pressed state true
-- **AND** French has pressed state false and remains visibly available
+- **THEN** `English` has a tonal selected surface, a visible check cue and pressed state true
+- **AND** `Français` has pressed state false and remains visibly available
 
 #### Scenario: French is the resolved language
 
 - **WHEN** Profile resolves French as its language
-- **THEN** French has the selected surface, check cue and pressed state true
-- **AND** English has pressed state false and remains visibly available
+- **THEN** `Français` has the selected surface, check cue and pressed state true
+- **AND** `English` has pressed state false and remains visibly available
 - **AND** the Language heading and both complete labels remain readable without tracked uppercase styling
 
 ### Requirement: Preserve language consequences during Profile presentation changes
@@ -516,44 +516,42 @@ Before member profiles load or when no member is selected, the application SHALL
 - **WHEN** reading or writing browser-local storage throws an error during initialization or preference switching
 - **THEN** contrast resolution falls back to OS preference and in-memory state without runtime failure
 
-### Requirement: Present Profile contrast as a readable preference choice
+### Requirement: Present Profile contrast as a readable switch
 
-Profile SHALL present a Contrast group directly below Language with sentence-case `Standard` and `High contrast` choices (`Standard` and `Contraste élevé` in French), each at least 48 CSS px tall. The resolved choice SHALL expose pressed state true, a tonal selected surface, and a non-colour check cue; the other choice SHALL remain visibly enabled.
+Profile SHALL present a High contrast toggle card directly below Language (`High contrast` in English, `Contraste élevé` in French) with a short supporting subtitle and a `role="switch"` control at least 48 CSS px tall. The switch SHALL expose `aria-checked="true"` when `high` contrast is resolved and `aria-checked="false"` when `standard` contrast is resolved.
 
 #### Scenario: Standard is the resolved contrast mode
 
 - **WHEN** Profile resolves `standard` contrast in English
-- **THEN** a `Contrast` group appears directly below `Language`
-- **AND** `Standard` exposes a tonal selected surface, a visible check cue, and pressed state true
-- **AND** `High contrast` exposes pressed state false and remains visibly available
+- **THEN** a `High contrast` group appears directly below `Language` with its supporting subtitle
+- **AND** the contrast switch exposes `aria-checked="false"` and remains visibly enabled
 
 #### Scenario: High contrast is the resolved contrast mode in French
 
 - **WHEN** Profile resolves `high` contrast in French
-- **THEN** a `Contraste` group appears directly below `Langue`
-- **AND** `Contraste élevé` exposes the selected surface, check cue, and pressed state true
-- **AND** `Standard` exposes pressed state false, and both complete labels wrap cleanly without horizontal overflow at 320 CSS px and 200 percent text scaling
+- **THEN** a `Contraste élevé` group appears directly below `Langue` with its supporting subtitle
+- **AND** the contrast switch exposes `aria-checked="true"` and labels wrap cleanly without horizontal overflow at 320 CSS px and 200 percent text scaling
 
 ### Requirement: Persist Profile contrast selection without altering navigation or member selection
 
-Choosing a contrast option on Profile SHALL apply immediately, persist locally when unselected, and request a member `contrastMode` update when a member is selected. It SHALL NOT change the selected member, navigate away from Profile, or announce remote-save success; rejected saves SHALL reconcile via existing preference rollback.
+Toggling the contrast switch on Profile SHALL apply immediately, persist locally when unselected, and request a member `contrastMode` update (`high` or `standard`) when a member is selected. It SHALL NOT change the selected member, navigate away from Profile, or announce remote-save success; rejected saves SHALL reconcile via existing preference rollback.
 
 #### Scenario: Select High contrast for a selected member
 
-- **WHEN** a person activates High contrast on Profile with a selected member
+- **WHEN** a person toggles the High contrast switch on Profile from off to on with a selected member
 - **THEN** root `data-contrast` updates to `high` immediately and PUT `/api/family/{id}/preferences` is requested with `{"contrastMode":"high"}`
 - **AND** Profile retains the active member and route without announcing remote-save success
 
 #### Scenario: Select High contrast without a selected member
 
-- **WHEN** a person activates High contrast on Profile with no selected member
+- **WHEN** a person toggles the High contrast switch on Profile from off to on with no selected member
 - **THEN** the browser-local choice and root `data-contrast` update to `high` without requesting a preference API update or navigating away
 
 #### Scenario: Rejected contrast save reconciles to prior member state
 
 - **WHEN** a member contrast update request is rejected by the API
 - **THEN** existing preference rollback restores the prior member contrast preference
-- **AND** root `data-contrast` and Profile's pressed choice reconcile to the prior resolved contrast without announcing remote-save success
+- **AND** root `data-contrast` and Profile's contrast switch checked state reconcile to the prior resolved contrast without announcing remote-save success
 
 ### Requirement: Persist and resolve member browse sort mode
 

@@ -15,6 +15,8 @@ export interface RecipeEditorMetadataFieldsProps {
   parsedDraftTotalTimeMinutes: number | null;
   draftMealTypes: UpdateRecipeDto_mealTypes[];
   onToggleMealType: (mealType: UpdateRecipeDto_mealTypes) => void;
+  draftIsVegetarian?: boolean;
+  onToggleVegetarian?: () => void;
   draftDescription: string;
   onDraftDescriptionChange: (value: string) => void;
 }
@@ -31,6 +33,8 @@ export function RecipeEditorMetadataFields({
   parsedDraftTotalTimeMinutes,
   draftMealTypes,
   onToggleMealType,
+  draftIsVegetarian = false,
+  onToggleVegetarian,
   draftDescription,
   onDraftDescriptionChange,
 }: RecipeEditorMetadataFieldsProps) {
@@ -121,6 +125,24 @@ export function RecipeEditorMetadataFields({
             })}
           </div>
         </div>
+        {onToggleVegetarian && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="recipe-edit-vegetarian-toggle"
+              disabled={isSavingRecipe}
+              aria-pressed={draftIsVegetarian}
+              onClick={onToggleVegetarian}
+              className={
+                draftIsVegetarian
+                  ? 'min-h-12 min-w-0 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 bg-garden-fill text-white shadow-md active:scale-95'
+                  : 'min-h-12 min-w-0 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 bg-white border border-chrome-line text-ink-body hover:bg-cream-100 active:scale-95'
+              }
+            >
+              {t('recipes.vegetarian', 'Vegetarian')}
+            </button>
+          </div>
+        )}
       </div>
       <label className="grid gap-2">
         <span className="text-sm font-semibold text-ink-body">

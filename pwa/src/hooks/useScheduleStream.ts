@@ -6,6 +6,11 @@ import { useCaptureStore } from '@/store/captureStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { useWeekStore } from '@/store/weekStore';
+import {
+  normalizeAiPausedReason,
+  normalizeAiStatus,
+  useAiCapabilityStore,
+} from '@/components/ai/AiCapabilityProvider';
 import { activityAndHostingStreamHandlers } from './stream/activityAndHostingStreamHandlers';
 import { scheduleStreamHandlers } from './stream/scheduleStreamHandlers';
 
@@ -140,6 +145,22 @@ export function useScheduleStream() {
         'hosting_updated',
         activityAndHostingStreamHandlers.hosting_updated
       );
+      nextSource.addEventListener('ai_status_changed', (event: MessageEvent) => {
+        try {
+          const payload = JSON.parse(event.data || '{}') as {
+            aiStatus?: unknown;
+            aiPausedReason?: unknown;
+          };
+          useAiCapabilityStore
+            .getState()
+            .setAiCapability(
+              normalizeAiStatus(payload.aiStatus),
+              normalizeAiPausedReason(payload.aiPausedReason)
+            );
+        } catch {
+          return;
+        }
+      });
       return true;
     };
 

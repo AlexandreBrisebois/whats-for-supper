@@ -47,7 +47,7 @@ describe('LocaleProvider', () => {
     });
   });
 
-  it('applies household member locale on regular app routes', () => {
+  it('applies household member locale on regular app routes without overwriting localStorage', () => {
     render(
       <LocaleProvider>
         <LocaleProbe />
@@ -55,6 +55,7 @@ describe('LocaleProvider', () => {
     );
 
     expect(screen.getByTestId('locale-value')).toHaveTextContent('fr');
+    expect(localStorage.getItem('locale')).toBeNull();
   });
 
   it('skips household locale application and never overwrites localStorage.locale on /hosting routes', () => {

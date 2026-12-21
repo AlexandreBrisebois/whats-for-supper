@@ -151,7 +151,6 @@ if [[ "$non_interactive" == true ]]; then
       exit 1
       ;;
   esac
-  [[ -n "$gemini" ]] || { echo "Gemini API key is required." >&2; exit 1; }
   [[ "$pin" =~ ^[0-9]{6,}$ ]] || { echo "PIN must have at least 6 digits." >&2; exit 1; }
 else
   [[ -t 0 ]] || { echo "Run this helper interactively in a terminal." >&2; exit 1; }
@@ -165,6 +164,7 @@ else
     2) overlay=compose.shared-tunnel.yaml ;;
     *) echo "Choose 1 or 2." >&2; exit 1 ;;
   esac
+  echo "Optional: press Enter at the next prompt to run without AI."
   read -r -s -p "Gemini API key: " gemini; echo
   tunnel=""
   if [[ "$scenario" == 1 ]]; then
@@ -172,7 +172,6 @@ else
     [[ -n "$tunnel" ]] || { echo "Tunnel token is required for bundled mode." >&2; exit 1; }
   fi
   read -r -s -p "Choose an administrator PIN (at least 6 digits): " pin; echo
-  [[ -n "$gemini" ]] || { echo "Gemini API key is required." >&2; exit 1; }
   [[ "$pin" =~ ^[0-9]{6,}$ ]] || { echo "PIN must have at least 6 digits." >&2; exit 1; }
   proxy_network=cloudflare-proxy
   proxy_alias=""

@@ -81,11 +81,11 @@ describe('SettingsPage', () => {
     const expectedOrder = [
       'family-management-stub',
       'usual-portions-stub',
-      'capture-pace-stub',
       'quick-votes-stub',
+      'capture-pace-stub',
       'search-index-stub',
-      'discovery-settings-stub',
       'failed-captures-stub',
+      'discovery-settings-stub',
       'preview-features-stub',
     ];
 

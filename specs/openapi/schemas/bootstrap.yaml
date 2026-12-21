@@ -27,7 +27,7 @@
     BootstrapDto:
       type: object
       description: Atomic authenticated app-shell bootstrap payload.
-      required: [currentMemberId, familyMembers, featureFlags, demoMode, currentWeek, votingSession, captureActivity, activeGoto]
+      required: [currentMemberId, familyMembers, featureFlags, demoMode, aiStatus, currentWeek, votingSession, captureActivity, activeGoto]
       properties:
         currentMemberId:
           type: [string, 'null']
@@ -42,6 +42,10 @@
         demoMode:
           type: boolean
           description: True when the API is running in resettable demo mode.
+        aiStatus:
+          $ref: '#/components/schemas/AiStatus'
+        aiPausedReason:
+          $ref: '#/components/schemas/AiPausedReason'
         currentWeek:
           $ref: '#/components/schemas/ScheduleDays'
         votingSession:

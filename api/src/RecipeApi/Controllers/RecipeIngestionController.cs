@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services.Ai;
 using RecipeApi.Services.Recipes;
 using RecipeApi.Services;
 
@@ -10,6 +11,8 @@ namespace RecipeApi.Controllers;
 [Route("api/recipes")]
 public class RecipeIngestionController(
     RecipeImportAndStatusService recipeImports,
+    ZeroAiUrlRecipeExtractor zeroAiUrlExtractor,
+    IAiCapabilityService aiCapability,
     RecipeShareBundleService recipeShares,
     RecipeImportService importService,
     RecipeImportReportService importReportService,
@@ -107,12 +110,15 @@ public class RecipeIngestionController(
     [DemoAiAction]
     public async Task<IActionResult> CaptureUrl(
         [FromBody] CaptureUrlDto dto,
-        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null)
+        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null,
+        CancellationToken ct = default)
     {
         if (familyMemberId is null)
             return BadRequest(new { message = "X-Family-Member-Id header is required." });
 
-        var recipeId = await recipeImports.CaptureUrl(dto, familyMemberId.Value);
+        var recipeId = aiCapability.IsActive
+            ? await recipeImports.CaptureUrl(dto, familyMemberId.Value)
+            : await zeroAiUrlExtractor.CaptureUrlAsync(dto, familyMemberId.Value, ct);
         return Accepted(new { data = new { id = recipeId } });
     }
 

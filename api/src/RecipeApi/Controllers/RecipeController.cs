@@ -10,6 +10,8 @@ namespace RecipeApi.Controllers;
 [Route("api/recipes")]
 public class RecipeController(
     RecipeImportAndStatusService recipeImports,
+    ManualRecipeCreationService manualCreation,
+    RecipeAiFillService recipeAiFill,
     RecipeQueryService recipeQueries,
     RecipeShareBundleService recipeShares,
     RecipeMutationService recipeMutations,
@@ -30,6 +32,60 @@ public class RecipeController(
 
         var recipeId = await recipeImports.CreateRecipe(familyMemberId.Value, files, dto);
         return Accepted(new { id = recipeId });
+    }
+
+    [HttpPost("manual")]
+    public async Task<IActionResult> CreateManual(
+        [FromBody] CreateManualRecipeDto dto,
+        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null,
+        CancellationToken ct = default)
+    {
+        if (familyMemberId is null)
+            return BadRequest(new { message = "X-Family-Member-Id header is required." });
+
+        try
+        {
+            var result = await manualCreation.CreateManualRecipeAsync(familyMemberId.Value, dto, ct);
+            return Created($"/api/recipes/{result.Recipe.Id}", result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{id:guid}/ai-fill")]
+    [DemoAiAction]
+    public async Task<IActionResult> AiFill(
+        Guid id,
+        [FromBody] RecipeAiFillRequestDto dto,
+        [ModelBinder(BinderType = typeof(FamilyMemberIdModelBinder))] Guid? familyMemberId = null,
+        CancellationToken ct = default)
+    {
+        if (familyMemberId is null)
+            return BadRequest(new { message = "X-Family-Member-Id header is required." });
+
+        try
+        {
+            var result = await recipeAiFill.TriggerAiFillAsync(id, dto, ct);
+            return Accepted(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
     }
 
     [HttpGet]

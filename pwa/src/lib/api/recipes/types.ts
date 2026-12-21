@@ -31,6 +31,7 @@ export interface Recipe {
   canReimport: boolean;
   imageCount: number;
   finishedDishIndex: number;
+  heroSource?: 'none' | 'user' | 'ai';
   sourceUrl?: string | null;
   isReady: boolean;
   cuisineType?: string | null;

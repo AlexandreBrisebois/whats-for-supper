@@ -9,12 +9,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Infrastructure.DependencyInjection;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Services.Ai;
 using RecipeApi.Services.Workflow;
 
 namespace RecipeApi.Tests.Infrastructure;
@@ -93,6 +95,21 @@ internal static class TestHostServiceRegistration
             .AddScheduleAndGroceryServices()
             .AddSearchServices(
                 builder.Configuration);
+
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.TryAddSingleton<AiExceptionHandler>();
+        builder.Services.TryAddSingleton<IPdfPageRenderer, PdfProcessRenderer>();
+        builder.Services.TryAddSingleton<IAiCapabilityService>(_ =>
+        {
+            var aiCapability = new Mock<IAiCapabilityService>();
+            aiCapability.SetupGet(x => x.Status).Returns(AiCapabilityStatus.Active);
+            aiCapability.SetupGet(x => x.IsActive).Returns(true);
+            aiCapability.Setup(x => x.CheckAgainAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(AiCapabilityStatus.Active);
+            aiCapability.Setup(x => x.RecordExceptionAsync(It.IsAny<Exception>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
+            return aiCapability.Object;
+        });
 
         var mockEmbedding = new Mock<IEmbeddingProvider>();
         mockEmbedding.Setup(e => e.GenerateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))

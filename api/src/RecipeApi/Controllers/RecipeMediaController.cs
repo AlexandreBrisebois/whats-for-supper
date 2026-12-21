@@ -12,7 +12,8 @@ namespace RecipeApi.Controllers;
 [Route("api/recipes")]
 public class RecipeMediaController(
     ImageService imageService,
-    RecipeMediaService recipeMedia) : ControllerBase
+    RecipeMediaService recipeMedia,
+    UserRecipeHeroService userHero) : ControllerBase
 {
     [HttpGet("{recipeId:guid}/original/{photoIndex:int}")]
     [AllowAnonymous]
@@ -48,6 +49,28 @@ public class RecipeMediaController(
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:guid}/hero")]
+    public async Task<IActionResult> PutHero(Guid id, IFormFile file, CancellationToken ct = default)
+    {
+        try
+        {
+            var result = await userHero.SetUserHeroAsync(id, file, ct);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 

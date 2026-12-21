@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
+import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 import { Button } from '@/components/ui/button';
 import {
   getSearchIndexStatus,
@@ -15,6 +16,7 @@ const SEARCH_INDEX_CACHE_KEY = 'search-index-status';
 
 export function SearchIndexSection() {
   const id = useId();
+  const { isAiActive } = useAiCapability();
   const [initialCache] = useState(() =>
     readSettingsStatusCache<SearchIndexStatus>(SEARCH_INDEX_CACHE_KEY)
   );
@@ -83,6 +85,7 @@ export function SearchIndexSection() {
   const keywordOnly = Math.max(0, searchable - enriched);
   const notIndexed = Math.max(0, total - searchable);
   const missingCount = Math.max(0, total - enriched);
+  const actionableCount = isAiActive && !status?.demoMode ? missingCount : notIndexed;
   const searchablePct = total > 0 ? Math.min(100, Math.round((searchable / total) * 100)) : 0;
   const enrichedPct = total > 0 ? Math.min(100, Math.round((enriched / total) * 100)) : 0;
 
@@ -175,41 +178,43 @@ export function SearchIndexSection() {
             </p>
           )}
 
-          <div className="mt-4 flex flex-col gap-3">
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              data-testid="search-index-missing-btn"
-              disabled={submitting !== null}
-              className="w-full gap-2 px-4 text-sm"
-              onClick={() => void handleTriggerBackfill(false)}
-            >
-              <RefreshCw
-                size={16}
-                aria-hidden="true"
-                className={submitting === 'missing' ? 'animate-spin shrink-0' : 'shrink-0'}
-              />
-              <span>
-                {missingCount > 0
-                  ? tWithVars(
+          {actionableCount > 0 && (
+            <>
+              <div className="mt-4 flex flex-col gap-3">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  data-testid="search-index-missing-btn"
+                  disabled={submitting !== null}
+                  className="w-full gap-2 px-4 text-sm"
+                  onClick={() => void handleTriggerBackfill(false)}
+                >
+                  <RefreshCw
+                    size={16}
+                    aria-hidden="true"
+                    className={submitting === 'missing' ? 'animate-spin shrink-0' : 'shrink-0'}
+                  />
+                  <span>
+                    {tWithVars(
                       'searchIndex.indexMissingCount',
                       'Index missing recipes ({{count}})',
                       {
-                        count: missingCount,
+                        count: actionableCount,
                       }
-                    )
-                  : t('searchIndex.indexMissing', 'Index missing recipes')}
-              </span>
-            </Button>
-          </div>
+                    )}
+                  </span>
+                </Button>
+              </div>
 
-          <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-            {t(
-              'searchIndex.backgroundHint',
-              'Existing keyword search keeps working while missing or full reindex runs in the background.'
-            )}
-          </p>
+              <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+                {t(
+                  'searchIndex.backgroundHint',
+                  'Existing keyword search keeps working while missing or full reindex runs in the background.'
+                )}
+              </p>
+            </>
+          )}
 
           {queuedNotice && (
             <p

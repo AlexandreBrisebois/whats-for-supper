@@ -186,9 +186,7 @@ describe('CapturePaceSection', () => {
     const toggle = await screen.findByTestId('capture-pace-switch');
     expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    expect(
-      screen.getByRole('heading', { name: 'Préparer les recettes durant la nuit' })
-    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Préparer pour demain' })).toBeVisible();
     expect(screen.getByText('Mode démo actif')).toBeVisible();
   });
 });

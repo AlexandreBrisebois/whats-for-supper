@@ -100,7 +100,9 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     );
     await searchSection.getByTestId('search-index-missing-btn').click();
     expect((await missingReq).postDataJSON()).toMatchObject({ force: false });
-    await expect(searchSection.getByRole('status')).toContainText('Reindexing in background');
+    await expect(searchSection.getByRole('status')).toContainText(
+      'Refreshing search in background'
+    );
 
     await expect(searchSection.getByTestId('search-index-rebuild-btn')).toHaveCount(0);
 
@@ -182,7 +184,7 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     await reindexReq;
 
     await expect(page.getByTestId('recipe-reindex-status')).toContainText(
-      'Queued for search reindex.'
+      'Updating search for this recipe.'
     );
     expect((await page.getByTestId('recipe-reindex-status').textContent()) ?? '').not.toContain(
       '✓'

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
+using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 
 namespace RecipeApi.Services.Recipes;
@@ -9,7 +10,8 @@ public sealed class RecipeQueryService(
     IClock clock,
     HistoricalInterestService historicalInterest,
     RecipeDbContext db,
-    GoToService goToService)
+    GoToService goToService,
+    IRecipeStore recipeStore)
 {
     public async Task<RecipeListResponseDto> GetRecipesList(
         int page,
@@ -86,6 +88,7 @@ public sealed class RecipeQueryService(
             .ToListAsync();
 
         var recipes = entities.Select(RecipeMapper.MapToDto).ToList();
+        await ResolveExistingHeroSourcesAsync(recipes);
 
         return new RecipeListResponseDto
         {
@@ -133,10 +136,23 @@ public sealed class RecipeQueryService(
         var recipe = await db.Recipes.FindAsync(id)
             ?? throw new KeyNotFoundException($"Recipe {id} not found.");
 
+        var dto = await RecipeMapper.MapDetailDtoAsync(db, recipe);
+        await ResolveExistingHeroSourcesAsync([dto]);
         return new RecipeDetailResponseDto
         {
             UpdatedAt = clock.UtcNow,
-            Recipe = await RecipeMapper.MapDetailDtoAsync(db, recipe)
+            Recipe = dto
         };
+    }
+
+    private async Task ResolveExistingHeroSourcesAsync(IEnumerable<RecipeDto> recipes)
+    {
+        foreach (var dto in recipes)
+        {
+            if (dto.HeroSource == "none" && await recipeStore.HasHeroImageAsync(dto.Id))
+            {
+                dto.HeroSource = "ai";
+            }
+        }
     }
 }

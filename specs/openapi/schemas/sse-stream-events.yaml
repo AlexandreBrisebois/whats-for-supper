@@ -23,6 +23,7 @@
           grocery_extras_updated: '#/components/schemas/GroceryExtrasUpdatedEvent'
           discovery_nudge: '#/components/schemas/DiscoveryNudgeEvent'
           hosting_updated: '#/components/schemas/HostingUpdatedEvent'
+          ai_status_changed: '#/components/schemas/AiStatusChangedEvent'
       properties:
         type: { type: string }
 
@@ -193,3 +194,12 @@
             weekStartDate: { type: string, format: date }
             revision: { type: [integer, 'null'], format: int64, minimum: 0 }
             occasionVersion: { type: integer, minimum: 1 }
+
+    AiStatusChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleStreamEvent'
+        - type: object
+          required: [aiStatus]
+          properties:
+            aiStatus: { $ref: '#/components/schemas/AiStatus' }
+            aiPausedReason: { $ref: '#/components/schemas/AiPausedReason' }

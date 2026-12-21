@@ -401,9 +401,11 @@ export function CooksMode({
                 <CooksModeNoStepsCard
                   contentError={projectionState.contentError}
                   canReimport={projectionState.recipeDetails?.canReimport}
+                  recipeDetails={projectionState.recipeDetails}
                   onRetry={projectionState.retryLoadContent}
                   onReportSteps={() => completion.setReportContext('steps')}
                   onOpenDetails={() => completion.setShowDetailId(activeRecipe.id)}
+                  onOpenOriginals={() => completion.setShowOriginals(true)}
                 />
               ) : navigation.isPrepStep ? (
                 <CooksModeIngredientsPrep {...ingredientsPaneProps} />

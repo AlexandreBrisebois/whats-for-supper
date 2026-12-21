@@ -1,6 +1,7 @@
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services;
 
@@ -9,6 +10,9 @@ public sealed class PdfCaptureService(
     RecipeDbContext db,
     IRecipeStore recipeStore,
     IWorkflowOrchestrator orchestrator,
+    IAiCapabilityService aiCapability,
+    IPdfPageRenderer pdfRenderer,
+    IRecipeSearchDocumentBuilder searchBuilder,
     ILogger<PdfCaptureService> logger)
 {
     public const long MaxFileBytes = 20 * 1024 * 1024;
@@ -28,12 +32,72 @@ public sealed class PdfCaptureService(
         if (buffer.Length == 0) throw new ArgumentException("Choose a PDF file.");
         buffer.Position = 0;
 
-        var executionTier = await CapturePace.ResolveExecutionTierAsync(db, processingPace, ct);
         var id = Guid.NewGuid();
         var now = clock.UtcNow;
         notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
 
         await recipeStore.SaveSourcePdfAsync(id, buffer, ct);
+
+        if (!aiCapability.IsActive)
+        {
+            buffer.Position = 0;
+            var pages = await pdfRenderer.RenderAsync(buffer, ct);
+            if (pages.Count is < 1 or > 10)
+                throw new InvalidDataException("Choose a PDF containing one recipe in up to 10 pages.");
+
+            await recipeStore.ReplacePdfPagesAsync(id, pages, ct);
+            var stem = Path.GetFileNameWithoutExtension(file.FileName)?.Trim();
+            var name = string.IsNullOrWhiteSpace(stem) ? "Untitled PDF Recipe" : stem;
+
+            var recipe = new Recipe
+            {
+                Id = id,
+                Name = name,
+                AddedBy = memberId,
+                Rating = (RecipeRating)rating,
+                Notes = notes,
+                FinishedDishIndex = -1,
+                HeroSource = "none",
+                ImageCount = pages.Count,
+                IsReady = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+
+            await recipeStore.WriteInfoAsync(new RecipeInfo
+            {
+                Id = id,
+                Name = name,
+                AddedBy = memberId,
+                Rating = (RecipeRating)rating,
+                Notes = notes,
+                FinishedDishImageIndex = -1,
+                HeroSource = "none",
+                ImageCount = pages.Count,
+                CreatedAt = now,
+                IsReady = true
+            }, ct);
+
+            var searchContent = searchBuilder.Build(recipe);
+            var sourceFingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, searchContent);
+            db.Recipes.Add(recipe);
+            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+            {
+                RecipeId = id,
+                DocumentText = searchContent.DocumentText,
+                SearchMetadata = searchContent.SearchMetadata,
+                IndexStatus = "ready",
+                EmbeddingStatus = "pending",
+                EmbeddingModel = GeminiEmbeddingProvider.ResolveModelId(),
+                SourceFingerprint = sourceFingerprint,
+                LastIndexedAt = now,
+                SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion
+            });
+            await db.SaveChangesAsync(ct);
+            return id;
+        }
+
+        var executionTier = await CapturePace.ResolveExecutionTierAsync(db, processingPace, ct);
         await recipeStore.WriteInfoAsync(new RecipeInfo
         {
             Id = id,

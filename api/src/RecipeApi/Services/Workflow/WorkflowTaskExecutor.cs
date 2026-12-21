@@ -187,7 +187,7 @@ public sealed class WorkflowTaskExecutor(
             }
             throw;
         }
-        catch (Exception ex) when ((ex is TransientWorkflowException || aiExceptionHandler.IsTransient(ex) || Is429Exception(ex)) && task.RetryCount < _maxRetries)
+        catch (Exception ex) when (!AiCapabilityService.IsHardFailure(ex) && (ex is TransientWorkflowException || aiExceptionHandler.IsTransient(ex) || Is429Exception(ex)) && task.RetryCount < _maxRetries)
         {
             var is429 = Is429Exception(ex);
             var failureType = is429 ? "rate-limit" : "transient";
@@ -223,6 +223,8 @@ public sealed class WorkflowTaskExecutor(
         }
         catch (Exception ex)
         {
+            await RecordAiFailureAsync(ex);
+
             logger.LogError(ex, "Fatal failure on task {TaskId} ({ProcessorName}), retries exhausted after {RetryCount}: {Message}",
                 task.TaskId, task.ProcessorName, task.RetryCount, ex.Message);
 
@@ -315,9 +317,27 @@ public sealed class WorkflowTaskExecutor(
         }
     }
 
+    private async Task RecordAiFailureAsync(Exception ex)
+    {
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var aiCapability = scope.ServiceProvider.GetService<IAiCapabilityService>();
+            if (aiCapability is not null)
+            {
+                await aiCapability.RecordExceptionAsync(ex, CancellationToken.None);
+            }
+        }
+        catch (Exception recordEx)
+        {
+            logger.LogWarning(recordEx, "Failed to record AI capability failure.");
+        }
+    }
+
     private static bool Is429Exception(Exception ex) =>
-        ex is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests }
-        || ex.Message.Contains("429", StringComparison.OrdinalIgnoreCase)
-        || ex.Message.Contains("high demand", StringComparison.OrdinalIgnoreCase)
-        || ex.Message.Contains("TooManyRequests", StringComparison.OrdinalIgnoreCase);
+        !AiCapabilityService.IsHardFailure(ex)
+        && (ex is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests }
+            || ex.Message.Contains("429", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("high demand", StringComparison.OrdinalIgnoreCase)
+            || ex.Message.Contains("TooManyRequests", StringComparison.OrdinalIgnoreCase));
 }

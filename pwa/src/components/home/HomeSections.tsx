@@ -2,6 +2,7 @@
 
 import { ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
+import { useAiCapability } from '@/components/ai/AiCapabilityProvider';
 import { ROUTES } from '@/lib/constants/routes';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { t } from '@/locales';
@@ -9,6 +10,7 @@ import { SuccessCard } from '@/components/ui/SuccessCard';
 
 export function QuickCaptureTrigger() {
   const { locale } = useLocale();
+  const { aiStatus } = useAiCapability();
   return (
     <Link
       href={ROUTES.CAPTURE}
@@ -30,7 +32,9 @@ export function QuickCaptureTrigger() {
             {t('home.captureRecipe', 'Capture a Recipe', locale)}
           </span>
           <span className="text-ink-muted text-xs font-medium mt-1">
-            {t('home.snapPasteUploadDescribe', 'Snap, paste, upload, or describe', locale)}
+            {aiStatus === 'active'
+              ? t('home.snapPasteUploadDescribe', 'Snap, paste, upload, or describe', locale)
+              : t('home.snapPasteUploadWrite', 'Snap, paste, upload, or write it down', locale)}
           </span>
         </div>
       </div>

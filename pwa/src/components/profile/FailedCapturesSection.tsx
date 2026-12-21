@@ -95,6 +95,7 @@ export function FailedCapturesSection() {
           <FailedCaptureRow
             key={failure.id}
             id={failure.id}
+            recipeId={failure.recipeId}
             friendlyReason={failure.friendlyReason}
             previewText={failure.previewText}
             isReady={failure.isReady}

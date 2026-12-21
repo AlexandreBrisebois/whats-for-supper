@@ -17,6 +17,8 @@ import {
   type UpdateRecipeDto,
 } from '../../../models/index';
 // @ts-ignore
+import { AiFillRequestBuilderRequestsMetadata, type AiFillRequestBuilder } from './aiFill/index';
+// @ts-ignore
 import {
   HeroRequestBuilderNavigationMetadata,
   HeroRequestBuilderRequestsMetadata,
@@ -127,6 +129,10 @@ export function deserializeIntoRecipeDetailResponse409Error(
  * Builds and executes requests for operations under /api/recipes/{-id}
  */
 export interface ItemRequestBuilder extends BaseRequestBuilder<ItemRequestBuilder> {
+  /**
+   * The aiFill property
+   */
+  get aiFill(): AiFillRequestBuilder;
   /**
    * The hero property
    */
@@ -304,6 +310,9 @@ export const ItemRequestBuilderNavigationMetadata: Record<
   Exclude<keyof ItemRequestBuilder, KeysToExcludeForNavigationMetadata>,
   NavigationMetadata
 > = {
+  aiFill: {
+    requestsMetadata: AiFillRequestBuilderRequestsMetadata,
+  },
   hero: {
     requestsMetadata: HeroRequestBuilderRequestsMetadata,
     navigationMetadata: HeroRequestBuilderNavigationMetadata,

@@ -133,7 +133,7 @@ describe('QueuedBatchCapturesGroup (with real captureStore)', () => {
       'Waiting for next batch'
     );
     expect(screen.getByTestId('queued-batch-row-wf-url')).toHaveTextContent(
-      'Sent for background processing · Up to 24h'
+      'Queued for tonight · Ready within 24h'
     );
     expect(screen.queryByTestId('queued-batch-substate-wf-null')).toBeNull();
   });
@@ -296,7 +296,7 @@ describe('QueuedBatchCapturesGroup (with real captureStore)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('queued-batch-row-wf-q1')).toHaveTextContent(
-        'Sent for background processing · Up to 24h'
+        'Queued for tonight · Ready within 24h'
       );
     });
     expect(screen.queryByTestId('flush-batch-error')).toBeNull();
@@ -332,12 +332,14 @@ describe('QueuedBatchCapturesGroup (with real captureStore)', () => {
     expect(screen.getByTestId('action-start-overnight-run')).toHaveTextContent(
       'Lancer le traitement (24 h)'
     );
-    expect(screen.getByTestId('action-process-now-wf-1')).toHaveTextContent('Traiter maintenant');
+    expect(screen.getByTestId('action-process-now-wf-1')).toHaveTextContent(
+      'Préparer maintenant (~2 min)'
+    );
     expect(screen.getByTestId('queued-batch-row-wf-1')).toHaveTextContent(
       'En attente du prochain lot'
     );
     expect(screen.getByTestId('queued-batch-row-wf-2')).toHaveTextContent(
-      'Envoyée en traitement · Jusqu’à 24 h'
+      'En cours pour demain · Prête sous 24 h'
     );
   });
 });

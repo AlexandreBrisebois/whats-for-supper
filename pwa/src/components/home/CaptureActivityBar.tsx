@@ -113,7 +113,7 @@ export function CaptureActivityBar() {
       );
       subline = tWithVars(
         'home.captureActivity.breakdownActive',
-        '{{preparing}} preparing · {{indexed}} indexed',
+        '{{preparing}} preparing · {{indexed}} ready',
         { preparing: preparingItems.length, indexed: indexedOrEnrichingItems.length },
         locale
       );
@@ -122,7 +122,7 @@ export function CaptureActivityBar() {
     variant = 'paused';
     heading = t(
       'home.captureActivity.searchableEnrichmentPaused',
-      'Searchable · Enrichment paused',
+      'Finishing touches paused',
       locale
     );
     subline = pausedEnrichItems[0]?.title?.trim() || '';
@@ -130,7 +130,7 @@ export function CaptureActivityBar() {
     variant = 'enriching';
     heading = t(
       'home.captureActivity.searchableStillEnriching',
-      'Searchable · Still enriching',
+      'Adding finishing touches',
       locale
     );
     subline = liveItems[0]?.title?.trim() || '';
@@ -164,7 +164,7 @@ export function CaptureActivityBar() {
       ? 'border-hearth-line bg-white text-ink-body hover:border-hearth-ink'
       : variant === 'paused'
         ? 'border-sunlight-line bg-ochre-50 text-sunlight-ink hover:border-ink-body'
-        : variant === 'enriching' || variant === 'queued_batch'
+        : variant === 'queued_batch'
           ? 'border-garden-line bg-sage-50 text-garden-ink hover:border-ink-body'
           : 'border-chrome-line bg-white text-ink-body hover:border-hearth-line';
 
@@ -186,7 +186,7 @@ export function CaptureActivityBar() {
         id="capture-activity-bar-trigger"
         data-testid="capture-activity-bar"
         onClick={() => setSheetOpen(true)}
-        className={`flex min-h-12 w-full flex-col gap-2.5 rounded-2xl border px-4 py-3 text-left shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${barClasses}`}
+        className={`flex min-h-12 w-full flex-col gap-2.5 rounded-[2.5rem] border px-5 py-3.5 text-left shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body ${barClasses}`}
       >
         <div className="flex w-full items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -205,7 +205,7 @@ export function CaptureActivityBar() {
                 <AlertCircle size={16} />
               </span>
             ) : variant === 'enriching' ? (
-              <Sparkles size={18} aria-hidden="true" className="shrink-0 text-garden-ink" />
+              <Sparkles size={18} aria-hidden="true" className="shrink-0 text-sunlight-ink" />
             ) : variant === 'queued_batch' ? (
               <span
                 aria-hidden="true"
@@ -227,7 +227,7 @@ export function CaptureActivityBar() {
                     ? 'text-hearth-ink'
                     : variant === 'paused'
                       ? 'text-sunlight-ink'
-                      : variant === 'enriching' || variant === 'queued_batch'
+                      : variant === 'queued_batch'
                         ? 'text-garden-ink'
                         : 'text-ink-body'
                 }`}
@@ -239,7 +239,7 @@ export function CaptureActivityBar() {
                   className={`truncate text-xs font-medium ${
                     variant === 'paused'
                       ? 'text-sunlight-ink'
-                      : variant === 'enriching' || variant === 'queued_batch'
+                      : variant === 'queued_batch'
                         ? 'text-garden-ink'
                         : 'text-ink-muted'
                   }`}
@@ -258,7 +258,7 @@ export function CaptureActivityBar() {
                 ? 'text-hearth-ink'
                 : variant === 'paused'
                   ? 'text-sunlight-ink'
-                  : variant === 'enriching' || variant === 'queued_batch'
+                  : variant === 'queued_batch'
                     ? 'text-garden-ink'
                     : 'text-icon-affordance'
             }`}

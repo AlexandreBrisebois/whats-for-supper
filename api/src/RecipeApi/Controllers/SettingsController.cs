@@ -1,15 +1,47 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using RecipeApi.Dto;
+using RecipeApi.Infrastructure;
 using RecipeApi.Services;
+using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Controllers;
 
 [ApiController]
 [Route("api/settings")]
-public class SettingsController(SettingsService settingsService) : ControllerBase
+public class SettingsController(
+    SettingsService settingsService,
+    IAiCapabilityService aiCapability,
+    SearchReconciliationWorkflow gapFillWorkflow) : ControllerBase
 {
     private readonly SettingsService _settingsService = settingsService;
+
+    [HttpGet("ai-status")]
+    public IActionResult GetAiStatus() =>
+        Ok(new { data = ToDto() });
+
+    [HttpPost("ai-status/check")]
+    [DemoAiAction]
+    public async Task<IActionResult> CheckAiStatus(CancellationToken ct)
+    {
+        await aiCapability.CheckAgainAsync(ct);
+        return Ok(new { data = ToDto() });
+    }
+
+    [HttpPost("ai-status/fill-unfinished")]
+    [DemoAiAction]
+    public async Task<IActionResult> FillUnfinishedRecipes(CancellationToken ct)
+    {
+        var queuedCount = await gapFillWorkflow.QueueUnfinishedGapFillAsync(ct);
+        return Accepted(new { data = new AiUnfinishedFillResponseDto { QueuedCount = queuedCount } });
+    }
+
+    private AiCapabilityStatusDto ToDto() => new()
+    {
+        AiStatus = AiCapabilityService.ToApiStatus(aiCapability.Status),
+        AiPausedReason = AiCapabilityService.ToApiPausedReason(aiCapability.PausedReason),
+        CheckedAt = aiCapability.CheckedAt
+    };
 
     [HttpGet("capture-pace")]
     public async Task<IActionResult> GetCapturePace(CancellationToken ct) =>

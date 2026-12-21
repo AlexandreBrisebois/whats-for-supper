@@ -69,8 +69,25 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
     }
   });
 
-  const handleGetHero = async (route: Parameters<Parameters<typeof page.route>[1]>[0]) => {
-    if (route.request().method() !== 'GET') return route.fallback();
+  const handleHeroRoute = async (route: Parameters<Parameters<typeof page.route>[1]>[0]) => {
+    const method = route.request().method();
+    if (method === 'PUT') {
+      const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
+      const current = builders.recipe({ id, ...ctx.recipeUpdates.get(id) });
+      const updated = {
+        ...current,
+        imageUrl: `/api/recipes/${id}/hero`,
+        heroSource: 'user' as never,
+      };
+      ctx.recipeUpdates.set(id, updated);
+      ctx.heroEtags.set(id, `"hero-user-${Date.now()}"`);
+      return ctx.fulfill(route, {
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: updated }),
+      });
+    }
+    if (method !== 'GET') return route.fallback();
     const id = new URL(route.request().url()).pathname.split('/')[3] ?? '';
     const etag = ctx.heroEtags.get(id) ?? '"hero-v1"';
     const headers = {
@@ -91,8 +108,24 @@ export async function registerRecipeMediaRoutes(ctx: MockCommonContext): Promise
       });
     await ctx.fulfill(route, { status: 200, headers, contentType: 'image/png', body: TINY_PNG });
   };
-  await page.route('**/api/recipes/*/hero', handleGetHero);
-  await page.route('**/api/recipes/*/hero?*', handleGetHero);
+  await page.route('**/api/recipes/*/hero', handleHeroRoute);
+  await page.route('**/api/recipes/*/hero?*', handleHeroRoute);
+
+  await page.route('**/api/recipes/*/ai-fill', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    if (ctx.aiStatus !== 'active') {
+      return ctx.fulfill(route, {
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Automatic recipe reading is currently paused.' }),
+      });
+    }
+    return ctx.fulfill(route, {
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { queued: true } }),
+    });
+  });
 
   await page.route('**/api/recipes/*/originals', async (route) => {
     if (route.request().method() === 'POST') {

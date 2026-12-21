@@ -1,15 +1,5 @@
-import {
-  Camera,
-  Check,
-  Clock,
-  ExternalLink,
-  Flag,
-  Images,
-  Maximize2,
-  RefreshCw,
-  UtensilsCrossed,
-} from 'lucide-react';
-import { DemoAiActionGate } from '@/components/demo/DemoAiActionGate';
+import { Check, Clock, ExternalLink, Flag, Images, Maximize2 } from 'lucide-react';
+import { RecipeCardPlaceholder } from '@/components/recipes/RecipeCardPlaceholder';
 import { cn } from '@/lib/utils';
 import { getVersionedHeroUrl } from '@/store/heroMediaStore';
 import { t, tWithVars } from '@/locales';
@@ -17,6 +7,7 @@ import {
   RecipeEditorMetadataFields,
   type RecipeEditorMetadataFieldsProps,
 } from './RecipeEditorMetadataFields';
+import { RecipeHeroEditControls } from './RecipeHeroEditControls';
 import type { Recipe } from '@/lib/api/recipes';
 
 export interface RecipeDetailHeroAndHeaderProps {
@@ -30,18 +21,22 @@ export interface RecipeDetailHeroAndHeaderProps {
   heroRevision?: string;
   isHeroRefreshQueued?: boolean;
   isRequestingHeroRefresh?: boolean;
+  isUploadingUserHero?: boolean;
   heroRegenerateError?: string | null;
   readyTime: string | null;
   shareError: string | null;
   originalButtonRef: React.RefObject<HTMLButtonElement | null>;
   heroPhotoButtonRef: React.RefObject<HTMLButtonElement | null>;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
+  userHeroFileInputRef?: React.RefObject<HTMLInputElement | null>;
   onOpenOriginalPhotos: () => void;
   onOpenHeroPhoto: () => void;
   onOpenIssueReview: () => void;
   onHeroRegenerate: () => void;
   onHeroCameraClick: () => void;
+  onUserHeroClick?: () => void;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onUserHeroFileChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   editorMetadataProps: RecipeEditorMetadataFieldsProps;
 }
 
@@ -56,28 +51,27 @@ export function RecipeDetailHeroAndHeader({
   heroRevision,
   isHeroRefreshQueued = false,
   isRequestingHeroRefresh = false,
+  isUploadingUserHero = false,
   heroRegenerateError = null,
   readyTime,
   shareError,
   originalButtonRef,
   heroPhotoButtonRef,
   fileInputRef,
+  userHeroFileInputRef,
   onOpenOriginalPhotos,
   onOpenHeroPhoto,
   onOpenIssueReview,
   onHeroRegenerate,
   onHeroCameraClick,
+  onUserHeroClick,
   onFileChange,
+  onUserHeroFileChange,
   editorMetadataProps,
 }: RecipeDetailHeroAndHeaderProps) {
   const mealTypesForDisplay = (recipe.mealTypes ?? []).filter(Boolean);
   const heroSrc = getVersionedHeroUrl(recipe.imageUrl, heroRevision);
-  const hasUsableHero = Boolean(heroSrc) && failedHero !== heroSrc;
-  const regenerateLabel = isHeroRefreshQueued
-    ? t('recipes.heroRefreshQueuedShort', 'Queued')
-    : t('recipes.regenerateHeroLabel', 'Regenerate hero image');
-  const takeNewPhotoLabel = t('recipes.takeNewPhotoLabel', 'Take a new photo');
-  const takePhotoForHeroLabel = t('recipes.takePhotoForHero', 'Take a photo for hero image');
+  const hasUsableHero = recipe.heroSource !== 'none' && Boolean(heroSrc) && failedHero !== heroSrc;
 
   return (
     <>
@@ -102,17 +96,15 @@ export function RecipeDetailHeroAndHeader({
         data-testid="recipe-detail-hero"
         className={`relative mb-6 overflow-hidden rounded-3xl bg-charcoal/5 ${heroSrc && failedHero !== heroSrc ? 'h-56 md:h-72' : 'h-40'}`}
       >
-        {heroSrc && failedHero !== heroSrc ? (
+        {hasUsableHero ? (
           <img
-            src={heroSrc}
-            onError={() => onFailedHero(heroSrc)}
+            src={heroSrc!}
+            onError={() => onFailedHero(heroSrc!)}
             alt={recipe.name}
             className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-            <UtensilsCrossed size={40} className="text-icon-affordance" />
-          </div>
+          <RecipeCardPlaceholder iconSize={40} />
         )}
         {!isEditing && hasUsableHero && (
           <button
@@ -197,52 +189,18 @@ export function RecipeDetailHeroAndHeader({
             );
           })()}
         {isEditing && (
-          <DemoAiActionGate className="absolute inset-x-4 bottom-4">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              aria-label={takePhotoForHeroLabel}
-              title={takePhotoForHeroLabel}
-              className="hidden"
-              onChange={onFileChange}
-            />
-            <button
-              type="button"
-              data-testid="hero-action-regenerate"
-              aria-label={regenerateLabel}
-              title={regenerateLabel}
-              aria-disabled={isHeroRefreshQueued || isRequestingHeroRefresh}
-              disabled={isHeroRefreshQueued || isRequestingHeroRefresh}
-              onClick={onHeroRegenerate}
-              className={cn(
-                'absolute bottom-4 left-4 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full border shadow-xl backdrop-blur-md transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body',
-                isHeroRefreshQueued
-                  ? 'border-garden-line bg-sage-50/95 px-4 text-sm font-semibold text-garden-ink'
-                  : 'border-white/30 bg-white/20 px-3 text-white hover:bg-white/30 active:scale-95 disabled:opacity-70'
-              )}
-            >
-              {isHeroRefreshQueued ? (
-                <>
-                  <Clock size={18} aria-hidden="true" />
-                  <span>{t('recipes.heroRefreshQueuedShort', 'Queued')}</span>
-                </>
-              ) : (
-                <RefreshCw size={24} aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              data-testid="hero-action-camera"
-              aria-label={takeNewPhotoLabel}
-              title={takeNewPhotoLabel}
-              onClick={onHeroCameraClick}
-              className="absolute bottom-4 right-4 flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white shadow-xl backdrop-blur-md transition-all hover:bg-white/30 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
-            >
-              <Camera size={24} aria-hidden="true" />
-            </button>
-          </DemoAiActionGate>
+          <RecipeHeroEditControls
+            fileInputRef={fileInputRef}
+            userHeroFileInputRef={userHeroFileInputRef}
+            isHeroRefreshQueued={isHeroRefreshQueued}
+            isRequestingHeroRefresh={isRequestingHeroRefresh}
+            isUploadingUserHero={isUploadingUserHero}
+            onHeroRegenerate={onHeroRegenerate}
+            onHeroCameraClick={onHeroCameraClick}
+            onUserHeroClick={onUserHeroClick}
+            onFileChange={onFileChange}
+            onUserHeroFileChange={onUserHeroFileChange}
+          />
         )}
       </div>
 

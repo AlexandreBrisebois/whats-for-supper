@@ -20,7 +20,7 @@ public static partial class RecipeShareBundleSerializer
     public static RecipeShareBundleDto BuildExportBundle(
         Recipe recipe,
         StructuredRecipeContent? content,
-        SharedImageDto hero,
+        SharedImageDto? hero,
         List<SharedImageDto> originals,
         DateTimeOffset exportedAtUtc) =>
         PortableRecipeEnvelopeBuilder.BuildShareBundle(
@@ -36,7 +36,7 @@ public static partial class RecipeShareBundleSerializer
     public static RecipeShareBundleDto BuildExportBundle(
         Recipe recipe,
         StructuredRecipeContent? content,
-        SharedImageDto hero,
+        SharedImageDto? hero,
         List<SharedImageDto> originals,
         RecipeSearchDocument? searchDoc,
         IReadOnlyList<IngredientCategory> categories,

@@ -128,6 +128,9 @@ public class SseEventPublisher : IScheduleEventPublisher
     public Task PublishWeekUpdatedWithoutVotingRefreshAsync(ScheduleDays schedule, string? excludeConnectionId = null)
         => _manager.BroadcastAsync("week_updated", new { schedule }, excludeConnectionId);
 
+    public Task PublishAiStatusChangedAsync(string aiStatus, string? aiPausedReason = null, string? excludeConnectionId = null)
+        => _manager.BroadcastAsync("ai_status_changed", new { aiStatus, aiPausedReason }, excludeConnectionId);
+
     private async Task PublishAndRefreshAsync(string eventType, object payload, string? excludeConnectionId = null, DateOnly? affectedWeek = null)
     {
         await _manager.BroadcastAsync(eventType, payload, excludeConnectionId);

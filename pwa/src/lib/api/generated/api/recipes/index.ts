@@ -53,6 +53,8 @@ import {
   type LibrarySummaryRequestBuilder,
 } from './librarySummary/index';
 // @ts-ignore
+import { ManualRequestBuilderRequestsMetadata, type ManualRequestBuilder } from './manual/index';
+// @ts-ignore
 import {
   SearchRequestBuilderNavigationMetadata,
   SearchRequestBuilderRequestsMetadata,
@@ -252,6 +254,10 @@ export interface RecipesRequestBuilder extends BaseRequestBuilder<RecipesRequest
    * The librarySummary property
    */
   get librarySummary(): LibrarySummaryRequestBuilder;
+  /**
+   * The manual property
+   */
+  get manual(): ManualRequestBuilder;
   /**
    * The search property
    */
@@ -468,6 +474,9 @@ export const RecipesRequestBuilderNavigationMetadata: Record<
   },
   librarySummary: {
     requestsMetadata: LibrarySummaryRequestBuilderRequestsMetadata,
+  },
+  manual: {
+    requestsMetadata: ManualRequestBuilderRequestsMetadata,
   },
   search: {
     requestsMetadata: SearchRequestBuilderRequestsMetadata,

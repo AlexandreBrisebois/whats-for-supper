@@ -398,6 +398,9 @@
         isDiscoverable:
           type: [boolean, 'null']
           description: Human OFF remains off until explicit ON. ON requires supper suitability and clears effective cooldown until the next successful Dreaming pass. Omitted/null preserves intent.
+        isVegetarian:
+          type: [boolean, 'null']
+          description: Explicit vegetarian classification toggle; omitted or null preserves existing classification.
         cuisineType: { type: [string, 'null'] }
         mealTypes:
           type: [array, 'null']

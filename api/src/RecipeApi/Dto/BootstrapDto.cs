@@ -16,6 +16,12 @@ public sealed record BootstrapDto
     [JsonPropertyName("demoMode")]
     public required bool DemoMode { get; init; }
 
+    [JsonPropertyName("aiStatus")]
+    public string AiStatus { get; init; } = "active";
+
+    [JsonPropertyName("aiPausedReason")]
+    public string? AiPausedReason { get; init; }
+
     [JsonPropertyName("currentWeek")]
     public required ScheduleDays CurrentWeek { get; init; }
 

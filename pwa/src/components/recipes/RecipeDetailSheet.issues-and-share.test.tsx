@@ -446,11 +446,12 @@ describe('RecipeDetailSheet', () => {
     expect(screen.getByTestId('hero-action-regenerate')).toBeVisible();
   });
 
-  it('hides the share button if the recipe has no hero image', async () => {
+  it('shows the share button if the recipe is ready even without a hero image', async () => {
     mockGetRecipe.mockResolvedValue({
       id: '550e8400-e29b-41d4-a716-446655440111',
-      name: 'Non-shareable Pasta',
+      name: 'Shareable Hero-less Pasta',
       imageUrl: '',
+      heroSource: 'none',
       isReady: true,
       sourceType: 'url',
       canReimport: true,
@@ -466,7 +467,7 @@ describe('RecipeDetailSheet', () => {
     );
 
     await screen.findByTestId('recipe-detail-sheet');
-    expect(screen.queryByTestId('recipe-share-btn')).toBeNull();
+    expect(screen.getByTestId('recipe-share-btn')).toBeVisible();
   });
 
   it('hides the share button if the recipe is not ready', async () => {
@@ -492,11 +493,12 @@ describe('RecipeDetailSheet', () => {
     expect(screen.queryByTestId('recipe-share-btn')).toBeNull();
   });
 
-  it('hides the share button if the imageUrl is a placeholder', async () => {
+  it('shows the share button if the imageUrl is a placeholder when the recipe is ready', async () => {
     mockGetRecipe.mockResolvedValue({
       id: '550e8400-e29b-41d4-a716-446655440111',
       name: 'Placeholder Pasta',
       imageUrl: 'https://example.com/placeholder-recipe.jpg',
+      heroSource: 'none',
       isReady: true,
       sourceType: 'url',
       canReimport: true,
@@ -512,7 +514,7 @@ describe('RecipeDetailSheet', () => {
     );
 
     await screen.findByTestId('recipe-detail-sheet');
-    expect(screen.queryByTestId('recipe-share-btn')).toBeNull();
+    expect(screen.getByTestId('recipe-share-btn')).toBeVisible();
   });
 
   it('moves Edit under the gear menu instead of leaving it as a visible header action', async () => {

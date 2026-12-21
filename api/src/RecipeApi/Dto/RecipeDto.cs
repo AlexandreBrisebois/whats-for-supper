@@ -91,6 +91,9 @@ public class RecipeDto
     [JsonPropertyName("finishedDishIndex")]
     public int FinishedDishIndex { get; set; } = -1;
 
+    [JsonPropertyName("heroSource")]
+    public string? HeroSource { get; set; } = "none";
+
     [JsonPropertyName("createdAt")]
     public required DateTimeOffset CreatedAt { get; set; }
 

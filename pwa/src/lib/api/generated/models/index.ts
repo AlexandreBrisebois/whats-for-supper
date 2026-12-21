@@ -39,6 +39,28 @@ export interface AddHostingParticipantDto extends AdditionalDataHolder, Parsable
    */
   name?: string | null;
 }
+export interface AiCapabilityStatusDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The aiPausedReason property
+   */
+  aiPausedReason?: AiPausedReason | null;
+  /**
+   * Runtime AI capability status, decoupled from demoMode.
+   */
+  aiStatus?: AiStatus | null;
+  /**
+   * The checkedAt property
+   */
+  checkedAt?: Date | null;
+}
+export type AiPausedReason = (typeof AiPausedReasonObject)[keyof typeof AiPausedReasonObject];
+export type AiStatus = (typeof AiStatusObject)[keyof typeof AiStatusObject];
+export interface AiUnfinishedFillResponseDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The queuedCount property
+   */
+  queuedCount?: number | null;
+}
 export interface AssignScheduleDto extends AdditionalDataHolder, Parsable {
   /**
    * The dayIndex property
@@ -65,6 +87,14 @@ export interface BootstrapDto extends AdditionalDataHolder, Parsable {
    * The activeGoto property
    */
   activeGoto?: GoToItem | null;
+  /**
+   * The aiPausedReason property
+   */
+  aiPausedReason?: AiPausedReason | null;
+  /**
+   * Runtime AI capability status, decoupled from demoMode.
+   */
+  aiStatus?: AiStatus | null;
   /**
    * The captureActivity property
    */
@@ -543,6 +573,28 @@ export function createAddHostingParticipantDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AiCapabilityStatusDto}
+ */
+// @ts-ignore
+export function createAiCapabilityStatusDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoAiCapabilityStatusDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {AiUnfinishedFillResponseDto}
+ */
+// @ts-ignore
+export function createAiUnfinishedFillResponseDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoAiUnfinishedFillResponseDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {AssignScheduleDto}
  */
 // @ts-ignore
@@ -825,6 +877,17 @@ export function createCreateHostingOccasionDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoCreateHostingOccasionDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CreateManualRecipeDto}
+ */
+// @ts-ignore
+export function createCreateManualRecipeDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoCreateManualRecipeDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -1891,6 +1954,58 @@ export function createManagementTaskStatusResponseFromDiscriminatorValue(
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoManagementTaskStatusResponse;
 }
+export interface CreateManualRecipeDto extends Parsable {
+  /**
+   * The cuisineType property
+   */
+  cuisineType?: string | null;
+  /**
+   * The description property
+   */
+  description?: string | null;
+  /**
+   * The ingredients property
+   */
+  ingredients?: string[] | null;
+  /**
+   * The isVegetarian property
+   */
+  isVegetarian?: boolean | null;
+  /**
+   * The mealTypes property
+   */
+  mealTypes?: CreateManualRecipeDto_mealTypes[] | null;
+  /**
+   * The name property
+   */
+  name?: string | null;
+  /**
+   * The notes property
+   */
+  notes?: string | null;
+  /**
+   * The rating property
+   */
+  rating?: number | null;
+  /**
+   * The servings property
+   */
+  servings?: number | null;
+  /**
+   * The sourceUrl property
+   */
+  sourceUrl?: string | null;
+  /**
+   * The steps property
+   */
+  steps?: string[] | null;
+  /**
+   * The totalTime property
+   */
+  totalTime?: string | null;
+}
+export type CreateManualRecipeDto_mealTypes =
+  (typeof CreateManualRecipeDto_mealTypesObject)[keyof typeof CreateManualRecipeDto_mealTypesObject];
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
@@ -2110,6 +2225,28 @@ export function createPreSelectedRecipeDtoFromDiscriminatorValue(
   parseNode: ParseNode | undefined
 ): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
   return deserializeIntoPreSelectedRecipeDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RecipeAiFillRequestDto}
+ */
+// @ts-ignore
+export function createRecipeAiFillRequestDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoRecipeAiFillRequestDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {RecipeAiFillResponseDto}
+ */
+// @ts-ignore
+export function createRecipeAiFillResponseDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoRecipeAiFillResponseDto;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -2936,6 +3073,17 @@ export function createUpsertSupperDishDtoFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {UserHeroUploadResponseDto}
+ */
+// @ts-ignore
+export function createUserHeroUploadResponseDtoFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoUserHeroUploadResponseDto;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ValidationDto}
  */
 // @ts-ignore
@@ -3214,6 +3362,42 @@ export function deserializeIntoAddHostingParticipantDto(
 }
 /**
  * The deserialization information for the current model
+ * @param AiCapabilityStatusDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAiCapabilityStatusDto(
+  aiCapabilityStatusDto: Partial<AiCapabilityStatusDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    aiPausedReason: (n) => {
+      aiCapabilityStatusDto.aiPausedReason = n.getEnumValue<AiPausedReason>(AiPausedReasonObject);
+    },
+    aiStatus: (n) => {
+      aiCapabilityStatusDto.aiStatus = n.getEnumValue<AiStatus>(AiStatusObject);
+    },
+    checkedAt: (n) => {
+      aiCapabilityStatusDto.checkedAt = n.getDateValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param AiUnfinishedFillResponseDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoAiUnfinishedFillResponseDto(
+  aiUnfinishedFillResponseDto: Partial<AiUnfinishedFillResponseDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    queuedCount: (n) => {
+      aiUnfinishedFillResponseDto.queuedCount = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param AssignScheduleDto The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -3248,6 +3432,12 @@ export function deserializeIntoBootstrapDto(
   return {
     activeGoto: (n) => {
       bootstrapDto.activeGoto = n.getObjectValue<GoToItem>(createGoToItemFromDiscriminatorValue);
+    },
+    aiPausedReason: (n) => {
+      bootstrapDto.aiPausedReason = n.getEnumValue<AiPausedReason>(AiPausedReasonObject);
+    },
+    aiStatus: (n) => {
+      bootstrapDto.aiStatus = n.getEnumValue<AiStatus>(AiStatusObject);
     },
     captureActivity: (n) => {
       bootstrapDto.captureActivity = n.getCollectionOfObjectValues<CaptureActivityItemDto>(
@@ -3920,6 +4110,57 @@ export function deserializeIntoCreateHostingOccasionDto(
     },
     title: (n) => {
       createHostingOccasionDto.title = n.getStringValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param CreateManualRecipeDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCreateManualRecipeDto(
+  createManualRecipeDto: Partial<CreateManualRecipeDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    cuisineType: (n) => {
+      createManualRecipeDto.cuisineType = n.getStringValue();
+    },
+    description: (n) => {
+      createManualRecipeDto.description = n.getStringValue();
+    },
+    ingredients: (n) => {
+      createManualRecipeDto.ingredients = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    isVegetarian: (n) => {
+      createManualRecipeDto.isVegetarian = n.getBooleanValue();
+    },
+    mealTypes: (n) => {
+      createManualRecipeDto.mealTypes =
+        n.getCollectionOfEnumValues<CreateManualRecipeDto_mealTypes>(
+          CreateManualRecipeDto_mealTypesObject
+        );
+    },
+    name: (n) => {
+      createManualRecipeDto.name = n.getStringValue();
+    },
+    notes: (n) => {
+      createManualRecipeDto.notes = n.getStringValue();
+    },
+    rating: (n) => {
+      createManualRecipeDto.rating = n.getNumberValue();
+    },
+    servings: (n) => {
+      createManualRecipeDto.servings = n.getNumberValue();
+    },
+    sourceUrl: (n) => {
+      createManualRecipeDto.sourceUrl = n.getStringValue();
+    },
+    steps: (n) => {
+      createManualRecipeDto.steps = n.getCollectionOfPrimitiveValues<string>('string');
+    },
+    totalTime: (n) => {
+      createManualRecipeDto.totalTime = n.getStringValue();
     },
   };
 }
@@ -6884,6 +7125,49 @@ export function deserializeIntoPreSelectedRecipeDto(
 }
 /**
  * The deserialization information for the current model
+ * @param RecipeAiFillRequestDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRecipeAiFillRequestDto(
+  recipeAiFillRequestDto: Partial<RecipeAiFillRequestDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    mode: (n) => {
+      recipeAiFillRequestDto.mode = n.getEnumValue<RecipeAiFillRequestDto_mode>(
+        RecipeAiFillRequestDto_modeObject
+      );
+    },
+    processingPace: (n) => {
+      recipeAiFillRequestDto.processingPace = n.getEnumValue<RecipeAiFillRequestDto_processingPace>(
+        RecipeAiFillRequestDto_processingPaceObject
+      );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param RecipeAiFillResponseDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoRecipeAiFillResponseDto(
+  recipeAiFillResponseDto: Partial<RecipeAiFillResponseDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    queued: (n) => {
+      recipeAiFillResponseDto.queued = n.getBooleanValue();
+    },
+    recipeId: (n) => {
+      recipeAiFillResponseDto.recipeId = n.getGuidValue();
+    },
+    workflowInstanceId: (n) => {
+      recipeAiFillResponseDto.workflowInstanceId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param RecipeContentConflict The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -6975,6 +7259,11 @@ export function deserializeIntoRecipeDto(
     },
     finishedDishIndex: (n) => {
       recipeDto.finishedDishIndex = n.getNumberValue() ?? -1;
+    },
+    heroSource: (n) => {
+      recipeDto.heroSource =
+        n.getEnumValue<RecipeDto_heroSource>(RecipeDto_heroSourceObject) ??
+        RecipeDto_heroSourceObject.None;
     },
     id: (n) => {
       recipeDto.id = n.getGuidValue();
@@ -8794,6 +9083,9 @@ export function deserializeIntoUpdateRecipeDto(
     isDiscoverable: (n) => {
       updateRecipeDto.isDiscoverable = n.getBooleanValue();
     },
+    isVegetarian: (n) => {
+      updateRecipeDto.isVegetarian = n.getBooleanValue();
+    },
     mealTypes: (n) => {
       updateRecipeDto.mealTypes = n.getCollectionOfEnumValues<UpdateRecipeDto_mealTypes>(
         UpdateRecipeDto_mealTypesObject
@@ -8836,6 +9128,32 @@ export function deserializeIntoUpsertSupperDishDto(
     },
     occurrenceId: (n) => {
       upsertSupperDishDto.occurrenceId = n.getGuidValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param UserHeroUploadResponseDto The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoUserHeroUploadResponseDto(
+  userHeroUploadResponseDto: Partial<UserHeroUploadResponseDto> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    etag: (n) => {
+      userHeroUploadResponseDto.etag = n.getStringValue();
+    },
+    heroSource: (n) => {
+      userHeroUploadResponseDto.heroSource = n.getEnumValue<UserHeroUploadResponseDto_heroSource>(
+        UserHeroUploadResponseDto_heroSourceObject
+      );
+    },
+    imageUrl: (n) => {
+      userHeroUploadResponseDto.imageUrl = n.getStringValue();
+    },
+    updatedAt: (n) => {
+      userHeroUploadResponseDto.updatedAt = n.getDateValue();
     },
   };
 }
@@ -11294,6 +11612,34 @@ export interface PreSelectedRecipeDto extends AdditionalDataHolder, Parsable {
    */
   voteCount?: number | null;
 }
+export interface RecipeAiFillRequestDto extends Parsable {
+  /**
+   * The mode property
+   */
+  mode?: RecipeAiFillRequestDto_mode | null;
+  /**
+   * The processingPace property
+   */
+  processingPace?: RecipeAiFillRequestDto_processingPace | null;
+}
+export type RecipeAiFillRequestDto_mode =
+  (typeof RecipeAiFillRequestDto_modeObject)[keyof typeof RecipeAiFillRequestDto_modeObject];
+export type RecipeAiFillRequestDto_processingPace =
+  (typeof RecipeAiFillRequestDto_processingPaceObject)[keyof typeof RecipeAiFillRequestDto_processingPaceObject];
+export interface RecipeAiFillResponseDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The queued property
+   */
+  queued?: boolean | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The workflowInstanceId property
+   */
+  workflowInstanceId?: Guid | null;
+}
 export interface RecipeContentConflict extends AdditionalDataHolder, ApiError, Parsable {
   /**
    * The code property
@@ -11363,6 +11709,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    * The finishedDishIndex property
    */
   finishedDishIndex?: number | null;
+  /**
+   * Origin of the saved hero cover. User-uploaded covers are protected from automatic AI overwrite.
+   */
+  heroSource?: RecipeDto_heroSource | null;
   /**
    * The id property
    */
@@ -11456,6 +11806,8 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    */
   voteCount?: number | null;
 }
+export type RecipeDto_heroSource =
+  (typeof RecipeDto_heroSourceObject)[keyof typeof RecipeDto_heroSourceObject];
 export type RecipeDto_mealTypes =
   (typeof RecipeDto_mealTypesObject)[keyof typeof RecipeDto_mealTypesObject];
 export type RecipeDto_sourceType =
@@ -12395,6 +12747,44 @@ export function serializeAddHostingParticipantDto(
 }
 /**
  * Serializes information the current object
+ * @param AiCapabilityStatusDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAiCapabilityStatusDto(
+  writer: SerializationWriter,
+  aiCapabilityStatusDto: Partial<AiCapabilityStatusDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!aiCapabilityStatusDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<AiPausedReason>('aiPausedReason', aiCapabilityStatusDto.aiPausedReason);
+  writer.writeEnumValue<AiStatus>('aiStatus', aiCapabilityStatusDto.aiStatus);
+  writer.writeDateValue('checkedAt', aiCapabilityStatusDto.checkedAt);
+  writer.writeAdditionalData(aiCapabilityStatusDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param AiUnfinishedFillResponseDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeAiUnfinishedFillResponseDto(
+  writer: SerializationWriter,
+  aiUnfinishedFillResponseDto: Partial<AiUnfinishedFillResponseDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!aiUnfinishedFillResponseDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('queuedCount', aiUnfinishedFillResponseDto.queuedCount);
+  writer.writeAdditionalData(aiUnfinishedFillResponseDto.additionalData);
+}
+/**
+ * Serializes information the current object
  * @param AssignScheduleDto The instance to serialize from.
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param writer Serialization writer to use to serialize this model
@@ -12430,6 +12820,8 @@ export function serializeBootstrapDto(
     return;
   }
   writer.writeObjectValue<GoToItem>('activeGoto', bootstrapDto.activeGoto, serializeGoToItem);
+  writer.writeEnumValue<AiPausedReason>('aiPausedReason', bootstrapDto.aiPausedReason);
+  writer.writeEnumValue<AiStatus>('aiStatus', bootstrapDto.aiStatus);
   writer.writeCollectionOfObjectValues<CaptureActivityItemDto>(
     'captureActivity',
     bootstrapDto.captureActivity,
@@ -13029,6 +13421,38 @@ export function serializeCreateHostingOccasionDto(
   writer.writeDateOnlyValue('supperDate', createHostingOccasionDto.supperDate);
   writer.writeStringValue('title', createHostingOccasionDto.title);
   writer.writeAdditionalData(createHostingOccasionDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CreateManualRecipeDto The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCreateManualRecipeDto(
+  writer: SerializationWriter,
+  createManualRecipeDto: Partial<CreateManualRecipeDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!createManualRecipeDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('cuisineType', createManualRecipeDto.cuisineType);
+  writer.writeStringValue('description', createManualRecipeDto.description);
+  writer.writeCollectionOfPrimitiveValues<string>('ingredients', createManualRecipeDto.ingredients);
+  writer.writeBooleanValue('isVegetarian', createManualRecipeDto.isVegetarian);
+  if (createManualRecipeDto.mealTypes)
+    writer.writeCollectionOfEnumValues<CreateManualRecipeDto_mealTypes>(
+      'mealTypes',
+      createManualRecipeDto.mealTypes
+    );
+  writer.writeStringValue('name', createManualRecipeDto.name);
+  writer.writeStringValue('notes', createManualRecipeDto.notes);
+  writer.writeNumberValue('rating', createManualRecipeDto.rating);
+  writer.writeNumberValue('servings', createManualRecipeDto.servings);
+  writer.writeStringValue('sourceUrl', createManualRecipeDto.sourceUrl);
+  writer.writeCollectionOfPrimitiveValues<string>('steps', createManualRecipeDto.steps);
+  writer.writeStringValue('totalTime', createManualRecipeDto.totalTime);
 }
 /**
  * Serializes information the current object
@@ -15734,6 +16158,47 @@ export function serializePreSelectedRecipeDto(
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RecipeAiFillRequestDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRecipeAiFillRequestDto(
+  writer: SerializationWriter,
+  recipeAiFillRequestDto: Partial<RecipeAiFillRequestDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!recipeAiFillRequestDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeEnumValue<RecipeAiFillRequestDto_mode>('mode', recipeAiFillRequestDto.mode);
+  writer.writeEnumValue<RecipeAiFillRequestDto_processingPace>(
+    'processingPace',
+    recipeAiFillRequestDto.processingPace
+  );
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param RecipeAiFillResponseDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeRecipeAiFillResponseDto(
+  writer: SerializationWriter,
+  recipeAiFillResponseDto: Partial<RecipeAiFillResponseDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!recipeAiFillResponseDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('queued', recipeAiFillResponseDto.queued);
+  writer.writeGuidValue('recipeId', recipeAiFillResponseDto.recipeId);
+  writer.writeGuidValue('workflowInstanceId', recipeAiFillResponseDto.workflowInstanceId);
+  writer.writeAdditionalData(recipeAiFillResponseDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param RecipeContentConflict The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -15816,6 +16281,10 @@ export function serializeRecipeDto(
   writer.writeDateValue('deletedAt', recipeDto.deletedAt);
   writer.writeStringValue('description', recipeDto.description);
   writer.writeNumberValue('finishedDishIndex', recipeDto.finishedDishIndex ?? -1);
+  writer.writeEnumValue<RecipeDto_heroSource>(
+    'heroSource',
+    recipeDto.heroSource ?? RecipeDto_heroSourceObject.None
+  );
   writer.writeGuidValue('id', recipeDto.id);
   writer.writeNumberValue('imageCount', recipeDto.imageCount);
   writer.writeCollectionOfPrimitiveValues<number>('images', recipeDto.images);
@@ -17537,6 +18006,7 @@ export function serializeUpdateRecipeDto(
     serializeRecipeInstructionSectionInput
   );
   writer.writeBooleanValue('isDiscoverable', updateRecipeDto.isDiscoverable);
+  writer.writeBooleanValue('isVegetarian', updateRecipeDto.isVegetarian);
   if (updateRecipeDto.mealTypes)
     writer.writeCollectionOfEnumValues<UpdateRecipeDto_mealTypes>(
       'mealTypes',
@@ -17568,6 +18038,30 @@ export function serializeUpsertSupperDishDto(
   writer.writeBooleanValue('headline', upsertSupperDishDto.headline);
   writer.writeGuidValue('occurrenceId', upsertSupperDishDto.occurrenceId);
   writer.writeAdditionalData(upsertSupperDishDto.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param UserHeroUploadResponseDto The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeUserHeroUploadResponseDto(
+  writer: SerializationWriter,
+  userHeroUploadResponseDto: Partial<UserHeroUploadResponseDto> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!userHeroUploadResponseDto || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeStringValue('etag', userHeroUploadResponseDto.etag);
+  writer.writeEnumValue<UserHeroUploadResponseDto_heroSource>(
+    'heroSource',
+    userHeroUploadResponseDto.heroSource
+  );
+  writer.writeStringValue('imageUrl', userHeroUploadResponseDto.imageUrl);
+  writer.writeDateValue('updatedAt', userHeroUploadResponseDto.updatedAt);
+  writer.writeAdditionalData(userHeroUploadResponseDto.additionalData);
 }
 /**
  * Serializes information the current object
@@ -18204,6 +18698,10 @@ export interface UpdateRecipeDto extends AdditionalDataHolder, Parsable {
    */
   isDiscoverable?: boolean | null;
   /**
+   * Explicit vegetarian classification toggle; omitted or null preserves existing classification.
+   */
+  isVegetarian?: boolean | null;
+  /**
    * Explicit household meal suitability. Including Supper qualifies this recipe for Supper Discovery; empty retains the existing Supper default.
    */
   mealTypes?: UpdateRecipeDto_mealTypes[] | null;
@@ -18244,6 +18742,26 @@ export interface UpsertSupperDishDto extends AdditionalDataHolder, Parsable {
    */
   occurrenceId?: Guid | null;
 }
+export interface UserHeroUploadResponseDto extends AdditionalDataHolder, Parsable {
+  /**
+   * The etag property
+   */
+  etag?: string | null;
+  /**
+   * The heroSource property
+   */
+  heroSource?: UserHeroUploadResponseDto_heroSource | null;
+  /**
+   * The imageUrl property
+   */
+  imageUrl?: string | null;
+  /**
+   * The updatedAt property
+   */
+  updatedAt?: Date | null;
+}
+export type UserHeroUploadResponseDto_heroSource =
+  (typeof UserHeroUploadResponseDto_heroSourceObject)[keyof typeof UserHeroUploadResponseDto_heroSourceObject];
 export interface ValidationDto extends AdditionalDataHolder, Parsable {
   /**
    * Only valid with status 3. Cannot overwrite a persisted recipe unless replaceRecipe is true; legacy status-only requests remain supported.
@@ -18516,6 +19034,20 @@ export interface WorkflowTriggerResponseDto extends AdditionalDataHolder, Parsab
    */
   instanceId?: Guid | null;
 }
+export const AiPausedReasonObject = {
+  Limit_reached: 'limit_reached',
+  Service_unavailable: 'service_unavailable',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
+} as const;
+/**
+ * Runtime AI capability status, decoupled from demoMode.
+ */
+export const AiStatusObject = {
+  Unconfigured: 'unconfigured',
+  Paused: 'paused',
+  Active: 'active',
+} as const;
 export const CancelHostingOccasionDto_dishDispositionObject = {
   Keep: 'keep',
   Clear: 'clear',
@@ -18595,6 +19127,21 @@ export const CorpusRebuildRequest_executionTierObject = {
 export const CorpusRebuildRequest_modeObject = {
   Upgrade: 'upgrade',
   Rebuild: 'rebuild',
+} as const;
+export const CreateManualRecipeDto_mealTypesObject = {
+  Breakfast: 'Breakfast',
+  Brunch: 'Brunch',
+  Snack: 'Snack',
+  Lunch: 'Lunch',
+  Supper: 'Supper',
+  Sides: 'Sides',
+  Dessert: 'Dessert',
+  Appetizer: 'Appetizer',
+  Beverage: 'Beverage',
+  Celebration: 'Celebration',
+  Holiday: 'Holiday',
+  Tradition: 'Tradition',
+  Party: 'Party',
 } as const;
 export const DemoAiUnavailableError_codeObject = {
   DEMO_AI_UNAVAILABLE: 'DEMO_AI_UNAVAILABLE',
@@ -18869,6 +19416,24 @@ export const PortableSearchSidecarDto_embeddingStatusObject = {
   Ready: 'ready',
   Pending: 'pending',
 } as const;
+export const RecipeAiFillRequestDto_modeObject = {
+  Fill_missing: 'fill_missing',
+  Reread_original: 'reread_original',
+} as const;
+export const RecipeAiFillRequestDto_processingPaceObject = {
+  Fast: 'fast',
+  Economy: 'economy',
+  OpenapiJsonNullSentinelValue2BF936000FE44250987AE5DDB203E464:
+    'openapi-json-null-sentinel-value-2BF93600-0FE4-4250-987A-E5DDB203E464',
+} as const;
+/**
+ * Origin of the saved hero cover. User-uploaded covers are protected from automatic AI overwrite.
+ */
+export const RecipeDto_heroSourceObject = {
+  None: 'none',
+  User: 'user',
+  Ai: 'ai',
+} as const;
 export const RecipeDto_mealTypesObject = {
   Breakfast: 'Breakfast',
   Brunch: 'Brunch',
@@ -19046,6 +19611,9 @@ export const UpdateRecipeDto_mealTypesObject = {
   Holiday: 'Holiday',
   Tradition: 'Tradition',
   Party: 'Party',
+} as const;
+export const UserHeroUploadResponseDto_heroSourceObject = {
+  User: 'user',
 } as const;
 export const VotingSessionSnapshot_phaseObject = {
   Unowned: 'unowned',

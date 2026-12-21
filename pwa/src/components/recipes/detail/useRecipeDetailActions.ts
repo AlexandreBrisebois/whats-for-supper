@@ -5,6 +5,8 @@ import {
   updateRecipe,
   deleteRecipe,
   uploadRecipeOriginal,
+  uploadUserRecipeHero,
+  aiFillRecipe,
   regenerateHero,
   reindexRecipe,
   type Recipe,
@@ -43,6 +45,9 @@ export function useRecipeDetailActions({
 
   const [failedHero, setFailedHero] = useState<string | null>(null);
   const [isRequestingHeroRefresh, setIsRequestingHeroRefresh] = useState(false);
+  const [isUploadingUserHero, setIsUploadingUserHero] = useState(false);
+  const [isAiFilling, setIsAiFilling] = useState(false);
+  const [aiFillFeedback, setAiFillFeedback] = useState<'queued' | 'error' | null>(null);
   const [heroRegenerateErrorState, setHeroRegenerateErrorState] = useState<{
     recipeId: string;
     message: string;
@@ -58,6 +63,7 @@ export function useRecipeDetailActions({
   const [actionError, setActionError] = useState<string | null>(null);
   const actionPendingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const userHeroFileInputRef = useRef<HTMLInputElement>(null);
 
   const notesDraft = useRecipeNotesStore((state) => state.drafts[recipeId]);
   const notes = notesDraft?.text ?? '';
@@ -209,6 +215,64 @@ export function useRecipeDetailActions({
     fileInputRef.current?.click();
   };
 
+  const handleUserHeroClick = () => {
+    userHeroFileInputRef.current?.click();
+  };
+
+  const handleUserHeroFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !recipe) return;
+    setIsUploadingUserHero(true);
+    try {
+      const result = await uploadUserRecipeHero(recipe.id, file);
+      setFailedHero(null);
+      useHeroMediaStore.getState().applyHeroUpdated({
+        recipeId: recipe.id,
+        etag: result.etag,
+        updatedAt: result.updatedAt,
+      });
+    } catch (error) {
+      console.error('Failed to upload dish photo', error);
+      addToast({
+        type: 'error',
+        message: t('recipes.uploadFailed', 'Failed to upload photo'),
+      });
+    } finally {
+      setIsUploadingUserHero(false);
+      if (userHeroFileInputRef.current) {
+        userHeroFileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleAiFillMissing = async () => {
+    if (!recipe || isAiFilling) return;
+    setIsAiFilling(true);
+    setAiFillFeedback(null);
+    try {
+      await aiFillRecipe(recipe.id, 'fill_missing');
+      setAiFillFeedback('queued');
+    } catch {
+      setAiFillFeedback('error');
+    } finally {
+      setIsAiFilling(false);
+    }
+  };
+
+  const handleAiRereadOriginal = async () => {
+    if (!recipe || isAiFilling) return;
+    setIsAiFilling(true);
+    setAiFillFeedback(null);
+    try {
+      await aiFillRecipe(recipe.id, 'reread_original');
+      setAiFillFeedback('queued');
+    } catch {
+      setAiFillFeedback('error');
+    } finally {
+      setIsAiFilling(false);
+    }
+  };
+
   const handleHeroRegenerateClick = async () => {
     if (!recipe || isHeroRefreshQueued || isRequestingHeroRefresh) return;
     setIsRequestingHeroRefresh(true);
@@ -324,6 +388,9 @@ export function useRecipeDetailActions({
     heroRevision,
     isHeroRefreshQueued,
     isRequestingHeroRefresh,
+    isUploadingUserHero,
+    isAiFilling,
+    aiFillFeedback,
     heroRegenerateError,
     isSavingGoto,
     isCurrentGoto,
@@ -338,6 +405,7 @@ export function useRecipeDetailActions({
     isSavingAction,
     actionError,
     fileInputRef,
+    userHeroFileInputRef,
     syncRecipeMetadata,
     isActionPending,
     closeDetail,
@@ -347,7 +415,11 @@ export function useRecipeDetailActions({
     handleMoveToBin,
     handleReindexRecipe,
     handleHeroCameraClick,
+    handleUserHeroClick,
+    handleUserHeroFileChange,
     handleHeroRegenerateClick,
+    handleAiFillMissing,
+    handleAiRereadOriginal,
     handleSetGoto,
     handleFileChange,
     handleShareRecipe,

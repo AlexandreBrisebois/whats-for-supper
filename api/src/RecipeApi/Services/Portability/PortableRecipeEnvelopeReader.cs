@@ -23,8 +23,8 @@ public static class PortableRecipeEnvelopeReader
 
         if (bundle.Recipe is null ||
             string.IsNullOrWhiteSpace(bundle.Recipe.Name) ||
-            bundle.Recipe.Ingredients is not { Count: > 0 } ||
-            bundle.Recipe.Instructions is not { Count: > 0 })
+            bundle.Recipe.Ingredients is null ||
+            bundle.Recipe.Instructions is null)
         {
             throw new InvalidOperationException("Malformed recipe bundle payload.");
         }
@@ -49,12 +49,7 @@ public static class PortableRecipeEnvelopeReader
 
         try
         {
-            var doc = SchemaOrgRecipeDocumentReader.ParseStrict(bundle.RecipeJson);
-            if (doc.RecipeIngredient.Count == 0 ||
-                !doc.RecipeInstructions.SelectMany(s => s.ItemListElement).Any(st => !string.IsNullOrWhiteSpace(st.Text)))
-            {
-                throw new InvalidOperationException("Schema.org recipeJson must include ingredients and instruction steps.");
-            }
+            SchemaOrgRecipeDocumentReader.ParseStrict(bundle.RecipeJson);
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
         {

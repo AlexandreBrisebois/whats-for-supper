@@ -6,6 +6,7 @@ import { t, tWithVars } from '@/locales';
 import { getImageUrl } from '@/lib/imageUtils';
 import { formatRecipeTime } from '@/lib/duration';
 import { useHorizontalCardMotion } from '@/hooks/useHorizontalCardMotion';
+import { RecipeCardPlaceholder } from '@/components/recipes/RecipeCardPlaceholder';
 import { Clock, Heart, X } from 'lucide-react';
 
 interface DiscoveryCardProps {
@@ -13,6 +14,7 @@ interface DiscoveryCardProps {
   name: string;
   description: string;
   imageUrl: string;
+  heroSource?: 'none' | 'user' | 'ai';
   onSwipeRight: () => void;
   onSwipeLeft: () => void;
   isFront: boolean;
@@ -27,6 +29,7 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
   name,
   description,
   imageUrl,
+  heroSource,
   onSwipeRight,
   onSwipeLeft,
   isFront,
@@ -34,6 +37,9 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
   totalTime,
 }) => {
   const { x, controls, startDrag, dragProps, motionStyle } = useHorizontalCardMotion(isFront);
+  const [failedImageKey, setFailedImageKey] = React.useState<string | null>(null);
+  const imageKey = `${id}:${imageUrl ?? ''}`;
+  const imageError = failedImageKey === imageKey;
 
   const [hasVibrated, setHasVibrated] = React.useState(false);
   useMotionValueEvent(x, 'change', (latest) => {
@@ -136,11 +142,16 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
           data-testid="discovery-card-image"
           className={`relative w-full overflow-hidden ${trimmedDescription ? 'h-[58%]' : 'h-[62%]'}`}
         >
-          <img
-            src={getImageUrl(imageUrl)}
-            alt={name}
-            className="absolute inset-0 h-full w-full object-cover select-none pointer-events-none"
-          />
+          {heroSource === 'none' || !imageUrl || imageError ? (
+            <RecipeCardPlaceholder iconSize={44} />
+          ) : (
+            <img
+              src={getImageUrl(imageUrl)}
+              alt={name}
+              onError={() => setFailedImageKey(imageKey)}
+              className="absolute inset-0 h-full w-full object-cover select-none pointer-events-none"
+            />
+          )}
 
           {formattedTime && (
             <span

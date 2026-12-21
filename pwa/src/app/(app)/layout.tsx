@@ -16,6 +16,7 @@ import { LanguageSwitchProposal } from '@/components/common/LanguageSwitchPropos
 import { FeatureFlagProvider } from '@/components/featureFlags/FeatureFlagProvider';
 import { DemoResetBoundary } from '@/components/demo/DemoResetBoundary';
 import { DemoModeProvider } from '@/components/demo/DemoModeProvider';
+import { AiCapabilityProvider } from '@/components/ai/AiCapabilityProvider';
 import { useFamily } from '@/hooks/useFamily';
 import { clearHandoffLock, useHandoffLock } from '@/lib/discovery/passThePhone';
 
@@ -98,32 +99,34 @@ export default function AppRouteLayout({ children }: { children: React.ReactNode
       {bootstrapSettled && <ScheduleStreamMount />}
       <FeatureFlagProvider>
         <DemoModeProvider>
-          <div
-            data-testid="notification-zone"
-            style={{ top: `calc(1rem + env(safe-area-inset-top) + ${visualViewportOffset}px)` }}
-            className="fixed left-4 right-4 top-[calc(1rem+env(safe-area-inset-top))] z-[200] flex flex-col items-center gap-2 pointer-events-none"
-          >
-            <LanguageSwitchProposal />
-            <ToastContainer />
-          </div>
-          <Layout
-            {...headerProps}
-            hideNavigation={isCapture}
-            hideHeader={hideHeader}
-            isFluid={
-              isHome ||
-              isDiscovery ||
-              isPlanner ||
-              isCapture ||
-              pathname === ROUTES.PROFILE ||
-              pathname === '/recipes'
-            }
-            className={usesStackBackground ? 'cookbook-bg' : ''}
-            showBackgroundBlobs={isHome || isDiscovery}
-            lockViewportHeight={pathname === '/recipes'}
-          >
-            {children}
-          </Layout>
+          <AiCapabilityProvider>
+            <div
+              data-testid="notification-zone"
+              style={{ top: `calc(1rem + env(safe-area-inset-top) + ${visualViewportOffset}px)` }}
+              className="fixed left-4 right-4 top-[calc(1rem+env(safe-area-inset-top))] z-[200] flex flex-col items-center gap-2 pointer-events-none"
+            >
+              <LanguageSwitchProposal />
+              <ToastContainer />
+            </div>
+            <Layout
+              {...headerProps}
+              hideNavigation={isCapture}
+              hideHeader={hideHeader}
+              isFluid={
+                isHome ||
+                isDiscovery ||
+                isPlanner ||
+                isCapture ||
+                pathname === ROUTES.PROFILE ||
+                pathname === '/recipes'
+              }
+              className={usesStackBackground ? 'cookbook-bg' : ''}
+              showBackgroundBlobs={isHome || isDiscovery}
+              lockViewportHeight={pathname === '/recipes'}
+            >
+              {children}
+            </Layout>
+          </AiCapabilityProvider>
         </DemoModeProvider>
       </FeatureFlagProvider>
     </DemoResetBoundary>

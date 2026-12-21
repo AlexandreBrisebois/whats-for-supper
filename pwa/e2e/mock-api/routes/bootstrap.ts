@@ -250,6 +250,8 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
           familyMembers: resolvedMembers,
           featureFlags: resolvedFlags,
           demoMode: resolvedDemoMode,
+          aiStatus: ctx.aiStatus,
+          aiPausedReason: ctx.aiPausedReason,
           currentWeek: resolvedWeek0,
           votingSession: resolvedSession,
           captureActivity: resolvedCaptureActivity,

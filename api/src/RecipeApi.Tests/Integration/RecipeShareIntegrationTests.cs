@@ -217,7 +217,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetShareBundle_ReturnsBadRequest_IfHeroIsMissing()
+    public async Task GetShareBundle_ReturnsOkWithNullHero_IfHeroIsMissing()
     {
         var recipeId = Guid.NewGuid();
 
@@ -244,9 +244,10 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
 
         var response = await _client.SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var json = await response.Content.ReadAsStringAsync();
-        Assert.Contains("hero image", json);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, doc.RootElement.GetProperty("hero").ValueKind);
     }
 
     [Fact]

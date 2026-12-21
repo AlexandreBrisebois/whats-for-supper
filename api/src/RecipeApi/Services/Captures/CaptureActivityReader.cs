@@ -3,11 +3,17 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dto;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 
 namespace RecipeApi.Services.Captures;
 
-public sealed class CaptureActivityReader(RecipeDbContext db)
+[method: ActivatorUtilitiesConstructor]
+public sealed class CaptureActivityReader(RecipeDbContext db, IAiCapabilityService aiCapability)
 {
+    public CaptureActivityReader(RecipeDbContext db)
+        : this(db, ActiveAiCapabilityService.Instance)
+    {
+    }
     internal static readonly HashSet<string> CaptureWorkflowIds =
         new(StringComparer.OrdinalIgnoreCase) { "url-import", "recipe-import", "goto-synthesis" };
 
@@ -207,7 +213,7 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
             {
                 var activeTask = GetActiveTask(instance);
                 searchDocByRecipeId.TryGetValue(recipeId ?? Guid.Empty, out var doc);
-                var stage = ResolveActiveStage(isReady, doc);
+                var stage = ResolveActiveStage(isReady, doc, aiCapability.IsActive);
                 if (recipeId.HasValue) coveredRecipeIds.Add(recipeId.Value);
                 var item = new CaptureActivityItemDto
                 {
@@ -239,7 +245,7 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
             if (coveredRecipeIds.Contains(doc.RecipeId))
                 continue;
 
-            var stage = ResolveSearchDocumentStage(doc.IndexStatus, doc.EmbeddingStatus);
+            var stage = ResolveSearchDocumentStage(doc.IndexStatus, doc.EmbeddingStatus, aiCapability.IsActive);
             if (stage is null)
                 continue;
 
@@ -428,20 +434,21 @@ public sealed class CaptureActivityReader(RecipeDbContext db)
                 failedTaskName,
                 workflowId);
 
-    private static string ResolveActiveStage(bool isReady, ActivitySearchDocProjection? doc)
+    private static string ResolveActiveStage(bool isReady, ActivitySearchDocProjection? doc, bool aiActive)
     {
         if (!isReady) return "preparing";
         if (doc is not null)
         {
-            return ResolveSearchDocumentStage(doc.IndexStatus, doc.EmbeddingStatus) ?? "indexing";
+            return ResolveSearchDocumentStage(doc.IndexStatus, doc.EmbeddingStatus, aiActive) ?? "indexing";
         }
         return "indexing";
     }
 
-    private static string? ResolveSearchDocumentStage(string indexStatus, string embeddingStatus)
+    internal static string? ResolveSearchDocumentStage(string indexStatus, string embeddingStatus, bool aiActive)
     {
         if (indexStatus == "ready")
         {
+            if (!aiActive) return null;
             if (embeddingStatus == "failed") return "enrichment_paused";
             if (embeddingStatus is "pending" or "indexing") return "enriching";
             return null;

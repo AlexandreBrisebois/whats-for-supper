@@ -73,3 +73,26 @@
         pace:
           type: string
           enum: [fast, economy]
+
+    AiStatus:
+      type: string
+      enum: [unconfigured, paused, active]
+      description: Runtime AI capability status, decoupled from demoMode.
+
+    AiPausedReason:
+      type: [string, 'null']
+      enum: [limit_reached, service_unavailable, null]
+
+    AiCapabilityStatusDto:
+      type: object
+      required: [aiStatus]
+      properties:
+        aiStatus: { $ref: '#/components/schemas/AiStatus' }
+        aiPausedReason: { $ref: '#/components/schemas/AiPausedReason' }
+        checkedAt: { type: [string, 'null'], format: date-time }
+
+    AiUnfinishedFillResponseDto:
+      type: object
+      required: [queuedCount]
+      properties:
+        queuedCount: { type: integer, minimum: 0 }
