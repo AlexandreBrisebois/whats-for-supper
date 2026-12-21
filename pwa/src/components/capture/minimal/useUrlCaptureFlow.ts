@@ -46,7 +46,7 @@ export function useUrlCaptureFlow({
         setUrlCaptureError(
           err instanceof Error
             ? err.message
-            : t('capture.linkCaptureFailed', 'Failed to capture link.', locale)
+            : t('capture.linkCaptureFailed', 'Failed to import link.', locale)
         );
       } finally {
         submitLockRef.current = false;

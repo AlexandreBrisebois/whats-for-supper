@@ -18,7 +18,7 @@ export default function LandingPage() {
         <p className="mt-3 text-lg text-ink-muted">
           {t(
             'landing.subtitle',
-            'Capture recipes, plan your week, discover what to cook next.',
+            'Add recipes, plan your week, discover what to cook next.',
             locale
           )}
         </p>

@@ -1,7 +1,7 @@
 {
   "landing": {
     "title": "What's for Supper?",
-    "subtitle": "Capture recipes, plan your week, discover what to cook next.",
+    "subtitle": "Add recipes, plan your week, discover what to cook next.",
     "getStarted": "Get Started"
   },
   "invite": {
@@ -62,7 +62,7 @@
     "hideAddMemberFormAria": "Hide add member form"
   },
   "settings": {
-    "failedCaptures": "Failed captures",
+    "failedCaptures": "Failed imports",
     "retry": "Retry",
     "retryError": "Retry failed. Please try again.",
     "retrying": "Retrying...",
@@ -70,8 +70,8 @@
     "finishRecipeYourself": "Finish recipe yourself",
     "detailsCopied": "Details copied",
     "copyDetailsError": "Could not copy details.",
-    "clearFailedCapture": "Clear failed capture",
-    "deleteCaptureConsequence": "Delete this failed capture and its unfinished files?",
+    "clearFailedCapture": "Clear failed import",
+    "deleteCaptureConsequence": "Delete this failed import and its unfinished files?",
     "dismissCaptureConsequence": "Dismiss this failed re-import notice? Your saved recipe stays in your cookbook.",
     "cancel": "Cancel",
     "deleteCapture": "Delete",

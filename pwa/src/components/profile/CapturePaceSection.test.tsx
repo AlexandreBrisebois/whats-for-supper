@@ -66,7 +66,7 @@ describe('CapturePaceSection', () => {
 
     renderSection();
     expect(screen.getByRole('heading', { name: 'Prepare recipes overnight' })).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Loading capture speed…');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading import speed…');
 
     await act(async () => pending.resolve('economy'));
 
@@ -88,7 +88,7 @@ describe('CapturePaceSection', () => {
     renderSection();
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent("Couldn't load capture speed. Try again.");
+    expect(alert).toHaveTextContent("Couldn't load import speed. Try again.");
 
     fireEvent.click(screen.getByTestId('capture-pace-load-retry'));
 
@@ -141,7 +141,7 @@ describe('CapturePaceSection', () => {
     fireEvent.click(toggle);
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent("Couldn't save capture speed. Try again.");
+    expect(alert).toHaveTextContent("Couldn't save import speed. Try again.");
     expect(screen.getByTestId('capture-pace-switch')).toHaveAttribute('aria-checked', 'false');
 
     fireEvent.click(screen.getByTestId('capture-pace-save-retry'));

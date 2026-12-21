@@ -84,9 +84,9 @@
 <text x="240" y="885" font-size="14" fill="#FDFCF0" font-weight="600" text-anchor="middle">Go to Planner</text>
 
 <rect x="64" y="916" width="352" height="48" rx="24" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
-<text x="240" y="945" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Capture a New Recipe</text>
+<text x="240" y="945" font-size="14" fill="#A44A37" font-weight="600" text-anchor="middle">Add a Recipe</text>
 
-<text x="240" y="994" font-size="12" fill="#6E645B" font-weight="400" text-anchor="middle">Branch B (0 matches): Capture a New Recipe becomes primary.</text>
+<text x="240" y="994" font-size="12" fill="#6E645B" font-weight="400" text-anchor="middle">Branch B (0 matches): Add a Recipe becomes primary.</text>
 <text x="240" y="1016" font-size="12" fill="#6E645B" font-weight="400" text-anchor="middle">Optional Pass the phone + Nudge family + center RefreshCcw.</text>
 
 <!-- Panel 4: Converged Menu's in + Error Recovery -->

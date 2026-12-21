@@ -667,7 +667,7 @@ The demo SHALL provide a compact pale sage strip with readable dark charcoal tex
 - **THEN** its four body paragraphs say exactly:
   - Welcome to What’s for Supper! You’re sharing this demo with other visitors, just like a family sharing the app. You’ll see their changes as you explore, and they’ll see yours.
   - Try things out! Your changes are temporary and will be reset. Please don’t add personal information.
-  - AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.
+  - AI recipe import and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.
   - When you set up your own What’s for Supper, AI features require your own subscription.
 - **AND** in French its four body paragraphs say exactly:
   - Bienvenue dans What’s for Supper! Vous partagez cette démo avec d’autres visiteurs, comme une famille qui utilise l’application ensemble. Vous verrez leurs changements au fil de votre exploration, et ils verront les vôtres.

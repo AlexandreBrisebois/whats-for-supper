@@ -78,7 +78,7 @@ describe('EndCard — rendering', () => {
     render(<EndCard {...defaultProps} isEmpty={true} />);
     expect(
       screen.getByText(
-        /Start your collection by adding a favorite family recipe or capturing one from the web\./i
+        /Start your collection by adding a favorite family recipe or importing one from the web\./i
       )
     ).toBeTruthy();
   });

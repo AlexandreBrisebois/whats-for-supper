@@ -323,7 +323,7 @@ SOFTWARE.
 
 <!-- 7 Failed captures -->
 <rect x="478" y="1492" width="392" height="66" rx="14" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-<text x="494" y="1516" font-size="13.5" fill="#28231F" font-weight="700">7 · Failed captures (shown only when non-empty)</text>
+<text x="494" y="1516" font-size="13.5" fill="#28231F" font-weight="700">7 · Failed imports (shown only when non-empty)</text>
 <text x="494" y="1540" font-size="12" fill="#6E645B" font-weight="400">48px Hearth Retry · Copy details · Trash2 inline confirm</text>
 
 <!-- 8 Preview features -->

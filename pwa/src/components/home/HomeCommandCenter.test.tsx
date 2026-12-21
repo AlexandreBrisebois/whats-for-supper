@@ -99,7 +99,7 @@ vi.mock('@/components/home/HomeSections', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./HomeSections')>()),
   QuickCaptureTrigger: () => (
     <a data-testid="quick-capture-trigger" href="/capture">
-      Capture a Recipe
+      Add a Recipe
     </a>
   ),
   CookedSuccessCard: () => <div data-testid="cooked-success-card" />,

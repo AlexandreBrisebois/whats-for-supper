@@ -93,8 +93,8 @@ describe('runtime install identity', () => {
         url: '/recipes?focus=search',
       });
       expect(manifest.shortcuts[2]).toMatchObject({
-        name: 'Capture Meal',
-        short_name: 'Capture',
+        name: 'Add Recipe',
+        short_name: 'Add',
         url: '/capture',
       });
       expect(manifest.name).toBe(name);

@@ -232,7 +232,7 @@ describe('useMinimalCaptureController', () => {
       expect(mockGotoPut).toHaveBeenCalledWith({
         items: [
           { description: 'Existing Tacos', recipeId: 'existing-1', status: 'pending' },
-          { description: 'Your captured recipe', recipeId: 'recipe-photo-1', status: 'pending' },
+          { description: 'Your new recipe', recipeId: 'recipe-photo-1', status: 'pending' },
         ],
       });
     });

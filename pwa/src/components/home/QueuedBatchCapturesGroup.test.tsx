@@ -42,7 +42,7 @@ import { QueuedBatchCapturesGroup } from './QueuedBatchCapturesGroup';
 
 function createDemoAiUnavailableError() {
   const message =
-    'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.';
+    'AI recipe import and generation are unavailable in Demo Mode. Explore the prepared recipes instead.';
   return Object.assign(new Error(message), {
     responseStatusCode: 403,
     status: 403,

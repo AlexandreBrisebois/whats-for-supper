@@ -127,7 +127,7 @@ export function CapturePaceSection() {
 
       {loading && pace === null && (
         <p role="status" className="mt-4 text-sm text-ink-body">
-          {t('capturePace.loading', 'Loading capture speed…', locale)}
+          {t('capturePace.loading', 'Loading import speed…', locale)}
         </p>
       )}
 
@@ -138,7 +138,7 @@ export function CapturePaceSection() {
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-hearth-ink"
         >
           <p className="min-w-0 font-semibold">
-            {t('capturePace.loadError', "Couldn't load capture speed. Try again.", locale)}
+            {t('capturePace.loadError', "Couldn't load import speed. Try again.", locale)}
           </p>
           <Button
             type="button"
@@ -183,7 +183,7 @@ export function CapturePaceSection() {
               className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-sm text-hearth-ink"
             >
               <p className="min-w-0 font-semibold">
-                {t('capturePace.saveError', "Couldn't save capture speed. Try again.", locale)}
+                {t('capturePace.saveError', "Couldn't save import speed. Try again.", locale)}
               </p>
               <Button
                 type="button"

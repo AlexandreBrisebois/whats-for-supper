@@ -824,7 +824,7 @@ With usable imagery, the planned Tonight card SHALL show a landscape photograph 
 
 ### Requirement: Reveal lower Home handoffs with the collapsed planned meal
 
-The collapsed planned Tonight card and the complete label of Browse your library SHALL remain readable and reachable through normal page scrolling. Capture a Recipe SHALL precede the Tonight card under the requirement below. Taller photography SHALL take priority over fitting all content above bottom navigation in the initial viewport.
+The collapsed planned Tonight card and the complete label of Browse your library SHALL remain readable and reachable through normal page scrolling. Add a Recipe SHALL precede the Tonight card under the requirement below. Taller photography SHALL take priority over fitting all content above bottom navigation in the initial viewport.
 
 #### Scenario: Initial ordinary Home view
 
@@ -1049,12 +1049,12 @@ Application-owned public copy SHALL name the former Order In choice Take Out in 
 
 ### Requirement: Reveal Home Capture before the Tonight decision
 
-Home SHALL display its existing Capture a Recipe tile before the Tonight decision card in visual, document and keyboard order. It SHALL remain a single direct Capture link with its existing appearance, label and behavior across planned, unplanned pivot, saved-plan and Cooked states. Status and error feedback SHALL remain perceivable. The page SHALL scroll naturally when content exceeds the viewport.
+Home SHALL display its Add a Recipe tile before the Tonight decision card in visual, document and keyboard order. It SHALL remain a single direct `/capture` link with its existing appearance and behavior across planned, unplanned pivot, saved-plan and Cooked states. Status and error feedback SHALL remain perceivable. The page SHALL scroll naturally when content exceeds the viewport.
 
 #### Scenario: Planned or unplanned ordinary phone view
 
 - **WHEN** Home settles at its initial top position on a supported phone with ordinary text and no intervening notice
-- **THEN** the complete Capture a Recipe label and actionable tile are visible before the planned Tonight card or pivot
+- **THEN** the complete Add a Recipe label and actionable tile are visible before the planned Tonight card or pivot
 - **AND** the tile precedes that card in screen-reader and keyboard order
 
 #### Scenario: Other Tonight states
@@ -1070,18 +1070,18 @@ Home SHALL display its existing Capture a Recipe tile before the Tonight decisio
 
 ### Requirement: Keep Home focused on Tonight and library navigation without voting handoffs
 
-Home SHALL NOT render a below-the-fold voting card, voting invitation, or voting status/retry section in any voting session phase; global voting state and entry SHALL live on the primary bottom-navigation control in recipe discovery. Capture a Recipe SHALL remain available on Home, and ordinary library entry SHALL use bottom Recipes without a Home Browse tile.
+Home SHALL NOT render a below-the-fold voting card, voting invitation, or voting status/retry section in any voting session phase; global voting state and entry SHALL live on the primary bottom-navigation control in recipe discovery. Add a Recipe SHALL remain available on Home, and ordinary library entry SHALL use bottom Recipes without a Home Browse tile.
 
 #### Scenario: Active collecting or converged round while on Home
 
 - **WHEN** Home loads or receives live updates during an active `collecting` or `converged` voting round
 - **THEN** Home renders no below-the-fold voting card, `Vote Now` action, or `See your matches` action
-- **AND** Home retains `Capture a Recipe`, Tonight supper cards, and bottom `Recipes` navigation
+- **AND** Home retains `Add a Recipe`, Tonight supper cards, and bottom `Recipes` navigation
 
 #### Scenario: Closed or unowned round on Home
 
 - **WHEN** confirmed household state has no active open voting round, including after closing voting
-- **THEN** Home displays no voting invitation while retaining `Capture a Recipe` and bottom `Recipes` navigation without a Browse Library handoff
+- **THEN** Home displays no voting invitation while retaining `Add a Recipe` and bottom `Recipes` navigation without a Browse Library handoff
 
 #### Scenario: Voting session check is pending or unavailable on Home
 

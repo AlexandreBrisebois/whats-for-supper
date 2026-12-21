@@ -283,7 +283,7 @@ describe('DiscoveryPage card order', () => {
     });
     render(<DiscoveryPage />);
     await screen.findByTestId('discovery-empty-state');
-    expect(screen.getByRole('button', { name: 'Capture a New Recipe' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add a Recipe' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Refresh recipe suggestions' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Refresh Feed' })).not.toBeInTheDocument();
     expect(mocks.getVotingLink).not.toHaveBeenCalled();
@@ -360,7 +360,7 @@ describe('DiscoveryPage card order', () => {
     fireEvent.click(screen.getByTestId('like-button'));
     await screen.findByTestId('discovery-empty-state');
     expect(screen.getByRole('button', { name: 'Go to Planner' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Capture a New Recipe' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add a Recipe' })).toBeVisible();
     expect(screen.getByTestId('discovery-nudge-family')).toBeVisible();
   });
 
@@ -622,7 +622,7 @@ describe('DiscoveryPage card order', () => {
     view.rerender(<DiscoveryPage />);
 
     await screen.findByTestId('discovery-empty-state');
-    expect(screen.getByRole('button', { name: 'Capture a New Recipe' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add a Recipe' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Go to Planner' })).not.toBeInTheDocument();
   });
 });

@@ -128,7 +128,7 @@
 
     <!-- Failed captures sits below Discovery -->
     <rect x="36" y="908" width="364" height="52" rx="18" fill="#FAF8F5" stroke="#E5DFD7" stroke-width="1"/>
-    <text x="56" y="939" font-size="13" font-weight="700" fill="#6E645B">Failed captures · Preview features (below)</text>
+    <text x="56" y="939" font-size="13" font-weight="700" fill="#6E645B">Failed imports · Preview features (below)</text>
 
     <!-- Right-side Annotation Column -->
     <g transform="translate(432, 56)">
@@ -160,7 +160,7 @@
       <text x="24" y="454" font-size="12" fill="#6E645B">discoverableOnly=true</text>
 
       <line x1="16" y1="476" x2="200" y2="476" stroke="#E5DFD7" stroke-width="1"/>
-      <text x="16" y="502" font-size="12" font-weight="700" fill="#6E645B">5. Failed captures</text>
+      <text x="16" y="502" font-size="12" font-weight="700" fill="#6E645B">5. Failed imports</text>
       <text x="16" y="520" font-size="12" fill="#6E645B">(Shared with Home sheet)</text>
       <text x="16" y="548" font-size="12" font-weight="700" fill="#6E645B">6. Preview features</text>
     </g>

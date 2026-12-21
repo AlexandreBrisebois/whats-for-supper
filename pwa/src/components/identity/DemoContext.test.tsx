@@ -112,7 +112,7 @@ describe('demo context', () => {
       )
     ).toBeVisible();
     expect(
-      screen.queryByText(/sharing this demo|AI capture and generation|personal information/i)
+      screen.queryByText(/sharing this demo|AI recipe import and generation|personal information/i)
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start exploring' }));
     expect(localStorage.getItem('wfs:mode-info:beta:dismissed')).toBe('true');
@@ -230,7 +230,7 @@ describe('demo context', () => {
       [
         'Welcome to What’s for Supper! You’re sharing this demo with other visitors, just like a family sharing the app. You’ll see their changes as you explore, and they’ll see yours.',
         'Try things out! Your changes are temporary and will be reset. Please don’t add personal information.',
-        'AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
+        'AI recipe import and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
         'When you set up your own What’s for Supper, AI features require your own subscription.',
       ],
     ],
@@ -239,7 +239,7 @@ describe('demo context', () => {
       [
         'Bienvenue dans What’s for Supper! Vous partagez cette démo avec d’autres visiteurs, comme une famille qui utilise l’application ensemble. Vous verrez leurs changements au fil de votre exploration, et ils verront les vôtres.',
         'Amusez-vous à essayer! Vos changements sont temporaires et seront réinitialisés. Veuillez ne pas ajouter de renseignements personnels.',
-        'La capture et la génération par IA sont désactivées dans cette démo. Explorez plutôt les recettes que nous avons préparées pour vous.',
+        'L’ajout et la génération par IA sont désactivés dans cette démo. Explorez plutôt les recettes que nous avons préparées pour vous.',
         'Lorsque vous installez votre propre What’s for Supper, les fonctionnalités d’IA nécessitent votre propre abonnement.',
       ],
     ],

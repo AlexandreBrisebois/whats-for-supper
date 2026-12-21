@@ -181,7 +181,7 @@ async function executeHydrate(
       if (seq !== hydrateSeq) {
         return;
       }
-      const message = err instanceof Error ? err.message : 'Failed to load capture activity';
+      const message = err instanceof Error ? err.message : 'Failed to load recipe activity';
       if (showLoading || !get().activityLoaded || get().activityLoading) {
         set({ activityLoading: false, activityError: message });
       } else {

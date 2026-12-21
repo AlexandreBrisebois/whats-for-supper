@@ -20,9 +20,9 @@ describe('always-on PDF share manifest', () => {
         icons: [{ src: '/android-chrome-192x192.png', sizes: '192x192' }],
       },
       {
-        name: 'Capture Meal',
-        short_name: 'Capture',
-        description: 'Capture a new meal idea',
+        name: 'Add Recipe',
+        short_name: 'Add',
+        description: 'Add a new recipe',
         url: '/capture',
         icons: [{ src: '/android-chrome-192x192.png', sizes: '192x192' }],
       },

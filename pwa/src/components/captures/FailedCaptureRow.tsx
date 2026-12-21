@@ -125,7 +125,7 @@ export function FailedCaptureRow({
                 )
               : t(
                   'settings.deleteCaptureConsequence',
-                  'Delete this failed capture and its unfinished files?',
+                  'Delete this failed import and its unfinished files?',
                   locale
                 )}
           </p>
@@ -197,7 +197,7 @@ export function FailedCaptureRow({
               data-testid={`action-clear-${id}`}
               onClick={() => onRequestClear(id)}
               disabled={clearing}
-              aria-label={t('settings.clearFailedCapture', 'Clear failed capture', locale)}
+              aria-label={t('settings.clearFailedCapture', 'Clear failed import', locale)}
               className="flex h-12 w-12 min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border border-hearth-line bg-terracotta-50 text-hearth-ink transition-colors hover:border-hearth-ink hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
             >
               <Trash2 size={16} aria-hidden="true" />

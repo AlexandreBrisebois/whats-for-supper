@@ -47,7 +47,7 @@
     <g transform="translate(20, 58)">
       <rect x="0" y="0" width="236" height="142" rx="18" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#cardShadow)"/>
       <text x="16" y="24" font-size="12" font-weight="700" fill="#6E645B">Entry · App or OS</text>
-      <text x="16" y="48" font-size="16" font-weight="800" fill="#28231F" class="heading">Capture a Recipe</text>
+      <text x="16" y="48" font-size="16" font-weight="800" fill="#28231F" class="heading">Add a Recipe</text>
       <text x="16" y="70" font-size="12" fill="#6E645B">Home trigger, Recipes +, Discovery,</text>
       <text x="16" y="87" font-size="12" fill="#6E645B">or OS Share (URL / Android PDF)</text>
       <rect x="16" y="102" width="204" height="28" rx="10" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1"/>
@@ -298,7 +298,7 @@
       <text x="344" y="66" font-size="13.5" font-weight="800" fill="#A44A37" class="heading">Background Workflow Failure</text>
       <text x="344" y="86" font-size="12" fill="#28231F">• Persistent RecipeFailureBanner (Retry</text>
       <text x="354" y="103" font-size="12" fill="#6E645B">+ single Dismiss; max 2 visible).</text>
-      <text x="344" y="120" font-size="12" fill="#6E645B">• Settings Failed captures retains source</text>
+      <text x="344" y="120" font-size="12" fill="#6E645B">• Settings Failed imports retains source</text>
       <text x="354" y="136" font-size="12" fill="#6E645B">for Retry or confirmed Clear (Era 3).</text>
 
       <!-- Card 3: Post-import quality repair -->

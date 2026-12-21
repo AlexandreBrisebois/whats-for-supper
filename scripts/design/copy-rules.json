@@ -24,6 +24,14 @@
     { "phrase": "RESOURCE_EXHAUSTED", "why": "Adaptive AI Tiers D8: zero technical jargon in user-facing UI/SVG copy", "scope": ["svg", "locales"] },
     { "phrase": "embeddings", "why": "Adaptive AI Tiers D8: zero technical jargon in user-facing UI/SVG copy", "scope": ["svg", "locales"], "files": ["adaptive-ai-cookbook-suite.svg", "adaptive-ai-cookbook-journeys.svg"] },
     { "phrase": "Search index", "why": "Adaptive AI Tiers D8: plain household language instead of 'Search index'", "scope": ["svg", "locales"], "files": ["adaptive-ai-cookbook-suite.svg", "adaptive-ai-cookbook-journeys.svg"] },
-    { "phrase": "smart-search enriched", "why": "Adaptive AI Tiers D8: plain household language instead of 'smart-search enriched'", "scope": ["svg", "locales"], "files": ["adaptive-ai-cookbook-suite.svg", "adaptive-ai-cookbook-journeys.svg"] }
+    { "phrase": "smart-search enriched", "why": "Adaptive AI Tiers D8: plain household language instead of 'smart-search enriched'", "scope": ["svg", "locales"], "files": ["adaptive-ai-cookbook-suite.svg", "adaptive-ai-cookbook-journeys.svg"] },
+    { "phrase": "Capture a Recipe", "why": "recipe-entry copy pass 2026-12-21: use 'Add a Recipe' because recipe entry covers photos, links, PDFs, files, and descriptions", "scope": ["svg", "locales"] },
+    { "phrase": "Capturer une Recette", "why": "recipe-entry copy pass 2026-12-21 (FR): use 'Ajouter une recette'", "scope": ["svg", "locales"] },
+    { "phrase": "Capturer une recette", "why": "recipe-entry copy pass 2026-12-21 (FR): use 'Ajouter une recette'", "scope": ["svg", "locales"] },
+    { "phrase": "Capture a New Recipe", "why": "recipe-entry copy pass 2026-12-21: use 'Add a Recipe'", "scope": ["svg", "locales"] },
+    { "phrase": "Failed captures", "why": "recipe-entry copy pass 2026-12-21: use 'Failed imports'", "scope": ["svg", "locales"] },
+    { "phrase": "Captures échouées", "why": "recipe-entry copy pass 2026-12-21 (FR): use 'Imports échoués'", "scope": ["svg", "locales"] },
+    { "phrase": "Capture activity", "why": "recipe-entry copy pass 2026-12-21: use 'Adding recipes' to match home.captureActivity.sheetTitle", "scope": ["svg", "locales"] },
+    { "phrase": "Supprimer cette capture échouée", "why": "recipe-entry copy pass 2026-12-21 (FR): use 'Supprimer cet import échoué'", "scope": ["svg", "locales"] }
   ]
 }

@@ -79,12 +79,12 @@ The application SHALL supply its name as document title and Apple web-app title,
 
 ### Requirement: Advertise direct household shortcuts
 
-The manifest SHALL advertise Vote Together at `/discovery` (short name “Vote”, description “Vote on supper ideas with your family”), Search at `/recipes?focus=search` (short name “Search”, description “Search your recipe library”) and Capture Meal at `/capture`, each with a 192 pixel icon. Opening these destinations SHALL remain subject to household-identity requirements `Gate protected page entry with household access` and `Apply member context after household access`.
+The manifest SHALL advertise Vote Together at `/discovery` (short name “Vote”, description “Vote on supper ideas with your family”), Search at `/recipes?focus=search` (short name “Search”, description “Search your recipe library”) and Add Recipe at `/capture`, each with a 192 pixel icon. Opening these destinations SHALL remain subject to household-identity requirements `Gate protected page entry with household access` and `Apply member context after household access`.
 
 #### Scenario: Read shortcut destinations
 
 - **WHEN** the ordinary manifest is requested
-- **THEN** it advertises Vote Together with short name Vote at `/discovery`, Search with short name Search and description Search your recipe library at `/recipes?focus=search`, and Capture Meal with short name Capture at `/capture`
+- **THEN** it advertises Vote Together with short name Vote at `/discovery`, Search with short name Search and description Search your recipe library at `/recipes?focus=search`, and Add Recipe with short name Add at `/capture`
 - **AND** it no longer advertises the recipe-search shortcut as Quick Find or Find
 
 #### Scenario: Vote Together opens family discovery

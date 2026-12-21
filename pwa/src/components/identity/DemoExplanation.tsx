@@ -119,7 +119,7 @@ export function DemoExplanation({
               <p className="text-sm leading-relaxed">
                 {t(
                   'demoContext.aiUnavailable',
-                  'AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
+                  'AI recipe import and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
                   locale
                 )}
               </p>

@@ -84,7 +84,7 @@ internal sealed class RecipeLibraryImportService(
 
                 var now = clock.UtcNow;
                 var (recipe, info) = await BuildImportedRecipeAsync(
-                    recipeId, infoPath, jsonPath, attributedMemberId, now, vocabularyAuthority, webJson, ct);
+                    recipeId, sourceRecipeDir, infoPath, jsonPath, attributedMemberId, now, vocabularyAuthority, webJson, ct);
 
                 var destRecipeDir = Path.Combine(recipesRoot.Root, recipeId.ToString());
                 CopyRecipeDirectory(sourceRecipeDir, destRecipeDir, omitSearchSidecar: recomputeEmbeddings);
@@ -95,6 +95,7 @@ internal sealed class RecipeLibraryImportService(
                     info.DeletedAt = null;
                     info.LastCookedDate = null;
                     info.Language = recipe.InLanguage;
+                    info.HeroSource = recipe.HeroSource;
                     await File.WriteAllTextAsync(
                         Path.Combine(destRecipeDir, "recipe.info"),
                         JsonSerializer.Serialize(info, JsonDefaults.CamelCase),
@@ -125,6 +126,7 @@ internal sealed class RecipeLibraryImportService(
                 var reused = await HydrateOrMarkPendingSearchAsync(
                     recipe,
                     sidecarPath,
+                    destRecipeDir,
                     recomputeEmbeddings,
                     configuredModel,
                     searchBuilder,
@@ -225,6 +227,7 @@ internal sealed class RecipeLibraryImportService(
 
     private static async Task<(Recipe Recipe, RecipeInfo? Info)> BuildImportedRecipeAsync(
         Guid recipeId,
+        string sourceRecipeDir,
         string infoPath,
         string jsonPath,
         Guid? attributedMemberId,
@@ -244,6 +247,11 @@ internal sealed class RecipeLibraryImportService(
         if (info is not null && info.Id != recipeId)
             throw new InvalidDataException($"Recipe info ID mismatch for {recipeId}.");
 
+        var hasHeroFile = File.Exists(Path.Combine(sourceRecipeDir, "hero.webp"));
+        var resolvedHeroSource = hasHeroFile
+            ? (info?.HeroSource is "user" or "ai" ? info.HeroSource : "ai")
+            : "none";
+
         var recipe = new Recipe
         {
             Id = recipeId,
@@ -254,6 +262,7 @@ internal sealed class RecipeLibraryImportService(
             Name = info?.Name,
             ImageCount = info?.ImageCount ?? 0,
             FinishedDishIndex = info?.FinishedDishImageIndex ?? -1,
+            HeroSource = resolvedHeroSource,
             IsSynthesized = info?.IsSynthesized ?? false,
             CreatedAt = info is not null && info.CreatedAt != default ? info.CreatedAt : now,
             UpdatedAt = now,
@@ -300,6 +309,7 @@ internal sealed class RecipeLibraryImportService(
         existing.AddedBy = recipe.AddedBy;
         existing.ImageCount = recipe.ImageCount;
         existing.FinishedDishIndex = recipe.FinishedDishIndex;
+        existing.HeroSource = recipe.HeroSource;
         existing.IsSynthesized = recipe.IsSynthesized;
         existing.CuisineType = recipe.CuisineType;
         existing.MealTypes = recipe.MealTypes;
@@ -335,6 +345,7 @@ internal sealed class RecipeLibraryImportService(
     private async Task<bool> HydrateOrMarkPendingSearchAsync(
         Recipe recipe,
         string sidecarPath,
+        string destRecipeDir,
         bool recomputeEmbeddings,
         string configuredModel,
         RecipeSearchDocumentBuilder builder,
@@ -369,6 +380,27 @@ internal sealed class RecipeLibraryImportService(
             db.RecipeSearchDocuments.Add(doc);
 
         await db.SaveChangesAsync(ct);
+
+        if (reused && sidecar is not null && !string.Equals(sidecar.EmbeddingFingerprint, doc.SourceFingerprint, StringComparison.Ordinal))
+        {
+            var reanchoredSidecar = new Dto.PortableSearchSidecarDto
+            {
+                SchemaVersion = doc.SchemaVersion,
+                DocumentText = doc.DocumentText,
+                SearchMetadata = doc.SearchMetadata,
+                EmbeddingModel = doc.EmbeddingModel,
+                EmbeddingVersion = doc.EmbeddingVersion,
+                EmbeddingStatus = "ready",
+                EmbeddingFingerprint = doc.SourceFingerprint ?? string.Empty,
+                SourceFingerprint = doc.SourceFingerprint ?? string.Empty,
+                Embedding = sidecar.Embedding
+            };
+            await File.WriteAllTextAsync(
+                Path.Combine(destRecipeDir, "search.index.json"),
+                PortableRecipeEnvelopeBuilder.BuildSearchSidecarJson(recipe.Id, reanchoredSidecar, clock.UtcNow),
+                ct);
+        }
+
         return reused;
     }
 

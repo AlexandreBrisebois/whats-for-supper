@@ -26,16 +26,16 @@ export function DemoAiActionGate({
         {mode === true
           ? t(
               'demoContext.aiUnavailable',
-              'AI capture and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
+              'AI recipe import and generation are turned off in this demo. Explore the recipes we’ve prepared for you instead.',
               locale
             )
           : error
             ? t(
                 'demoContext.statusFailed',
-                'We could not check whether AI capture is available. Retry or explore the prepared recipes.',
+                'We could not check whether AI recipe import is available. Retry or explore the prepared recipes.',
                 locale
               )
-            : t('demoContext.checking', 'Checking whether AI capture is available…', locale)}
+            : t('demoContext.checking', 'Checking whether AI recipe import is available…', locale)}
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {error && (

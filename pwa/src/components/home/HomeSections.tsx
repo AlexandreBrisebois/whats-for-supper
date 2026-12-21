@@ -29,7 +29,7 @@ export function QuickCaptureTrigger() {
         </div>
         <div className="flex flex-col">
           <span className="font-heading text-[1.05rem] sm:text-xl font-black tracking-tighter leading-none">
-            {t('home.captureRecipe', 'Capture a Recipe', locale)}
+            {t('home.captureRecipe', 'Add a Recipe', locale)}
           </span>
           <span className="text-ink-muted text-xs font-medium mt-1">
             {aiStatus === 'active'

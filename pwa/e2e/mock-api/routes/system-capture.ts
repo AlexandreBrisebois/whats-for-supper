@@ -171,7 +171,7 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
         return ctx.fulfill(route, {
           status: 500,
           contentType: 'application/json',
-          body: JSON.stringify({ message: 'Failed to save capture speed.' }),
+          body: JSON.stringify({ message: 'Failed to save import speed.' }),
         });
       }
       const body = route.request().postDataJSON() as { pace?: unknown } | null;
@@ -269,7 +269,7 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
           status: 403,
           code: 'DEMO_AI_UNAVAILABLE',
           message:
-            'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
+            'AI recipe import and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
         },
       });
     }
@@ -316,7 +316,7 @@ export async function registerSystemAndCaptureRoutes(ctx: MockCommonContext): Pr
           status: 403,
           code: 'DEMO_AI_UNAVAILABLE',
           message:
-            'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
+            'AI recipe import and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
         },
       });
     }

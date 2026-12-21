@@ -904,7 +904,7 @@ The system SHALL expose typed `GET/PUT /api/settings/capture-pace` (`fast | econ
 #### Scenario: Capture speed save error reverts selection with Retry
 
 - **WHEN** `PUT /api/settings/capture-pace` fails
-- **THEN** Settings reverts the optimistic selection to the prior pace and displays an inline `role="alert"` message (`Couldn’t save capture speed. Try again.`) with a `>= 48 CSS px` `Retry` control
+- **THEN** Settings reverts the optimistic selection to the prior pace and displays an inline `role="alert"` message (`Couldn’t save import speed. Try again.`) with a `>= 48 CSS px` `Retry` control
 
 #### Scenario: Generic settings endpoint rejects capture_pace
 

@@ -88,7 +88,7 @@ export function FailedCapturesSection() {
       <div className="mb-6 flex items-center gap-3">
         <AlertCircle className="h-4 w-4 text-hearth-ink" aria-hidden="true" />
         <h3 className="text-xs font-semibold text-hearth-ink">
-          {t('settings.failedCaptures', 'Failed captures', locale)}
+          {t('settings.failedCaptures', 'Failed imports', locale)}
         </h3>
       </div>
 

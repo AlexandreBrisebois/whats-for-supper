@@ -1,7 +1,7 @@
 {
   "landing": {
     "title": "What's for Supper?",
-    "subtitle": "Capturez des recettes, planifiez la semaine et découvrez quoi cuisiner.",
+    "subtitle": "Ajoutez des recettes, planifiez la semaine et découvrez quoi cuisiner.",
     "getStarted": "Commencer"
   },
   "invite": {
@@ -62,7 +62,7 @@
     "hideAddMemberFormAria": "Masquer le formulaire d’ajout de membre"
   },
   "settings": {
-    "failedCaptures": "Captures échouées",
+    "failedCaptures": "Imports échoués",
     "retry": "Réessayer",
     "retryError": "La tentative a échoué. Réessayez.",
     "retrying": "Nouvel essai...",
@@ -70,8 +70,8 @@
     "finishRecipeYourself": "Terminer la recette vous-même",
     "detailsCopied": "Détails copiés",
     "copyDetailsError": "Impossible de copier les détails.",
-    "clearFailedCapture": "Effacer la capture échouée",
-    "deleteCaptureConsequence": "Supprimer cette capture échouée et ses fichiers inachevés?",
+    "clearFailedCapture": "Effacer l’import échoué",
+    "deleteCaptureConsequence": "Supprimer cet import échoué et ses fichiers inachevés?",
     "dismissCaptureConsequence": "Ignorer cet avis de réimportation? Votre recette enregistrée reste intacte.",
     "cancel": "Annuler",
     "deleteCapture": "Supprimer",

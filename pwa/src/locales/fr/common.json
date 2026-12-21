@@ -60,9 +60,9 @@
     "shared": "Bienvenue dans What’s for Supper! Vous partagez cette démo avec d’autres visiteurs, comme une famille qui utilise l’application ensemble. Vous verrez leurs changements au fil de votre exploration, et ils verront les vôtres.",
     "temporary": "Amusez-vous à essayer! Vos changements sont temporaires et seront réinitialisés. Veuillez ne pas ajouter de renseignements personnels.",
     "start": "Commencer l’exploration",
-    "aiUnavailable": "La capture et la génération par IA sont désactivées dans cette démo. Explorez plutôt les recettes que nous avons préparées pour vous.",
-    "statusFailed": "Impossible de vérifier si la capture par IA est offerte. Réessayez ou explorez les recettes préparées.",
-    "checking": "Vérification de la disponibilité de la capture par IA…",
+    "aiUnavailable": "L’ajout et la génération par IA sont désactivés dans cette démo. Explorez plutôt les recettes que nous avons préparées pour vous.",
+    "statusFailed": "Impossible de vérifier si l’ajout par IA est offert. Réessayez ou explorez les recettes préparées.",
+    "checking": "Vérification de la disponibilité de l’ajout par IA…",
     "browse": "Explorer les recettes préparées",
     "importPrepared": "Importer une recette partagée (.txt)",
     "preparedFileType": "Choisissez un fichier texte de recette partagée (.txt)."

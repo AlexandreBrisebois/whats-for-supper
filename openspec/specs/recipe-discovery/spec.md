@@ -929,7 +929,7 @@ An authenticated `GET /api/management/discovery-status` request SHALL return the
 
 ### Requirement: Display Discovery and cooldown status card in Settings
 
-`/profile/settings` SHALL display a **Discovery** section strictly below **Search index** (and above **Failed captures**) showing the **In discovery** and **In cooldown** counts as read-only status tiles without duplicating counts in the heading, including when `inCooldownCount` is `0`.
+`/profile/settings` SHALL display a **Discovery** section strictly below **Search index** (and above **Failed imports**) showing the **In discovery** and **In cooldown** counts as read-only status tiles without duplicating counts in the heading, including when `inCooldownCount` is `0`.
 
 #### Scenario: Render Discovery and cooldown counts below Search index
 

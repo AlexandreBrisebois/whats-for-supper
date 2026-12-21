@@ -173,6 +173,7 @@ public class RecipeLibraryImportTests
             Assert.True(imported.IsReady);
             Assert.True(imported.IsVegetarian);
             Assert.Equal(RecipeRating.Unknown, imported.Rating);
+            Assert.Equal("ai", imported.HeroSource);
             Assert.True(File.Exists(Path.Combine(destRecipesRoot, recipeId.ToString(), "hero.webp")));
             Assert.Equal(1, await destDb.IngredientCategories.CountAsync(c => c.NormalizedKey == "red lentils"));
 
@@ -239,6 +240,87 @@ public class RecipeLibraryImportTests
         }, CancellationToken.None));
 
         Assert.Equal(0, await db.Recipes.CountAsync());
+    }
+
+    [Fact]
+    public async Task ImportRecipesProcessor_PreservesUserHeroSourceAcrossImportAndOverwrite()
+    {
+        await using var sourceFactory = await TestWebApplicationFactory.CreateAsync();
+        var recipeId = Guid.NewGuid();
+        var exportId = "user-hero-export";
+
+        using var sourceScope = sourceFactory.Services.CreateScope();
+        var sourceDb = sourceScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var sourceStore = sourceScope.ServiceProvider.GetRequiredService<IRecipeStore>();
+        var sourceDataRoot = sourceScope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+
+        sourceDb.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Homemade Bread",
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Homemade Bread","recipeIngredient":["500 g flour"],"recipeInstructions":[{"@type":"HowToStep","text":"Bake."}]}""",
+            HeroSource = "user",
+            IsReady = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        await sourceDb.SaveChangesAsync();
+
+        using (var hero = new MemoryStream("fake-user-hero"u8.ToArray()))
+            await sourceStore.SaveHeroImageAsync(recipeId, hero);
+
+        var exportProcessor = new ManagementProcessor(
+            sourceScope.ServiceProvider.GetRequiredService<ManagementService>(),
+            sourceDb,
+            "ExportRecipes");
+        await exportProcessor.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = Guid.NewGuid(),
+            TaskName = "export_recipes",
+            ProcessorName = "ExportRecipes",
+            Payload = JsonSerializer.Serialize(new { exportId, includeEmbeddings = "false", includeNotes = "false" })
+        }, CancellationToken.None);
+
+        var exportDir = Path.Combine(sourceDataRoot, "exports", exportId);
+
+        await using var destFactory = await TestWebApplicationFactory.CreateAsync();
+        using var destScope = destFactory.Services.CreateScope();
+        var destDb = destScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var destDataRoot = destScope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+        CopyDir(exportDir, Path.Combine(destDataRoot, "exports", exportId));
+
+        var importProcessor = new ManagementProcessor(
+            destScope.ServiceProvider.GetRequiredService<ManagementService>(),
+            destDb,
+            "ImportRecipes");
+
+        await importProcessor.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = Guid.NewGuid(),
+            TaskName = "import_recipes",
+            ProcessorName = "ImportRecipes",
+            Payload = JsonSerializer.Serialize(new { exportId, conflictPolicy = "skip", recomputeEmbeddings = "false" })
+        }, CancellationToken.None);
+
+        Assert.Equal("user", (await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId)).HeroSource);
+
+        var existing = await destDb.Recipes.SingleAsync(r => r.Id == recipeId);
+        existing.HeroSource = "none";
+        await destDb.SaveChangesAsync();
+        destDb.ChangeTracker.Clear();
+
+        await importProcessor.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = Guid.NewGuid(),
+            TaskName = "import_recipes",
+            ProcessorName = "ImportRecipes",
+            Payload = JsonSerializer.Serialize(new { exportId, conflictPolicy = "overwrite", recomputeEmbeddings = "false" })
+        }, CancellationToken.None);
+
+        Assert.Equal("user", (await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId)).HeroSource);
     }
 
     private static void CopyDir(string source, string destination)

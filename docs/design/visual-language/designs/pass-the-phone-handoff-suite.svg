@@ -197,7 +197,7 @@
 
     <!-- Primary Hearth CTA (1 only) -->
     <rect x="64" y="194" width="308" height="48" rx="24" fill="#B85542"/>
-    <text x="218" y="223" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Capture a New Recipe</text>
+    <text x="218" y="223" font-size="14" font-weight="700" fill="#FDFCF0" text-anchor="middle">Add a Recipe</text>
 
     <!-- Garden Tonal Pass the phone toggle -->
     <rect x="64" y="252" width="308" height="48" rx="24" fill="#F1F3EB" stroke="#C7CFB0" stroke-width="1.2"/>

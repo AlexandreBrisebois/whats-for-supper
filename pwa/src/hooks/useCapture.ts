@@ -176,14 +176,14 @@ export function useCapture(): UseCaptureReturn {
         );
         if (!result.id) {
           throw new Error(
-            t('capture.urlCaptureFailed', 'Failed to capture URL. Please try again.', locale)
+            t('capture.urlCaptureFailed', 'Failed to import URL. Please try again.', locale)
           );
         }
         return result.id;
       } catch {
         const message = t(
           'capture.urlCaptureFailed',
-          'Failed to capture URL. Please try again.',
+          'Failed to import URL. Please try again.',
           locale
         );
         setError(message);

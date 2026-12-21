@@ -615,7 +615,7 @@
     <text x="38" y="82" font-size="12" font-weight="700" fill="#A44A37">A · SETTINGS · FAILED CAPTURES (INLINE CONFIRM)</text>
     <g transform="translate(38, 92)">
       <rect x="0" y="0" width="360" height="270" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1" filter="url(#softShadow)"/>
-      <text x="18" y="28" font-size="14" font-weight="700" fill="#A44A37" class="heading">Failed captures</text>
+      <text x="18" y="28" font-size="14" font-weight="700" fill="#A44A37" class="heading">Failed imports</text>
 
       <!-- Row 1: Normal state (Retry flex-1 left, trailing danger Trash pinned right) -->
       <rect x="16" y="42" width="328" height="94" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
@@ -654,7 +654,7 @@
     <g transform="translate(38, 394)">
       <rect x="0" y="0" width="360" height="196" rx="22" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
       <rect x="16" y="14" width="328" height="108" rx="16" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1"/>
-      <text x="28" y="36" font-size="12.5" fill="#28231F">AI capture is turned off in this demo. Explore</text>
+      <text x="28" y="36" font-size="12.5" fill="#28231F">AI recipe import is turned off in this demo. Explore</text>
       <text x="28" y="53" font-size="12.5" fill="#28231F">prepared recipes or import a shared .txt file.</text>
       <rect x="28" y="70" width="304" height="38" rx="12" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1"/>
       <text x="180" y="93.5" font-size="13" font-weight="600" fill="#A44A37" text-anchor="middle">Explore prepared recipes</text>

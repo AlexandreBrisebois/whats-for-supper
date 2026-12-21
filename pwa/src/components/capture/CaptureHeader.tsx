@@ -37,7 +37,7 @@ export function CaptureHeader({
       <button
         type="button"
         data-testid="capture-cancel-btn"
-        aria-label={t('capture.cancelCapture', 'Cancel capture', locale)}
+        aria-label={t('capture.cancelCapture', 'Cancel', locale)}
         disabled={cancelDisabled}
         onClick={onCancel}
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-chrome-line bg-white text-ink-muted transition-colors hover:bg-terracotta-50 hover:text-hearth-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body disabled:cursor-not-allowed disabled:opacity-50"

@@ -51,7 +51,7 @@
     <g fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round">
       <path d="M46 72 v12 M40 78 h12"/>
     </g>
-    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Capture a Recipe</text>
+    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Add a Recipe</text>
     <text x="72" y="90" font-size="12" font-weight="500" fill="#6E645B">Snap, paste, upload, or describe</text>
     <circle cx="285" cy="78" r="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <path d="M283 74 L288 78 L283 82" fill="none" stroke="#9B9085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -79,7 +79,7 @@
     <g fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round">
       <path d="M46 72 v12 M40 78 h12"/>
     </g>
-    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Capture a Recipe</text>
+    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Add a Recipe</text>
     <text x="72" y="90" font-size="12" font-weight="500" fill="#6E645B">Snap, paste, upload, or describe</text>
     <circle cx="285" cy="78" r="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <path d="M283 74 L288 78 L283 82" fill="none" stroke="#9B9085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -109,7 +109,7 @@
     <g fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round">
       <path d="M46 72 v12 M40 78 h12"/>
     </g>
-    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Capture a Recipe</text>
+    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Add a Recipe</text>
     <text x="72" y="90" font-size="12" font-weight="500" fill="#6E645B">Snap, paste, upload, or describe</text>
     <circle cx="285" cy="78" r="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <path d="M283 74 L288 78 L283 82" fill="none" stroke="#9B9085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -138,7 +138,7 @@
     <g fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round">
       <path d="M46 72 v12 M40 78 h12"/>
     </g>
-    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Capture a Recipe</text>
+    <text x="72" y="74" font-size="14" font-weight="800" fill="#28231F" class="heading">Add a Recipe</text>
     <text x="72" y="90" font-size="12" font-weight="500" fill="#6E645B">Snap, paste, upload, or describe</text>
     <circle cx="285" cy="78" r="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <path d="M283 74 L288 78 L283 82" fill="none" stroke="#9B9085" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -176,7 +176,7 @@
       <rect x="0" y="0" width="364" height="628" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
 
       <!-- Sticky Header -->
-      <text x="20" y="36" font-size="22" font-weight="800" fill="#28231F" class="heading">Capture activity</text>
+      <text x="20" y="36" font-size="22" font-weight="800" fill="#28231F" class="heading">Adding recipes</text>
       <text x="20" y="55" font-size="12.5" font-weight="500" fill="#6E645B">Household imports and recipe status</text>
       <rect x="298" y="14" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
       <path d="M316 32 L328 44 M328 32 L316 44" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
@@ -284,7 +284,7 @@
       <rect x="0" y="0" width="364" height="628" rx="28" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1" filter="url(#sheetShadow)"/>
 
       <!-- Sticky Header -->
-      <text x="20" y="36" font-size="22" font-weight="800" fill="#28231F" class="heading">Capture activity</text>
+      <text x="20" y="36" font-size="22" font-weight="800" fill="#28231F" class="heading">Adding recipes</text>
       <text x="20" y="55" font-size="12.5" font-weight="500" fill="#6E645B">Inline Clear confirmation &amp; enrichment</text>
       <rect x="298" y="14" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
       <path d="M316 32 L328 44 M328 32 L316 44" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
@@ -297,7 +297,7 @@
 
       <!-- Inner White Confirmation Box -->
       <rect x="32" y="148" width="300" height="140" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
-      <text x="44" y="170" font-size="12.5" font-weight="500" fill="#28231F">Delete this failed capture and its</text>
+      <text x="44" y="170" font-size="12.5" font-weight="500" fill="#28231F">Delete this failed import and its</text>
       <text x="44" y="187" font-size="12.5" font-weight="500" fill="#28231F">unfinished files? You can always add it</text>
       <text x="44" y="204" font-size="12.5" font-weight="500" fill="#28231F">again later.</text>
       <rect x="44" y="222" width="128" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
@@ -377,7 +377,7 @@
     <g fill="none" stroke="#A44A37" stroke-width="2.2" stroke-linecap="round">
       <path d="M50 108 v12 M44 114 h12"/>
     </g>
-    <text x="76" y="110" font-size="14" font-weight="800" fill="#28231F" class="heading">Capture a Recipe</text>
+    <text x="76" y="110" font-size="14" font-weight="800" fill="#28231F" class="heading">Add a Recipe</text>
     <text x="76" y="126" font-size="12" font-weight="500" fill="#6E645B">Snap, paste, upload, or describe</text>
 
     <!-- Calm non-spinning queued_batch bar -->
@@ -440,7 +440,7 @@
     <text x="648" y="33.5" font-size="12" font-weight="600" fill="#6E645B" text-anchor="end">Process now · Flush</text>
 
     <rect x="20" y="54" width="396" height="556" rx="24" fill="#FDFCF0" stroke="#E5DFD7" stroke-width="1.2" filter="url(#sheetShadow)"/>
-    <text x="38" y="88" font-size="20" font-weight="800" fill="#28231F" class="heading">Capture activity</text>
+    <text x="38" y="88" font-size="20" font-weight="800" fill="#28231F" class="heading">Adding recipes</text>
     <rect x="352" y="61" width="48" height="48" rx="24" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1"/>
     <path d="M370 79 L382 91 M382 79 L370 91" fill="none" stroke="#6E645B" stroke-width="2" stroke-linecap="round"/>
     <line x1="38" y1="116" x2="398" y2="116" stroke="#E5DFD7" stroke-width="1"/>
@@ -530,7 +530,7 @@
 
     <!-- FR Inline Confirm Card -->
     <rect x="32" y="354" width="296" height="106" rx="14" fill="#FFFFFF" stroke="#E6B3A9" stroke-width="1.2"/>
-    <text x="44" y="376" font-size="12" fill="#28231F">Supprimer cette capture échouée?</text>
+    <text x="44" y="376" font-size="12" fill="#28231F">Supprimer cet import échoué?</text>
     <rect x="44" y="394" width="128" height="48" rx="12" fill="#FFFFFF" stroke="#E5DFD7" stroke-width="1.2"/>
     <text x="108" y="423" font-size="12.5" font-weight="700" fill="#28231F" text-anchor="middle">Annuler</text>
     <rect x="180" y="394" width="136" height="48" rx="12" fill="#F9ECE9" stroke="#E6B3A9" stroke-width="1.2"/>

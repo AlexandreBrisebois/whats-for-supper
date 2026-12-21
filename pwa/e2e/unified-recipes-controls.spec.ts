@@ -40,7 +40,7 @@ test('installed Search shortcut opens expanded Recipes through the existing memb
   );
   expect(searchShortcut?.url).toBe('/recipes?focus=search');
   expect(
-    manifest.shortcuts.find((shortcut: { name: string }) => shortcut.name === 'Capture Meal')?.url
+    manifest.shortcuts.find((shortcut: { name: string }) => shortcut.name === 'Add Recipe')?.url
   ).toBe('/capture');
   await page.goto(searchShortcut.url);
   await expect(page).toHaveURL(/\/onboarding/);

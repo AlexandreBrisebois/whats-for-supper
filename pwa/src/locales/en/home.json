@@ -15,7 +15,7 @@
     "noCookingPlanSaved": "No cooking tonight · plan saved",
     "takeoutNoCooking": "Takeout or delivery · no cooking",
     "decidingTonight": "Deciding tonight",
-    "captureRecipe": "Capture a Recipe",
+    "captureRecipe": "Add a Recipe",
     "snapPasteUploadDescribe": "Snap, paste, upload, or describe",
     "snapPasteUploadWrite": "Snap, paste, upload, or write it down",
     "captureActivity": {
@@ -129,7 +129,7 @@
     "matchesFound": "You found {{count}} matches with your family! Ready to get cooking?",
     "noMoreRecipes": "You've seen everything for now. Why not add some fresh ideas?",
     "goToPlanner": "Go to Planner",
-    "captureNew": "Capture a New Recipe",
+    "captureNew": "Add a Recipe",
     "love": "LOVE",
     "pass": "PASS",
     "showsInDiscovery": "Shows in Discovery voting",

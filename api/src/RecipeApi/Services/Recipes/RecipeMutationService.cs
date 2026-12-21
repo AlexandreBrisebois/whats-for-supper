@@ -41,10 +41,12 @@ public sealed class RecipeMutationService(
                 }
                 if (dto.HasServings || dto.IngredientLines.ValueKind != JsonValueKind.Undefined)
                     await projectionPublisher.PublishAsync(await projectionInvalidation.AffectedWeeksAsync(id));
+                var recipeDto = await RecipeMapper.MapDetailDtoAsync(db, saved);
+                await ResolveExistingHeroSourceAsync(recipeDto);
                 var response = new RecipeDetailResponseDto
                 {
                     UpdatedAt = saved.UpdatedAt,
-                    Recipe = await RecipeMapper.MapDetailDtoAsync(db, saved),
+                    Recipe = recipeDto,
                     CreatedIds = result.CreatedIds
                 };
                 await TriggerSearchIndexAsync(saved);
@@ -115,10 +117,12 @@ public sealed class RecipeMutationService(
 
         await SynchronizeDetailMetadata(id, dto, recipe);
 
+        var updatedDto = await RecipeMapper.MapDetailDtoAsync(db, recipe);
+        await ResolveExistingHeroSourceAsync(updatedDto);
         return new RecipeDetailResponseDto
         {
             UpdatedAt = recipe.UpdatedAt,
-            Recipe = await RecipeMapper.MapDetailDtoAsync(db, recipe)
+            Recipe = updatedDto
         };
     }
 
@@ -219,6 +223,12 @@ public sealed class RecipeMutationService(
         if (metadataTransaction is not null) await metadataTransaction.CommitAsync();
         if (publisher is not null && (dto.IsDiscoverable.HasValue || dto.MealTypes is not null))
             await publisher.PublishAllSuggestionsInvalidatedAsync();
+    }
+
+    private async Task ResolveExistingHeroSourceAsync(RecipeDto dto)
+    {
+        if (dto.HeroSource == "none" && await recipeStore.HasHeroImageAsync(dto.Id))
+            dto.HeroSource = "ai";
     }
 
     private async Task TriggerSearchIndexAsync(Recipe recipe)

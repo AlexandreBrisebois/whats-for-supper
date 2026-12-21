@@ -235,7 +235,7 @@ test.describe('Discovery Flow', () => {
     );
     await page.goto('/discovery');
     await expect(page.getByTestId('discovery-empty-state')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Capture a New Recipe' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add a Recipe' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Refresh recipe suggestions' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Refresh Feed' })).toHaveCount(0);
     await expect(page.getByTestId('planner-nudge-dialog')).toHaveCount(0);
@@ -249,7 +249,7 @@ test.describe('Discovery Flow', () => {
 
   for (const { otherLikes, primary } of [
     { otherLikes: 2, primary: 'Go to Planner' },
-    { otherLikes: 1, primary: 'Capture a New Recipe' },
+    { otherLikes: 1, primary: 'Add a Recipe' },
   ]) {
     test(`liking a card with ${otherLikes} of 4 likes leads to ${primary}`, async ({ page }) => {
       await page.route(

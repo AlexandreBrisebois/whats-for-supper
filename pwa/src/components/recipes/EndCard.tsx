@@ -97,7 +97,7 @@ export const EndCard: React.FC<EndCardProps> = ({
           {isEmpty
             ? t(
                 'recipes.endCardEmptyBody',
-                'Start your collection by adding a favorite family recipe or capturing one from the web.',
+                'Start your collection by adding a favorite family recipe or importing one from the web.',
                 locale
               )
             : t(
@@ -122,7 +122,7 @@ export const EndCard: React.FC<EndCardProps> = ({
           <span className="font-semibold text-sm">
             {isEmpty
               ? t('recipes.endCardAddNew', 'Add New Recipe', locale)
-              : t('recipes.endCardCapture', 'Capture a Recipe', locale)}
+              : t('recipes.endCardCapture', 'Add a Recipe', locale)}
           </span>
         </Link>
 

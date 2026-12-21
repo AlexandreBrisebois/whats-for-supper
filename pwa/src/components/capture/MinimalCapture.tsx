@@ -89,7 +89,7 @@ export default function MinimalCapture(props: MinimalCaptureProps) {
           </div>
           <div className="flex flex-col gap-1 text-center px-6">
             <h3 className="font-heading text-xl font-bold text-ink-body">
-              {t('capture.capturingLink', 'Capturing link...', locale)}
+              {t('capture.capturingLink', 'Saving link...', locale)}
             </h3>
             <p className="text-sm text-ink-muted">
               {t('capture.fetchingRecipeHint', 'One moment while we fetch the recipe.', locale)}

@@ -57,7 +57,7 @@ export function DiscoveryEmptyState({
         >
           {matchCount > 0
             ? t('discovery.goToPlanner', 'Go to Planner', locale)
-            : t('discovery.captureNew', 'Capture a New Recipe', locale)}
+            : t('discovery.captureNew', 'Add a Recipe', locale)}
         </button>
 
         {matchCount > 0 && (
@@ -66,7 +66,7 @@ export function DiscoveryEmptyState({
             onClick={() => router.push('/capture')}
             className="min-h-12 w-full min-w-0 break-words rounded-full bg-white px-4 sm:px-6 py-3.5 font-semibold text-hearth-ink border border-hearth-line hover:bg-terracotta-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
           >
-            {t('discovery.captureNew', 'Capture a New Recipe', locale)}
+            {t('discovery.captureNew', 'Add a Recipe', locale)}
           </button>
         )}
         {ownsRound && (

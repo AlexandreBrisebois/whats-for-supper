@@ -188,7 +188,7 @@ export function usePhotoCaptureFlow({
       const id = await submitRecipe(processingPace);
       if (id) {
         if (isGoto) {
-          await appendGotoItem(t('capture.gotoCapturedRecipe', 'Your captured recipe', locale), id);
+          await appendGotoItem(t('capture.gotoCapturedRecipe', 'Your new recipe', locale), id);
         }
         useCaptureStore.getState().addPending({ recipeId: id });
         onNavigate(returnTarget);

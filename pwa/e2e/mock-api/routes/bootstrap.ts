@@ -26,7 +26,7 @@ export async function registerDemoGuardsAndBootstrapRoutes(ctx: MockCommonContex
             status: 403,
             code: 'DEMO_AI_UNAVAILABLE',
             message:
-              'AI capture and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
+              'AI recipe import and generation are unavailable in Demo Mode. Explore the prepared recipes instead.',
           },
         });
       });

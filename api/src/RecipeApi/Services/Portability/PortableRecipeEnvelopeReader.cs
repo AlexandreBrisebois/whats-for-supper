@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using RecipeApi.Dto;
 using RecipeApi.Models;
@@ -210,18 +211,21 @@ public static class PortableRecipeEnvelopeReader
         var content = builder.Build(recipe);
         var sourceFingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
 
-        var canReuse = !recomputeEmbeddings
+        var hasValidSidecar = !recomputeEmbeddings
             && sidecar is not null
             && sidecar.SchemaVersion == RecipeSearchDocumentBuilder.CurrentSchemaVersion
             && sidecar.EmbeddingModel == configuredModel
             && sidecar.EmbeddingStatus == "ready"
-            && sidecar.EmbeddingFingerprint == sourceFingerprint
             && sidecar.Embedding is { Length: > 0 };
+
+        var canReuse = hasValidSidecar
+            && (sidecar!.EmbeddingFingerprint == sourceFingerprint
+                || IsPortableSidecarCompatible(content, sidecar));
 
         var embeddingStatus = canReuse ? "ready" : "pending";
         var embeddingModel = (canReuse ? sidecar!.EmbeddingModel : null) ?? configuredModel;
         var embeddingVersion = canReuse ? sidecar!.EmbeddingVersion : null;
-        var embeddingFingerprint = canReuse ? sidecar!.EmbeddingFingerprint : null;
+        var embeddingFingerprint = canReuse ? sourceFingerprint : null;
         var embeddingJson = canReuse ? JsonSerializer.Serialize(sidecar!.Embedding) : null;
 
         var doc = existing ?? new RecipeSearchDocument { RecipeId = recipe.Id };
@@ -238,5 +242,44 @@ public static class PortableRecipeEnvelopeReader
         doc.SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion;
 
         return (doc, canReuse);
+    }
+
+    private static bool IsPortableSidecarCompatible(RecipeSearchContent content, PortableSearchSidecarDto sidecar)
+    {
+        if (string.IsNullOrWhiteSpace(sidecar.EmbeddingFingerprint)
+            || !string.Equals(sidecar.EmbeddingFingerprint, sidecar.SourceFingerprint, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var expectedName = NormalizeForCompatibility(ExtractDocumentField(content.DocumentText, "Name: "));
+        var sidecarName = NormalizeForCompatibility(ExtractDocumentField(sidecar.DocumentText, "Name: "));
+        if (string.IsNullOrEmpty(expectedName) || !string.Equals(expectedName, sidecarName, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var expectedNotes = NormalizeForCompatibility(ExtractDocumentField(content.DocumentText, "Notes: "));
+        var sidecarNotes = NormalizeForCompatibility(ExtractDocumentField(sidecar.DocumentText, "Notes: "));
+        return string.Equals(expectedNotes, sidecarNotes, StringComparison.Ordinal);
+    }
+
+    private static string? ExtractDocumentField(string documentText, string prefix)
+    {
+        foreach (var line in documentText.Split('\n'))
+        {
+            if (line.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return line[prefix.Length..];
+            }
+        }
+        return null;
+    }
+
+    private static string? NormalizeForCompatibility(string? value)
+    {
+        if (value is null) return null;
+        var normalized = value.Normalize(NormalizationForm.FormKC).Trim().ToLowerInvariant();
+        return string.Join(' ', normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 }

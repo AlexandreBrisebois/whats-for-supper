@@ -8,13 +8,13 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 | Route               | Page                                          | Direct Stores / Wrappers / Entry             |
 | ------------------- | --------------------------------------------- | -------------------------------------------- |
-| `/`                 | `pwa/src/app/page.tsx`                        | —                                            |
+| `/`                 | `pwa/src/app/page.tsx`                        | `LocaleProvider`                             |
 | `/browse-all-stack` | `pwa/src/app/(app)/browse-all-stack/page.tsx` | —                                            |
 | `/capture`          | `pwa/src/app/(app)/capture/page.tsx`          | `CaptureWithPdf`                             |
 | `/discovery`        | `pwa/src/app/(app)/discovery/page.tsx`        | `DiscoveryCard`, `FamilyNudgeDialog`         |
 | `/home`             | `pwa/src/app/(app)/home/page.tsx`             | `HomeCommandCenter`                          |
 | `/hosting/[token]`  | `pwa/src/app/hosting/[token]/page.tsx`        | `HostingGuestShell`, `HostingMenuRevealCard` |
-| `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`                            |
+| `/invite`           | `pwa/src/app/(auth)/invite/page.tsx`          | `onboardingStore`, `LocaleProvider`          |
 | `/onboarding`       | `pwa/src/app/(auth)/onboarding/page.tsx`      | `onboardingStore`, `FamilySelector`          |
 | `/planner`          | `pwa/src/app/(app)/planner/page.tsx`          | —                                            |
 | `/profile`          | `pwa/src/app/(app)/profile/page.tsx`          | `onboardingStore`, `ContrastSelection`       |
