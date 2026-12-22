@@ -117,6 +117,7 @@ export const PlannerDayCard = memo(function PlannerDayCard({
       data-date={day.date}
       data-drag-source={isDragSource}
       data-drop-target={effectiveDropTarget}
+      data-pending={day._isPending ? 'true' : undefined}
       data-review-highlight={reviewDay === index && successDay !== index ? 'true' : undefined}
       id={`day-card-${index}`}
       tabIndex={-1}

@@ -167,7 +167,7 @@ export function FailedCaptureRow({
                 data-testid={`action-retry-${id}-retrying`}
                 className="flex min-h-12 flex-1 items-center text-xs font-semibold text-hearth-ink"
               >
-                {t('settings.retrying', 'Retrying...', locale)}
+                {t('settings.retrying', 'Retry requested', locale)}
               </span>
             ) : (
               <button

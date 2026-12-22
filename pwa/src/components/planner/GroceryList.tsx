@@ -38,8 +38,23 @@ export function GroceryList({
   const aisleOrderLoaded = useFamilyStore((state) => state.aisleOrderLoaded);
   const loadAisleOrder = useFamilyStore((state) => state.loadAisleOrder);
   const weekStartDate = useWeekStore((state) => state.weekStartDate);
+  const schedule = useWeekStore((state) => state.schedule);
   const referenceWeekStartDate = useWeekStore((state) => state.calendar?.referenceWeekStartDate);
   const currentWeekStartDate = useWeekStore((state) => state.calendar?.currentWeekStartDate);
+  const hasPendingOnly = useMemo(() => {
+    let hasPending = false;
+    let hasSaved = false;
+    for (const day of schedule ?? []) {
+      const hasMeal = day.plan?.kind === 'meal' || Boolean(day.recipe?.id);
+      if (!hasMeal) continue;
+      if (day._isPending) {
+        hasPending = true;
+      } else {
+        hasSaved = true;
+      }
+    }
+    return hasPending && !hasSaved;
+  }, [schedule]);
 
   useEffect(() => {
     if (!aisleOrderLoaded) {
@@ -172,7 +187,7 @@ export function GroceryList({
 
           <AnimatePresence mode="wait">
             {Object.keys(grouped).length === 0 && extras.length === 0 ? (
-              <GroceryEmptyState onClose={onClose} />
+              <GroceryEmptyState onClose={onClose} hasPendingOnly={hasPendingOnly} />
             ) : (
               <div className="space-y-8">
                 {aisleOrder.map((aisle) => {

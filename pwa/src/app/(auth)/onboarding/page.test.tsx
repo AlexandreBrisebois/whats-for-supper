@@ -81,4 +81,30 @@ describe('OnboardingPage', () => {
     expect(useFamilyStore.getState().selectedFamilyMemberId).toBe('member-alex');
     expect(useOnboardingStore.getState().hasCompletedOnboarding).toBe(true);
   });
+
+  it('shows a single load error with Retry instead of the empty invitation when member read fails, and recovers on Retry', async () => {
+    mocks.getFamilyMembers.mockRejectedValueOnce(new Error('network down'));
+
+    render(<OnboardingPage />);
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(screen.getByTestId('family-list-error')).toBeInTheDocument();
+    expect(screen.queryByText('No family members yet. Add one below!')).toBeNull();
+
+    mocks.getFamilyMembers.mockResolvedValueOnce([{ id: 'member-alex', name: 'Alex' }]);
+    fireEvent.click(screen.getByTestId('family-list-retry'));
+
+    await screen.findByText('Alex');
+    expect(screen.queryByTestId('family-list-error')).toBeNull();
+  });
+
+  it('still shows the empty invitation when member read resolves empty', async () => {
+    mocks.getFamilyMembers.mockResolvedValueOnce([]);
+
+    render(<OnboardingPage />);
+
+    await screen.findByText('No family members yet. Add one below!');
+    expect(screen.queryByTestId('family-list-error')).toBeNull();
+  });
 });

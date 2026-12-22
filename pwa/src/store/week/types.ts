@@ -62,6 +62,23 @@ export interface TodayProjection {
   isLoading: boolean;
 }
 
+export class CloseVotingError extends Error {
+  reconciled: boolean;
+  savedCount: number;
+  totalCount: number;
+
+  constructor(
+    message: string,
+    outcome: { reconciled: boolean; savedCount: number; totalCount: number }
+  ) {
+    super(message);
+    this.name = 'CloseVotingError';
+    this.reconciled = outcome.reconciled;
+    this.savedCount = outcome.savedCount;
+    this.totalCount = outcome.totalCount;
+  }
+}
+
 export interface WeekState {
   ingredientProjectionUpdate?: { weekStartDate: string; sequence: number };
   calendar: CalendarContext | null;

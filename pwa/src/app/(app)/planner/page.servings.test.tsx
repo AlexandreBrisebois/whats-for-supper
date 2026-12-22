@@ -576,9 +576,13 @@ describe('PlannerPage servings and week navigation', () => {
       };
       mocks.setWeekState({ ...state });
       view.rerender(<PlannerPage />);
+      const notSaved = locale === 'fr' ? 'Pas encore enregistré' : 'Not saved yet';
       for (const index of [0, 1]) {
         const row = within(screen.getByTestId(`day-card-${index}`));
-        expect(row.getByTestId('vote-count').textContent).toBe(locale === 'fr' ? fr : en);
+        const base = locale === 'fr' ? fr : en;
+        const expected =
+          index === 1 ? (count != null && count > 0 ? `${base} · ${notSaved}` : notSaved) : base;
+        expect(row.getByTestId('vote-count').textContent).toBe(expected);
         expect(row.queryByTestId('change-recipe-button') !== null).toBe(index === 0);
       }
       expect(mocks.assignRecipe).not.toHaveBeenCalled();

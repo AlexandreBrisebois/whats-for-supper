@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { useRouter } from 'next/navigation';
 import { useLocale } from '@/components/common/LocaleProvider';
 import type { PlannerOverlay, RecoverySlot } from '@/lib/planner/plannerOverlay';
@@ -15,9 +15,10 @@ import {
   type AddOrReplacePrimary,
 } from '@/components/recipes/addOrReplace';
 import { headlineDish, emptyPlan } from '@/lib/planner/supperPlan';
-import { t } from '@/locales';
+import { t, tWithVars } from '@/locales';
 import { useUiStore } from '@/store/uiStore';
 import { useWeekStore, type UILocalScheduleDay } from '@/store/weekStore';
+import { CloseVotingError } from '@/store/week/types';
 
 export interface QuickFindSelection {
   id: string;
@@ -59,14 +60,42 @@ export function usePlannerSlotActions({
 }: UsePlannerSlotActionsParams) {
   const { locale } = useLocale();
   const [showSuccess, setShowSuccess] = useState(false);
+  const isClosingVotingRef = useRef(false);
 
   const handleCloseVoting = async () => {
+    if (isClosingVotingRef.current) return;
+    isClosingVotingRef.current = true;
     try {
       await useWeekStore.getState().closeVoting();
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (error: unknown) {
-      console.warn('Failed to close voting:', error instanceof Error ? error.message : error);
+      let message = t(
+        'planner.closeVotingFailed',
+        'Couldn’t close voting. Voting is still open — try again.',
+        locale
+      );
+      if (error instanceof CloseVotingError && error.totalCount > 0) {
+        message = error.reconciled
+          ? tWithVars(
+              'planner.closeVotingPartial',
+              '{{saved}} of {{total}} meals saved. Voting is still open — review your week before trying again.',
+              { saved: error.savedCount, total: error.totalCount },
+              locale
+            )
+          : t(
+              'planner.closeVotingUnknown',
+              'Couldn’t confirm which meals saved. Refresh before trying again.',
+              locale
+            );
+      }
+      useUiStore.getState().addToast({
+        type: 'error',
+        message,
+        persistent: true,
+      });
+    } finally {
+      isClosingVotingRef.current = false;
     }
   };
 

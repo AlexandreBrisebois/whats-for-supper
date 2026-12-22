@@ -36,6 +36,7 @@ export function useDiscoveryStackSync({
   const fillTheGapVersion = useDiscoveryStore((s) => s.fillTheGapVersion);
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const prevMemberIdRef = useRef<string | null>(selectedFamilyMemberId);
   const lastHandledFillTheGapVersionRef = useRef(0);
@@ -44,6 +45,7 @@ export function useDiscoveryStackSync({
   const fetchSupperStack = useCallback(async () => {
     const generation = ++fetchGenerationRef.current;
     setIsLoading(true);
+    setLoadError(false);
     try {
       const stack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
       if (!isMountedRef.current || generation !== fetchGenerationRef.current) return;
@@ -53,6 +55,9 @@ export function useDiscoveryStackSync({
       stackIsLoadedRef.current = true;
     } catch (error) {
       console.error('Failed to fetch discovery data', error);
+      if (isMountedRef.current && generation === fetchGenerationRef.current) {
+        setLoadError(true);
+      }
     } finally {
       if (isMountedRef.current && generation === fetchGenerationRef.current) {
         setIsLoading(false);
@@ -68,11 +73,13 @@ export function useDiscoveryStackSync({
       onMemberSwitchReset();
       useDiscoveryStore.getState().setStack([]);
       setIsLoading(true);
+      setLoadError(false);
     }
 
     let ignore = false;
     const generation = ++fetchGenerationRef.current;
     const initialize = async () => {
+      setLoadError(false);
       try {
         const stack = await getDiscoveryStack(PINNED_DISCOVERY_MEAL_TYPE);
         if (ignore || !isMountedRef.current || generation !== fetchGenerationRef.current) return;
@@ -84,6 +91,9 @@ export function useDiscoveryStackSync({
         stackIsLoadedRef.current = true;
       } catch (error) {
         console.error('Initial discovery fetch failed', error);
+        if (!ignore && isMountedRef.current && generation === fetchGenerationRef.current) {
+          setLoadError(true);
+        }
       } finally {
         if (!ignore && isMountedRef.current && generation === fetchGenerationRef.current) {
           setIsLoading(false);
@@ -159,6 +169,7 @@ export function useDiscoveryStackSync({
 
   return {
     isLoading,
+    loadError,
     fetchSupperStack,
     refetchSupperStack,
     prevMemberIdRef,

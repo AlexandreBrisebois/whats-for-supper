@@ -197,33 +197,46 @@ function NonCookingMealBody({
 function VoteCountBadge({
   voteCount,
   isUnanimous,
+  isPending,
   locale,
 }: {
   voteCount: number | null;
   isUnanimous: boolean | null | undefined;
+  isPending?: boolean;
   locale: Locale;
 }) {
   const hasVotes = voteCount != null && voteCount > 0;
+  const votedLabel = hasVotes
+    ? tWithVars(
+        voteCount === 1 ? 'planner.votedOne' : 'planner.votedOther',
+        '{{count}} voted',
+        { count: voteCount },
+        locale
+      )
+    : null;
+  const notSavedLabel = t('planner.pendingNotSaved', 'Not saved yet', locale);
+
   return (
     <span
       data-testid="vote-count"
+      data-pending={isPending ? 'true' : undefined}
       className={cn(
-        'text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap inline-block w-fit mt-0.5',
-        hasVotes
-          ? isUnanimous
-            ? 'bg-sage-50 text-garden-ink'
-            : 'bg-ochre-50 text-sunlight-ink'
-          : 'bg-charcoal-100 text-ink-muted'
+        'text-xs font-semibold px-2 py-0.5 rounded-full inline-block max-w-full w-fit mt-0.5',
+        isPending ? 'whitespace-normal break-words' : 'whitespace-nowrap',
+        isPending
+          ? 'bg-ochre-50 text-sunlight-ink'
+          : hasVotes
+            ? isUnanimous
+              ? 'bg-sage-50 text-garden-ink'
+              : 'bg-ochre-50 text-sunlight-ink'
+            : 'bg-charcoal-100 text-ink-muted'
       )}
     >
-      {hasVotes
-        ? tWithVars(
-            voteCount === 1 ? 'planner.votedOne' : 'planner.votedOther',
-            '{{count}} voted',
-            { count: voteCount },
-            locale
-          )
-        : t('planner.chosen', 'Chosen', locale)}
+      {isPending
+        ? votedLabel
+          ? `${votedLabel} · ${notSavedLabel}`
+          : notSavedLabel
+        : (votedLabel ?? t('planner.chosen', 'Chosen', locale))}
     </span>
   );
 }
@@ -306,6 +319,7 @@ function RecipeMealBody({
             <VoteCountBadge
               voteCount={day._voteCount ?? recipe.voteCount ?? null}
               isUnanimous={day._unanimousVote}
+              isPending={Boolean(day._isPending)}
               locale={locale}
             />
           )}

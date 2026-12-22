@@ -143,10 +143,38 @@ describe('session pending suggestion authority', () => {
       nonCooking: { kind: 'custom', customLabel: 'Party' },
     };
     vi.mocked(getSchedule).mockResolvedValue({ ...persisted, status: 1 });
-    await expect(useWeekStore.getState().closeVoting()).rejects.toThrow('Failed to close voting');
+    await expect(useWeekStore.getState().closeVoting()).rejects.toMatchObject({
+      name: 'CloseVotingError',
+      message: 'Failed to close voting',
+      reconciled: true,
+      savedCount: 1,
+      totalCount: 2,
+    });
     expect(lockSchedule).not.toHaveBeenCalled();
     expect(at(useWeekStore.getState().schedule, 0)._isPending).not.toBe(true);
     expect(at(useWeekStore.getState().schedule, 1).status).toBe(3);
+  });
+
+  it('reports unknown outcome when reconciliation re-read fails during closeVoting', async () => {
+    useWeekStore.setState({
+      status: 1,
+      schedule: [
+        makeDay({ recipe: { id: 'a', name: 'A' } as any, _isPending: true }),
+        makeDay({ date: '2025-01-07', recipe: { id: 'b', name: 'B' } as any, _isPending: true }),
+      ],
+    });
+    vi.mocked(assignRecipeToDay)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('network error'));
+    vi.mocked(getSchedule).mockRejectedValue(new Error('offline'));
+    await expect(useWeekStore.getState().closeVoting()).rejects.toMatchObject({
+      name: 'CloseVotingError',
+      message: 'Failed to close voting',
+      reconciled: false,
+      savedCount: 0,
+      totalCount: 2,
+    });
+    expect(lockSchedule).not.toHaveBeenCalled();
   });
 });
 

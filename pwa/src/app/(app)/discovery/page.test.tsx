@@ -935,4 +935,42 @@ describe('DiscoveryPage SSE session hydration hygiene', () => {
     fireEvent.click(screen.getByTestId('like-button'));
     await waitFor(() => expect(mocks.getVotingSession).toHaveBeenCalledTimes(1));
   });
+
+  it('shows load error with Retry instead of empty wrap-up when initial stack load fails, and recovers on Retry', async () => {
+    useDiscoveryStore.setState({
+      discoveryStack: [],
+      session: collectingSession as any,
+      sessionStatus: 'ready',
+      isConnected: true,
+    } as any);
+    mocks.getDiscoveryStack.mockRejectedValueOnce(new Error('network error'));
+
+    render(<DiscoveryPage />);
+
+    const errorCard = await screen.findByTestId('discovery-load-error');
+    expect(errorCard).toBeInTheDocument();
+    expect(errorCard).toHaveAttribute('role', 'alert');
+    expect(screen.queryByTestId('discovery-empty-state')).toBeNull();
+
+    mocks.getDiscoveryStack.mockResolvedValueOnce(ORDERED_RECIPES);
+    fireEvent.click(screen.getByTestId('discovery-retry-button'));
+
+    await screen.findByText('Oldest ranked recipe');
+    expect(screen.queryByTestId('discovery-load-error')).toBeNull();
+  });
+
+  it('still renders discovery-empty-state when initial stack load resolves empty', async () => {
+    useDiscoveryStore.setState({
+      discoveryStack: [],
+      session: collectingSession as any,
+      sessionStatus: 'ready',
+      isConnected: true,
+    } as any);
+    mocks.getDiscoveryStack.mockResolvedValueOnce([]);
+
+    render(<DiscoveryPage />);
+
+    await screen.findByTestId('discovery-empty-state');
+    expect(screen.queryByTestId('discovery-load-error')).toBeNull();
+  });
 });

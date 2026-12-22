@@ -222,4 +222,51 @@ describe('FailedCapturesSection', () => {
     fireEvent.click(clear);
     expect(screen.getByTestId(`action-clear-confirm-${failure.id}`)).toHaveTextContent('Dismiss');
   });
+
+  it('shows inline load error with Retry when initial failures read fails, and recovers on Retry', async () => {
+    const failure = buildFailure();
+    mockGetCaptureFailures.mockRejectedValueOnce(new Error('network error'));
+
+    render(<FailedCapturesSection />);
+
+    const errorBanner = await screen.findByTestId('failed-captures-load-error');
+    expect(errorBanner).toBeInTheDocument();
+    expect(errorBanner).toHaveAttribute('role', 'alert');
+
+    mockGetCaptureFailures.mockResolvedValueOnce([failure]);
+    fireEvent.click(screen.getByTestId('failed-captures-retry'));
+
+    await screen.findByTestId(`failed-capture-${failure.id}`);
+    expect(screen.queryByTestId('failed-captures-load-error')).toBeNull();
+  });
+
+  it('reconciles retry-requested rows on manual Refresh (drops gone rows and re-enables Retry for still-failed rows)', async () => {
+    const resolved = buildFailure({ id: 'failure-resolved' });
+    const failedAgain = buildFailure({ id: 'failure-again' });
+    mockGetCaptureFailures.mockResolvedValueOnce([resolved, failedAgain]);
+
+    render(<FailedCapturesSection />);
+
+    await screen.findByTestId(`action-retry-${resolved.id}`);
+    fireEvent.click(screen.getByTestId(`action-retry-${resolved.id}`));
+    fireEvent.click(screen.getByTestId(`action-retry-${failedAgain.id}`));
+
+    await waitFor(() => {
+      expect(screen.getByTestId(`action-retry-${resolved.id}-retrying`)).toHaveTextContent(
+        'Retry requested'
+      );
+      expect(screen.getByTestId(`action-retry-${failedAgain.id}-retrying`)).toHaveTextContent(
+        'Retry requested'
+      );
+    });
+
+    mockGetCaptureFailures.mockResolvedValueOnce([failedAgain]);
+    fireEvent.click(screen.getByTestId('failed-captures-refresh'));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId(`failed-capture-${resolved.id}`)).toBeNull();
+      expect(screen.getByTestId(`action-retry-${failedAgain.id}`)).toBeInTheDocument();
+      expect(screen.queryByTestId(`action-retry-${failedAgain.id}-retrying`)).toBeNull();
+    });
+  });
 });

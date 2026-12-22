@@ -72,7 +72,7 @@ export function useDiscoveryController() {
     setMatchCount(0);
   }, []);
 
-  const { isLoading, fetchSupperStack, refetchSupperStack, prevMemberIdRef } =
+  const { isLoading, loadError, fetchSupperStack, refetchSupperStack, prevMemberIdRef } =
     useDiscoveryStackSync({
       selectedFamilyMemberId,
       hasHydrated: _hasHydrated,
@@ -204,6 +204,7 @@ export function useDiscoveryController() {
     recipes,
     visibleRecipes,
     isLoading,
+    loadError,
     matchCount,
     ownsRound,
     session,

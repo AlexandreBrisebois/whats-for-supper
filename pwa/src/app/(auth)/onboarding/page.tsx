@@ -13,7 +13,14 @@ import { t } from '@/locales';
 export default function OnboardingPage() {
   const { locale } = useLocale();
   const router = useRouter();
-  const { isLoading, error, selectedFamilyMemberId, loadFamily, selectFamilyMember } = useFamily();
+  const {
+    familyMembers,
+    isLoading,
+    error,
+    selectedFamilyMemberId,
+    loadFamily,
+    selectFamilyMember,
+  } = useFamily();
   const completeOnboarding = useOnboardingStore((s) => s.completeOnboarding);
 
   const isSwitching = useIsBrowser() && !!selectedFamilyMemberId;
@@ -55,7 +62,7 @@ export default function OnboardingPage() {
           {t('profile.loading', 'Loading family members…', locale)}
         </p>
       )}
-      {error && (
+      {error && familyMembers.length > 0 && (
         <p
           role="alert"
           className="rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-center text-sm font-medium text-hearth-ink"

@@ -108,9 +108,10 @@ export function GroceryListHeader({
 
 interface GroceryEmptyStateProps {
   onClose?: () => void;
+  hasPendingOnly?: boolean;
 }
 
-export function GroceryEmptyState({ onClose }: GroceryEmptyStateProps) {
+export function GroceryEmptyState({ onClose, hasPendingOnly = false }: GroceryEmptyStateProps) {
   const { locale } = useLocale();
   return (
     <motion.div
@@ -122,21 +123,31 @@ export function GroceryEmptyState({ onClose }: GroceryEmptyStateProps) {
         <ShoppingCart size={40} className="text-garden-ink" />
       </div>
       <h3 className="text-xl font-heading font-black text-ink-body mb-2">
-        {t('grocery.emptyTitle', 'Your list is empty', locale)}
+        {hasPendingOnly
+          ? t('grocery.pendingEmptyTitle', 'Your menu isn’t saved yet', locale)
+          : t('grocery.emptyTitle', 'Your list is empty', locale)}
       </h3>
-      <p className="text-ink-muted font-medium mb-12 max-w-[240px] mx-auto">
-        {t(
-          'grocery.emptySubtext',
-          'Add meals to your planner and your grocery list will build itself — organized by store section.',
-          locale
-        )}
+      <p className="text-ink-muted font-medium mb-12 max-w-[260px] mx-auto">
+        {hasPendingOnly
+          ? t(
+              'grocery.pendingEmptySubtext',
+              'Close voting in your planner to save your picks and build your grocery list.',
+              locale
+            )
+          : t(
+              'grocery.emptySubtext',
+              'Add meals to your planner and your grocery list will build itself — organized by store section.',
+              locale
+            )}
       </p>
       {onClose && (
         <Button
           onClick={onClose}
-          className="bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active text-white rounded-3xl h-16 px-10 font-bold shadow-xl shadow-terracotta/20 active:scale-95 transition-all"
+          className="min-h-12 min-w-12 bg-hearth-fill hover:bg-hearth-fill-hover active:bg-hearth-fill-active text-white rounded-3xl h-16 px-10 font-bold shadow-xl shadow-terracotta/20 active:scale-95 transition-all"
         >
-          {t('grocery.startPlanning', 'Start Planning', locale)}
+          {hasPendingOnly
+            ? t('grocery.backToPlanner', 'Back to Planner', locale)
+            : t('grocery.startPlanning', 'Start Planning', locale)}
         </Button>
       )}
     </motion.div>

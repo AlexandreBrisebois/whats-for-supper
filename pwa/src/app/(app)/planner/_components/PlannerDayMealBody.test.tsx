@@ -465,6 +465,34 @@ describe('PlannerDayMealBody', () => {
 
       expect(screen.queryByTestId('change-recipe-button')).not.toBeInTheDocument();
       expect(screen.getByTestId('planner-drag-handle')).toBeInTheDocument();
+      expect(screen.getByTestId('vote-count')).toHaveAttribute('data-pending', 'true');
+      expect(screen.getByTestId('vote-count')).toHaveTextContent('Not saved yet');
+      expect(screen.getByTestId('vote-count')).not.toHaveTextContent('Chosen');
+
+      rerender(
+        <PlannerDayMealBody
+          day={makeDay({
+            _isPending: true,
+            _voteCount: 2,
+            plan: {
+              kind: 'meal',
+              dishes: [
+                { role: 'main' as const, recipe: { id: 'r-1', name: 'Pasta', image: null } },
+              ],
+            },
+          })}
+          isWide={false}
+          isPast={false}
+          isDragSource={false}
+          onPivot={vi.fn()}
+          onViewRecipe={vi.fn()}
+          onOpenHostingOverview={vi.fn()}
+          startRecipeDrag={vi.fn()}
+          moveBySlot={vi.fn()}
+        />
+      );
+      expect(screen.getByTestId('vote-count')).toHaveAttribute('data-pending', 'true');
+      expect(screen.getByTestId('vote-count')).toHaveTextContent('2 voted · Not saved yet');
 
       rerender(
         <PlannerDayMealBody

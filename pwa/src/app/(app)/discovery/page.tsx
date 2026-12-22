@@ -18,6 +18,7 @@ export default function DiscoveryPage() {
     recipes,
     visibleRecipes,
     isLoading,
+    loadError,
     matchCount,
     ownsRound,
     session,
@@ -131,6 +132,32 @@ export default function DiscoveryPage() {
                       onSwipeLeft={() => handleSwipeLeft(recipe.id)}
                     />
                   ))
+                ) : loadError ? (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    role="alert"
+                    data-testid="discovery-load-error"
+                    className="flex w-full min-w-0 flex-col items-center justify-center rounded-[2.5rem] bg-white border-2 border-dashed border-hearth-line px-4 sm:px-6 py-8 text-center shadow-card"
+                  >
+                    <div className="mb-4 rounded-full bg-terracotta-50 p-4 text-hearth-ink">
+                      <RefreshCcw size={32} aria-hidden="true" />
+                    </div>
+                    <h3 className="max-w-full break-words text-xl font-bold font-heading text-ink-body mb-2">
+                      {t('discovery.loadErrorTitle', "Couldn't load suggestions", locale)}
+                    </h3>
+                    <p className="max-w-full break-words px-2 text-sm font-medium text-ink-muted leading-relaxed mb-8">
+                      {t('discovery.loadErrorBody', 'Check your connection and try again.', locale)}
+                    </p>
+                    <button
+                      type="button"
+                      data-testid="discovery-retry-button"
+                      onClick={fetchSupperStack}
+                      className="min-h-12 w-full min-w-0 break-words rounded-full bg-hearth-fill px-4 sm:px-6 py-3.5 font-semibold text-cream-100 shadow-sm active:scale-95 transition-all hover:bg-hearth-fill-hover active:bg-hearth-fill-active focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                    >
+                      {t('discovery.retry', 'Retry', locale)}
+                    </button>
+                  </motion.div>
                 ) : (
                   <DiscoveryEmptyState
                     matchCount={matchCount}

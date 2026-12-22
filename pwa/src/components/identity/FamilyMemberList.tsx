@@ -16,6 +16,8 @@ interface FamilyMemberListProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onInvite?: (id: string, name: string) => void;
+  loadError?: string | null;
+  onRetry?: () => void;
 }
 
 export function FamilyMemberList({
@@ -23,6 +25,8 @@ export function FamilyMemberList({
   selectedId,
   onSelect,
   onInvite,
+  loadError = null,
+  onRetry,
 }: FamilyMemberListProps) {
   const { locale } = useLocale();
   const { updateMember, isLoading } = useFamily();
@@ -56,9 +60,36 @@ export function FamilyMemberList({
   return (
     <div data-hint="family-list" data-testid="family-list" className="w-full">
       {!members || members.length === 0 ? (
-        <p className="py-6 text-center text-sm text-ink-muted">
-          {t('family.noMembers', 'No family members yet. Add one below!', locale)}
-        </p>
+        loadError ? (
+          <div
+            role="alert"
+            data-testid="family-list-error"
+            className="flex flex-col items-center gap-3 rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-5 text-center"
+          >
+            <p className="text-sm font-medium text-hearth-ink">
+              {t(
+                'family.loadError',
+                "Couldn't load family members. Check your connection and try again.",
+                locale
+              )}
+            </p>
+            {onRetry && (
+              <button
+                type="button"
+                data-testid="family-list-retry"
+                onClick={onRetry}
+                disabled={isLoading}
+                className="min-h-12 rounded-full bg-hearth-fill px-5 py-2.5 text-sm font-semibold text-cream-100 shadow-sm transition-colors hover:bg-hearth-fill-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+              >
+                {t('family.retry', 'Retry', locale)}
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="py-6 text-center text-sm text-ink-muted">
+            {t('family.noMembers', 'No family members yet. Add one below!', locale)}
+          </p>
+        )
       ) : (
         <ul
           className="flex flex-col gap-2"

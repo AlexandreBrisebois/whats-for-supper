@@ -231,3 +231,44 @@ describe('screen wake lock in GroceryList', () => {
     expect(() => unmount()).not.toThrow();
   });
 });
+
+describe('GroceryEmptyState pending-only guidance', () => {
+  it('points to closing voting when only pending suggestions exist', () => {
+    useWeekStore.setState({
+      schedule: [
+        {
+          _uiId: 'mon',
+          day: 'Mon',
+          date: '2026-05-04',
+          status: 0,
+          _isPending: true,
+          plan: {
+            kind: 'meal',
+            dishes: [{ role: 'main', recipe: { id: 'r-1', name: 'Tacos', image: '' } }],
+          },
+          recipe: { id: 'r-1', name: 'Tacos', image: '' },
+        },
+      ],
+    });
+    const onClose = vi.fn();
+    render(<GroceryList weekOffset={0} items={[]} onClose={onClose} />);
+
+    expect(screen.getByText('Your menu isn’t saved yet')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Close voting in your planner to save your picks and build your grocery list.'
+      )
+    ).toBeInTheDocument();
+    const backBtn = screen.getByRole('button', { name: 'Back to Planner' });
+    fireEvent.click(backBtn);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps default empty copy when there are no pending suggestions', () => {
+    useWeekStore.setState({ schedule: [] });
+    render(<GroceryList weekOffset={0} items={[]} onClose={vi.fn()} />);
+
+    expect(screen.getByText('Your list is empty')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Planning' })).toBeInTheDocument();
+  });
+});

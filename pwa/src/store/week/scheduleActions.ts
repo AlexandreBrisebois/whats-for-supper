@@ -38,7 +38,7 @@ import {
   updateSlotInDays,
   upsertTodaySlotInPinned,
 } from './projections';
-import type { WeekState, WeekStoreGet, WeekStoreSet } from './types';
+import { CloseVotingError, type WeekState, type WeekStoreGet, type WeekStoreSet } from './types';
 
 export function createScheduleActions(
   set: WeekStoreSet,
@@ -555,10 +555,27 @@ export function createScheduleActions(
             });
           return;
         }
+        const reconciled =
+          Boolean(confirmed) && !isStaleRevision(confirmed?.revision, get().acceptedRevision);
+        const savedCount =
+          reconciled && confirmed
+            ? pendingSlots.filter(({ slot, index }) => {
+                const expectedRecipeId = headlineDish(resolveDayPlan(slot))?.recipe.id;
+                const confirmedDay = slot.date
+                  ? confirmed.days?.find((d) => d.date === slot.date)
+                  : confirmed.days?.[index];
+                if (!confirmedDay || confirmedDay.status === 3 || !expectedRecipeId) return false;
+                const confirmedPlan = resolveDayPlan(confirmedDay);
+                return (
+                  confirmedPlan.kind === 'meal' &&
+                  headlineDish(confirmedPlan)?.recipe.id === expectedRecipeId
+                );
+              }).length
+            : 0;
         if (get().weekStartDate === weekStartDate && get().votingRoundId === votingRoundId) {
           set({
             status: prevStatus,
-            ...(confirmed && !isStaleRevision(confirmed.revision, get().acceptedRevision)
+            ...(reconciled && confirmed
               ? {
                   acceptedRevision: nextRevision(confirmed.revision, get().acceptedRevision),
                   schedule: buildScheduleDays(confirmed, undefined, get().schedule),
@@ -567,7 +584,11 @@ export function createScheduleActions(
           });
           coord.applyOwnedSession();
         }
-        throw new Error('Failed to close voting');
+        throw new CloseVotingError('Failed to close voting', {
+          reconciled,
+          savedCount,
+          totalCount: pendingSlots.length,
+        });
       }
     },
 

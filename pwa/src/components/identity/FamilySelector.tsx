@@ -26,7 +26,14 @@ export function FamilySelector({
 }: FamilySelectorProps) {
   const { locale } = useLocale();
   const [showAddForm, setShowAddForm] = useState(false);
-  const { familyMembers, selectedMember, addMember, isLoading: storeLoading } = useFamily();
+  const {
+    familyMembers,
+    selectedMember,
+    addMember,
+    isLoading: storeLoading,
+    error,
+    loadFamily,
+  } = useFamily();
 
   const isBusy = isLoading || storeLoading;
 
@@ -44,6 +51,8 @@ export function FamilySelector({
         selectedId={selectedMember?.id ?? null}
         onSelect={onFamilyMemberSelected}
         onInvite={onInvite}
+        loadError={error}
+        onRetry={() => void loadFamily()}
       />
 
       {!showAddForm && (
