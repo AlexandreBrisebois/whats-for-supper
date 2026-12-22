@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.ImportReports;
 using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Processors;
@@ -44,6 +45,7 @@ public class ManagementProcessor(
                 await GetMaintenanceResultAsync(task, ct),
                 await GetMaintenancePruneResultAsync(task, ct),
                 await GetGroceryExtraRolloverResultAsync(task, ct),
+                await GetDuplicateSweepResultAsync(task, ct),
                 ct),
             _ => throw new NotSupportedException($"Processor {ProcessorName} is not supported by ManagementProcessor.")
         };
@@ -188,5 +190,18 @@ public class ManagementProcessor(
         return string.IsNullOrWhiteSpace(rolloverTask?.Result)
             ? null
             : JsonSerializer.Deserialize<GroceryExtraRolloverResult>(rolloverTask.Result, JsonDefaults.CamelCase);
+    }
+
+    private async Task<DuplicateLibrarySweepResult?> GetDuplicateSweepResultAsync(WorkflowTask task, CancellationToken ct)
+    {
+        var sweepTask = await db.WorkflowTasks
+            .AsNoTracking()
+            .Where(t => t.InstanceId == task.InstanceId && t.ProcessorName == "DetectDuplicateRecipes" && t.Result != null)
+            .OrderByDescending(t => t.UpdatedAt)
+            .FirstOrDefaultAsync(ct);
+
+        return string.IsNullOrWhiteSpace(sweepTask?.Result)
+            ? null
+            : JsonSerializer.Deserialize<DuplicateLibrarySweepResult>(sweepTask.Result, JsonDefaults.CamelCase);
     }
 }

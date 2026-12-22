@@ -129,7 +129,7 @@ public sealed class RecipeImportReportConfiguration : IEntityTypeConfiguration<R
                 "reasons <@ ARRAY['ingredients', 'steps', 'duplicate']::text[] AND cardinality(reasons) = (CASE WHEN reasons @> ARRAY['ingredients']::text[] THEN 1 ELSE 0 END + CASE WHEN reasons @> ARRAY['steps']::text[] THEN 1 ELSE 0 END + CASE WHEN reasons @> ARRAY['duplicate']::text[] THEN 1 ELSE 0 END)");
             table.HasCheckConstraint(
                 "CK_recipe_import_reports_status",
-                "status IN ('reported', 'reimporting', 'reimport_failed', 'ready_to_review')");
+                "status IN ('reported', 'reimporting', 'reimport_failed', 'ready_to_review', 'duplicate_detected')");
         });
     }
 
@@ -139,6 +139,7 @@ public sealed class RecipeImportReportConfiguration : IEntityTypeConfiguration<R
         RecipeImportReportStatus.Reimporting => "reimporting",
         RecipeImportReportStatus.ReimportFailed => "reimport_failed",
         RecipeImportReportStatus.ReadyToReview => "ready_to_review",
+        RecipeImportReportStatus.DuplicateDetected => "duplicate_detected",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
     };
 
@@ -148,6 +149,7 @@ public sealed class RecipeImportReportConfiguration : IEntityTypeConfiguration<R
         "reimporting" => RecipeImportReportStatus.Reimporting,
         "reimport_failed" => RecipeImportReportStatus.ReimportFailed,
         "ready_to_review" => RecipeImportReportStatus.ReadyToReview,
+        "duplicate_detected" => RecipeImportReportStatus.DuplicateDetected,
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
     };
 }

@@ -35,6 +35,10 @@ tasks:
     processor: RolloverGroceryExtras
     payload: {}
 
+  - name: detect-duplicates
+    processor: DetectDuplicateRecipes
+    payload: {}
+
   - name: reconcile-search
     processor: StartWorkflow
     payload:
@@ -65,6 +69,7 @@ tasks:
       - reconcile-search
       - reconcile-recipe-rotation
       - materialize-recipe-search-filters
+      - detect-duplicates
     payload: {}
 
   - name: reschedule

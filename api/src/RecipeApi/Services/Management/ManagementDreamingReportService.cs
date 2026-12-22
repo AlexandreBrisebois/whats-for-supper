@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.ImportReports;
 
 namespace RecipeApi.Services.Management;
 
@@ -19,6 +20,7 @@ internal sealed class ManagementDreamingReportService(
         MaintenanceCommandBatchResult? maintenanceResult = null,
         MaintenanceCommandPruneResult? maintenancePruneResult = null,
         GroceryExtraRolloverResult? groceryExtraRolloverResult = null,
+        DuplicateLibrarySweepResult? duplicateSweepResult = null,
         CancellationToken ct = default)
     {
         pruneResult ??= new WorkflowPruneResult(0, 0);
@@ -69,6 +71,7 @@ internal sealed class ManagementDreamingReportService(
             maintenanceResult,
             maintenancePruneResult,
             groceryExtraRolloverResult,
+            duplicateSweepResult,
             pendingMaintenanceCommands,
             latestBackup,
             recentFailures,
@@ -90,6 +93,7 @@ internal sealed class ManagementDreamingReportService(
         MaintenanceCommandBatchResult maintenanceResult,
         MaintenanceCommandPruneResult maintenancePruneResult,
         GroceryExtraRolloverResult? groceryExtraRolloverResult,
+        DuplicateLibrarySweepResult? duplicateSweepResult,
         List<MaintenanceCommand> pendingMaintenanceCommands,
         WorkflowInstance? latestBackup,
         List<WorkflowInstance> recentFailures,
@@ -115,6 +119,9 @@ internal sealed class ManagementDreamingReportService(
             { Succeeded: false } => $"- Grocery-extra rollover: failed (not completed); code={groceryExtraRolloverResult.FailureCode ?? "Unknown"}",
             _ => $"- Grocery-extra rollover: {groceryExtraRolloverResult.Created} occurrence(s) created through {groceryExtraRolloverResult.ThroughWeek:yyyy-MM-dd}"
         });
+        report.AppendLine(duplicateSweepResult is null
+            ? "- Duplicate recipe sweep: no completed result"
+            : $"- Duplicate recipe sweep: checked {duplicateSweepResult.CandidatePairsChecked} candidate pair(s), newly flagged {duplicateSweepResult.NewlyFlagged}, total open duplicate flags {duplicateSweepResult.TotalOpenDuplicateReports}");
         report.AppendLine($"- Failed workflows in last 24h: {recentFailures.Count}");
         report.AppendLine($"- Stuck workflows: {stuckWorkflows.Count}");
         report.AppendLine();

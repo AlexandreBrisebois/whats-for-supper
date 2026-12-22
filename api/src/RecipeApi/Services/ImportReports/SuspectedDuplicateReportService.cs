@@ -98,4 +98,21 @@ public sealed class SuspectedDuplicateReportService
         var match = await DuplicateRecipeDetector.FindBestMatchAsync(_db, recipe, ct);
         return match?.RecipeId;
     }
+
+    internal async Task RecordDismissalIfDuplicateCounterpartActiveAsync(
+        Recipe recipe,
+        RecipeImportReport report,
+        CancellationToken ct = default)
+    {
+        var counterpartId = await ResolveSuspectedDuplicateIdAsync(recipe, report, ct);
+        if (counterpartId is not Guid matchId)
+            return;
+
+        await DuplicateReviewDismissalStore.RecordDismissalIfCounterpartActiveAsync(
+            _db,
+            recipe.Id,
+            matchId,
+            _clock.UtcNow,
+            ct);
+    }
 }

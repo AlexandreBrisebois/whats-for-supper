@@ -133,7 +133,12 @@ public static class RecipeSearchRanking
             Notes = recipe.Notes,
             Reasons = candidate.Reasons,
             ImportIssueStatus = reportStatuses.TryGetValue(recipe.Id, out var status)
-                ? status == RecipeImportReportStatus.ReadyToReview ? "readyToReview" : "reported"
+                ? status switch
+                {
+                    RecipeImportReportStatus.ReadyToReview => "readyToReview",
+                    RecipeImportReportStatus.DuplicateDetected => "duplicateDetected",
+                    _ => "reported"
+                }
                 : null,
             IsPromotionEligible = isPromotionEligible
         };

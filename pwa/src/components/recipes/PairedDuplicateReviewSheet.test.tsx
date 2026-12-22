@@ -144,4 +144,42 @@ describe('PairedDuplicateReviewSheet', () => {
       expect(onExistingMovedToBin).toHaveBeenCalled();
     });
   });
+
+  it('uses background-check labels when importIssue.status is duplicateDetected', async () => {
+    const backgroundRecipe = {
+      ...newRecipe,
+      importIssue: {
+        reasons: ['duplicate' as const],
+        note: null,
+        status: 'duplicateDetected' as const,
+        isReimporting: false,
+        reimportFailureMessage: null,
+        reimportFailureImportId: null,
+        suspectedDuplicateRecipeId: existingRecipe.id,
+      },
+    };
+
+    render(
+      <PairedDuplicateReviewSheet
+        open
+        newRecipe={backgroundRecipe}
+        existingRecipeId={existingRecipe.id}
+        onClose={vi.fn()}
+        onKeepBothComplete={vi.fn()}
+        onNewMovedToBin={vi.fn()}
+        onExistingMovedToBin={vi.fn()}
+      />
+    );
+
+    await screen.findByText('Classic Carbonara');
+    expect(screen.getByText(/Found during a library check/i)).toBeInTheDocument();
+    expect(screen.getByText('Newer recipe')).toBeInTheDocument();
+    expect(screen.getByText('Older recipe')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Keep older · move newer to Bin/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Keep newer · move older to Bin/i })
+    ).toBeInTheDocument();
+  });
 });

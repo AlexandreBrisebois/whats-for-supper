@@ -48,5 +48,18 @@ CREATE TABLE IF NOT EXISTS recipe_import_reports (
         AND cardinality(array_positions(reasons, 'steps'::text)) <= 1
         AND cardinality(array_positions(reasons, 'duplicate'::text)) <= 1
     ),
-    CONSTRAINT recipe_import_reports_status_check CHECK (status IN ('reported', 'reimporting', 'reimport_failed', 'ready_to_review'))
+    CONSTRAINT recipe_import_reports_status_check CHECK (status IN ('reported', 'reimporting', 'reimport_failed', 'ready_to_review', 'duplicate_detected'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_recipes_name_trgm
+    ON recipes
+    USING gin (lower(name) gin_trgm_ops)
+    WHERE is_ready = true AND deleted_at IS NULL AND name IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS duplicate_review_dismissals (
+    recipe_a_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    recipe_b_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    dismissed_at timestamptz DEFAULT now() NOT NULL,
+    PRIMARY KEY (recipe_a_id, recipe_b_id),
+    CONSTRAINT "CK_duplicate_review_dismissals_order" CHECK (recipe_a_id < recipe_b_id)
 );

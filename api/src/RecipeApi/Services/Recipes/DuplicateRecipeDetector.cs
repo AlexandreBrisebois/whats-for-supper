@@ -52,17 +52,16 @@ public sealed class DuplicateRecipeDetector
 
         foreach (var candidate in candidates)
         {
-            var candidateIngredientLines = RecipeMapper.GetUnscaledIngredientLines(new Recipe
-            {
-                Id = candidate.Id,
-                StructuredContent = candidate.StructuredContent,
-                RawMetadata = candidate.RawMetadata
-            });
-            var match = EvaluateCandidate(
+            var match = EvaluateCandidateLazy(
                 candidate.Id,
                 candidate.SourceUrl,
                 candidate.Name,
-                candidateIngredientLines,
+                () => RecipeMapper.GetUnscaledIngredientLines(new Recipe
+                {
+                    Id = candidate.Id,
+                    StructuredContent = candidate.StructuredContent,
+                    RawMetadata = candidate.RawMetadata
+                }),
                 targetUrl,
                 targetTitle,
                 targetTitleTokens,
@@ -84,11 +83,75 @@ public sealed class DuplicateRecipeDetector
         return best;
     }
 
+    internal static DuplicateRecipeMatch? EvaluatePair(Recipe target, Recipe candidate)
+    {
+        var targetUrl = NormalizeUrl(target.SourceUrl);
+        var targetTitle = RecipeSearchDocumentBuilder.Normalize(target.Name);
+        if (targetUrl is null && targetTitle is null)
+            return null;
+
+        var targetTitleTokens = Tokenize(targetTitle);
+        HashSet<string>? lazyTargetIngredients = null;
+
+        if (targetUrl is not null)
+        {
+            var candidateUrl = NormalizeUrl(candidate.SourceUrl);
+            if (candidateUrl is not null && string.Equals(targetUrl, candidateUrl, StringComparison.Ordinal))
+                return new DuplicateRecipeMatch(candidate.Id, "url", UrlMatchScore);
+        }
+
+        var candidateTitle = RecipeSearchDocumentBuilder.Normalize(candidate.Name);
+        if (targetTitle is not null && candidateTitle is not null)
+        {
+            if (string.Equals(targetTitle, candidateTitle, StringComparison.Ordinal))
+                return new DuplicateRecipeMatch(candidate.Id, "exact_title", ExactTitleMatchScore);
+
+            if (targetTitleTokens.Count > 0)
+            {
+                var candidateTitleTokens = Tokenize(candidateTitle);
+                var titleJaccard = Jaccard(targetTitleTokens, candidateTitleTokens);
+                if (titleJaccard >= MinTitleJaccard)
+                {
+                    lazyTargetIngredients ??= NormalizeIngredients(RecipeMapper.GetUnscaledIngredientLines(target));
+                    if (lazyTargetIngredients.Count > 0)
+                    {
+                        var candidateIngredients = NormalizeIngredients(RecipeMapper.GetUnscaledIngredientLines(candidate));
+                        var ingredientJaccard = Jaccard(lazyTargetIngredients, candidateIngredients);
+                        var combined = 0.5 * titleJaccard + 0.5 * ingredientJaccard;
+                        if (ingredientJaccard >= MinIngredientJaccard && combined >= MinCombinedOverlapScore)
+                            return new DuplicateRecipeMatch(candidate.Id, "title_ingredients", combined);
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     internal static DuplicateRecipeMatch? EvaluateCandidate(
         Guid candidateId,
         string? candidateSourceUrl,
         string? candidateName,
         IEnumerable<string> candidateIngredientLines,
+        string? targetUrl,
+        string? targetTitle,
+        HashSet<string> targetTitleTokens,
+        HashSet<string> targetIngredients) =>
+        EvaluateCandidateLazy(
+            candidateId,
+            candidateSourceUrl,
+            candidateName,
+            () => candidateIngredientLines,
+            targetUrl,
+            targetTitle,
+            targetTitleTokens,
+            targetIngredients);
+
+    private static DuplicateRecipeMatch? EvaluateCandidateLazy(
+        Guid candidateId,
+        string? candidateSourceUrl,
+        string? candidateName,
+        Func<IEnumerable<string>> getCandidateIngredientLines,
         string? targetUrl,
         string? targetTitle,
         HashSet<string> targetTitleTokens,
@@ -113,7 +176,7 @@ public sealed class DuplicateRecipeDetector
                 var titleJaccard = Jaccard(targetTitleTokens, candidateTitleTokens);
                 if (titleJaccard >= MinTitleJaccard)
                 {
-                    var candidateIngredients = NormalizeIngredients(candidateIngredientLines);
+                    var candidateIngredients = NormalizeIngredients(getCandidateIngredientLines());
                     var ingredientJaccard = Jaccard(targetIngredients, candidateIngredients);
                     var combined = 0.5 * titleJaccard + 0.5 * ingredientJaccard;
                     if (ingredientJaccard >= MinIngredientJaccard && combined >= MinCombinedOverlapScore)

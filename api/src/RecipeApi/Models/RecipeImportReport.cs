@@ -8,7 +8,8 @@ public enum RecipeImportReportStatus
     Reported,
     Reimporting,
     ReimportFailed,
-    ReadyToReview
+    ReadyToReview,
+    DuplicateDetected
 }
 
 [Table("recipe_import_reports")]

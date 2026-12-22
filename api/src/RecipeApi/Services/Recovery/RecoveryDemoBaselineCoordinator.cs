@@ -26,6 +26,7 @@ internal static class RecoveryDemoBaselineCoordinator
         ["family_settings"] = "restore-declared-keys",
         ["ingredient_categories"] = "restore",
         ["recipe_import_reports"] = "clear",
+        ["duplicate_review_dismissals"] = "clear",
         ["recipe_repair_intents"] = "clear",
         ["workflow_child_intents"] = "retain-original-commands",
         ["workflow_reset_intents"] = "retain-original-commands",
@@ -55,7 +56,7 @@ internal static class RecoveryDemoBaselineCoordinator
         ["hosting_guest_tokens"] = "clear",
         ["hosting_mutation_outcomes"] = "clear"
     };
-    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
+    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "duplicate_review_dismissals", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
 
     internal static string ResolveDemoBaselineRoot(DataRootResolver data, RecipesRootResolver recipes)
     {
@@ -301,7 +302,7 @@ internal static class RecoveryDemoBaselineCoordinator
             foreach (var task in instance.Tasks)
             {
                 if (task.ProcessorName is "PruneWorkflows" or "ProcessMaintenanceCommands" or "PruneMaintenanceCommands"
-                    or "FinalizeOverdueMeals" or "CloseExpiredVoting" or "RolloverGroceryExtras" or "ReconcileRecipeRotation"
+                    or "FinalizeOverdueMeals" or "CloseExpiredVoting" or "RolloverGroceryExtras" or "DetectDuplicateRecipes" or "ReconcileRecipeRotation"
                     or "MaterializeRecipeSearchFilters" or "GenerateDreamingReport") continue;
                 if (task.ProcessorName != "StartWorkflow") return false;
                 using var payload = JsonDocument.Parse(task.Payload ?? "{}");

@@ -16,9 +16,12 @@ public static class RecipeImportReportMapper
             {
                 Reasons = report.Reasons,
                 Note = report.Note,
-                Status = report.Status == RecipeImportReportStatus.ReadyToReview
-                    ? "readyToReview"
-                    : "reported",
+                Status = report.Status switch
+                {
+                    RecipeImportReportStatus.ReadyToReview => "readyToReview",
+                    RecipeImportReportStatus.DuplicateDetected => "duplicateDetected",
+                    _ => "reported"
+                },
                 IsReimporting = report.Status == RecipeImportReportStatus.Reimporting,
                 ReimportFailureMessage = report.Status == RecipeImportReportStatus.ReimportFailed
                     ? "We couldn’t re-import this recipe. Your report is saved. Add or change a detail, then Save to try again."

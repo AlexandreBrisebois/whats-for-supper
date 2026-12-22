@@ -242,6 +242,7 @@ public class RecipeImportReportService
             }
             if (report is not null)
             {
+                await _duplicateReports.RecordDismissalIfDuplicateCounterpartActiveAsync(recipe, report);
                 _db.RecipeImportReports.Remove(report);
                 await _db.SaveChangesAsync();
             }

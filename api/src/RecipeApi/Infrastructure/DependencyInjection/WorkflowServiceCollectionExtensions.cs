@@ -3,6 +3,7 @@ using RecipeApi.Data;
 using RecipeApi.Services;
 using RecipeApi.Services.Agents;
 using RecipeApi.Services.Categorization;
+using RecipeApi.Services.ImportReports;
 using RecipeApi.Services.Processors;
 using RecipeApi.Services.Recipes;
 using RecipeApi.Services.Workflow;
@@ -87,6 +88,8 @@ public static class WorkflowServiceCollectionExtensions
         services.AddScoped<IWorkflowProcessor, CloseExpiredVotingProcessor>();
         services.AddScoped<IWorkflowProcessor, ReconcileRecipeRotationProcessor>();
         services.AddScoped<IWorkflowProcessor, MaterializeRecipeSearchFiltersProcessor>();
+        services.AddScoped<DuplicateLibrarySweepService>();
+        services.AddScoped<IWorkflowProcessor, DetectDuplicateRecipesProcessor>();
         services.AddScoped<IWorkflowProcessor, RolloverGroceryExtrasProcessor>();
         services.AddScoped<IWorkflowProcessor, CompleteRecipeImportReportProcessor>();
         services.AddScoped<IWorkflowProcessor, QueueRecipeSearchIndexProcessor>();

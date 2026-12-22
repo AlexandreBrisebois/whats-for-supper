@@ -1,5 +1,6 @@
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
+using RecipeApi.Services.ImportReports;
 
 namespace RecipeApi.Services.Management;
 
@@ -30,11 +31,13 @@ public sealed class ManagementMaintenanceCoordinator(
         MaintenanceCommandBatchResult? maintenanceResult = null,
         MaintenanceCommandPruneResult? maintenancePruneResult = null,
         GroceryExtraRolloverResult? groceryExtraRolloverResult = null,
+        DuplicateLibrarySweepResult? duplicateSweepResult = null,
         CancellationToken ct = default) =>
         _dreamingReport.GenerateDreamingReportAsync(
             pruneResult,
             maintenanceResult,
             maintenancePruneResult,
             groceryExtraRolloverResult,
+            duplicateSweepResult,
             ct);
 }

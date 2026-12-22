@@ -20,6 +20,7 @@ public class RecipeDbContext(DbContextOptions<RecipeDbContext> options) : DbCont
     public DbSet<WorkflowLaunchIntent> WorkflowLaunchIntents => Set<WorkflowLaunchIntent>();
     public DbSet<RecipeRepairIntent> RecipeRepairIntents => Set<RecipeRepairIntent>();
     public DbSet<RecipeImportReport> RecipeImportReports => Set<RecipeImportReport>();
+    public DbSet<DuplicateReviewDismissal> DuplicateReviewDismissals => Set<DuplicateReviewDismissal>();
     public DbSet<WorkflowInstance> WorkflowInstances => Set<WorkflowInstance>();
     public DbSet<WorkflowTask> WorkflowTasks => Set<WorkflowTask>();
     public DbSet<RecipeVote> RecipeVotes => Set<RecipeVote>();

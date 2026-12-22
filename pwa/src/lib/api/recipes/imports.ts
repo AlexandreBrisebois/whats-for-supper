@@ -74,7 +74,7 @@ function classifyIssueSubmission(value: unknown, submittedId: string): IssueResu
     detail.finishedDishIndex < -1 ||
     !record(issue) ||
     typeof issue.status !== 'string' ||
-    !['reported', 'readyToReview'].includes(issue.status) ||
+    !['reported', 'readyToReview', 'duplicateDetected'].includes(issue.status) ||
     !Array.isArray(issue.reasons) ||
     issue.reasons.length === 0 ||
     !issue.reasons.every(

@@ -11861,7 +11861,7 @@ export interface RecipeImportIssueDto extends AdditionalDataHolder, Parsable {
    */
   reimportFailureMessage?: string | null;
   /**
-   * readyToReview means human attention is needed, including a system-flagged content validation issue; it does not by itself certify re-import completion. System flags carry an explanatory note without launching repair on creation or unchanged Save; eligible changed human comments retain automatic correction semantics.
+   * readyToReview means human attention is needed, including a system-flagged content validation issue; it does not by itself certify re-import completion. duplicateDetected means a suspected duplicate was found by background library maintenance (dreaming) rather than linked to a recent import. System flags carry an explanatory note without launching repair on creation or unchanged Save; eligible changed human comments retain automatic correction semantics.
    */
   status?: RecipeImportIssueStatus | null;
   /**
@@ -19508,11 +19508,12 @@ export const RecipeImportIssueReasonObject = {
   Duplicate: 'duplicate',
 } as const;
 /**
- * readyToReview means human attention is needed, including a system-flagged content validation issue; it does not by itself certify re-import completion. System flags carry an explanatory note without launching repair on creation or unchanged Save; eligible changed human comments retain automatic correction semantics.
+ * readyToReview means human attention is needed, including a system-flagged content validation issue; it does not by itself certify re-import completion. duplicateDetected means a suspected duplicate was found by background library maintenance (dreaming) rather than linked to a recent import. System flags carry an explanatory note without launching repair on creation or unchanged Save; eligible changed human comments retain automatic correction semantics.
  */
 export const RecipeImportIssueStatusObject = {
   Reported: 'reported',
   ReadyToReview: 'readyToReview',
+  DuplicateDetected: 'duplicateDetected',
 } as const;
 export const RecipeIngredientFacts_scalingObject = {
   Proportional: 'proportional',

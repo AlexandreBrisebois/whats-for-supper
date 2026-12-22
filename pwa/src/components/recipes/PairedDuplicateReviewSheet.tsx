@@ -47,6 +47,7 @@ function PairedDuplicateReviewSheetContent({
   const [actionError, setActionError] = useState<string | null>(null);
   const [existingDeletedNeedsResolve, setExistingDeletedNeedsResolve] = useState(false);
 
+  const isBackgroundDetected = newRecipe.importIssue?.status === 'duplicateDetected';
   const isBusy = pendingAction !== null;
   const { panelRef, onKeyDown } = useDialogFocus(() => {
     if (!isBusy) onClose();
@@ -253,11 +254,17 @@ function PairedDuplicateReviewSheetContent({
               {t('recipes.duplicateReview.title', 'Possible duplicate', locale)}
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              {t(
-                'recipes.duplicateReview.subtitle',
-                'Compare both recipes and choose what stays in your cookbook. Moved recipes stay recoverable in Recycle Bin.',
-                locale
-              )}
+              {isBackgroundDetected
+                ? t(
+                    'recipes.duplicateReview.detectedSubtitle',
+                    'Found during a library check — not linked to a recent import. Compare both recipes and choose what stays in your cookbook. Moved recipes stay recoverable in Recycle Bin.',
+                    locale
+                  )
+                : t(
+                    'recipes.duplicateReview.subtitle',
+                    'Compare both recipes and choose what stays in your cookbook. Moved recipes stay recoverable in Recycle Bin.',
+                    locale
+                  )}
             </p>
           </div>
           <button
@@ -274,12 +281,16 @@ function PairedDuplicateReviewSheetContent({
 
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {renderRecipeCard(
-            t('recipes.duplicateReview.newImportLabel', 'New import', locale),
+            isBackgroundDetected
+              ? t('recipes.duplicateReview.newerRecipeLabel', 'Newer recipe', locale)
+              : t('recipes.duplicateReview.newImportLabel', 'New import', locale),
             newRecipe,
             'duplicate-card-new'
           )}
           {renderRecipeCard(
-            t('recipes.duplicateReview.existingLabel', 'Existing in library', locale),
+            isBackgroundDetected
+              ? t('recipes.duplicateReview.olderRecipeLabel', 'Older recipe', locale)
+              : t('recipes.duplicateReview.existingLabel', 'Existing in library', locale),
             existingRecipe,
             'duplicate-card-existing',
             loadingExisting
@@ -329,7 +340,13 @@ function PairedDuplicateReviewSheetContent({
           >
             <Trash2 size={16} aria-hidden="true" />
             <span>
-              {t('recipes.duplicateReview.keepExisting', 'Keep existing · move new to Bin', locale)}
+              {isBackgroundDetected
+                ? t('recipes.duplicateReview.keepOlder', 'Keep older · move newer to Bin', locale)
+                : t(
+                    'recipes.duplicateReview.keepExisting',
+                    'Keep existing · move new to Bin',
+                    locale
+                  )}
             </span>
           </Button>
           <Button
@@ -342,7 +359,9 @@ function PairedDuplicateReviewSheetContent({
           >
             <Trash2 size={16} aria-hidden="true" />
             <span>
-              {t('recipes.duplicateReview.keepNew', 'Keep new · move existing to Bin', locale)}
+              {isBackgroundDetected
+                ? t('recipes.duplicateReview.keepNewer', 'Keep newer · move older to Bin', locale)
+                : t('recipes.duplicateReview.keepNew', 'Keep new · move existing to Bin', locale)}
             </span>
           </Button>
         </div>

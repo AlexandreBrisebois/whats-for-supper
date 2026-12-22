@@ -1,4 +1,5 @@
 using RecipeApi.Models;
+using RecipeApi.Services.ImportReports;
 using RecipeApi.Services.Management;
 
 namespace RecipeApi.Services;
@@ -64,12 +65,14 @@ public class ManagementService(
         MaintenanceCommandBatchResult? maintenanceResult = null,
         MaintenanceCommandPruneResult? maintenancePruneResult = null,
         GroceryExtraRolloverResult? groceryExtraRolloverResult = null,
+        DuplicateLibrarySweepResult? duplicateSweepResult = null,
         CancellationToken ct = default) =>
         maintenance.GenerateDreamingReportAsync(
             pruneResult,
             maintenanceResult,
             maintenancePruneResult,
             groceryExtraRolloverResult,
+            duplicateSweepResult,
             ct);
 
     public Task<SeedResult> RestoreAsync(CancellationToken ct = default) =>
