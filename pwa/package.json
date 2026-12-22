@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "@microsoft/kiota-abstractions": "^1.0.0-preview.115",
-    "@microsoft/kiota-http-fetchlibrary": "^1.0.0-preview.115",
+    "@microsoft/kiota-http-fetchlibrary": "^1.0.0-preview.117",
     "@microsoft/kiota-serialization-form": "^1.0.0-preview.115",
     "@microsoft/kiota-serialization-json": "^1.0.0-preview.115",
     "@microsoft/kiota-serialization-multipart": "^1.0.0-preview.115",
