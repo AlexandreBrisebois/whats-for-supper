@@ -33,7 +33,7 @@ import {
  */
 export interface BackfillSearchRequestBuilder extends BaseRequestBuilder<BackfillSearchRequestBuilder> {
   /**
-   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary.
+   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<ManagementBackfillSearchAcceptedResponse>}
@@ -46,7 +46,7 @@ export interface BackfillSearchRequestBuilder extends BaseRequestBuilder<Backfil
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<ManagementBackfillSearchAcceptedResponse | undefined>;
   /**
-   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary.
+   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}

@@ -29,6 +29,9 @@ export function SearchIndexSection() {
   const [queuedNotice, setQueuedNotice] = useState(false);
   const [actionError, setActionError] = useState(false);
 
+  const isIndexing = (status?.activeIndexingJobs ?? 0) > 0;
+  const isBusy = submitting !== null || isIndexing;
+
   const refreshStatus = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
@@ -36,6 +39,9 @@ export function SearchIndexSection() {
       const next = await getSearchIndexStatus();
       writeSettingsStatusCache(SEARCH_INDEX_CACHE_KEY, next);
       setStatus(next);
+      if (next.activeIndexingJobs === 0) {
+        setQueuedNotice(false);
+      }
     } catch {
       setLoadError(true);
     } finally {
@@ -48,7 +54,12 @@ export function SearchIndexSection() {
     getSearchIndexStatus()
       .then((next) => {
         writeSettingsStatusCache(SEARCH_INDEX_CACHE_KEY, next);
-        if (active) setStatus(next);
+        if (active) {
+          setStatus(next);
+          if (next.activeIndexingJobs === 0) {
+            setQueuedNotice(false);
+          }
+        }
       })
       .catch(() => {
         if (active) setLoadError(true);
@@ -61,7 +72,30 @@ export function SearchIndexSection() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isIndexing) return;
+    let active = true;
+    const interval = setInterval(() => {
+      getSearchIndexStatus()
+        .then((next) => {
+          writeSettingsStatusCache(SEARCH_INDEX_CACHE_KEY, next);
+          if (active) {
+            setStatus(next);
+            if (next.activeIndexingJobs === 0) {
+              setQueuedNotice(false);
+            }
+          }
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [isIndexing]);
+
   const handleTriggerBackfill = async (force: boolean) => {
+    if (isBusy) return;
     setSubmitting(force ? 'full' : 'missing');
     setActionError(false);
     setQueuedNotice(false);
@@ -191,27 +225,30 @@ export function SearchIndexSection() {
               <div className="mt-4 flex flex-col gap-3">
                 <Button
                   type="button"
-                  variant="primary"
+                  variant={isBusy ? 'secondary' : 'primary'}
                   size="md"
                   data-testid="search-index-missing-btn"
-                  disabled={submitting !== null}
+                  disabled={isBusy}
+                  aria-busy={isBusy}
                   className="w-full gap-2 px-4 text-sm"
                   onClick={() => void handleTriggerBackfill(false)}
                 >
                   <RefreshCw
                     size={16}
                     aria-hidden="true"
-                    className={submitting === 'missing' ? 'animate-spin shrink-0' : 'shrink-0'}
+                    className={isBusy ? 'animate-spin shrink-0' : 'shrink-0'}
                   />
                   <span>
-                    {tWithVars(
-                      'searchIndex.indexMissingCount',
-                      'Index missing recipes ({{count}})',
-                      {
-                        count: actionableCount,
-                      },
-                      locale
-                    )}
+                    {isBusy
+                      ? t('searchIndex.refreshingInBackground', 'Refreshing in background…', locale)
+                      : tWithVars(
+                          'searchIndex.indexMissingCount',
+                          'Index missing recipes ({{count}})',
+                          {
+                            count: actionableCount,
+                          },
+                          locale
+                        )}
                   </span>
                 </Button>
               </div>
@@ -226,13 +263,17 @@ export function SearchIndexSection() {
             </>
           )}
 
-          {queuedNotice && (
+          {(isIndexing || queuedNotice) && (
             <p
               role="status"
               data-testid="search-index-queued"
               className="mt-3 rounded-2xl border border-garden-line bg-sage-50 px-4 py-3 text-xs font-bold text-garden-ink"
             >
-              {t('searchIndex.queued', 'Reindexing in background… (updates live)', locale)}
+              {t(
+                'searchIndex.queued',
+                'Refreshing search in background — no need to start it again.',
+                locale
+              )}
             </p>
           )}
 

@@ -6388,6 +6388,9 @@ export function deserializeIntoManagementBackfillSearchAcceptedResponse(
     message: (n) => {
       managementBackfillSearchAcceptedResponse.message = n.getStringValue();
     },
+    queued: (n) => {
+      managementBackfillSearchAcceptedResponse.queued = n.getBooleanValue();
+    },
   };
 }
 /**
@@ -11075,6 +11078,10 @@ export interface ManagementBackfillSearchAcceptedResponse extends AdditionalData
    * The message property
    */
   message?: string | null;
+  /**
+   * The queued property
+   */
+  queued?: boolean | null;
 }
 export interface ManagementBackfillSearchRequest extends AdditionalDataHolder, Parsable {
   /**
@@ -15472,6 +15479,7 @@ export function serializeManagementBackfillSearchAcceptedResponse(
     return;
   }
   writer.writeStringValue('message', managementBackfillSearchAcceptedResponse.message);
+  writer.writeBooleanValue('queued', managementBackfillSearchAcceptedResponse.queued);
   writer.writeAdditionalData(managementBackfillSearchAcceptedResponse.additionalData);
 }
 /**

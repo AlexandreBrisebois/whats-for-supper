@@ -86,8 +86,11 @@
     "duplicateReview": {
       "title": "Doublon possible",
       "subtitle": "Comparez les deux recettes et choisissez ce qui reste dans votre livre. Les recettes déplacées restent récupérables dans la corbeille.",
+      "detectedSubtitle": "Trouvé lors d’une vérification de la bibliothèque — sans lien avec un import récent. Comparez les deux recettes et choisissez ce que vous gardez. Les recettes déplacées restent récupérables dans la corbeille.",
       "newImportLabel": "Nouvel import",
       "existingLabel": "Déjà dans le livre",
+      "newerRecipeLabel": "Recette plus récente",
+      "olderRecipeLabel": "Recette plus ancienne",
       "ingredientCount": "{{count}} ingrédients",
       "preview": "Aperçu de la recette",
       "existingUnavailable": "Impossible de charger la recette existante.",
@@ -97,6 +100,8 @@
       "keepBoth": "Garder les deux recettes",
       "keepExisting": "Garder l’existante · déplacer la nouvelle vers la corbeille",
       "keepNew": "Garder la nouvelle · déplacer l’existante vers la corbeille",
+      "keepOlder": "Garder la plus ancienne · mettre la plus récente à la corbeille",
+      "keepNewer": "Garder la plus récente · mettre la plus ancienne à la corbeille",
       "editIssueDetails": "Modifier le signalement"
     },
     "importIssue": {
@@ -348,8 +353,9 @@
     "allIndexed": "Tout est prêt pour la recherche",
     "demoModeNote": "Le mode démo garde la recherche par mots-clés active sans correspondance IA externe.",
     "indexMissingCount": "Actualiser les recettes manquantes ({{count}})",
+    "refreshingInBackground": "Actualisation en cours…",
     "backgroundHint": "La recherche par mots-clés reste active pendant l’actualisation en arrière-plan.",
-    "queued": "Actualisation en arrière-plan… (mise à jour en direct)",
+    "queued": "Actualisation en arrière-plan — inutile de relancer.",
     "triggerError": "Impossible de démarrer l’actualisation. La recherche par mots-clés fonctionne toujours ; réessayez."
   },
   "capturePace": {

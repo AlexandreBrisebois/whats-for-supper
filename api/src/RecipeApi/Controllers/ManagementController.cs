@@ -190,12 +190,17 @@ public class ManagementController(
             }
         }
 
+        if (await queries.HasActiveSearchReconciliationAsync(HttpContext.RequestAborted))
+        {
+            return Accepted(new { message = "Search index backfill is already running in the background.", queued = false });
+        }
+
         var parameters = force
             ? new Dictionary<string, string> { ["force"] = "true" }
             : new Dictionary<string, string>();
 
         await orchestrator.TriggerAsync("search-reconciliation", parameters);
-        return Accepted(new { message = "Search index backfill triggered in the background." });
+        return Accepted(new { message = "Search index backfill triggered in the background.", queued = true });
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]

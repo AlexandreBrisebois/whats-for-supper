@@ -43,6 +43,16 @@ export async function registerLibraryMaintenanceRoutes(ctx: MockCommonContext): 
     } catch {
       force = false;
     }
+    if (ctx.searchStatusState.activeIndexingJobs > 0) {
+      return ctx.fulfill(route, {
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Search index backfill is already running in the background.',
+          queued: false,
+        }),
+      });
+    }
     const delta = force
       ? ctx.searchStatusState.totalReadyRecipes
       : Math.max(
@@ -51,12 +61,15 @@ export async function registerLibraryMaintenanceRoutes(ctx: MockCommonContext): 
         );
     ctx.searchStatusState = {
       ...ctx.searchStatusState,
-      activeIndexingJobs: ctx.searchStatusState.activeIndexingJobs + delta,
+      activeIndexingJobs: ctx.searchStatusState.activeIndexingJobs + Math.max(1, delta),
     };
     await ctx.fulfill(route, {
       status: 202,
       contentType: 'application/json',
-      body: JSON.stringify({ message: 'Search index backfill triggered in the background.' }),
+      body: JSON.stringify({
+        message: 'Search index backfill triggered in the background.',
+        queued: true,
+      }),
     });
   });
 

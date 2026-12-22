@@ -1888,11 +1888,13 @@ components:
 
     ManagementBackfillSearchAcceptedResponse:
       type: object
-      required: [message]
+      required: [message, queued]
       properties:
         message:
           type: string
           example: Search index backfill triggered in the background.
+        queued:
+          type: boolean
 
     ManagementSearchStatusResponse:
       type: object
@@ -6044,7 +6046,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
       summary: Trigger a search index backfill
-      description: Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary.
+      description: Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
       requestBody:
         required: false
         content:

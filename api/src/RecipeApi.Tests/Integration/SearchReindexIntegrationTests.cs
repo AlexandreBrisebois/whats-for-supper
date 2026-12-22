@@ -72,6 +72,7 @@ public class SearchReindexIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("Search index backfill triggered in the background.", doc.RootElement.GetProperty("message").GetString());
+        Assert.True(doc.RootElement.GetProperty("queued").GetBoolean());
         Assert.False(doc.RootElement.TryGetProperty("taskId", out _));
 
         _factory.WorkflowOrchestratorMock.Verify(
@@ -80,6 +81,123 @@ public class SearchReindexIntegrationTests : IAsyncLifetime
                 It.Is<Dictionary<string, string>>(p => p.ContainsKey("force") && p["force"] == "true"),
                 null),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task BackfillSearch_WhenReconciliationAlreadyActive_ReturnsQueuedFalseWithoutRetriggering()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            db.WorkflowInstances.Add(new WorkflowInstance
+            {
+                Id = Guid.NewGuid(),
+                WorkflowId = "search-reconciliation",
+                Status = WorkflowStatus.Pending,
+                Parameters = "{}"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var response = await _client.PostAsJsonAsync("/api/management/backfill-search", new { force = false });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("Search index backfill is already running in the background.", doc.RootElement.GetProperty("message").GetString());
+        Assert.False(doc.RootElement.GetProperty("queued").GetBoolean());
+        Assert.False(doc.RootElement.TryGetProperty("taskId", out _));
+
+        _factory.WorkflowOrchestratorMock.Verify(
+            o => o.TriggerAsync("search-reconciliation", It.IsAny<Dictionary<string, string>>(), null),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task GetSearchStatus_CountsActiveReconciliationAndOpenEmbeddingBatchItems()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var recipeId = Guid.NewGuid();
+            db.Recipes.Add(new Recipe { Id = recipeId, IsReady = true, Name = "Batch Pasta" });
+
+            var embeddingsJob = new AiBatchJob
+            {
+                Id = Guid.NewGuid(),
+                JobKind = AiBatchJobKind.Embeddings,
+                CoalescingProfile = AiBatchCoalescingProfile.Bulk,
+                ModelId = "gemini-embedding-001",
+                Status = AiBatchJobStatus.Collecting,
+                FlushAfterUtc = DateTimeOffset.UtcNow.AddMinutes(10),
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+            var heroJob = new AiBatchJob
+            {
+                Id = Guid.NewGuid(),
+                JobKind = AiBatchJobKind.HeroImage,
+                CoalescingProfile = AiBatchCoalescingProfile.Bulk,
+                ModelId = "imagen-3",
+                Status = AiBatchJobStatus.Collecting,
+                FlushAfterUtc = DateTimeOffset.UtcNow.AddMinutes(10),
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+            db.AiBatchJobs.AddRange(embeddingsJob, heroJob);
+            db.AiBatchJobItems.AddRange(
+                new AiBatchJobItem
+                {
+                    Id = Guid.NewGuid(),
+                    BatchJobId = embeddingsJob.Id,
+                    RecipeId = recipeId,
+                    ItemKey = "item-queued",
+                    Status = AiBatchItemStatus.Queued,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                },
+                new AiBatchJobItem
+                {
+                    Id = Guid.NewGuid(),
+                    BatchJobId = embeddingsJob.Id,
+                    RecipeId = recipeId,
+                    ItemKey = "item-submitted",
+                    Status = AiBatchItemStatus.Submitted,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                },
+                new AiBatchJobItem
+                {
+                    Id = Guid.NewGuid(),
+                    BatchJobId = embeddingsJob.Id,
+                    RecipeId = recipeId,
+                    ItemKey = "item-succeeded",
+                    Status = AiBatchItemStatus.Succeeded,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                },
+                new AiBatchJobItem
+                {
+                    Id = Guid.NewGuid(),
+                    BatchJobId = heroJob.Id,
+                    RecipeId = recipeId,
+                    ItemKey = "hero-queued",
+                    Status = AiBatchItemStatus.Queued,
+                    CreatedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                });
+            db.WorkflowInstances.AddRange(
+                new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "index-recipe-search", Status = WorkflowStatus.Pending, Parameters = "{}" },
+                new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "search-reconciliation", Status = WorkflowStatus.Processing, Parameters = "{}" },
+                new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = "search-reconciliation", Status = WorkflowStatus.Completed, Parameters = "{}" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        var response = await _client.GetAsync("/api/management/search-status");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(4, doc.RootElement.GetProperty("activeIndexingJobs").GetInt32());
     }
 
     [Fact]

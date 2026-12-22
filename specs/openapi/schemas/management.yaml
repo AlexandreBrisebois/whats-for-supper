@@ -78,11 +78,13 @@
 
     ManagementBackfillSearchAcceptedResponse:
       type: object
-      required: [message]
+      required: [message, queued]
       properties:
         message:
           type: string
           example: Search index backfill triggered in the background.
+        queued:
+          type: boolean
 
     ManagementSearchStatusResponse:
       type: object

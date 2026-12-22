@@ -94,26 +94,7 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     await expect(portionsSection.getByText('Saved', { exact: true })).toHaveCount(0);
 
     await expect(searchSection).toContainText('142 of 145 searchable');
-    const missingReq = page.waitForRequest(
-      (req) =>
-        req.method() === 'POST' && new URL(req.url()).pathname === '/api/management/backfill-search'
-    );
-    await searchSection.getByTestId('search-index-missing-btn').click();
-    expect((await missingReq).postDataJSON()).toMatchObject({ force: false });
-    await expect(searchSection.getByRole('status')).toContainText(
-      'Refreshing search in background'
-    );
-
     await expect(searchSection.getByTestId('search-index-rebuild-btn')).toHaveCount(0);
-
-    expect((await page.getByTestId('settings-content').textContent()) ?? '').not.toContain('✓');
-
-    await page.route('**/api/management/backfill-search', async (route) =>
-      route.fulfill({ status: 500, json: { message: 'Backfill failed' } })
-    );
-    await searchSection.getByTestId('search-index-missing-btn').click();
-    await expect(searchSection.getByRole('alert')).toBeVisible();
-    await expect(searchSection.getByTestId('search-index-missing-btn')).toBeEnabled();
 
     for (const rootSelector of [
       '[data-testid="usual-portions-section"]',
@@ -133,6 +114,48 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     ]) {
       await assertCookbookVisualA11y(page, { rootSelector, contrastLevel: 'aaa' });
     }
+    await page.evaluate(() => {
+      delete document.documentElement.dataset.contrast;
+    });
+
+    await page.route(
+      '**/api/management/backfill-search',
+      async (route) => route.fulfill({ status: 500, json: { message: 'Backfill failed' } }),
+      { times: 1 }
+    );
+    await searchSection.getByTestId('search-index-missing-btn').click();
+    await expect(searchSection.getByRole('alert')).toBeVisible();
+    await expect(searchSection.getByTestId('search-index-missing-btn')).toBeEnabled();
+
+    const missingReq = page.waitForRequest(
+      (req) =>
+        req.method() === 'POST' && new URL(req.url()).pathname === '/api/management/backfill-search'
+    );
+    await searchSection.getByTestId('search-index-missing-btn').click();
+    expect((await missingReq).postDataJSON()).toMatchObject({ force: false });
+    await expect(searchSection.getByRole('status')).toContainText(
+      'Refreshing search in background'
+    );
+    await expect(searchSection.getByTestId('search-index-missing-btn')).toBeDisabled();
+    await expect(searchSection.getByTestId('search-index-missing-btn')).toContainText(
+      'Refreshing in background…'
+    );
+
+    expect((await page.getByTestId('settings-content').textContent()) ?? '').not.toContain('✓');
+
+    await assertCookbookVisualA11y(page, {
+      rootSelector: '[data-testid="search-index-section"]',
+      contrastLevel: 'aa',
+    });
+
+    await page.reload();
+    await expect(searchSection.getByTestId('search-index-missing-btn')).toBeDisabled();
+    await expect(searchSection.getByTestId('search-index-missing-btn')).toContainText(
+      'Refreshing in background…'
+    );
+    await expect(searchSection.getByRole('status')).toContainText(
+      'Refreshing search in background'
+    );
   });
 
   test('Discovery settings CTA navigates to /recipes?discoverableOnly=true with Discovery filter active', async ({

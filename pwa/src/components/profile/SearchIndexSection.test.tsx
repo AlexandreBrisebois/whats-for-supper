@@ -30,9 +30,10 @@ describe('SearchIndexSection', () => {
       activeIndexingJobs: 0,
       demoMode: false,
     });
-    triggerSearchBackfill
-      .mockReset()
-      .mockResolvedValue({ message: 'Search index backfill triggered in the background.' });
+    triggerSearchBackfill.mockReset().mockResolvedValue({
+      message: 'Search index backfill triggered in the background.',
+      queued: true,
+    });
   });
 
   it('displays searchable and enriched counts with plain wrapped breakdown and zero checkmarks', async () => {
@@ -44,7 +45,23 @@ describe('SearchIndexSection', () => {
     expect(container.textContent).not.toContain('✔');
   });
 
-  it('triggers missing-only backfill (force=false) in one tap and refreshes status', async () => {
+  it('triggers missing-only backfill (force=false), disables button, and refreshes status', async () => {
+    getSearchIndexStatus
+      .mockResolvedValueOnce({
+        totalReadyRecipes: 145,
+        searchableRecipes: 142,
+        enrichedRecipes: 139,
+        activeIndexingJobs: 0,
+        demoMode: false,
+      })
+      .mockResolvedValueOnce({
+        totalReadyRecipes: 145,
+        searchableRecipes: 142,
+        enrichedRecipes: 139,
+        activeIndexingJobs: 6,
+        demoMode: false,
+      });
+
     render(<SearchIndexSection />);
     const missingBtn = await screen.findByRole('button', { name: 'Index missing recipes (6)' });
     expect(missingBtn).toHaveClass('min-h-12');
@@ -53,10 +70,70 @@ describe('SearchIndexSection', () => {
     await waitFor(() => expect(triggerSearchBackfill).toHaveBeenCalledWith(false));
     await screen.findByRole('status');
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Reindexing in background… (updates live)'
+      'Refreshing search in background — no need to start it again.'
     );
     expect(screen.getByRole('status').textContent).not.toContain('✓');
+    expect(missingBtn).toBeDisabled();
+    expect(missingBtn).toHaveAttribute('aria-busy', 'true');
+    expect(missingBtn).toHaveTextContent('Refreshing in background…');
     expect(getSearchIndexStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders disabled in-progress state when activeIndexingJobs is already > 0 on load', async () => {
+    getSearchIndexStatus.mockResolvedValueOnce({
+      totalReadyRecipes: 145,
+      searchableRecipes: 142,
+      enrichedRecipes: 139,
+      activeIndexingJobs: 3,
+      demoMode: false,
+    });
+
+    render(<SearchIndexSection />);
+    const btn = await screen.findByTestId('search-index-missing-btn');
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('aria-busy', 'true');
+    expect(btn).toHaveTextContent('Refreshing in background…');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Refreshing search in background — no need to start it again.'
+    );
+  });
+
+  it('polls search status while activeIndexingJobs > 0 and re-enables when finished', async () => {
+    vi.useFakeTimers();
+    try {
+      getSearchIndexStatus
+        .mockResolvedValueOnce({
+          totalReadyRecipes: 145,
+          searchableRecipes: 142,
+          enrichedRecipes: 139,
+          activeIndexingJobs: 2,
+          demoMode: false,
+        })
+        .mockResolvedValueOnce({
+          totalReadyRecipes: 145,
+          searchableRecipes: 144,
+          enrichedRecipes: 141,
+          activeIndexingJobs: 0,
+          demoMode: false,
+        });
+
+      render(<SearchIndexSection />);
+      await vi.waitFor(() => {
+        expect(screen.getByTestId('search-index-missing-btn')).toBeDisabled();
+      });
+
+      await vi.advanceTimersByTimeAsync(5000);
+
+      await vi.waitFor(() => {
+        expect(screen.getByTestId('search-index-missing-btn')).toBeEnabled();
+      });
+      expect(screen.getByTestId('search-index-missing-btn')).toHaveTextContent(
+        'Index missing recipes (4)'
+      );
+      expect(screen.queryByTestId('search-index-queued')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not expose full rebuild in Settings UI', async () => {

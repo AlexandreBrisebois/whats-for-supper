@@ -157,7 +157,12 @@ Search reconciliation SHALL scan up to 50 ready active recipes in ID order after
 
 ### Requirement: Acknowledge background backfill dispatch separately
 
-An authenticated `POST /api/management/backfill-search` (optionally accepting `{ force?: boolean }`) SHALL return HTTP 202 with message “Search index backfill triggered in the background.” while a background attempt requests search reconciliation (`force` defaulted to false). The response SHALL contain no `taskId`.
+An authenticated `POST /api/management/backfill-search` (optionally `{ force?: boolean }`) SHALL return HTTP 202 with `{ message, queued }` and no `taskId`, deduplicating concurrent runs when `search-reconciliation` is already `Pending` or `Processing`.
+
+#### Scenario: Concurrent backfill request deduplicated while reconciliation is active
+
+- **WHEN** `POST /api/management/backfill-search` is called while a `search-reconciliation` workflow is already `Pending` or `Processing`
+- **THEN** no duplicate `search-reconciliation` workflow is enqueued and the endpoint returns HTTP 202 with `queued: false` and message “Search index backfill is already running in the background.”
 
 #### Scenario: Background launch failure
 
@@ -166,12 +171,17 @@ An authenticated `POST /api/management/backfill-search` (optionally accepting `{
 
 ### Requirement: Inspect search index health and trigger reindex in Settings
 
-`/profile/settings` SHALL display a `Search index` card strictly below `Usual portions` and `Capture speed` showing searchable and enriched counts with plain wrapped breakdown text, and a 1-tap `Index missing recipes` action. Full search index rebuilds (`force: true`) SHALL NOT be exposed in the Settings UI and remain an operator HTTP-client action via `POST /api/management/backfill-search`.
+`/profile/settings` SHALL display a `Search index` card strictly below `Usual portions` and `Capture speed` showing searchable and enriched counts, a 1-tap `Index missing recipes` action (`force: false` only), and a disabled in-progress state with polling whenever `activeIndexingJobs > 0`.
 
 #### Scenario: Settings displays search health and triggers missing-only backfill
 
 - **WHEN** a household member views `/profile/settings` and activates `Index missing recipes`
 - **THEN** `Search index` sits strictly below `Usual portions` and `Capture speed`, sends `POST /api/management/backfill-search` (`force: false`), and updates counts without blocking existing keyword search
+
+#### Scenario: Active background indexing disables re-triggering and survives reloads
+
+- **WHEN** `GET /api/management/search-status` reports `activeIndexingJobs > 0` (including on initial load or after a page reload)
+- **THEN** the `Search index` card disables the refresh button, shows the in-progress label and status notice, and polls `GET /api/management/search-status` until `activeIndexingJobs` reaches `0`
 
 #### Scenario: Settings search reindex failure surfaces inline alert
 

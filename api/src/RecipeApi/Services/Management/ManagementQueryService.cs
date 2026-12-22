@@ -49,16 +49,24 @@ public sealed class ManagementQueryService(RecipeDbContext db)
 
         var searchableRecipes = await sidecars.CountAsync(d => d.IndexStatus == "ready", ct);
         var enrichedRecipes = await sidecars.CountAsync(d => d.EmbeddingStatus == "ready", ct);
-        var activeIndexingJobs = await db.WorkflowInstances.AsNoTracking()
-            .CountAsync(i => i.WorkflowId == "index-recipe-search"
+        var activeWorkflowJobs = await db.WorkflowInstances.AsNoTracking()
+            .CountAsync(i => (i.WorkflowId == "index-recipe-search" || i.WorkflowId == "search-reconciliation")
                 && (i.Status == WorkflowStatus.Pending || i.Status == WorkflowStatus.Processing), ct);
+        var openEmbeddingBatchItems = await db.AiBatchJobItems.AsNoTracking()
+            .CountAsync(x => x.BatchJob.JobKind == AiBatchJobKind.Embeddings
+                && AiBatchItemStatus.Open.Contains(x.Status), ct);
 
         return new ManagementSearchStatusResult(
             totalReadyRecipes,
             searchableRecipes,
             enrichedRecipes,
-            activeIndexingJobs);
+            activeWorkflowJobs + openEmbeddingBatchItems);
     }
+
+    public Task<bool> HasActiveSearchReconciliationAsync(CancellationToken ct) =>
+        db.WorkflowInstances.AsNoTracking()
+            .AnyAsync(i => i.WorkflowId == "search-reconciliation"
+                && (i.Status == WorkflowStatus.Pending || i.Status == WorkflowStatus.Processing), ct);
 
     public async Task<ManagementDiscoveryStatusResult> GetDiscoveryStatusAsync(CancellationToken ct)
     {

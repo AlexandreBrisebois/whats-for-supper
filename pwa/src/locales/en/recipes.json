@@ -86,8 +86,11 @@
     "duplicateReview": {
       "title": "Possible duplicate",
       "subtitle": "Compare both recipes and choose what stays in your cookbook. Moved recipes stay recoverable in Recycle Bin.",
+      "detectedSubtitle": "Found during a library check — not linked to a recent import. Compare both recipes and choose what stays in your cookbook. Moved recipes stay recoverable in Recycle Bin.",
       "newImportLabel": "New import",
       "existingLabel": "Existing in library",
+      "newerRecipeLabel": "Newer recipe",
+      "olderRecipeLabel": "Older recipe",
       "ingredientCount": "{{count}} ingredients",
       "preview": "Preview recipe",
       "existingUnavailable": "Existing recipe could not be loaded.",
@@ -97,6 +100,8 @@
       "keepBoth": "Keep both recipes",
       "keepExisting": "Keep existing · move new to Bin",
       "keepNew": "Keep new · move existing to Bin",
+      "keepOlder": "Keep older · move newer to Bin",
+      "keepNewer": "Keep newer · move older to Bin",
       "editIssueDetails": "Edit issue report"
     },
     "importIssue": {
@@ -348,8 +353,9 @@
     "allIndexed": "Everything ready for search",
     "demoModeNote": "Demo Mode keeps keyword search active without external AI matching.",
     "indexMissingCount": "Refresh missing recipes ({{count}})",
+    "refreshingInBackground": "Refreshing in background…",
     "backgroundHint": "Existing keyword search keeps working while missing recipes refresh in the background.",
-    "queued": "Refreshing search in background… (updates live)",
+    "queued": "Refreshing search in background — no need to start it again.",
     "triggerError": "Could not start search refresh. Existing keyword search still works; try again."
   },
   "capturePace": {
