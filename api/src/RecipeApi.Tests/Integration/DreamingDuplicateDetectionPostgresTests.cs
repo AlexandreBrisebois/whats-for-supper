@@ -205,6 +205,45 @@ public class DreamingDuplicateDetectionPostgresTests : IAsyncLifetime, IDisposab
         Assert.False(await _db.DuplicateReviewDismissals.AnyAsync(d => d.RecipeAId == cId && d.RecipeBId == dId));
     }
 
+    [PostgresFact]
+    public async Task CompatibilitySql_SucceedsOnFreshEmptyDatabase_AndCreatesDismissalsOnExistingDatabase()
+    {
+        var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ConnectionVariable))
+        {
+            Pooling = false
+        };
+        var tempDatabase = $"wfs_compat_empty_{Guid.NewGuid():N}";
+        await PostgresScript.CreateDatabaseAsync(_admin, tempDatabase);
+        try
+        {
+            connection.Database = tempDatabase;
+            await using var tempConnection = new NpgsqlConnection(connection.ConnectionString);
+            await tempConnection.OpenAsync();
+
+            var compatibilitySql = ReadDatabaseFile("compatibility.sql");
+
+            await PostgresScript.ExecuteAsync(tempConnection, compatibilitySql);
+        }
+        finally
+        {
+            await PostgresScript.DropDatabaseAsync(_admin, tempDatabase);
+        }
+
+        connection.Database = _databaseName;
+        await using var existingConnection = new NpgsqlConnection(connection.ConnectionString);
+        await existingConnection.OpenAsync();
+
+        await using (var dropCmd = new NpgsqlCommand("DROP TABLE duplicate_review_dismissals;", existingConnection))
+            await dropCmd.ExecuteNonQueryAsync();
+
+        var existingCompatibilitySql = ReadDatabaseFile("compatibility.sql");
+        await PostgresScript.ExecuteAsync(existingConnection, existingCompatibilitySql);
+        await PostgresScript.ExecuteAsync(existingConnection, existingCompatibilitySql);
+
+        await using var checkCmd = new NpgsqlCommand("SELECT to_regclass('public.duplicate_review_dismissals') IS NOT NULL;", existingConnection);
+        Assert.Equal(true, await checkCmd.ExecuteScalarAsync());
+    }
+
     private static string ReadDatabaseFile(string name)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

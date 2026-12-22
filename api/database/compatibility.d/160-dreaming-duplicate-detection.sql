@@ -7,6 +7,14 @@ BEGIN
             ON recipes
             USING gin (lower(name) gin_trgm_ops)
             WHERE is_ready = true AND deleted_at IS NULL AND name IS NOT NULL;
+
+        CREATE TABLE IF NOT EXISTS duplicate_review_dismissals (
+            recipe_a_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+            recipe_b_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+            dismissed_at timestamptz DEFAULT now() NOT NULL,
+            PRIMARY KEY (recipe_a_id, recipe_b_id),
+            CONSTRAINT "CK_duplicate_review_dismissals_order" CHECK (recipe_a_id < recipe_b_id)
+        );
     END IF;
 
     IF to_regclass('public.recipe_import_reports') IS NOT NULL THEN
@@ -33,11 +41,3 @@ BEGIN
         END IF;
     END IF;
 END $$;
-
-CREATE TABLE IF NOT EXISTS duplicate_review_dismissals (
-    recipe_a_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
-    recipe_b_id uuid NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
-    dismissed_at timestamptz DEFAULT now() NOT NULL,
-    PRIMARY KEY (recipe_a_id, recipe_b_id),
-    CONSTRAINT "CK_duplicate_review_dismissals_order" CHECK (recipe_a_id < recipe_b_id)
-);
