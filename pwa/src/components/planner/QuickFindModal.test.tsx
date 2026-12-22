@@ -179,6 +179,10 @@ describe('QuickFindModal — initial fetch', () => {
 
     fireEvent.click(screen.getByTestId('quick-find-next'));
     expect(await screen.findByText("Didn't find a match?")).toBeInTheDocument();
+    expect(
+      screen.getByText("Search your recipes for exactly what you're craving.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thousands/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('quick-find-search-library')).toHaveAttribute(
       'href',
       '/recipes?focus=search'
@@ -188,6 +192,22 @@ describe('QuickFindModal — initial fetch', () => {
     fireEvent.click(screen.getByTestId('quick-find-next'));
     expect(await screen.findByText('Recipe 1')).toBeInTheDocument();
     expect(screen.getByTestId('quick-find-next')).toHaveTextContent('Skip');
+  });
+
+  it('renders localized count-free French copy on the terminal nudge card', async () => {
+    setLocale('fr');
+    mockGetFillTheGap.mockResolvedValue(suggestions(1));
+    renderModal();
+
+    await screen.findByText('Recipe 1');
+    fireEvent.click(screen.getByTestId('quick-find-next'));
+    expect(await screen.findByText('Rien qui vous tente ?')).toBeInTheDocument();
+    expect(
+      screen.getByText('Cherchez dans vos recettes exactement ce dont vous avez envie.')
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('quick-find-search-library')).toHaveTextContent(
+      'Rechercher dans le livre'
+    );
   });
 
   it('renders one progress indicator for each of four suggestions and the terminal card', async () => {

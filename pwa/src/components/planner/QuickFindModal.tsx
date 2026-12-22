@@ -188,7 +188,7 @@ export function QuickFindModal({
                       <p className="text-sm text-ink-muted font-medium leading-relaxed mb-8">
                         {t(
                           'planner.quickFindNoMatchBody',
-                          "Our library has thousands of recipes. Try searching for exactly what you're craving.",
+                          "Search your recipes for exactly what you're craving.",
                           locale
                         )}
                       </p>
