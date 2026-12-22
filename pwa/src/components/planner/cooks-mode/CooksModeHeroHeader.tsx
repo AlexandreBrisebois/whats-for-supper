@@ -323,7 +323,7 @@ export function CooksModeHeroHeader({
           </p>
           <h2
             data-testid="cooks-mode-recipe-name"
-            className="font-heading break-words text-xl font-bold leading-tight text-white md:rounded-sm md:bg-charcoal/65 md:px-1 md:text-3xl md:drop-shadow-md"
+            className="font-heading break-words rounded-sm bg-charcoal/65 px-1 text-xl font-bold leading-tight text-white md:text-3xl md:drop-shadow-md"
           >
             {initialRecipe.name || t('cook.untitledRecipe', 'Untitled Recipe', locale)}
           </h2>

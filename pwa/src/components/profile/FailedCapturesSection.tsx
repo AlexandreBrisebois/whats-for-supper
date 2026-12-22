@@ -126,7 +126,7 @@ export function FailedCapturesSection() {
           disabled={isRefreshing}
           onClick={() => void loadFailures({ isManual: true })}
           aria-label={t('settings.refresh', 'Refresh', locale)}
-          className="flex min-h-10 items-center gap-1.5 rounded-full border border-chrome-line bg-white px-3 text-xs font-semibold text-ink-body transition-colors hover:bg-cream-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+          className="flex min-h-12 items-center gap-1.5 rounded-full border border-chrome-line bg-white px-3 text-xs font-semibold text-ink-body transition-colors hover:bg-cream-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
         >
           <RefreshCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t('settings.refresh', 'Refresh', locale)}</span>
@@ -151,7 +151,7 @@ export function FailedCapturesSection() {
             data-testid="failed-captures-retry"
             disabled={isRefreshing}
             onClick={() => void loadFailures({ isManual: true })}
-            className="min-h-10 rounded-full bg-hearth-fill px-4 text-xs font-semibold text-cream-100 shadow-sm transition-colors hover:bg-hearth-fill-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
+            className="min-h-12 rounded-full bg-hearth-fill px-4 text-xs font-semibold text-cream-100 shadow-sm transition-colors hover:bg-hearth-fill-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-body"
           >
             {t('settings.retry', 'Retry', locale)}
           </button>
