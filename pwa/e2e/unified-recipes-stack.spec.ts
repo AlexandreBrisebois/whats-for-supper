@@ -91,6 +91,22 @@ for (const mode of ['stack', 'list'] as const) {
     );
     let searchCalls = 0;
     await page.route('**/api/recipes/search', (route) => {
+      const body = route.request().postDataJSON() as {
+        filters?: { readyToReviewOnly?: boolean };
+      } | null;
+      if (body?.filters?.readyToReviewOnly) {
+        return route.fulfill({
+          json: {
+            data: {
+              results: [],
+              nextCursor: null,
+              appliedFilters: { readyToReviewOnly: true },
+              searchMode: 'explicit',
+              resultPath: 'lexical-only',
+            },
+          },
+        });
+      }
       searchCalls++;
       return route.fulfill({
         json: {

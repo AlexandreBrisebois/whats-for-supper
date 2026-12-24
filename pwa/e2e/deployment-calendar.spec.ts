@@ -42,7 +42,23 @@ test('Tonight uses Toronto Sunday in a Tokyo browser and pins assignment', async
   );
   await page.route('**/api/recipes/search', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    expect(route.request().postDataJSON()).toMatchObject({ dayIndex: 6, weekOffset: 0 });
+    const body = route.request().postDataJSON() as {
+      filters?: { readyToReviewOnly?: boolean };
+    } | null;
+    if (body?.filters?.readyToReviewOnly) {
+      return route.fulfill({
+        json: {
+          data: {
+            results: [],
+            appliedFilters: { readyToReviewOnly: true },
+            searchMode: 'explicit',
+            nextCursor: null,
+            resultPath: 'browse',
+          },
+        },
+      });
+    }
+    expect(body).toMatchObject({ dayIndex: 6, weekOffset: 0 });
     await route.fulfill({
       json: {
         data: {

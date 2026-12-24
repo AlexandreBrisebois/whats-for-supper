@@ -741,9 +741,11 @@ test('browser back and Close from grocery source detail restore Grocery tab and 
 
   const writes: string[] = [];
   page.on('request', (request) => {
+    const pathname = new URL(request.url()).pathname;
     if (
       !['GET', 'HEAD'].includes(request.method()) &&
-      new URL(request.url()).pathname.startsWith('/api/')
+      pathname.startsWith('/api/') &&
+      pathname !== '/api/recipes/search'
     ) {
       writes.push(request.url());
     }

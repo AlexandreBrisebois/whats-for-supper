@@ -300,8 +300,13 @@ test.describe('Cost-safe demo exploration', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const posts: string[] = [];
     page.on('request', (request) => {
-      if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/api/'))
-        posts.push(new URL(request.url()).pathname);
+      const pathname = new URL(request.url()).pathname;
+      if (
+        request.method() === 'POST' &&
+        pathname.startsWith('/api/') &&
+        pathname !== '/api/recipes/search'
+      )
+        posts.push(pathname);
     });
     await page.goto('/capture');
     await expect(page.getByTestId('import-prepared-file-input')).toHaveAttribute(

@@ -667,7 +667,11 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
     const reads: string[] = [];
     page.on('request', (request) => {
       const url = new URL(request.url());
-      if (!['GET', 'HEAD'].includes(request.method()) && url.pathname.startsWith('/api/'))
+      if (
+        !['GET', 'HEAD'].includes(request.method()) &&
+        url.pathname.startsWith('/api/') &&
+        url.pathname !== '/api/recipes/search'
+      )
         writes.push(request.method() + ' ' + url.pathname);
       if (url.pathname.endsWith('/ingredient-projection')) reads.push(url.search);
     });
