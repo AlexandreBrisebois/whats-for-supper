@@ -531,7 +531,7 @@ class CompletionTests(IsolatedGitTestCase):
         self.assertIn('agent:guards', f.checks_for(['specs/openapi.yaml']))
         self.assertIn('agent:guards', f.checks_for(['scripts/agent/boundary_guard.py']))
         self.assertNotIn('agent:guards', f.checks_for(['docs/help.md']))
-        self.assertIn('design:check', f.checks_for(['docs/design/visual-language/designs/home-suite.svg']))
+        self.assertIn('design:check', f.checks_for(['docs/design/visual-language/designs/home-journeys.md']))
         self.assertNotIn('design:check', f.checks_for(['docs/help.md']))
 
     def test_prepare_refreshes_generated_maps_only_for_matching_inputs(self):
@@ -733,12 +733,34 @@ class CompletionTests(IsolatedGitTestCase):
                 self.assertFalse(choke['ok'])
                 self.assertTrue(choke['choke_point_collisions'])
 
-    def test_design_script_and_svg_classification_and_checks(self):
+    def test_design_script_and_artifact_classification_and_checks(self):
         f = self.finish()
-        self.assertEqual(f.classes_for(['scripts/design/check_svgs.py']), {'harness'})
-        self.assertIn('design:check', f.checks_for(['scripts/design/check_svgs.py']))
-        self.assertEqual(f.classes_for(['docs/design/visual-language/designs/foo.svg']), {'documentation'})
-        self.assertIn('design:check', f.checks_for(['docs/design/visual-language/designs/foo.svg']))
+        self.assertEqual(f.classes_for(['scripts/design/check_designs.py']), {'harness'})
+        self.assertIn('design:check', f.checks_for(['scripts/design/check_designs.py']))
+        self.assertEqual(
+            f.classes_for(['docs/design/visual-language/01-foundations-roles-and-type.html']),
+            {'documentation'},
+        )
+        self.assertIn(
+            'design:check',
+            f.checks_for(['docs/design/visual-language/01-foundations-roles-and-type.html']),
+        )
+        self.assertEqual(
+            f.classes_for(['docs/design/visual-language/designs/foo-suite.html']),
+            {'documentation'},
+        )
+        self.assertIn(
+            'design:check',
+            f.checks_for(['docs/design/visual-language/designs/foo-suite.html']),
+        )
+        self.assertEqual(
+            f.classes_for(['docs/design/visual-language/designs/foo-journeys.md']),
+            {'documentation'},
+        )
+        self.assertIn(
+            'design:check',
+            f.checks_for(['docs/design/visual-language/designs/foo-journeys.md']),
+        )
 
     def test_modularity_audit_records_planned_new_collaborator_paths(self):
         import modularity_audit

@@ -26,7 +26,7 @@ Use this prompt when turning an audit, critique, or multi-wave backlog into a du
    - Group related items into bounded seams (`Slice 1A`, `1B`, ...). Each brief MUST include:
      - **Why this matters (Human context):** 1–2 sentences on household payoff, cross-references to any Open Decisions, and key guardrails.
      - **Scope:** Exact file owners, current vs. target behavior, and any SVG / OpenSpec / OpenAPI gates.
-     - **Verification Commands:** Exact unit, API, contract, and `task design:check` / `task design:render` commands.
+     - **Verification Commands:** Exact unit, API, contract, and `task design:check` commands.
      - **`### Kickoff Prompt`:** A copy-pasteable `text` code fence locking the recommended decisions, TDD/SVG-first order, verification commands, and the closing instruction to mark the slice `[x]` in the plan file with its verification summary once verified.
 5. **Design SVG Coverage & Harness Backlog**
    - List missing boards to author and stale/ratcheted boards (`task design:stale`, `task design:check -- --strict-caps`) tied to their slices.

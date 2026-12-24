@@ -48,7 +48,5 @@
   "scripts/ci/push-changes.test.cjs": 2,
   "scripts/ci/select-e2e.cjs": 4,
   "scripts/ci/select-e2e.test.cjs": 3,
-  "scripts/design/check_stale_boards.py": 1,
-  "scripts/design/check_svgs.py": 5,
-  "scripts/design/render_svgs.cjs": 9
+  "scripts/design/check_stale_boards.py": 1
 }

@@ -34,7 +34,7 @@
 
 ## 4. Design board, specs and final verification
 
-- [x] 4.1 Author `docs/design/visual-language/designs/hero-photo-viewer-suite.svg` and `hero-photo-viewer-journeys.svg` from the exploration board, run `task design:check -- <svg...>` and `task design:render -- <svg...>`, index both in `docs/design/visual-language-reference.md`; checks pass and the PNG slices match the built UI.
+- [x] 4.1 Author `docs/design/visual-language/designs/hero-photo-viewer-suite.html` and `hero-photo-viewer-journeys.md`, run `task design:check -- <paths>`, index both in `docs/design/visual-language-reference.md` (migrated from retired SVG boards).
 - [x] 4.2 Run `openspec validate hero-photo-viewer --strict` and reconcile specs, design and tests; expect no errors.
 - [ ] 4.3 Run `task verify:plan -- <changed paths>` then `task prepare -- <paths>` if required and `task verify -- <complete changed paths>`; report actual statuses and `record_path`; no completion while required acceptance is blocked or missing.
 

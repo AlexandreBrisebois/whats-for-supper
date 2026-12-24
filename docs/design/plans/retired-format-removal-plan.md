@@ -341,7 +341,7 @@ Execute Slice 3 (R4 — Phase 2) from docs/design/plans/retired-format-removal-p
 ## Design SVG Coverage & Harness Backlog
 
 - **Missing Boards:** none. No slice changes a screen, copy string, or visual interaction.
-- **Stale / Ratcheted Boards (`task design:stale`, `task design:check -- --strict-caps`):** not affected (`cooks-mode-suite.svg` and `cooks-mode-journeys.svg` were already updated for v3 step cues in `schema-org-recipe-v3`).
+- **Stale / Ratcheted Boards (`task design:stale`):** not affected (`cooks-mode-journeys.md` captures v3 step cues in `schema-org-recipe-v3`).
 
 ---
 

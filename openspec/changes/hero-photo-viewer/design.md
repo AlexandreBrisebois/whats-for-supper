@@ -28,7 +28,7 @@ Viewer state is a local boolean beside `showOriginals` on each surface; it holds
 
 ## User Experience
 
-Primary action: tap the photo or its cue. Cue is a 48 px expand icon with `aria-label` `View photo` / `Voir la photo`, bottom-right of the cook banner and tablet card, bottom-left of the detail hero (View Original keeps the lower right). Title wraps with `min-w-0` so the cue is never covered at 320 px EN/FR. Viewer: dark ground, Close top-right (`Close` / `Fermer`), `object-contain`, entrance `<= 150ms` with `motion-reduce` honored, focus moves to Close on open and returns to the opener on close, Escape closes, High Contrast AAA verified on the Close control. Board: `docs/design/visual-language/designs/hero-photo-viewer-suite.svg` (from the exploration `cook-photo-option-a.svg`).
+Primary action: tap the photo or its cue. Cue is a 48 px expand icon with `aria-label` `View photo` / `Voir la photo`, bottom-right of the cook banner and tablet card, bottom-left of the detail hero (View Original keeps the lower right). Title wraps with `min-w-0` so the cue is never covered at 320 px EN/FR. Viewer: dark ground, Close top-right (`Close` / `Fermer`), `object-contain`, entrance `<= 150ms` with `motion-reduce` honored, focus moves to Close on open and returns to the opener on close, Escape closes, High Contrast AAA verified on the Close control. Board: `docs/design/visual-language/designs/hero-photo-viewer-suite.html` and `docs/design/visual-language/designs/hero-photo-viewer-journeys.md` (migrated from retired SVG boards).
 
 ## Risks and Deferrable Questions
 

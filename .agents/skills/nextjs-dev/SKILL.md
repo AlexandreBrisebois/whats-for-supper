@@ -40,7 +40,7 @@ Route `_components/` isolation, `'use client'` server-import bans, and `pwa/e2e/
 
 - **Visual & UX changes:** Load [designer](../designer/SKILL.md) and invoke
   `modern-web-guidance` before writing HTML/CSS, client interactions, overlays, or
-  EN/FR copy. Honor the SVG design board (`docs/design/visual-language/designs/*.svg`),
+  EN/FR copy. Honor the foundational HTML boards and Mermaid journeys (`docs/design/visual-language/`),
   dual-mode `--role-*` semantic tokens ([globals.css](../../../pwa/src/app/globals.css)),
   `min-h-12` (`>= 48×48px`), [visual-contract.test.ts](../../../pwa/src/test/visual-contract.test.ts),
   and loading/empty/error/recovery states.

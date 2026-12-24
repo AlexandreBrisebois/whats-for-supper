@@ -4,7 +4,7 @@
 
 Let households host a single-evening supper vote for a specific date. The host builds a recipe shortlist from scratch, chooses which household members take part, and shares a personal link with each guest. Guests vote Like/Pass without anyone seeing their picks, can check ingredients, can share their dietary restrictions with the hosts, can pass the phone to another guest or a plus-one, and see a read-only "Menu's in!" Menu Reveal once the household picks the dish. A hosting day stays on its date unless someone deliberately chooses a new one. Guest links expire after supper and never grant household access.
 
-Design references use panel IDs from two files: `host §` means `docs/design/visual-language/designs/hosting-occasion-voting-suite.svg`, and `guest §` means `docs/design/visual-language/designs/hosting-occasion-voting-guest-suite.svg`. The end-to-end journeys are in `docs/design/visual-language/designs/hosting-occasion-voting-journeys.svg`.
+Design references use section labels from `docs/design/visual-language/designs/hosting-occasion-voting-journeys.md` (which covers host, household, and guest voting journeys). Live PWA components and Playwright `visual-a11y-contract.ts` own shipped pixels after retirement of the legacy `host §` / `guest §` SVG suites.
 
 ```text
 OCCASION LIFECYCLE

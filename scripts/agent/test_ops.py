@@ -309,7 +309,7 @@ def non_application_path(path: str) -> bool:
         return True
     if path.startswith("scripts/design/") and path.endswith((".py", ".json", ".cjs", ".md")):
         return True
-    if path.startswith("docs/design/") and path.endswith(".svg"):
+    if path.startswith("docs/design/") and path.endswith((".html", ".md")):
         return True
     return (path.endswith(".md") and not path.startswith(("pwa/", "api/"))) or (
         path.startswith((".agents/", ".kiro/", ".claude/", "scripts/agent/"))

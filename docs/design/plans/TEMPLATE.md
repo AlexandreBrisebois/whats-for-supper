@@ -14,7 +14,7 @@
 ### How to Kick Off Any Slice
 
 - **Bounded fix:** Point an agent at the slice's `Kickoff Prompt` (keeps `specs/` and `openspec/` untouched).
-- **UX reshape:** Author/update paired `*-suite.svg` and `*-journeys.svg` boards first (`task design:check` + `task design:render -- --changed`), then promote via `/openspec-propose`.
+- **UX reshape:** Author/update Markdown + Mermaid `*-journeys.md` (and for major screen reshapes, a temporary self-contained `*-suite.html` prototype tagged `Planned / Unshipped`), verify with `task design:check`, then promote via `/openspec-propose`.
 - **Contract change:** Run `/openspec-propose` + update `specs/openapi.yaml` + regenerate client before code edits.
 
 ---
@@ -75,10 +75,10 @@ Execute Slice 1A (<IDs>) from docs/design/plans/<slug>-plan.md using TDD. <Lock 
 
 ---
 
-## Design SVG Coverage & Harness Backlog
+## Design Artifact Coverage & Harness Backlog
 
-- **Missing Boards:** `<list>`
-- **Stale / Ratcheted Boards (`task design:stale`, `task design:check -- --strict-caps`):** `<list>`
+- **Missing Boards / Journeys:** `<list>`
+- **Stale Boards / Journeys (`task design:stale`):** `<list>`
 
 ---
 

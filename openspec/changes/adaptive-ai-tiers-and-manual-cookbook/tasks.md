@@ -2,7 +2,7 @@
 
 ## Wave 1 — Design & Specification
 
-- [x] 1.1 Author `docs/design/visual-language/designs/adaptive-ai-cookbook-suite.svg` and `adaptive-ai-cookbook-journeys.svg`, index in `docs/design/visual-language-reference.md`, update `scripts/design/copy-rules.json`, and verify via `task design:check` and `task design:render`.
+- [x] 1.1 Author `docs/design/visual-language/designs/adaptive-ai-cookbook-suite.html` and `adaptive-ai-cookbook-journeys.md`, index in `docs/design/visual-language-reference.md`, update `scripts/design/copy-rules.json`, and verify via `task design:check` (migrated from retired SVG boards).
 - [x] 1.2 Author OpenSpec `proposal.md`, `design.md`, 11 capability delta `specs/*/spec.md`, and `tasks.md`; validate with `openspec validate adaptive-ai-tiers-and-manual-cookbook --strict` and `task spec:check`.
 
 ## Wave 2.0 — Phase 0 Contract, Kiota & Schema Anchor (Single Lead)

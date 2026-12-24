@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Board 03 · Supper Plan: Tonight, Week, Portions &amp; Groceries (Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible, input:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .btn {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .layer-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+  }
+
+  section {
+    margin-bottom: 30px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .sub-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 8px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    min-width: 0;
+  }
+
+  .tonight-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--color-cream-50);
+    border-radius: 28px;
+    padding: 18px;
+    box-shadow: 0 18px 42px -20px rgba(40, 35, 31, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  :root[data-contrast='high'] .tonight-card {
+    border-color: var(--role-chrome-line);
+    box-shadow: none;
+  }
+
+  .card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-context {
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+  }
+
+  .dish-title {
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    line-height: 1.2;
+  }
+
+  .vignette {
+    border-radius: 18px;
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--role-garden-ink);
+  }
+
+  .vignette-sunlight {
+    background: var(--color-cream);
+  }
+
+  .vignette-icon-tile {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: var(--color-ochre-100);
+    color: var(--role-sunlight-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vignette-garden {
+    background: var(--color-sage-50);
+    border-color: var(--role-garden-line);
+    height: 58px;
+    color: var(--role-garden-ink);
+  }
+
+  .pill-blush {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--color-terracotta-50);
+    color: var(--role-hearth-ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .pill-sunlight {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--color-ochre-50);
+    border: 1px solid var(--role-sunlight-line);
+    color: var(--role-sunlight-ink);
+    font-size: 12px;
+    font-weight: 700;
+    width: fit-content;
+  }
+
+  .pill-garden {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    color: var(--role-garden-ink);
+    font-size: 12px;
+    font-weight: 600;
+    width: fit-content;
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 15px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    text-align: center;
+    max-width: 100%;
+  }
+
+  .btn-flex {
+    flex: 1 1 110px;
+  }
+
+  .btn-pill {
+    border-radius: 999px;
+    font-size: 13px;
+    padding: 8px 14px;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-primary:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn-secondary {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-secondary:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--role-hearth-ink);
+  }
+
+  .btn-garden-action {
+    background: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .disclosure-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--role-hearth-ink);
+    font-size: 14px;
+    font-weight: 600;
+    width: fit-content;
+  }
+
+  .secondary-dish {
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .thumb {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    color: var(--role-garden-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .caption-bar {
+    border-left: 4px solid var(--role-garden-line);
+    padding-left: 12px;
+    font-size: 13px;
+    color: var(--role-ink-muted);
+  }
+
+  .activity-bar {
+    width: 100%;
+    border-radius: 22px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+  }
+
+  .activity-bar-queued {
+    border-color: var(--role-garden-line);
+    background: var(--color-sage-50);
+    color: var(--role-garden-ink);
+  }
+
+  .activity-bar-failed {
+    border-color: var(--role-hearth-line);
+    background: var(--color-cream-50);
+  }
+
+  .progress-thin {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-cream);
+    overflow: hidden;
+  }
+
+  .progress-thin > span {
+    display: block;
+    height: 100%;
+    width: 58%;
+    border-radius: 999px;
+    background: var(--role-hearth-fill);
+  }
+
+  .capture-trigger {
+    width: 100%;
+    border-radius: 24px;
+    border: 2px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    color: var(--role-ink-body);
+  }
+
+  .capture-plus {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--color-terracotta-50);
+    color: var(--role-hearth-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .herb-card {
+    border-radius: 28px;
+    background: linear-gradient(135deg, var(--role-garden-fill), var(--role-garden-fill-deep));
+    padding: 24px 18px;
+    color: var(--color-cream-50);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .herb-emblem {
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .herb-dismiss {
+    min-height: 48px;
+    min-width: 160px;
+    padding: 10px 22px;
+    border-radius: 16px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-cream-50);
+    color: var(--role-garden-ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .compact-cooked {
+    border-radius: 16px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--role-garden-ink);
+    width: 100%;
+    text-align: left;
+  }
+
+  .planner-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .day-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .date-col {
+    width: 40px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .date-dow, .date-mon {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-ink-muted);
+    line-height: 1.1;
+  }
+
+  .date-num {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    line-height: 1.2;
+  }
+
+  .day-card {
+    flex: 1;
+    min-width: 0;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 10px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .day-card-past {
+    background: var(--color-cream);
+    box-shadow: none;
+  }
+
+  .day-card-drop {
+    border: 2px solid var(--role-garden-ink);
+  }
+
+  .day-card-drawer {
+    flex: 1;
+    min-width: 0;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    overflow: hidden;
+  }
+
+  .drawer-head {
+    background: var(--color-charcoal-50);
+    padding: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--role-chrome-line);
+  }
+
+  .drawer-slot {
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--role-chrome-line);
+  }
+
+  .drawer-slot-primary {
+    border-left: 3px solid var(--role-garden-fill);
+    background: var(--color-sage-50);
+  }
+
+  .drawer-add {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    color: var(--role-hearth-ink);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .add-dashed {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px dashed var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    color: var(--role-hearth-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .today-divider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .today-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--role-hearth-line);
+  }
+
+  .rail-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .rail-swap-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--color-ochre-50);
+    color: var(--role-sunlight-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 12px;
+    background: var(--color-cream-50);
+    overflow: hidden;
+  }
+
+  .stepper-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 0;
+    background: transparent;
+    color: var(--role-ink-body);
+    font-size: 18px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stepper-val {
+    min-width: 46px;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: 700;
+    border-left: 1px solid var(--role-chrome-line);
+    border-right: 1px solid var(--role-chrome-line);
+    line-height: 48px;
+  }
+
+  .btn-icon-circle {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .grocery-aisle {
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--color-cream-50);
+  }
+
+  .aisle-head {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    background: var(--color-charcoal-50);
+  }
+
+  .aisle-item {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+  }
+
+  .aisle-item:last-child {
+    border-bottom: 0;
+  }
+
+  .item-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sources-box {
+    margin-top: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  .composer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .composer-input {
+    min-height: 48px;
+    min-width: 0;
+    flex: 1;
+    border-radius: 14px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--role-ink-body);
+  }
+
+  .recovery-hearth {
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    padding: 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .note-text {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+  }
+
+  .drift-note {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    color: var(--role-ink-body);
+    font-size: 12px;
+  }
+
+  .drift-note strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .drift-note ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+
+  .drift-note li + li {
+    margin-top: 4px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Board 03 · Layer 3A Domain: Supper Plan</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Shared Table · Family Cookbook Era 3</span>
+        <span class="layer-badge">Layer 3A · Domain: Supper Plan</span>
+      </div>
+      <h1 class="board-title">03 Supper plan: Tonight, Week &amp; Groceries</h1>
+      <p class="board-subtitle">Meal-plan continuity from Home (Tonight) through Weekly Planner, Multi-Dish, Hosting, Inline Portions &amp; Groceries. Synced to live pwa/src/.</p>
+    </header>
+
+    <section aria-labelledby="sec-home">
+      <h2 class="section-title" id="sec-home">Part 1 · Tonight on Home (state first, action second, consequence alongside)</h2>
+
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div>
+          <p class="sub-title">1 · Unplanned (TonightPivotCard) + Adding recipes bar</p>
+          <div class="tonight-card">
+            <div class="card-top">
+              <span class="card-context">Nothing planned for tonight</span>
+            </div>
+            <div class="vignette" aria-hidden="true">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+              </svg>
+            </div>
+            <div class="btn-col">
+              <button type="button" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>
+                </svg>
+                Search
+              </button>
+              <button type="button" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/>
+                  <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>
+                </svg>
+                Take Out
+              </button>
+            </div>
+            <p class="note-text">Ready GOTO adds <strong>Make this tonight</strong> above side-by-side Search &amp; Take Out. FR: À emporter.</p>
+          </div>
+
+          <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+            <button type="button" class="activity-bar">
+              <span style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
+                <span><strong style="font-size: 13px;">Preparing Lemon Pasta</strong><br><span class="note-text">Creating photo · Tap to open Adding recipes</span></span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--role-icon-affordance)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6"/>
+                </svg>
+              </span>
+              <span class="progress-thin" aria-hidden="true"><span></span></span>
+            </button>
+
+            <button type="button" class="activity-bar activity-bar-queued">
+              <span style="font-size: 13px; font-weight: 700;">2 recipes queued · Usually ready overnight</span>
+            </button>
+
+            <button type="button" class="capture-trigger">
+              <span style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                <span class="capture-plus" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"/><path d="M12 5v14"/>
+                  </svg>
+                </span>
+                <span>
+                  <strong style="font-family: var(--font-heading); font-size: 16px;">Add a Recipe</strong><br>
+                  <span class="note-text">Snap, paste, upload, or describe (FR: Ajouter une recette)</span>
+                </span>
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--role-icon-affordance)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div>
+            <p class="sub-title">2 · Mystery night (TonightPivotCard)</p>
+            <div class="tonight-card">
+              <div class="card-top">
+                <span class="card-context">Tonight</span>
+                <span class="pill-sunlight">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>
+                  </svg>
+                  Deciding tonight
+                </span>
+              </div>
+              <p class="dish-title">Mystery night</p>
+              <p class="note-text">No GOTO suggestion available right now.</p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-flex">Suggestions</button>
+                <button type="button" class="btn btn-secondary btn-flex">Take Out</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="sub-title">3 · Open Hosting (HostingOpenPivotCard)</p>
+            <div class="tonight-card">
+              <div class="card-top">
+                <span class="card-context">Tonight</span>
+              </div>
+              <div class="vignette vignette-sunlight" aria-hidden="true">
+                <span class="vignette-icon-tile">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>
+                  </svg>
+                </span>
+              </div>
+              <div>
+                <p class="dish-title">Sunday Dinner</p>
+                <p style="font-size: 13px; font-weight: 600; color: var(--role-sunlight-ink); margin-top: 2px;">Voting open · 3/5 voted</p>
+              </div>
+              <div class="btn-col">
+                <button type="button" class="btn btn-primary">Pick tonight’s menu</button>
+                <button type="button" class="btn btn-secondary">Change plan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <p class="sub-title">4 · Planned / saved (TonightMenuCard + Hosting + secondary dishes)</p>
+          <div class="tonight-card">
+            <div class="card-top">
+              <span class="card-context">Tonight’s menu</span>
+              <span class="pill-blush">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                </svg>
+                Ready in 45m
+              </span>
+            </div>
+            <div class="vignette" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+              </svg>
+            </div>
+            <span class="pill-sunlight">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>
+              </svg>
+              Hosting · Sunday Dinner
+            </span>
+            <div>
+              <p class="dish-title">Roasted Garlic Chicken</p>
+              <p style="font-size: 13px; font-weight: 600; color: var(--role-garden-ink); margin-top: 2px;">Prepared Tue, Nov 17</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary btn-flex">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
+                  <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
+                  <path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+                </svg>
+                Cook
+              </button>
+              <button type="button" class="btn btn-secondary btn-flex">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>
+                </svg>
+                Change plan
+              </button>
+            </div>
+            <button type="button" class="disclosure-btn" aria-expanded="false">
+              <span>View ingredients</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+            <div class="secondary-dish">
+              <span class="thumb" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                </svg>
+              </span>
+              <div style="min-width: 0;">
+                <p style="font-family: var(--font-heading); font-size: 15px; font-weight: 700;">Garlic Bread</p>
+                <p style="font-size: 12px; font-weight: 600; color: var(--role-hearth-ink);">TonightSecondaryDishes · View ingredients ▾</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div>
+            <p class="sub-title">5 · Non-cooking plan (SavedNonCookingPlanCard)</p>
+            <div class="tonight-card">
+              <div class="card-top">
+                <span class="card-context">Tonight</span>
+                <span class="pill-garden">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                  Plan set
+                </span>
+              </div>
+              <div class="vignette vignette-garden" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/>
+                  <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>
+                </svg>
+              </div>
+              <p class="dish-title">Take Out</p>
+              <div class="caption-bar">Takeout or delivery · no cooking (plan, not an order)</div>
+              <button type="button" class="btn btn-secondary">Edit supper plan</button>
+            </div>
+          </div>
+
+          <div>
+            <p class="sub-title">6 · Cooked (HomeCookedStatusSection / CookedSuccessCard)</p>
+            <div class="herb-card">
+              <div class="herb-emblem" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5"/>
+                </svg>
+              </div>
+              <p style="font-family: var(--font-heading); font-size: 22px; font-weight: 700;">Enjoy your meal!</p>
+              <p style="font-size: 13px; color: var(--color-cream-100);">Recipe marked as cooked</p>
+              <button type="button" class="herb-dismiss">Dismiss</button>
+            </div>
+            <button type="button" class="compact-cooked" style="margin-top: 8px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"/>
+              </svg>
+              <span><strong style="font-size: 13px;">Cooked tonight!</strong><br><span style="font-size: 12px;">Tap to open Cook’s Mode</span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-week">
+      <h2 class="section-title" id="sec-week">Part 2 · Weekly Planner timeline, multi-dish &amp; Hosting rows</h2>
+      <div class="card">
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button type="button" class="btn btn-secondary btn-pill">Portions</button>
+          <button type="button" class="btn btn-garden-action btn-pill">Ask the Family</button>
+          <span class="note-text" style="align-self: center;">FR: Planning · Demander à la famille</span>
+        </div>
+
+        <div class="planner-stack">
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Mon</span>
+              <span class="date-num">16</span>
+              <span class="date-mon">Nov</span>
+            </div>
+            <div class="day-card day-card-past">
+              <span class="thumb" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                </svg>
+              </span>
+              <div style="min-width: 0; flex: 1;">
+                <p style="font-size: 14px; font-weight: 700;">Pasta Pomodoro</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px;">
+                  <span class="pill-garden">3 voted</span>
+                  <span class="note-text">Past = flat cream · no prep badge</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="today-divider">Today</div>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Tue</span>
+              <span class="date-num">17</span>
+              <span class="date-mon">Nov</span>
+            </div>
+            <div class="day-card-drawer">
+              <div class="drawer-head">
+                <span style="font-size: 13px; font-weight: 700;">2 dishes · Hide ▴</span>
+                <div style="display: flex; align-items: center; gap: 2px;">
+                  <button type="button" class="rail-btn" aria-label="Change this recipe">
+                    <span class="rail-swap-badge" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <div class="drawer-slot drawer-slot-primary">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                  <span class="thumb" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                      <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                    </svg>
+                  </span>
+                  <div style="min-width: 0;">
+                    <p style="font-size: 14px; font-weight: 700;">Roasted Garlic Chicken</p>
+                    <span class="pill-garden" style="margin-top: 2px;">Prepared</span>
+                  </div>
+                </div>
+                <span class="note-text">3px Garden left accent</span>
+              </div>
+              <div class="drawer-slot">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                  <span class="thumb" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                      <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                    </svg>
+                  </span>
+                  <p style="font-size: 14px; font-weight: 600;">Garlic Bread</p>
+                </div>
+                <button type="button" class="rail-btn" aria-label="Remove Garlic Bread" style="color: var(--role-icon-affordance);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 11v6"/><path d="M14 11v6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                    <path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="drawer-add">
+                <span class="add-dashed" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"/><path d="M12 5v14"/>
+                  </svg>
+                </span>
+                <span>Add a dish</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Wed</span>
+              <span class="date-num">18</span>
+            </div>
+            <div class="day-card">
+              <span class="vignette-icon-tile" style="width: 44px; height: 44px; border-radius: 12px;" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>
+                </svg>
+              </span>
+              <div style="min-width: 0; flex: 1;">
+                <p style="font-size: 14px; font-weight: 700;">Sunday Dinner (Hosting)</p>
+                <span class="pill-sunlight" style="margin-top: 2px;">3/5 voted</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Thu</span>
+              <span class="date-num">19</span>
+            </div>
+            <div class="day-card">
+              <span class="thumb" style="background: var(--color-sage-50); border-color: var(--role-garden-line);" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/>
+                  <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/>
+                </svg>
+              </span>
+              <div style="min-width: 0; flex: 1;">
+                <p style="font-size: 14px; font-weight: 700;">Take Out</p>
+                <p class="note-text">Tap opens supper plan options</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Fri</span>
+              <span class="date-num">20</span>
+            </div>
+            <div class="day-card day-card-drop">
+              <span class="add-dashed" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14"/><path d="M12 5v14"/>
+                </svg>
+              </span>
+              <div style="min-width: 0; flex: 1;">
+                <p style="font-size: 14px; font-weight: 700; color: var(--role-hearth-ink);">Plan supper</p>
+                <p style="font-size: 12px; font-weight: 600; color: var(--role-garden-ink);">Drop target: garden-ink · Move / Swap</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note-text" style="margin-top: 10px;">Collapsed multi-dish row shows <code>with Garlic Bread ▾</code> + partial prep pill. Confirmations auto-dismiss (~5s); errors persist.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-portions-grocery">
+      <h2 class="section-title" id="sec-portions-grocery">Part 3 · Inline Portions editor &amp; Groceries</h2>
+      <div class="grid-2">
+        <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="card-top">
+            <div>
+              <h3 style="font-size: 16px; font-weight: 700;">How many portions?</h3>
+              <p class="note-text">Include extra for leftovers · auto-saves on exit</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-pill">Recipes</button>
+          </div>
+          <p class="note-text">In live <code>SupperServingsStrip.tsx</code>, exiting via <strong>Recipes</strong> saves the draft.</p>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Tue</span>
+              <span class="date-num">17</span>
+            </div>
+            <div class="day-card" style="justify-content: space-between;">
+              <span class="thumb" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                </svg>
+              </span>
+              <div class="stepper" role="group" aria-label="Portions for Tue 17">
+                <button type="button" class="stepper-btn" aria-label="Fewer portions">−</button>
+                <span class="stepper-val">6</span>
+                <button type="button" class="stepper-btn" aria-label="More portions">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Wed</span>
+              <span class="date-num">18</span>
+            </div>
+            <div class="day-card">
+              <span class="thumb" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                </svg>
+              </span>
+              <div style="min-width: 0; flex: 1;">
+                <p style="font-size: 13px; font-weight: 700; color: var(--role-garden-ink);">Prepared</p>
+                <p class="note-text">4 portions (or Cooked on same day)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Thu</span>
+              <span class="date-num">19</span>
+            </div>
+            <div class="day-card">
+              <span class="vignette-icon-tile" style="width: 42px; height: 42px; border-radius: 12px;" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>
+                </svg>
+              </span>
+              <div style="min-width: 0; flex: 1;">
+                <p style="font-size: 13px; font-weight: 700;">From Sunday Dinner</p>
+                <p class="note-text">8 portions (read-only hosting headcount)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-row">
+            <div class="date-col">
+              <span class="date-dow">Mon</span>
+              <span class="date-num">16</span>
+            </div>
+            <div class="day-card day-card-past">
+              <p class="note-text">Past day: photo-only (read-only)</p>
+            </div>
+          </div>
+
+          <div class="recovery-hearth">
+            <strong style="color: var(--role-hearth-ink);">Could not confirm your save</strong>
+            <span>Saved: 4 · Your edits: 6</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" style="font-size: 13px;">Save portions</button>
+              <button type="button" class="btn btn-ghost" style="font-size: 13px;">Discard changes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="card-top">
+            <div>
+              <p style="font-size: 12px; font-weight: 600; color: var(--role-garden-ink);">Smart Shopping</p>
+              <h3 style="font-size: 16px; font-weight: 700;">Grocery Checklist</h3>
+            </div>
+            <button type="button" class="btn-icon-circle" aria-label="Store aisle order">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="grocery-aisle">
+            <div class="aisle-head">
+              <div>
+                <p style="font-family: var(--font-heading); font-size: 14px; font-weight: 700;">Produce</p>
+                <p class="note-text">3/5 items</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="pill-garden">60%</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--role-icon-affordance)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="aisle-item">
+              <div class="item-top">
+                <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--role-icon-affordance)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                  </svg>
+                  <div>
+                    <p style="font-size: 14px; font-weight: 600;">Olive oil</p>
+                    <p class="note-text">2 tbsp known</p>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 4px;">
+                  <button type="button" class="rail-btn" aria-label="Source recipes for Olive oil" style="color: var(--role-ink-muted);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 5v16"/>
+                      <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/>
+                    </svg>
+                  </button>
+                  <button type="button" class="rail-btn" aria-label="Change section for Olive oil" style="color: var(--role-ink-muted);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="sources-box">
+                <p style="font-weight: 700; font-size: 12px;">Used in</p>
+                <p style="color: var(--role-garden-ink); font-weight: 600; text-decoration: underline;">Roasted Garlic Chicken</p>
+              </div>
+            </div>
+
+            <div class="aisle-item">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--role-garden-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/>
+                </svg>
+                <div>
+                  <p style="font-size: 14px; color: var(--role-ink-muted); text-decoration: line-through;">Paper towels</p>
+                  <p style="font-size: 12px; font-weight: 700; color: var(--role-sunlight-ink);">Extra</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer">
+            <input type="text" class="composer-input" placeholder="Add milk, coffee, foil…" aria-label="Add an extra">
+            <button type="button" class="btn btn-primary" style="width: 48px; height: 48px; padding: 0; border-radius: 14px;" aria-label="Add">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="M12 5v14"/>
+              </svg>
+            </button>
+          </div>
+
+          <p class="note-text">ArrowUpDown opens AisleOrderSheet; Portions refresh uses Garden status / Hearth Retry. FR: Liste de Courses · Ajouter un extra.</p>
+        </div>
+      </div>
+
+      <div class="drift-note">
+        <strong>Observed live pwa/src/ drift vs. target system:</strong>
+        <ul>
+          <li><code>TonightMenuCard.tsx:74</code> &amp; <code>locales/en/common.json</code> — <code>common.readyIn</code> renders <code>READY IN {{time}}</code> with <code>uppercase</code> instead of sentence case.</li>
+          <li><code>HomeCookedStatusSection.tsx:39,54</code> — Uses translucent <code>bg-sage/10</code>; compact cooked badge lacks focus-visible outline and <code>motion-reduce</code>.</li>
+          <li><code>SupperServingsRows.tsx:332,471,509</code> — Non-past rows use un-themed <code>.glass</code> + <code>border-white/20</code> (not cleared in High contrast); steppers use <code>disabled:opacity-40</code> and <code>focus-within:ring-terracotta</code>.</li>
+          <li><code>PlannerHeader.tsx:42</code> &amp; <code>PlannerDayMealBody.tsx:164,251</code> — Translucent <code>bg-charcoal/5</code>, <code>bg-sage/10</code>, <code>bg-ochre/5</code>; voting dot uses <code>bg-ochre-600</code>.</li>
+          <li><code>GroceryAisleSection.tsx:122,163</code> — Uses <code>divide-charcoal/5</code>, <code>bg-sage/20</code>, and <code>from-charcoal/2</code>; <code>GroceryList.tsx:167</code> uses <code>bg-cream/50</code>.</li>
+          <li><code>GroceryListHeader.tsx:34,70</code> — Opaque white header has redundant <code>backdrop-blur-md</code>; close button renders literal <code>×</code> instead of Lucide <code>X</code>.</li>
+          <li><code>GroceryExtraRow.tsx:74,80,88,113,178</code> — <code>min-h-11</code> / <code>h-11 w-11</code> (44px) instead of 48px, <code>focus:ring-garden-ink</code>, and <code>bg-garden-fill</code> on the mutating Save button (should be Hearth).</li>
+          <li><code>GroceryExtraComposer.tsx:66,113,121</code> — <code>min-h-11</code> suggestions, <code>focus:ring-garden-ink</code>, spinner lacks <code>motion-reduce:animate-none</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Home, Weekly Planner &amp; Groceries stay bound to one authoritative deployment calendar. Validated against components/home/, app/(app)/planner/, components/planner/{GroceryList,grocery-list,supper-servings}/, and locales/{en,fr}/{home,planner,grocery}.json.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

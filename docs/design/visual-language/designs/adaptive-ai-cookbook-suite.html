@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adaptive AI Tiers &amp; Family Cookbook Suite (Planned / Unshipped · Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .btn, .icon-close {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .status-badge-planned {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+    background: var(--color-ochre-50);
+    border: 1.5px solid var(--role-sunlight-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .status-pill-shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .status-pill-target {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+    background: var(--color-ochre-50);
+    border: 1px solid var(--role-sunlight-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+    max-width: 78ch;
+  }
+
+  .legend-banner {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--role-sunlight-line);
+    background: var(--color-ochre-50);
+    color: var(--role-ink-body);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .legend-banner strong {
+    color: var(--role-sunlight-ink);
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .board-stage[data-viewport='320'] .frame-grid,
+  .board-stage[data-viewport='390'] .frame-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .frame-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .frame-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .phone-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .phone-card-cream {
+    background: var(--color-cream);
+  }
+
+  .phone-card-aaa-demo {
+    border-color: var(--role-ink-muted);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sheet-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .icon-close {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .icon-close:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .dropzone {
+    border: 2px dashed var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    border-radius: 24px;
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .camera-orb {
+    width: 88px;
+    height: 88px;
+    min-width: 88px;
+    min-height: 88px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .camera-orb:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease;
+    word-break: break-word;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-primary:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn-secondary-hearth {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-secondary-hearth:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn-neutral {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    border-color: var(--role-chrome-line);
+  }
+
+  .btn-neutral:hover {
+    background: var(--color-cream);
+  }
+
+  .btn-garden {
+    background: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .btn-garden:hover {
+    background: var(--role-garden-fill-deep);
+  }
+
+  .btn-sunlight {
+    background: var(--color-cream-50);
+    color: var(--role-sunlight-ink);
+    border-color: var(--role-sunlight-line);
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-row > .btn {
+    flex: 1 1 140px;
+  }
+
+  .field-box {
+    min-height: 48px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--role-ink-body);
+    display: flex;
+    align-items: center;
+  }
+
+  .field-box-strong {
+    border-color: var(--role-ink-muted);
+  }
+
+  .notice-sunlight {
+    background: var(--color-ochre-50);
+    border: 1.5px solid var(--role-sunlight-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .notice-sunlight-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .notice-sunlight-body {
+    font-size: 13px;
+    color: var(--role-ink-body);
+    line-height: 1.4;
+  }
+
+  .notice-garden {
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .notice-garden-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+  }
+
+  .notice-sunlight-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+  }
+
+  .caption {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+    line-height: 1.4;
+  }
+
+  .caption-strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-ink-body);
+  }
+
+  .placeholder-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  .recipe-mini-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .recipe-mini-placeholder {
+    height: 106px;
+    background: var(--color-cream);
+    color: var(--role-garden-ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--role-chrome-line);
+  }
+
+  .placeholder-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--role-garden-ink);
+  }
+
+  .recipe-mini-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .recipe-mini-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .recipe-mini-meta {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+  }
+
+  .recipe-mini-tag {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-garden-ink);
+  }
+
+  .hero-preview-box {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--role-chrome-line);
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 12px;
+  }
+
+  .hero-preview-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .hero-preview-actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hero-preview-actions > .btn {
+    flex: 1 1 140px;
+    width: auto;
+  }
+
+  .well-card {
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .well-card-title {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .batch-box {
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .drift-panel {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drift-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .drift-item strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .baseline-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .baseline-item strong {
+    color: var(--role-garden-ink);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Adaptive AI &amp; Cookbook Suite · Active Unshipped Spec</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Shared Table · Family Cookbook · Adaptive AI Tiers</span>
+        <div class="badge-cluster">
+          <span class="status-badge-planned">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            Planned / Unshipped
+          </span>
+          <span class="layer-badge">Era 3 · Active OpenSpec suite</span>
+        </div>
+      </div>
+      <h1 class="board-title">One warm cookbook across every AI tier</h1>
+      <p class="board-subtitle">AI-first 1-tap recipe entry stays intact when automatic reading is active; No-AI feels native; Paused notices stay calm, plain-language, and local.</p>
+      <div class="legend-banner" role="note">
+        <strong>Active unshipped feature suite:</strong> OpenSpec change <code>adaptive-ai-tiers-and-manual-cookbook</code> is not yet archived. Baseline components already exist under <code>pwa/src/</code> (labeled <span class="status-pill-shipped">Shipped baseline</span>); visual polish, copy alignment, and final verification gaps are labeled <span class="status-pill-target">Planned / Unshipped</span>.
+      </div>
+    </header>
+
+    <section aria-labelledby="sec-row1">
+      <h2 class="section-title" id="sec-row1">1 · Recipe entry across three AI tiers</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1A · Active AI · 1-tap entry</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Add a Recipe</h3>
+              <button type="button" class="icon-close" aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+              </button>
+            </div>
+            <div class="dropzone">
+              <button type="button" class="camera-orb" aria-label="Camera">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+                Camera
+              </button>
+              <button type="button" class="btn btn-secondary-hearth">Pick from Gallery</button>
+            </div>
+            <button type="button" class="btn btn-neutral">Paste a website link</button>
+            <button type="button" class="btn btn-neutral">Describe a family recipe</button>
+            <button type="button" class="btn btn-neutral">Import PDF or .txt file</button>
+            <p class="caption">Zero extra taps or forced title gates. Overnight or “Need this tonight?” pace stays preserved.</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1B · No AI · Native cookbook</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Add a Recipe</h3>
+              <button type="button" class="icon-close" aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+              </button>
+            </div>
+            <p class="caption">Zero AI gates, zero disabled cards.</p>
+            <div class="field-box">Recipe name (required)</div>
+            <button type="button" class="btn btn-neutral">Add recipe card photos</button>
+            <button type="button" class="btn btn-neutral">Add finished dish photo</button>
+            <button type="button" class="btn btn-neutral">+ Details, meal type &amp; notes</button>
+            <button type="button" class="btn btn-primary">Save recipe</button>
+            <p class="caption-strong">Or import without AI</p>
+            <button type="button" class="btn btn-neutral">Import from website link</button>
+            <button type="button" class="btn btn-neutral">Import .txt recipe files (multi-select)</button>
+            <button type="button" class="btn btn-neutral">Save PDF recipe card</button>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1C · Paused AI · Local notice (FR · 320px)</span>
+            <span class="status-pill-target">Planned / Unshipped</span>
+          </div>
+          <div class="phone-card phone-card-cream phone-card-aaa-demo" lang="fr">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Ajouter une recette</h3>
+              <button type="button" class="icon-close" aria-label="Fermer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+              </button>
+            </div>
+            <div class="notice-sunlight" role="status">
+              <p class="notice-sunlight-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px;">
+                  <circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/>
+                </svg>
+                Lecture automatique en pause
+              </p>
+              <p class="notice-sunlight-body">Votre limite a été atteinte. Vos recettes et photos sont intactes.</p>
+              <p class="caption" style="color: var(--role-sunlight-ink); font-weight: 600;">Saisissez une recette ci-dessous.</p>
+            </div>
+            <div class="field-box field-box-strong">Nom de la recette</div>
+            <button type="button" class="btn btn-primary">Enregistrer</button>
+            <div class="batch-box">
+              <p class="caption-strong">Import par lot (.txt)</p>
+              <p class="caption">3 fichiers prêts · 1 doublon détecté</p>
+              <p class="caption" style="color: var(--role-garden-ink); font-weight: 700;">Importer les recettes sélectionnées</p>
+            </div>
+            <p class="caption">Zéro bannière globale sur Accueil, Plan, Découverte ou Épicerie.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-row2">
+      <h2 class="section-title" id="sec-row2">2 · Placeholders, real dish photos &amp; on-demand AI upgrade</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2A · Universal hero-less card placeholder</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="phone-card">
+            <div class="placeholder-pair">
+              <article class="recipe-mini-card">
+                <div class="recipe-mini-placeholder">
+                  <span class="placeholder-circle" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
+                      <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
+                      <path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+                    </svg>
+                  </span>
+                </div>
+                <div class="recipe-mini-body">
+                  <p class="recipe-mini-title">Grandma’s Meatloaf</p>
+                  <p class="recipe-mini-meta">Ready in 55m</p>
+                  <p class="recipe-mini-tag">Browse card · cream</p>
+                </div>
+              </article>
+
+              <article class="recipe-mini-card">
+                <div class="recipe-mini-placeholder">
+                  <span class="placeholder-circle" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
+                      <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
+                      <path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+                    </svg>
+                  </span>
+                </div>
+                <div class="recipe-mini-body">
+                  <p class="recipe-mini-title">Lentil Soup</p>
+                  <p class="recipe-mini-meta">Ready in 35m</p>
+                  <p class="recipe-mini-tag">Stack / Discovery</p>
+                </div>
+              </article>
+            </div>
+
+            <div class="notice-garden">
+              <p class="notice-garden-eyebrow">Hero-less .txt sharing enabled</p>
+              <p class="caption" style="color: var(--role-ink-body);">Export and import share bundles with <code>hero: null</code>. Deterministic food vocabulary links human-entered groceries.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2B · Detail edit · Real dish photo ($0)</span>
+            <span class="status-pill-target">Planned / Unshipped</span>
+          </div>
+          <div class="phone-card">
+            <div class="hero-preview-box">
+              <svg class="hero-preview-svg" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="warm-dish-ai" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D97E54"/>
+                    <stop offset="55%" stop-color="#B85542"/>
+                    <stop offset="100%" stop-color="#524A43"/>
+                  </linearGradient>
+                </defs>
+                <rect width="400" height="180" fill="url(#warm-dish-ai)"/>
+              </svg>
+              <div class="hero-preview-actions">
+                <button type="button" class="btn btn-neutral">Use your own dish photo</button>
+                <button type="button" class="btn btn-secondary-hearth">Create illustration</button>
+              </div>
+            </div>
+            <p class="caption" style="color: var(--role-garden-ink); font-weight: 600;">Protected cover: later automatic runs never overwrite a real user photo.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-garden" aria-pressed="true">Vegetarian: Yes</button>
+            </div>
+            <p class="caption">Shown in edit mode across all 3 tiers; illustration button appears only when automatic reading is active.</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2C · Future AI upgrade (on demand)</span>
+            <span class="status-pill-target">Planned / Unshipped</span>
+          </div>
+          <div class="phone-card">
+            <div class="well-card">
+              <h3 class="well-card-title">Complete this recipe with automatic reading</h3>
+              <p class="caption">Fills empty ingredients, steps, or details without overwriting your notes, ratings, or real dish photo.</p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary">Fill in missing details</button>
+                <button type="button" class="btn btn-secondary-hearth">Re-read original</button>
+              </div>
+            </div>
+            <p class="caption">Never surprise-bills: shown only when automatic reading is active and the recipe is still missing details.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-row3">
+      <h2 class="section-title" id="sec-row3">3 · 5:15 PM safeguards &amp; plain-language settings</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">3A · Cook’s mode · 0 typed steps</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="phone-card">
+            <div class="well-card">
+              <h3 class="well-card-title">Cook from your saved recipe card</h3>
+              <p class="caption">This recipe has saved original pages or a link, with no typed steps yet.</p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary">View Original</button>
+                <button type="button" class="btn btn-secondary-hearth">Add ingredients &amp; steps</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">3B · Grocery · 0-ingredient reminder</span>
+            <span class="status-pill-target">Planned / Unshipped</span>
+          </div>
+          <div class="phone-card">
+            <div class="notice-sunlight" role="status">
+              <p class="notice-sunlight-title">1 planned meal has no ingredients listed yet</p>
+              <p class="notice-sunlight-body">Grandma’s Meatloaf (Thursday) won’t add items until listed.</p>
+              <button type="button" class="btn btn-sunlight">Add ingredients</button>
+            </div>
+            <p class="caption">Target uses calm Sunlight framing; live code currently renders a neutral white card with a chrome-line border.</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">3C · Settings · Automatic recipe reading</span>
+            <span class="status-pill-target">Planned / Unshipped</span>
+          </div>
+          <div class="phone-card">
+            <div class="notice-sunlight">
+              <span class="notice-sunlight-eyebrow">Automatic recipe reading · Paused</span>
+              <h3 class="well-card-title">Reading limit reached</h3>
+              <p class="caption">Check again once your limit resets or billing updates.</p>
+              <button type="button" class="btn btn-primary">Check again</button>
+            </div>
+            <div class="notice-garden">
+              <span class="notice-garden-eyebrow">Automatic recipe reading · Ready</span>
+              <p class="caption-strong">12 recipes waiting for details</p>
+              <button type="button" class="btn btn-garden">Fill in unfinished recipes (overnight)</button>
+            </div>
+            <p class="caption">Card is completely omitted when No-AI is active.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">4 · Shipped baseline vs. observed drift in pwa/src/</h2>
+      <div class="drift-panel">
+        <div class="baseline-item">
+          <strong>Shipped baseline components verified present:</strong>
+          <code>ManualCaptureWorkspace.tsx</code>, <code>PausedAiCaptureNotice.tsx</code>, <code>RecipeCardPlaceholder.tsx</code>, <code>RecipeHeroEditControls.tsx</code>, <code>RecipeAiUpgradeActions.tsx</code>, <code>CooksModeOriginalCardFallback.tsx</code>, <code>UnlistedMealIngredientsNotice.tsx</code>, and <code>AiReadingSettingsSection.tsx</code>. Translated EN/FR recipe search strings in <code>locales/{en,fr}/recipes.json:344-360</code> already use plain household copy.
+        </div>
+        <div class="drift-item">
+          <strong>P1 · Technical fallback copy left in recipe search card:</strong>
+          <code>pwa/src/components/profile/SearchIndexSection.tsx:130, 173, 179, 217</code> and <code>pwa/src/lib/api/management.ts:63</code> still ship legacy technical fallback strings (eyebrow, enrichment phrase, vector-model wording) when locale resolution is bypassed, and unit tests still assert those phrases. Target: align fallback strings and tests with the plain household copy in <code>locales/en/recipes.json:344-360</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Surface &amp; emphasis drift vs. suite target:</strong>
+          <code>UnlistedMealIngredientsNotice.tsx:61</code> uses a neutral white/chrome-line card instead of the Sunlight notice shown in 3B; <code>RecipeAiUpgradeActions.tsx:66, 86</code> uses outlined white buttons instead of Hearth primary + secondary shown in 2C; <code>RecipeHeroEditControls.tsx:77, 94, 97, 133</code> uses <code>focus-visible:outline-offset-2</code> and <code>disabled:opacity-60</code> / <code>opacity-70</code> instead of <code>outline-offset-4</code> and <code>opacity-50</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Settings copy &amp; card title alignment:</strong>
+          <code>AiReadingSettingsSection.tsx:78</code> reads “Recipe Assistant” and renders a white card when active with a secondary button, whereas frame 3C targets “Automatic recipe reading” with a Garden ready surface and explicit waiting count.
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Source spec: openspec/changes/adaptive-ai-tiers-and-manual-cookbook/design.md · Legacy board: docs/design/visual-language/designs/adaptive-ai-cookbook-suite.svg · Dual-mode tokens synced verbatim to pwa/src/app/globals.css.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

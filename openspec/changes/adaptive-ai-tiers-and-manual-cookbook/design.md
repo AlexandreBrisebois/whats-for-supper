@@ -2,7 +2,7 @@
 
 ## Context and Existing Ownership
 
-Grounded in `docs/design/visual-language/designs/adaptive-ai-cookbook-suite.svg` and `adaptive-ai-cookbook-journeys.svg`, `docs/design/plans/adaptive-ai-tiers-and-manual-cookbook-plan.md`, and current source:
+Grounded in `docs/design/visual-language/designs/adaptive-ai-cookbook-suite.html` and `adaptive-ai-cookbook-journeys.md`, `docs/design/plans/adaptive-ai-tiers-and-manual-cookbook-plan.md`, and current source:
 
 - `api/src/RecipeApi/Infrastructure/DependencyInjection/AiServiceCollectionExtensions.cs` previously substituted `"none"` for empty `GEMINI_API_KEY`.
 - `api/src/RecipeApi/Services/Ai/AiExceptionHandler.cs`, `WorkflowTaskExecutor.cs`, and `AiBatchSubmitter.cs` retried hard `429` quota exhaustion and did not map `Google.GenAI.ApiException`.

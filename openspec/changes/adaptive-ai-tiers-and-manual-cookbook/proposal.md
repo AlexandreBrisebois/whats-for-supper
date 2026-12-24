@@ -47,4 +47,4 @@ None.
 - **Contracts & DB:** `specs/openapi/{paths,schemas}/*.yaml`, `specs/openapi.yaml`, `pwa/src/lib/api/generated/**`, `api/database/{schema.d,compatibility.d}/`.
 - **Backend:** `api/src/RecipeApi/Services/{Ai,Recipes,Search,Captures,FoodVocabulary,Management,Workflow}/`, `Controllers/`, `Infrastructure/DependencyInjection/`.
 - **Frontend:** `pwa/src/components/{ai,capture,recipes,planner,profile,home}/`, `pwa/src/locales/{en,fr}/*.json`, `pwa/e2e/`.
-- **Docs & Release:** `docs/user-guide.md`, `docs/install/*`, `release-template/synology/*`, `README.md`, `docs/design/visual-language/designs/adaptive-ai-cookbook-{suite,journeys}.svg`.
+- **Docs & Release:** `docs/user-guide.md`, `docs/install/*`, `release-template/synology/*`, `README.md`, `docs/design/visual-language/designs/adaptive-ai-cookbook-suite.html`, `docs/design/visual-language/designs/adaptive-ai-cookbook-journeys.md`.

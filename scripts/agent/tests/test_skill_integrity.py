@@ -1,4 +1,4 @@
-"""Verify skill/prompt frontmatter, Markdown links, cited code symbols, and design SVG contracts."""
+"""Verify skill/prompt frontmatter, Markdown links, cited code symbols, and design artifact contracts."""
 from __future__ import annotations
 
 import contextlib
@@ -47,8 +47,8 @@ _UniqueKeyLoader.add_constructor(
 )
 
 
-def _load_check_svgs():
-    spec = importlib.util.spec_from_file_location("check_svgs", SCRIPTS_DESIGN / "check_svgs.py")
+def _load_check_designs():
+    spec = importlib.util.spec_from_file_location("check_designs", SCRIPTS_DESIGN / "check_designs.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -167,86 +167,131 @@ class SkillIntegrityTests(unittest.TestCase):
         db_skill = (ROOT / ".agents/skills/database/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("RecoveryDemoBaselineCoordinator.DemoDispositions", db_skill)
 
-    def test_design_svgs_indexed_and_check_svgs_enforces_index_and_pill_height(self):
-        check_svgs = _load_check_svgs()
+    def test_design_artifacts_indexed_and_check_designs_enforces_contracts(self):
+        check_designs = _load_check_designs()
         reference_md = ROOT / "docs/design/visual-language-reference.md"
         ref_text = reference_md.read_text(encoding="utf-8")
-        for svg_path in sorted((ROOT / "docs/design/visual-language/designs").glob("*.svg")):
-            with self.subTest(svg=svg_path.name):
+        live_artifacts = check_designs.discover_default_files()
+        self.assertEqual(len(live_artifacts), 21)
+        for artifact in live_artifacts:
+            with self.subTest(artifact=artifact.name):
                 self.assertIn(
-                    f"visual-language/designs/{svg_path.name}",
+                    artifact.name,
                     ref_text,
-                    f"{svg_path.name} is not indexed in docs/design/visual-language-reference.md",
+                    f"{artifact.name} is not indexed in docs/design/visual-language-reference.md",
                 )
 
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(check_svgs.main([]), 0)
+            self.assertEqual(check_designs.main([]), 0)
+
+        globals_text = (ROOT / "pwa/src/app/globals.css").read_text(encoding="utf-8")
+        theme_colors, root_roles, high_roles, _ = check_designs.extract_globals_tokens(
+            ROOT / "pwa/src/app/globals.css"
+        )
+        root_block = "\n".join(f"  {k}: {v};" for k, v in {**theme_colors, **root_roles}.items())
+        high_block = "\n".join(f"  {k}: {v};" for k, v in high_roles.items())
+        valid_style = (
+            f":root {{\n{root_block}\n}}\n"
+            f":root[data-contrast='high'] {{\n{high_block}\n}}\n"
+            "button { min-height: 48px; }\n"
+        )
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            designs_dir = root / "docs/design/visual-language/designs"
+            vl_dir = root / "docs/design/visual-language"
+            designs_dir = vl_dir / "designs"
             designs_dir.mkdir(parents=True)
             (root / "pwa/src/app").mkdir(parents=True)
-            (root / "pwa/src/app/globals.css").write_text(
-                (ROOT / "pwa/src/app/globals.css").read_text(encoding="utf-8"),
-                encoding="utf-8",
-            )
+            (root / "pwa/src/app/globals.css").write_text(globals_text, encoding="utf-8")
             temp_ref = root / "docs/design/visual-language-reference.md"
             temp_ref.write_text(
-                "# Ref\n- [Indexed](visual-language/designs/indexed-suite.svg)\n",
+                "# Ref\n- [Indexed](visual-language/01-foundations-roles-and-type.html)\n",
                 encoding="utf-8",
             )
 
-            unindexed = designs_dir / "unindexed-suite.svg"
-            unindexed.write_text(
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
-                '<rect x="10" y="10" width="120" height="48" rx="24" fill="#FFFFFF" />'
-                "</svg>\n",
+            valid_html = vl_dir / "01-foundations-roles-and-type.html"
+            valid_html.write_text(
+                f"<html><head><style>{valid_style}</style></head>"
+                "<body><button>Ok</button>"
+                '<svg><linearGradient><stop stop-color="#D97E54"/></linearGradient></svg>'
+                "</body></html>",
                 encoding="utf-8",
             )
-            small_pill = designs_dir / "indexed-suite.svg"
-            small_pill.write_text(
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
-                '<rect x="10" y="10" width="120" height="40" rx="20" fill="#FFFFFF" />'
-                "</svg>\n",
+            missing_token_html = designs_dir / "missing-token-suite.html"
+            missing_token_html.write_text(
+                "<html><head><style>:root { --color-cream: #fdfcf0; } button { min-height: 48px; }</style></head>"
+                "<body><button>Ok</button></body></html>",
+                encoding="utf-8",
+            )
+            off_token_html = designs_dir / "off-token-suite.html"
+            off_token_html.write_text(
+                f"<html><head><style>{valid_style} .bad {{ color: #123456; }}</style></head>"
+                "<body><button>Ok</button></body></html>",
+                encoding="utf-8",
+            )
+            tiny_font_html = designs_dir / "tiny-font-suite.html"
+            tiny_font_html.write_text(
+                f"<html><head><style>{valid_style} .tiny {{ font-size: 11px; }}</style></head>"
+                "<body><p class='tiny'>x</p></body></html>",
+                encoding="utf-8",
+            )
+            small_btn_html = designs_dir / "small-btn-suite.html"
+            small_btn_html.write_text(
+                f"<html><head><style>{valid_style} .small {{ min-height: 40px; }}</style></head>"
+                "<body><button class='small'>x</button></body></html>",
+                encoding="utf-8",
+            )
+            bad_mermaid_unquoted = designs_dir / "unquoted-journeys.md"
+            bad_mermaid_unquoted.write_text(
+                "```mermaid\nflowchart LR\n  A[Label (oops)] --> B[Done]\n```\n",
+                encoding="utf-8",
+            )
+            bad_mermaid_unbalanced = designs_dir / "unbalanced-journeys.md"
+            bad_mermaid_unbalanced.write_text(
+                "```mermaid\nflowchart LR\n  subgraph One\n  A[Start]\n```\n",
+                encoding="utf-8",
+            )
+            valid_mermaid = designs_dir / "good-journeys.md"
+            valid_mermaid.write_text(
+                '```mermaid\nflowchart LR\n  subgraph One\n  A["Label (ok)"] --> B[Done]\n  end\n```\n',
                 encoding="utf-8",
             )
 
-            with mock.patch.object(check_svgs, "ROOT", root), \
-                 mock.patch.object(check_svgs, "DESIGNS", designs_dir), \
-                 mock.patch.object(check_svgs, "VISUAL_LANGUAGE_REFERENCE", temp_ref), \
-                 mock.patch.object(check_svgs, "GLOBALS_CSS", root / "pwa/src/app/globals.css"), \
+            with mock.patch.object(check_designs, "ROOT", root), \
+                 mock.patch.object(check_designs, "VISUAL_LANGUAGE_DIR", vl_dir), \
+                 mock.patch.object(check_designs, "DESIGNS_DIR", designs_dir), \
+                 mock.patch.object(check_designs, "VISUAL_LANGUAGE_REFERENCE", temp_ref), \
+                 mock.patch.object(check_designs, "GLOBALS_CSS", root / "pwa/src/app/globals.css"), \
                  contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(check_svgs.main([str(unindexed)]), 1)
-                self.assertEqual(check_svgs.main([str(small_pill)]), 1)
+                self.assertEqual(check_designs.main([str(valid_html)]), 0)
+                self.assertEqual(check_designs.main([str(missing_token_html)]), 1)
+                self.assertEqual(check_designs.main([str(off_token_html)]), 1)
+                self.assertEqual(check_designs.main([str(tiny_font_html)]), 1)
+                self.assertEqual(check_designs.main([str(small_btn_html)]), 1)
+                self.assertEqual(check_designs.main([str(bad_mermaid_unquoted)]), 1)
+                self.assertEqual(check_designs.main([str(bad_mermaid_unbalanced)]), 1)
+                self.assertEqual(check_designs.main([str(valid_mermaid)]), 0)
 
-                # Default run includes 01..04-*.svg foundational boards
-                bad_foundational = designs_dir.parent / "01-foundations-roles-and-type.svg"
-                bad_foundational.write_text(
-                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
-                    '<text x="10" y="20" font-size="10" fill="#28231F">tiny</text>'
-                    "</svg>\n",
+                stray_svg = designs_dir / "stray.svg"
+                stray_svg.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding="utf-8")
+                temp_ref.write_text(
+                    "# Ref\n"
+                    "- 01-foundations-roles-and-type.html\n"
+                    "- good-journeys.md\n",
                     encoding="utf-8",
                 )
-                self.assertEqual(check_svgs.main([]), 1)
-
-                # --strict-caps fails when a legacy cap exceeds actual error count
-                clean_svg = designs_dir / "clean-suite.svg"
-                clean_svg.write_text(
-                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">'
-                    '<rect x="10" y="10" width="120" height="48" rx="24" fill="#FFFFFF" />'
-                    "</svg>\n",
-                    encoding="utf-8",
-                )
-                with mock.patch.dict(check_svgs.LEGACY_SVG_ERROR_CAPS, {"clean-suite.svg": 2}):
-                    self.assertEqual(check_svgs.main(["--strict-caps", str(clean_svg)]), 1)
+                for p in (missing_token_html, off_token_html, tiny_font_html, small_btn_html, bad_mermaid_unquoted, bad_mermaid_unbalanced):
+                    p.unlink()
+                self.assertEqual(check_designs.main([]), 1)
+                stray_svg.unlink()
+                self.assertEqual(check_designs.main([]), 0)
 
     def test_check_stale_boards_detects_owned_changes(self):
         spec = importlib.util.spec_from_file_location("check_stale_boards", SCRIPTS_DESIGN / "check_stale_boards.py")
         stale_mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(stale_mod)
         board_map = {
-            "docs/design/visual-language/designs/cooks-mode-suite.svg": [
+            "docs/design/visual-language/designs/cooks-mode-journeys.md": [
                 "pwa/src/components/planner/CooksMode.tsx",
                 "pwa/src/components/planner/cooks-mode/**",
             ]
@@ -255,12 +300,12 @@ class SkillIntegrityTests(unittest.TestCase):
             ["pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx"],
             board_map,
         )
-        self.assertIn("docs/design/visual-language/designs/cooks-mode-suite.svg", flagged)
+        self.assertIn("docs/design/visual-language/designs/cooks-mode-journeys.md", flagged)
 
         cleared = stale_mod.find_affected_boards(
             [
                 "pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx",
-                "docs/design/visual-language/designs/cooks-mode-suite.svg",
+                "docs/design/visual-language/designs/cooks-mode-journeys.md",
             ],
             board_map,
         )

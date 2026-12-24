@@ -142,7 +142,7 @@ def classes_for(paths):
             or path.startswith(('tasks/', 'scripts/agent/', 'scripts/ci/', 'scripts/design/', '.agents/', '.kiro/', '.claude/', '.github/workflows/', '.github/actions/'))
         ):
             classes.add('harness')
-        elif path.endswith('.md') or test_ops.documentation_artifact(path) or (path.startswith('docs/design/') and path.endswith('.svg')):
+        elif path.endswith('.md') or test_ops.documentation_artifact(path) or (path.startswith('docs/design/') and path.endswith('.html')):
             classes.add('documentation')
         elif path.startswith('pwa/'):
             classes.add('pwa')
@@ -174,7 +174,8 @@ def checks_for(paths):
     classes = classes_for(paths)
     selected = {'documentation'} if classes else set()
     if 'unknown' in classes or any(
-        (p.startswith('docs/design/visual-language/designs/') and p.endswith('.svg'))
+        (p.startswith('docs/design/visual-language/') and p.endswith('.html'))
+        or (p.startswith('docs/design/visual-language/designs/') and p.endswith('-journeys.md'))
         or p.startswith('scripts/design/')
         for p in paths
     ):
@@ -599,8 +600,17 @@ def run_check(check, paths=()):
     if check == 'design:check':
         venv_py = ROOT / '.venv/bin/python'
         py = str(venv_py) if venv_py.is_file() else sys.executable
-        svgs = [p for p in paths if p.startswith('docs/design/visual-language/designs/') and p.endswith('.svg')]
-        return run_command([py, '-B', 'scripts/design/check_svgs.py', *svgs])
+        if any(p.startswith('scripts/design/') for p in paths):
+            return run_command([py, '-B', 'scripts/design/check_designs.py'])
+        targets = [
+            p for p in paths
+            if (
+                (p.startswith('docs/design/visual-language/') and p.endswith('.html'))
+                or (p.startswith('docs/design/visual-language/designs/') and p.endswith('-journeys.md'))
+            )
+            and (ROOT / p).is_file()
+        ]
+        return run_command([py, '-B', 'scripts/design/check_designs.py', *targets])
     if check == 'agent:test:impact':
         cmd = [sys.executable, '-B', 'scripts/agent/test_ops.py', '--impact', '--files', *paths]
         if _active_runtime_digest:

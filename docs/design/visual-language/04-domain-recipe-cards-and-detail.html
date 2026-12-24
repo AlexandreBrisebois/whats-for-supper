@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Board 04 · Domain: Recipe Cards, Browse &amp; Detail Sheet (Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+    word-break: break-word;
+  }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .switch-track, .switch-thumb, .icon-btn, .btn, .portion-btn, .rating-btn {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .layer-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+  }
+
+  section {
+    margin-bottom: 28px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    min-width: 0;
+  }
+
+  .cards-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+  }
+
+  .card-context-title {
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .card-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-kicker {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+  }
+
+  .ready-pill-light {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--color-terracotta-50);
+    color: var(--role-hearth-ink);
+    font-size: 12px;
+    font-weight: 700;
+    max-width: 100%;
+  }
+
+  .ready-pill-photo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+    color: var(--role-ink-body);
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(40, 35, 31, 0.14);
+    max-width: 100%;
+  }
+
+  .placeholder-cream {
+    height: 76px;
+    border-radius: 16px;
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--role-garden-ink);
+    margin-bottom: 12px;
+  }
+
+  .photo-slot {
+    position: relative;
+    min-height: 124px;
+    border-radius: 18px;
+    background: var(--color-charcoal-700);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .photo-slot-hero {
+    min-height: 158px;
+    border-radius: 20px;
+    background: var(--color-charcoal-700);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .photo-slot-center-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-cream-100);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .photo-slot-top, .photo-slot-bottom {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .photo-overlay-pair {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 8px 0;
+  }
+
+  .vote-orb {
+    width: 72px;
+    height: 72px;
+    border-radius: 999px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--color-cream-50);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    box-shadow: 0 10px 24px rgba(25, 21, 18, 0.28);
+  }
+
+  .vote-orb-love {
+    background: var(--role-garden-fill);
+  }
+
+  .vote-orb-pass {
+    background: var(--role-hearth-fill);
+  }
+
+  .swipe-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    position: relative;
+    z-index: 3;
+    padding: 10px 0;
+  }
+
+  .swipe-orb {
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-cream-50);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    box-shadow: 0 8px 20px rgba(25, 21, 18, 0.25);
+  }
+
+  .recipe-card-name {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .recipe-card-desc {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hosting-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--color-ochre-50);
+    border: 1px solid var(--role-sunlight-line);
+    color: var(--role-sunlight-ink);
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    max-width: 100%;
+  }
+
+  .inline-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    text-align: center;
+    transition: background-color 150ms ease, color 150ms ease;
+    max-width: 100%;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-primary:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn-secondary {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-secondary:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn-neutral {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    border-color: var(--role-chrome-line);
+  }
+
+  .btn-neutral:hover {
+    background: var(--color-charcoal-100);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--role-hearth-ink);
+    border-color: transparent;
+  }
+
+  .btn-ghost:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn-ghost-sunlight {
+    background: transparent;
+    color: var(--role-sunlight-ink);
+    border-color: transparent;
+  }
+
+  .btn-ghost-sunlight:hover {
+    background: var(--color-ochre-50);
+  }
+
+  .btn-pill {
+    border-radius: 999px;
+  }
+
+  .btn-full {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .browse-grid-preview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .mini-grid-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .mini-grid-thumb {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--color-sage-50);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--role-garden-ink);
+    padding: 8px;
+  }
+
+  .mini-grid-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mini-grid-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    line-height: 1.25;
+  }
+
+  .mini-grid-time {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+  }
+
+  .issue-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .issue-badge-ready {
+    background: var(--color-sage-100);
+    color: var(--role-garden-ink);
+  }
+
+  .issue-badge-reported {
+    background: var(--color-ochre-50);
+    color: var(--role-sunlight-ink);
+  }
+
+  .note-text {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+  }
+
+  .note-text + .note-text {
+    margin-top: 6px;
+  }
+
+  .context-note {
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 10px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--role-ink-muted);
+  }
+
+  .banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: 16px;
+    padding: 6px 14px;
+    margin-bottom: 10px;
+    border: 1px solid transparent;
+    min-height: 56px;
+  }
+
+  .banner-hearth {
+    background: var(--color-terracotta-50);
+    border-color: var(--role-hearth-line);
+    color: var(--role-hearth-ink);
+  }
+
+  .banner-sunlight {
+    background: var(--color-ochre-100);
+    border-color: var(--role-sunlight-line);
+    color: var(--role-sunlight-ink);
+  }
+
+  .banner-text {
+    font-family: var(--font-heading);
+    font-size: 14px;
+    font-weight: 700;
+    min-width: 0;
+    flex: 1 1 160px;
+  }
+
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0 12px;
+  }
+
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-muted);
+    flex-shrink: 0;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .icon-btn:hover {
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+  }
+
+  .icon-btn-active-hearth {
+    background: var(--color-terracotta-50);
+    border-color: var(--role-hearth-line);
+    color: var(--role-hearth-ink);
+  }
+
+  .icon-btn-active-garden {
+    background: var(--color-sage-50);
+    border-color: var(--role-garden-line);
+    color: var(--role-garden-ink);
+  }
+
+  .icon-btn-primary {
+    background: var(--role-hearth-fill);
+    border-color: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .icon-btn-primary:hover {
+    background: var(--role-hearth-fill-hover);
+    color: var(--color-cream-100);
+  }
+
+  .icon-btn-soft {
+    background: var(--color-charcoal-100);
+    border-color: transparent;
+    color: var(--role-ink-muted);
+  }
+
+  .icon-btn-close {
+    background: var(--color-charcoal-100);
+    border-color: transparent;
+    color: var(--role-icon-affordance);
+  }
+
+  .icon-btn-close:hover {
+    color: var(--role-ink-body);
+  }
+
+  .active-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--role-hearth-fill);
+  }
+
+  .count-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .view-switch {
+    display: inline-flex;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .view-switch-btn {
+    min-width: 48px;
+    min-height: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--role-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+  }
+
+  .view-switch-btn[aria-pressed='true'] {
+    background: var(--color-sage-100);
+    color: var(--role-garden-ink);
+  }
+
+  .toolbar-search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .search-input-mock {
+    flex: 1 1 180px;
+    min-width: 0;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--role-ink-muted);
+    font-size: 14px;
+  }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--role-chrome-line);
+  }
+
+  .legend-item {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+  }
+
+  .legend-item strong {
+    color: var(--role-ink-body);
+  }
+
+  .sheet-backdrop {
+    background: var(--color-charcoal-200);
+    border-radius: 28px;
+    padding: 14px;
+  }
+
+  .sheet-frame {
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(40, 35, 31, 0.14);
+  }
+
+  .sheet-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+  }
+
+  .sheet-toolbar-right {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .goto-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--role-sunlight-line);
+    background: var(--color-ochre-100);
+    color: var(--role-sunlight-ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .goto-btn[aria-pressed='false'] {
+    background: var(--color-ochre-50);
+  }
+
+  .sheet-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .hero-flag-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    color: var(--role-hearth-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hero-expand-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .view-original-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+    color: var(--role-ink-body);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 3px 10px rgba(40, 35, 31, 0.14);
+  }
+
+  .sheet-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sheet-recipe-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    overflow-wrap: anywhere;
+  }
+
+  .badge-cuisine {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--color-ochre-50);
+    border: 1px solid var(--role-sunlight-line);
+    color: var(--role-sunlight-ink);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .badge-meal {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-garden-line);
+    color: var(--role-garden-ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .gear-menu-summary {
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--role-ink-muted);
+  }
+
+  .gear-menu-summary strong {
+    color: var(--role-ink-body);
+  }
+
+  .detail-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 20px;
+  }
+
+  .sub-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .sub-heading {
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .servings-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .portion-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .portion-btn {
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 0 12px;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .portion-btn[aria-pressed='true'] {
+    background: var(--color-terracotta-50);
+    border-color: var(--role-hearth-line);
+    color: var(--role-hearth-ink);
+  }
+
+  .ingredient-list {
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0;
+  }
+
+  .ingredient-list li {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--role-garden-line);
+    font-size: 14px;
+    color: var(--role-ink-body);
+  }
+
+  .ingredient-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .yield-link-btn {
+    min-height: 48px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--role-garden-ink);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .step-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    margin-bottom: 10px;
+  }
+
+  .step-list {
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--role-ink-body);
+  }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border-radius: 999px;
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    color: var(--role-garden-ink);
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .household-divider {
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .household-order-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .household-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+  }
+
+  .rating-well {
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 18px;
+    background: var(--color-cream);
+    padding: 12px;
+  }
+
+  .rating-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .rating-btn {
+    flex: 1 1 78px;
+    min-width: 78px;
+    min-height: 52px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--role-ink-muted);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .rating-btn[aria-pressed='true'] {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(40, 35, 31, 0.08);
+  }
+
+  :root[data-contrast='high'] .rating-btn[aria-pressed='true'] {
+    border: 1.5px solid var(--role-ink-body);
+    box-shadow: none;
+  }
+
+  .rating-btn[data-rating='1'][aria-pressed='true'] {
+    color: var(--role-hearth-ink);
+  }
+
+  .rating-btn[data-rating='2'][aria-pressed='true'] {
+    color: var(--role-garden-ink);
+  }
+
+  .notes-card {
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 18px;
+    background: var(--color-cream-50);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .notes-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .notes-saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-garden-ink);
+  }
+
+  .notes-textarea {
+    width: 100%;
+    min-height: 76px;
+    border-radius: 14px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    padding: 10px 12px;
+    resize: vertical;
+  }
+
+  .cooldown-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: 16px;
+    border: 1px solid var(--role-sunlight-line);
+    background: var(--color-ochre-50);
+    padding: 12px 14px;
+  }
+
+  .cooldown-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--role-ink-body);
+    min-width: 0;
+  }
+
+  .cooldown-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--role-sunlight-line);
+    background: var(--color-ochre-100);
+    color: var(--role-sunlight-ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .discovery-toggle-card {
+    width: 100%;
+    min-height: 80px;
+    border-radius: 20px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    color: var(--role-ink-body);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+  }
+
+  .discovery-toggle-card[aria-pressed='false'] {
+    border-color: var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .discovery-toggle-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+
+  .discovery-toggle-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .discovery-toggle-sub {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+  }
+
+  .switch-track {
+    position: relative;
+    width: 56px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--role-garden-fill);
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .discovery-toggle-card[aria-pressed='false'] .switch-track {
+    background: var(--color-charcoal-200);
+  }
+
+  .switch-thumb {
+    position: absolute;
+    top: 4px;
+    left: 28px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--color-cream-50);
+    box-shadow: 0 2px 4px rgba(40, 35, 31, 0.2);
+    transition: left 150ms ease;
+  }
+
+  .discovery-toggle-card[aria-pressed='false'] .switch-thumb {
+    left: 4px;
+  }
+
+  .recovery-callout {
+    border-radius: 16px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--role-ink-body);
+  }
+
+  .recovery-callout strong {
+    display: block;
+    font-size: 13px;
+    color: var(--role-hearth-ink);
+    margin-bottom: 4px;
+  }
+
+  .sheet-dock {
+    border-top: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sheet-dock-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .change-day-btn {
+    width: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 14px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+    box-shadow: 0 2px 6px rgba(40, 35, 31, 0.06);
+  }
+
+  .drift-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .drift-item {
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--role-ink-body);
+  }
+
+  .drift-item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+
+  .sev-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .sev-pill-p2 {
+    background: var(--color-ochre-100);
+    border: 1px solid var(--role-sunlight-line);
+    color: var(--role-sunlight-ink);
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Board 04 · Layer 3B Recipe Domain</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Shared Table · Family Cookbook Era 3</span>
+        <span class="layer-badge">Layer 3B · Domain: Recipe</span>
+      </div>
+      <h1 class="board-title">04 Recipe: cards, Browse &amp; Detail sheet</h1>
+      <p class="board-subtitle">Shipped recipe visual language across Home, Browse stack/list grid, Discovery voting overlays, and RecipeDetailSheet. Synced to <code>globals.css</code> and live <code>pwa/src/</code>.</p>
+    </header>
+
+    <!-- Part 1: Four-context Recipe Card Family -->
+    <section aria-labelledby="sec-cards">
+      <h2 class="section-title" id="sec-cards">Part 1 · Recipe card family across 4 contexts</h2>
+      <div class="cards-grid-2">
+        <!-- Context 1: Home Planned -->
+        <article class="card">
+          <h3 class="card-context-title">1 · Home Planned (TonightMenuCard)</h3>
+          <div class="card-meta-row">
+            <span class="card-kicker">Tonight’s menu</span>
+            <span class="ready-pill-light">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+              </svg>
+              Ready in 30m
+            </span>
+          </div>
+          <div class="placeholder-cream" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+              <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+            </svg>
+          </div>
+          <span class="hosting-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>
+            </svg>
+            Hosting · Sunday Dinner
+          </span>
+          <p class="recipe-card-name">Ground Beef Fajitas</p>
+          <div class="inline-action-row">
+            <button type="button" class="btn btn-primary btn-full">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
+                <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
+                <path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+              </svg>
+              Cook
+            </button>
+            <button type="button" class="btn btn-secondary btn-full">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>
+              </svg>
+              Change plan
+            </button>
+          </div>
+          <p class="context-note">Blush <code>terracotta-50</code> Ready in pill in header. Supports Hosting badge, Prepared date, and secondary dishes. FR: <em>Cuisiner · Changer le plan</em>.</p>
+        </article>
+
+        <!-- Context 2: Browse Stack & Quick Find -->
+        <article class="card">
+          <h3 class="card-context-title">2 · Browse Stack (RecipeStackCard) &amp; Quick Find</h3>
+          <div class="photo-slot">
+            <div class="photo-slot-center-icon" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+              </svg>
+            </div>
+            <div class="swipe-chip-row" aria-label="Stack swipe indicator preview">
+              <span class="swipe-orb vote-orb-pass">Back</span>
+              <span class="swipe-orb vote-orb-love">Next</span>
+            </div>
+            <div class="photo-slot-bottom">
+              <span class="ready-pill-photo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                </svg>
+                Ready in 30m
+              </span>
+            </div>
+          </div>
+          <p class="recipe-card-name">Ground Beef Fajitas</p>
+          <p class="note-text">Tap opens <code>RecipeDetailSheet</code>. <code>QuickFindModal</code> (Suggestions) adds inline <em>View details</em> disclosure.</p>
+          <p class="context-note">Photo holds <code>bg-cream</code> Ready in pill. Compact import-issue badge attaches below front card. Target uses <code>hearth-fill</code> / <code>garden-fill</code>.</p>
+        </article>
+
+        <!-- Context 3: Family Voting (DiscoveryCard) -->
+        <article class="card">
+          <h3 class="card-context-title">3 · Family Voting (DiscoveryCard)</h3>
+          <div class="photo-slot">
+            <div class="photo-slot-center-icon" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+              </svg>
+            </div>
+            <div class="photo-overlay-pair" aria-label="Centered circular Love and Pass overlays">
+              <span class="vote-orb vote-orb-love" id="orb-love">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
+                </svg>
+                <span>Love</span>
+              </span>
+              <span class="vote-orb vote-orb-pass" id="orb-pass">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+                <span>Pass</span>
+              </span>
+            </div>
+            <div class="photo-slot-bottom">
+              <span class="ready-pill-photo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                </svg>
+                Ready in 30m
+              </span>
+            </div>
+          </div>
+          <p class="recipe-card-name">Ground Beef Fajitas</p>
+          <p class="recipe-card-desc">Warm tortillas, spiced beef and peppers (clamped to 2 lines).</p>
+          <p class="context-note">Centered circular <code>bg-garden-fill</code> (Love) and <code>bg-hearth-fill</code> (Pass) overlays scale with drag. FR: <em>J’adore · Passer</em>.</p>
+        </article>
+
+        <!-- Context 4: Browse List Grid -->
+        <article class="card">
+          <h3 class="card-context-title">4 · Browse List Grid (Compact Card)</h3>
+          <div class="browse-grid-preview">
+            <div class="mini-grid-card">
+              <div class="mini-grid-thumb">
+                <span class="issue-badge issue-badge-ready">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                  Review
+                </span>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                </svg>
+              </div>
+              <div class="mini-grid-body">
+                <span class="mini-grid-title">Lemon Herb Pasta</span>
+                <span class="mini-grid-time">Ready in 25m</span>
+              </div>
+            </div>
+            <div class="mini-grid-card">
+              <div class="mini-grid-thumb">
+                <span class="issue-badge issue-badge-reported">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>
+                  </svg>
+                  Reported
+                </span>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                </svg>
+              </div>
+              <div class="mini-grid-body">
+                <span class="mini-grid-title">Missing-photo slot</span>
+                <span class="mini-grid-time">Ready in 25m</span>
+              </div>
+            </div>
+          </div>
+          <p class="context-note">2-col (3-col &gt;= 1024px) white card with <code>border-chrome-line</code> target and 4:3 <code>sage-50</code> slot. Badges: <code>Review</code> (<code>sage-100</code>) · <code>Reported</code> (<code>ochre-50</code>).</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Part 2: Recipes Browse Toolbar & Banners -->
+    <section aria-labelledby="sec-toolbar">
+      <h2 class="section-title" id="sec-toolbar">Part 2 · Recipes Browse toolbar &amp; planning / hosting banners</h2>
+      <div class="card">
+        <div class="banner banner-hearth" role="status" aria-label="Planning mode banner">
+          <span class="banner-text">Choosing for Wednesday, Nov 18</span>
+          <button type="button" class="btn btn-ghost">Cancel</button>
+        </div>
+
+        <div class="banner banner-sunlight" role="status" aria-label="Hosting occasion banner">
+          <span class="banner-text">Adding to Sunday Dinner · Sun, Nov 22</span>
+          <button type="button" class="btn btn-ghost-sunlight">Cancel</button>
+        </div>
+
+        <div class="toolbar-row" role="toolbar" aria-label="Recipes Browse controls">
+          <div class="toolbar-group">
+            <button type="button" class="icon-btn icon-btn-active-hearth" id="tb-search" aria-expanded="true" aria-label="Search">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>
+              </svg>
+              <span class="active-dot" aria-hidden="true"></span>
+            </button>
+
+            <button type="button" class="icon-btn icon-btn-active-hearth" aria-label="Filters, 2 active">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/>
+              </svg>
+              <span class="count-badge" aria-hidden="true">2</span>
+            </button>
+
+            <button type="button" class="icon-btn" id="tb-sort" aria-pressed="false" aria-label="Sort: A–Z" onclick="toggleSort()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m3 16 4 4 4-4"/><path d="M7 20V4"/>
+                <path d="M20 8h-5"/><path d="M15 10V6.5a2.5 2.5 0 0 1 5 0V10"/>
+                <path d="M15 14h5l-5 6h5"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-group">
+            <button type="button" class="icon-btn icon-btn-primary" aria-label="Add recipe">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="M12 5v14"/>
+              </svg>
+            </button>
+
+            <div class="view-switch" role="group" aria-label="Browse layout">
+              <button type="button" class="view-switch-btn" id="view-stack" aria-pressed="true" aria-label="Show recipe cards" onclick="setBrowseView('stack')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+                  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+                  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+                </svg>
+              </button>
+              <button type="button" class="view-switch-btn" id="view-list" aria-pressed="false" aria-label="Show recipe list" onclick="setBrowseView('list')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="18" height="18" x="3" y="3" rx="2"/>
+                  <path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>
+                </svg>
+              </button>
+            </div>
+
+            <button type="button" class="icon-btn" aria-label="Recycle Bin">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/>
+                <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/>
+                <path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/>
+                <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/>
+                <path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-search-bar">
+          <div class="search-input-mock">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>
+            </svg>
+            <span>Try 'Chicken' or 'Quick'…</span>
+          </div>
+          <button type="button" class="icon-btn" aria-label="Clear search and browse">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="legend-grid">
+          <p class="legend-item"><strong>Search</strong> · Disclosure button + Clear. Dot signals active text query while collapsed.</p>
+          <p class="legend-item"><strong>Filters</strong> · Opens <code>RecipeFiltersSheet</code> (Discovery, GOTO, Meal, Focus, Cuisine).</p>
+          <p class="legend-item"><strong>Sort</strong> · Toggles <em>Sort: A–Z</em> ↔ <em>Smart Sort</em> (active turns <code>sage-50</code> / <code>garden-ink</code>).</p>
+          <p class="legend-item"><strong>+ Add</strong> · Routes to <code>/capture?returnTo=/recipes</code> (<em>Ajouter une recette</em>).</p>
+          <p class="legend-item"><strong>Stack / List</strong> · Switches card deck vs. 2/3-col grid with <code>sage-100</code> active pill.</p>
+          <p class="legend-item"><strong>Recycle Bin</strong> · Opens soft-delete restore sheet with PIN purge guard.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Part 3: RecipeDetailSheet Anatomy -->
+    <section aria-labelledby="sec-detail">
+      <h2 class="section-title" id="sec-detail">Part 3 · RecipeDetailSheet anatomy</h2>
+      <div class="sheet-backdrop">
+        <div class="sheet-frame" role="region" aria-label="RecipeDetailSheet wireframe">
+          <!-- Sheet Toolbar -->
+          <div class="sheet-toolbar">
+            <button type="button" class="btn btn-primary btn-pill">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
+                <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
+                <path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+              </svg>
+              Cook
+            </button>
+
+            <div class="sheet-toolbar-right">
+              <button type="button" class="goto-btn" id="btn-goto" aria-pressed="true" onclick="toggleGoto()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>
+                </svg>
+                GOTO
+              </button>
+
+              <button type="button" class="icon-btn" aria-label="Share recipe">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                  <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>
+                </svg>
+              </button>
+
+              <button type="button" class="icon-btn icon-btn-soft" aria-label="Recipe actions">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+                </svg>
+              </button>
+
+              <button type="button" class="icon-btn icon-btn-close" aria-label="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sheet Scrollable Reading Body -->
+          <div class="sheet-body">
+            <div class="gear-menu-summary">
+              <strong>Cook</strong> is Hearth-filled when confirmed planned, white bordered otherwise. <strong>••• (ActionGearMenu):</strong> View original ingredients · Reset view · Edit · Report/Review issue · Refresh search · Move to Bin.
+            </div>
+
+            <!-- Hero -->
+            <div class="photo-slot-hero">
+              <div class="photo-slot-center-icon" aria-hidden="true">
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+                  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+                </svg>
+              </div>
+              <div class="photo-slot-top">
+                <span class="ready-pill-photo">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                  </svg>
+                  Ready in 30m
+                </span>
+                <button type="button" class="hero-flag-btn" aria-label="Recipe reported">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="photo-slot-bottom">
+                <button type="button" class="hero-expand-btn" aria-label="View photo">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>
+                  </svg>
+                </button>
+                <button type="button" class="view-original-btn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 3h6v6"/><path d="M10 14 21 3"/>
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                  </svg>
+                  View Original
+                </button>
+              </div>
+            </div>
+
+            <!-- Title & Metadata -->
+            <div>
+              <div class="sheet-title-row">
+                <h3 class="sheet-recipe-title">Ground Beef Fajitas</h3>
+                <span class="badge-cuisine">Mexican</span>
+                <span class="badge-meal">Supper</span>
+              </div>
+              <p class="note-text" style="margin-top: 6px;">Top-right Flag uses <code>terracotta-50</code> / <code>hearth-ink</code> when reported, switching to <code>sage-50</code> / <code>garden-ink</code> Check when ready for review.</p>
+            </div>
+
+            <!-- Ingredients & Instructions -->
+            <div class="detail-cols">
+              <div>
+                <div class="sub-heading-row">
+                  <h4 class="sub-heading">Ingredients</h4>
+                  <span class="servings-chip" id="servings-chip">4 servings</span>
+                </div>
+                <div class="portion-row" role="group" aria-label="Preview portions">
+                  <span class="card-kicker">Preview portions</span>
+                  <button type="button" class="portion-btn" id="portion-2" aria-pressed="false" onclick="setPortions(2)">2</button>
+                  <button type="button" class="portion-btn" id="portion-4" aria-pressed="true" onclick="setPortions(4)">4</button>
+                  <button type="button" class="portion-btn" id="portion-6" aria-pressed="false" onclick="setPortions(6)">6</button>
+                </div>
+                <ul class="ingredient-list">
+                  <li id="ing-beef">500 g ground beef</li>
+                  <li id="ing-tortillas">8 warm flour tortillas</li>
+                </ul>
+                <button type="button" class="yield-link-btn">Set recipe portions (when yield unknown)</button>
+                <p class="note-text">Original ingredients &amp; Reset view live inside <strong>•••</strong>.</p>
+              </div>
+
+              <div>
+                <div class="sub-heading-row">
+                  <h4 class="sub-heading">Instructions</h4>
+                </div>
+                <p class="step-section-title">1 · Prepare &amp; brown filling</p>
+                <ol class="step-list">
+                  <li class="step-item">
+                    <span class="step-num" aria-hidden="true">1</span>
+                    <span>Slice onions and peppers; brown beef over medium heat.</span>
+                  </li>
+                  <li class="step-item">
+                    <span class="step-num" aria-hidden="true">2</span>
+                    <span>Simmer with seasoning and assemble warm tortillas.</span>
+                  </li>
+                </ol>
+                <p class="note-text">Ingredients are adjusted; step amounts remain original.</p>
+              </div>
+            </div>
+
+            <!-- Household Order -->
+            <div class="household-divider">
+              <p class="household-order-label">Household order: 1 Rating → 2 Notes → Last cooked / Cooldown → 3 Ask the Family</p>
+
+              <div class="household-grid-2">
+                <!-- 1 Rating -->
+                <div class="rating-well">
+                  <span class="card-kicker">1 · Rating (borderless on cream)</span>
+                  <div class="rating-row" role="group" aria-label="Rating">
+                    <button type="button" class="rating-btn" data-rating="1" aria-pressed="false" onclick="setRating(1)">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>
+                      </svg>
+                      <span>Dislike</span>
+                    </button>
+                    <button type="button" class="rating-btn" data-rating="2" aria-pressed="false" onclick="setRating(2)">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>
+                      </svg>
+                      <span>Like</span>
+                    </button>
+                    <button type="button" class="rating-btn" data-rating="3" aria-pressed="true" onclick="setRating(3)">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
+                      </svg>
+                      <span>Love</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 2 Notes -->
+                <div class="notes-card">
+                  <div class="notes-head">
+                    <span class="card-context-title" style="margin-bottom: 0;">2 · Notes</span>
+                    <span class="notes-saved">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"/>
+                      </svg>
+                      Saved
+                    </span>
+                  </div>
+                  <textarea class="notes-textarea" aria-label="Notes">Kids love lime wedges and extra cheese on the side.</textarea>
+                  <p class="note-text">Unconfirmed edits keep draft + inline Hearth <em>Retry save</em>.</p>
+                </div>
+              </div>
+
+              <!-- Last cooked & cooldown -->
+              <div class="cooldown-card">
+                <div class="cooldown-main">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--role-sunlight-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>
+                  </svg>
+                  <span>Last cooked · <strong>Nov 14</strong></span>
+                  <span class="cooldown-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                    </svg>
+                    In cooldown
+                  </span>
+                </div>
+                <span class="note-text">Resting from Discovery voting · still searchable</span>
+              </div>
+
+              <!-- 3 Ask the Family -->
+              <button type="button" class="discovery-toggle-card" id="btn-discovery-toggle" aria-pressed="true" onclick="toggleDiscovery()">
+                <span class="discovery-toggle-text">
+                  <span class="discovery-toggle-title">3 · Ask the Family</span>
+                  <span class="discovery-toggle-sub">Shows in Discovery voting (56×32 garden-fill switch)</span>
+                </span>
+                <span class="switch-track" aria-hidden="true">
+                  <span class="switch-thumb"></span>
+                </span>
+              </button>
+
+              <!-- Conflict & Recovery -->
+              <div class="recovery-callout">
+                <strong>Edit conflict (editor dock) &amp; planning recovery (modals)</strong>
+                Editor dock offers <em>Keep my draft</em> / <em>Use currently saved</em>. Dated conflicts step through <code>PlanningDayChooser</code> → <code>AddOrReplaceSheet</code> (<em>Add to the meal</em> · <em>Replace Wednesday’s supper</em> · <em>Choose another day</em>). Phone (&lt;768px): full-screen sheet; Tablet (&gt;=768px): <code>max-w-5xl</code> rounded dialog.
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Planning Dock -->
+          <div class="sheet-dock">
+            <p class="note-text">Bottom Planning Dock (<code>max-h-[45dvh]</code>, safe-area bottom · bordered <em>Change day</em> opens <code>PlanningDayChooser</code>).</p>
+            <div class="sheet-dock-actions">
+              <button type="button" class="btn btn-primary btn-full">Plan for Wednesday, November 18</button>
+              <button type="button" class="change-day-btn" aria-label="Change day" title="Change day">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Part 4: Live code drift notes -->
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">Part 4 · Observed live code drift (pwa/src/)</h2>
+      <div class="card">
+        <div class="drift-list">
+          <div class="drift-item">
+            <div class="drift-item-head">
+              <span class="sev-pill">P1</span>
+              <code>RecipeFiltersSheet.tsx:154,313,437,445</code>
+            </div>
+            Filter chips, close <code>X</code>, Clear, and Apply buttons use <code>min-h-11</code> / <code>h-11 w-11</code> (44px) instead of 48px (<code>min-h-12</code> / <code>h-12 w-12</code>).
+          </div>
+          <div class="drift-item">
+            <div class="drift-item-head">
+              <span class="sev-pill">P1</span>
+              <code>RecipeStackCard.tsx:257,292-305</code>
+            </div>
+            Uses raw <code>bg-terracotta/90</code> instead of <code>bg-hearth-fill/90</code>, swaps <code>stack-swipe-next-indicator</code> (renders BACK) vs. <code>stack-swipe-back-indicator</code> (renders NEXT), and uses <code>border-t border-white/20</code> instead of <code>border-chrome-line</code>.
+          </div>
+          <div class="drift-item">
+            <div class="drift-item-head">
+              <span class="sev-pill sev-pill-p2">P2</span>
+              <code>ActionGearMenu.tsx:117,191</code>
+            </div>
+            Menu enter animation lacks <code>motion-reduce:animate-none</code>, and fallback label says <code>'Reindex'</code> while <code>locales/en/recipes.json</code> specifies <em>Refresh search</em>.
+          </div>
+          <div class="drift-item">
+            <div class="drift-item-head">
+              <span class="sev-pill sev-pill-p2">P2</span>
+              <code>RecipesToolbarAndSearch.tsx:328,336,348,361</code>
+            </div>
+            Raw <code>border-charcoal/8</code> and <code>bg-sage/20</code> instead of <code>border-chrome-line</code> and <code>bg-sage-100</code>; Stack/List buttons carry unused <code>uppercase</code>.
+          </div>
+          <div class="drift-item">
+            <div class="drift-item-head">
+              <span class="sev-pill sev-pill-p2">P2</span>
+              <code>RecipeDetailHeroAndHeader.tsx:177,286</code> &amp; <code>common.json:20</code>
+            </div>
+            Reported issue uses <code>terracotta-50</code>/<code>hearth-ink</code> on detail hero Flag vs. <code>ochre-50</code>/<code>sunlight-ink</code> on card badges; meal type pills and <code>common.readyIn</code> render ALL CAPS instead of sentence case.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Companion boards: 01 Foundations · 02 Surfaces, Controls &amp; Recovery · 03 Supper Plan &amp; Week. Validated against live <code>recipes/</code>, <code>DiscoveryCard.tsx</code>, <code>RecipeDetailSheet.tsx</code>, <code>TonightMenuCard.tsx</code>, and <code>locales/{en,fr}/recipes.json</code>.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      document.getElementById('board-stage').setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+
+    function toggleSort() {
+      const btn = document.getElementById('tb-sort');
+      const isSmart = btn.getAttribute('aria-pressed') === 'true';
+      const next = !isSmart;
+      btn.setAttribute('aria-pressed', String(next));
+      btn.setAttribute('aria-label', next ? 'Smart Sort' : 'Sort: A–Z');
+      btn.classList.toggle('icon-btn-active-garden', next);
+    }
+
+    function setBrowseView(mode) {
+      document.getElementById('view-stack').setAttribute('aria-pressed', String(mode === 'stack'));
+      document.getElementById('view-list').setAttribute('aria-pressed', String(mode === 'list'));
+    }
+
+    function toggleGoto() {
+      const btn = document.getElementById('btn-goto');
+      const next = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(next));
+    }
+
+    function setPortions(count) {
+      [2, 4, 6].forEach(function (n) {
+        document.getElementById('portion-' + n).setAttribute('aria-pressed', String(n === count));
+      });
+      document.getElementById('servings-chip').textContent = count + ' servings';
+      const beefGrams = Math.round((500 * count) / 4);
+      const tortillas = Math.round((8 * count) / 4);
+      document.getElementById('ing-beef').textContent = beefGrams + ' g ground beef';
+      document.getElementById('ing-tortillas').textContent = tortillas + ' warm flour tortillas';
+    }
+
+    function setRating(value) {
+      document.querySelectorAll('.rating-btn').forEach(function (el) {
+        el.setAttribute('aria-pressed', String(Number(el.getAttribute('data-rating')) === value));
+      });
+    }
+
+    function toggleDiscovery() {
+      const btn = document.getElementById('btn-discovery-toggle');
+      const next = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(next));
+    }
+  </script>
+</body>
+</html>

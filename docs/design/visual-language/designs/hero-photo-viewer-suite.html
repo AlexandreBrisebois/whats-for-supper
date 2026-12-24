@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hero Photo Viewer Suite (Planned / Unshipped · Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .circle-btn, .pill-btn {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .status-badge-planned {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+    background: var(--color-ochre-50);
+    border: 1.5px solid var(--role-sunlight-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .status-pill-shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .status-pill-target {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+    background: var(--color-ochre-50);
+    border: 1px solid var(--role-sunlight-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+    max-width: 78ch;
+  }
+
+  .legend-banner {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--role-sunlight-line);
+    background: var(--color-ochre-50);
+    color: var(--role-ink-body);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .legend-banner strong {
+    color: var(--role-sunlight-ink);
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .board-stage[data-viewport='320'] .grid-3,
+  .board-stage[data-viewport='390'] .grid-3,
+  .board-stage[data-viewport='320'] .grid-2,
+  .board-stage[data-viewport='390'] .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .frame-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .frame-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .device-frame {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .device-frame-dark {
+    background: var(--color-charcoal-800);
+    border-color: var(--color-charcoal-700);
+    min-height: 360px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 0;
+  }
+
+  :root[data-contrast='high'] .device-frame-dark {
+    background: var(--color-charcoal-900);
+    border-color: var(--color-cream-50);
+  }
+
+  .device-frame-ipad-dark {
+    padding: 28px;
+  }
+
+  .hero-banner {
+    position: relative;
+    min-height: 156px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  .hero-banner-detail {
+    min-height: 210px;
+    margin: 14px 14px 0;
+    border-radius: 20px;
+  }
+
+  .hero-bg-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .hero-row-top, .hero-row-bottom {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .hero-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-cream-50);
+    min-width: 0;
+    flex: 1;
+    word-break: break-word;
+  }
+
+  .pill-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 150ms ease;
+    word-break: break-word;
+  }
+
+  .pill-btn:hover {
+    background: var(--color-cream);
+  }
+
+  .pill-btn-cream {
+    background: var(--color-cream);
+  }
+
+  .circle-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .circle-btn-issue {
+    background: var(--color-terracotta-50);
+    border-color: var(--role-hearth-line);
+    color: var(--role-hearth-ink);
+  }
+
+  .circle-btn-edit {
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+  }
+
+  .viewer-close-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    background: var(--color-charcoal-800);
+    color: var(--color-cream-50);
+    border: 2px solid var(--color-cream-50);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+  }
+
+  :root[data-contrast='high'] .viewer-close-btn {
+    background: var(--color-charcoal-900);
+    border-width: 3px;
+  }
+
+  .viewer-close-btn:focus-visible {
+    outline: 2px solid var(--color-cream-50);
+    outline-offset: 4px;
+  }
+
+  .ready-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    color: var(--role-ink-body);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .viewer-photo-phone {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 270px;
+    display: block;
+  }
+
+  .viewer-photo-ipad {
+    width: min(100%, 240px);
+    aspect-ratio: 1 / 1;
+    border-radius: 16px;
+    overflow: hidden;
+    display: block;
+  }
+
+  .toggle-strip {
+    background: var(--color-cream);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toggle-pill-group {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .toggle-pill {
+    min-height: 48px;
+    min-width: 48px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--role-ink-muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 12px;
+  }
+
+  .toggle-pill-active {
+    background: var(--color-sage-50);
+    color: var(--role-garden-ink);
+  }
+
+  .step-list {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .step-bar {
+    background: var(--color-charcoal-100);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--role-ink-body);
+  }
+
+  .ipad-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    min-height: 310px;
+  }
+
+  .board-stage[data-viewport='320'] .ipad-split,
+  .board-stage[data-viewport='390'] .ipad-split {
+    grid-template-columns: 1fr;
+  }
+
+  .ipad-left {
+    background: var(--color-cream);
+    border-right: 1px solid var(--role-chrome-line);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ipad-left-card {
+    position: relative;
+    min-height: 130px;
+    border-radius: 18px;
+    overflow: hidden;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .ipad-right {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--color-cream-50);
+  }
+
+  .skeleton-bar {
+    height: 28px;
+    border-radius: 10px;
+    background: var(--color-charcoal-100);
+  }
+
+  .detail-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .detail-title {
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .fallback-box {
+    min-height: 180px;
+    background: var(--color-cream);
+    border-bottom: 1px solid var(--role-chrome-line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px;
+    color: var(--role-garden-ink);
+    text-align: center;
+  }
+
+  .fallback-ring {
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--role-garden-ink);
+  }
+
+  .aaa-swatch-stage {
+    background: var(--color-charcoal-900);
+    min-height: 196px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 0 24px;
+  }
+
+  .checklist-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--role-ink-body);
+  }
+
+  .caption {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+    line-height: 1.45;
+  }
+
+  .cue-callout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .drift-panel {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drift-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .drift-item strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .baseline-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .baseline-item strong {
+    color: var(--role-garden-ink);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Hero Photo Viewer Suite · Active Unshipped Spec</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Shared Table · Family Cookbook · Hero Photo Viewer</span>
+        <div class="badge-cluster">
+          <span class="status-badge-planned">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            Planned / Unshipped
+          </span>
+          <span class="layer-badge">Era 3 · Active OpenSpec suite</span>
+        </div>
+      </div>
+      <h1 class="board-title">Tap the photo, see the whole dish, tap again to close</h1>
+      <p class="board-subtitle">Photo only: no title, counter, arrows, or zoom. The cook’s progress and the detail draft stay mounted underneath.</p>
+      <div class="legend-banner" role="note">
+        <strong>Active unshipped feature suite:</strong> OpenSpec change <code>hero-photo-viewer</code> still has final verification task <code>4.3</code> open. Shared viewer and detail reading cue are already wired in <code>pwa/src/</code> (<span class="status-pill-shipped">Shipped baseline</span>); missing cook’s-mode expand cue, High Contrast AAA chrome, and placeholder/typography alignment are called out as <span class="status-pill-target">Planned / Unshipped</span>.
+      </div>
+    </header>
+
+    <section aria-labelledby="sec-phone">
+      <h2 class="section-title" id="sec-phone">1 · Cook’s mode · phone banner &amp; 320px French reflow</h2>
+      <div class="grid-3">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">Phone · Standard AA</span>
+            <span class="status-pill-target">Planned / Unshipped cue</span>
+          </div>
+          <div class="device-frame">
+            <div class="hero-banner">
+              <svg class="hero-bg-svg" viewBox="0 0 390 156" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dish-phone-en" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D97E54"/>
+                    <stop offset="55%" stop-color="#B85542"/>
+                    <stop offset="100%" stop-color="#524A43"/>
+                  </linearGradient>
+                  <linearGradient id="scrim-phone-en" x1="0%" y1="100%" x2="0%" y2="0%">
+                    <stop offset="0%" stop-color="#28231F" stop-opacity="0.9"/>
+                    <stop offset="60%" stop-color="#28231F" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#28231F" stop-opacity="0.15"/>
+                  </linearGradient>
+                </defs>
+                <rect width="390" height="156" fill="url(#dish-phone-en)"/>
+                <rect width="390" height="156" fill="url(#scrim-phone-en)"/>
+              </svg>
+              <div class="hero-row-top">
+                <button type="button" class="pill-btn">View Original</button>
+                <button type="button" class="circle-btn" aria-label="Close cook's mode">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="hero-row-bottom">
+                <h3 class="hero-title">Lemon Chicken Orzo</h3>
+                <button type="button" class="circle-btn" aria-label="View photo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="toggle-strip">
+              <div class="toggle-pill-group" role="group" aria-label="Cooking view">
+                <button type="button" class="toggle-pill" aria-pressed="false">Steps</button>
+                <button type="button" class="toggle-pill toggle-pill-active" aria-pressed="true">All</button>
+              </div>
+            </div>
+            <div class="step-list">
+              <div class="step-bar">1 · Toast the orzo</div>
+              <div class="step-bar">2 · Add stock and lemon</div>
+              <div class="step-bar">3 · Nest the chicken</div>
+            </div>
+          </div>
+          <p class="caption">Whole photo is the button beneath controls; bottom-right 48px expand cue stays clear of the wrapped title.</p>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">Tapped · viewer on phone</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="device-frame device-frame-dark">
+            <button type="button" class="viewer-close-btn" aria-label="Close">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+            <svg class="viewer-photo-phone" viewBox="0 0 390 390" role="img" aria-label="Full square dish photo preview">
+              <defs>
+                <linearGradient id="dish-viewer-phone" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#D97E54"/>
+                  <stop offset="55%" stop-color="#B85542"/>
+                  <stop offset="100%" stop-color="#524A43"/>
+                </linearGradient>
+              </defs>
+              <rect width="390" height="390" fill="url(#dish-viewer-phone)"/>
+            </svg>
+          </div>
+          <p class="caption">Square photo touches both sides, dark above and below; no text over the photo; tap anywhere closes.</p>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">320px · French reflow</span>
+            <span class="status-pill-target">Planned / Unshipped</span>
+          </div>
+          <div class="device-frame" lang="fr">
+            <div class="hero-banner">
+              <svg class="hero-bg-svg" viewBox="0 0 320 156" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dish-phone-fr" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D97E54"/>
+                    <stop offset="55%" stop-color="#B85542"/>
+                    <stop offset="100%" stop-color="#524A43"/>
+                  </linearGradient>
+                  <linearGradient id="scrim-phone-fr" x1="0%" y1="100%" x2="0%" y2="0%">
+                    <stop offset="0%" stop-color="#28231F" stop-opacity="0.9"/>
+                    <stop offset="60%" stop-color="#28231F" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#28231F" stop-opacity="0.15"/>
+                  </linearGradient>
+                </defs>
+                <rect width="320" height="156" fill="url(#dish-phone-fr)"/>
+                <rect width="320" height="156" fill="url(#scrim-phone-fr)"/>
+              </svg>
+              <div class="hero-row-top">
+                <button type="button" class="pill-btn">Voir l’original</button>
+                <button type="button" class="circle-btn" aria-label="Fermer le mode cuisine">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="hero-row-bottom">
+                <h3 class="hero-title">Poulet citron et orzo</h3>
+                <button type="button" class="circle-btn" aria-label="Voir la photo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="toggle-strip">
+              <div class="toggle-pill-group" role="group" aria-label="Vue cuisine">
+                <button type="button" class="toggle-pill" aria-pressed="false">Étapes</button>
+                <button type="button" class="toggle-pill toggle-pill-active" aria-pressed="true">Tout</button>
+              </div>
+            </div>
+            <div class="step-list">
+              <div class="step-bar">1 · Faire dorer l’orzo</div>
+              <div class="step-bar">2 · Ajouter bouillon et citron</div>
+              <div class="step-bar">3 · Déposer le poulet</div>
+            </div>
+          </div>
+          <p class="cue-callout">Aria cue: “Voir la photo” · title uses min-w-0 to stay clear at 320px.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-ipad">
+      <h2 class="section-title" id="sec-ipad">2 · Cook’s mode · iPad landscape card &amp; 640px viewer cap</h2>
+      <div class="grid-2">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">iPad landscape card</span>
+            <span class="status-pill-target">Planned / Unshipped cue</span>
+          </div>
+          <div class="device-frame">
+            <div class="ipad-split">
+              <div class="ipad-left">
+                <div class="ipad-left-card">
+                  <svg class="hero-bg-svg" viewBox="0 0 260 130" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="dish-ipad-card" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#D97E54"/>
+                        <stop offset="55%" stop-color="#B85542"/>
+                        <stop offset="100%" stop-color="#524A43"/>
+                      </linearGradient>
+                      <linearGradient id="scrim-ipad-card" x1="0%" y1="100%" x2="0%" y2="0%">
+                        <stop offset="0%" stop-color="#28231F" stop-opacity="0.9"/>
+                        <stop offset="60%" stop-color="#28231F" stop-opacity="0.4"/>
+                        <stop offset="100%" stop-color="#28231F" stop-opacity="0.15"/>
+                      </linearGradient>
+                    </defs>
+                    <rect width="260" height="130" fill="url(#dish-ipad-card)"/>
+                    <rect width="260" height="130" fill="url(#scrim-ipad-card)"/>
+                  </svg>
+                  <div class="hero-row-top">
+                    <button type="button" class="pill-btn">View Original</button>
+                  </div>
+                  <div class="hero-row-bottom">
+                    <h3 class="hero-title" style="font-size: 16px;">Lemon Chicken Orzo</h3>
+                    <button type="button" class="circle-btn" aria-label="View photo">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                        <line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="skeleton-bar"></div>
+                <div class="skeleton-bar"></div>
+                <div class="skeleton-bar"></div>
+              </div>
+              <div class="ipad-right">
+                <div class="toggle-pill-group" role="group" aria-label="iPad cooking view">
+                  <button type="button" class="toggle-pill" aria-pressed="false">Steps</button>
+                  <button type="button" class="toggle-pill toggle-pill-active" aria-pressed="true">All</button>
+                </div>
+                <div class="skeleton-bar" style="height: 36px;"></div>
+                <div class="skeleton-bar" style="height: 36px;"></div>
+                <div class="skeleton-bar" style="height: 36px;"></div>
+                <div class="skeleton-bar" style="height: 36px;"></div>
+              </div>
+            </div>
+          </div>
+          <p class="caption">Tablet card keeps the expand cue at bottom-right; title wraps with <code>min-w-0</code> and <code>pr-14</code>.</p>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">Tapped · viewer on iPad (640px cap)</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="device-frame device-frame-dark device-frame-ipad-dark">
+            <button type="button" class="viewer-close-btn" aria-label="Close">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+            <svg class="viewer-photo-ipad" viewBox="0 0 320 320" role="img" aria-label="Centered 640px capped square photo">
+              <defs>
+                <linearGradient id="dish-viewer-ipad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#D97E54"/>
+                  <stop offset="55%" stop-color="#B85542"/>
+                  <stop offset="100%" stop-color="#524A43"/>
+                </linearGradient>
+              </defs>
+              <rect width="320" height="320" rx="16" fill="url(#dish-viewer-ipad)"/>
+            </svg>
+          </div>
+          <p class="caption">Capped at <code>min(100vw, 100vh, 640px)</code> with 16px corners because the served hero is a 1024px square; Close stays in the screen corner.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-detail">
+      <h2 class="section-title" id="sec-detail">3 · Recipe detail · reading mode vs. editing inert</h2>
+      <div class="grid-3">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">Reading · cue bottom-left</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="device-frame">
+            <div class="hero-banner hero-banner-detail">
+              <svg class="hero-bg-svg" viewBox="0 0 350 210" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dish-detail-read" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D97E54"/>
+                    <stop offset="55%" stop-color="#B85542"/>
+                    <stop offset="100%" stop-color="#524A43"/>
+                  </linearGradient>
+                </defs>
+                <rect width="350" height="210" fill="url(#dish-detail-read)"/>
+              </svg>
+              <div class="hero-row-top">
+                <span class="ready-pill">Ready in 45 min</span>
+                <button type="button" class="circle-btn circle-btn-issue" aria-label="Recipe reported">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="hero-row-bottom">
+                <button type="button" class="circle-btn pill-btn-cream" aria-label="View photo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>
+                  </svg>
+                </button>
+                <button type="button" class="pill-btn pill-btn-cream">View Original</button>
+              </div>
+            </div>
+            <div class="detail-body">
+              <h3 class="detail-title">Lemon Chicken Orzo</h3>
+              <div class="skeleton-bar"></div>
+              <div class="skeleton-bar"></div>
+            </div>
+          </div>
+          <p class="caption">Cue sits bottom-left so View Original keeps bottom-right. Watch 320px FR gap between both controls.</p>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">Tapped · same versioned viewer</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="device-frame device-frame-dark">
+            <button type="button" class="viewer-close-btn" aria-label="Close">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+            <svg class="viewer-photo-phone" viewBox="0 0 390 390" role="img" aria-label="Versioned hero photo viewer">
+              <defs>
+                <linearGradient id="dish-detail-open" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#D97E54"/>
+                  <stop offset="55%" stop-color="#B85542"/>
+                  <stop offset="100%" stop-color="#524A43"/>
+                </linearGradient>
+              </defs>
+              <rect width="390" height="390" fill="url(#dish-detail-open)"/>
+            </svg>
+          </div>
+          <p class="caption">Uses the same <code>getVersionedHeroUrl</code> <code>src</code>, so a new hero revision swaps in place without closing.</p>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">Editing · viewer inert</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="device-frame">
+            <div class="hero-banner hero-banner-detail">
+              <svg class="hero-bg-svg" viewBox="0 0 350 210" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dish-detail-edit" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D97E54"/>
+                    <stop offset="55%" stop-color="#B85542"/>
+                    <stop offset="100%" stop-color="#524A43"/>
+                  </linearGradient>
+                </defs>
+                <rect width="350" height="210" fill="url(#dish-detail-edit)"/>
+              </svg>
+              <div class="hero-row-top"></div>
+              <div class="hero-row-bottom">
+                <button type="button" class="circle-btn circle-btn-edit" aria-label="Regenerate hero image">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+                    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+                  </svg>
+                </button>
+                <button type="button" class="circle-btn circle-btn-edit" aria-label="Take a new photo">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/>
+                    <circle cx="12" cy="13" r="3"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="detail-body">
+              <h3 class="detail-title">Lemon Chicken Orzo</h3>
+              <div class="skeleton-bar"></div>
+              <div class="skeleton-bar"></div>
+            </div>
+          </div>
+          <p class="caption">No cue and no tap while editing, so stray touches never open a viewer over a photo about to change.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-states">
+      <h2 class="section-title" id="sec-states">4 · Fallback, High Contrast AAA Close &amp; motion / focus</h2>
+      <div class="grid-3">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">No usable photo</span>
+            <span class="status-pill-target">Planned / Unshipped parity</span>
+          </div>
+          <div class="device-frame">
+            <div class="fallback-box">
+              <span class="fallback-ring" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/>
+                  <path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/>
+                  <path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+                </svg>
+              </span>
+              <p class="caption">Fallback is inert: no cue, no tap.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">High Contrast AAA · Close</span>
+            <span class="status-pill-target">Planned / Unshipped</span>
+          </div>
+          <div class="device-frame">
+            <div class="aaa-swatch-stage">
+              <button type="button" class="viewer-close-btn" aria-label="Close" style="background: var(--color-charcoal-900); border-width: 3px;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+              </button>
+              <svg width="100%" height="96" viewBox="0 0 390 96" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dish-aaa-strip" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D97E54"/>
+                    <stop offset="55%" stop-color="#B85542"/>
+                    <stop offset="100%" stop-color="#524A43"/>
+                  </linearGradient>
+                </defs>
+                <rect width="390" height="96" fill="url(#dish-aaa-strip)"/>
+              </svg>
+            </div>
+          </div>
+          <p class="caption">Crisp white 3px ring on <code>charcoal-900</code> (#191512) ground.</p>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">Motion &amp; focus contract</span>
+            <span class="status-pill-shipped">Shipped baseline</span>
+          </div>
+          <div class="checklist-card">
+            <p><strong>Entrance:</strong> opacity fade of 120ms (<code>&lt;= 150ms</code>).</p>
+            <p><strong>Reduced motion:</strong> <code>duration: 0</code> when <code>prefers-reduced-motion: reduce</code>.</p>
+            <p><strong>Focus:</strong> moves to Close on open and returns to the photo opener on close.</p>
+            <p><strong>Dismiss:</strong> Escape, back, or tap anywhere closes one overlay level at a time.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">5 · Shipped baseline vs. observed drift in pwa/src/</h2>
+      <div class="drift-panel">
+        <div class="baseline-item">
+          <strong>Shipped baseline verified present:</strong>
+          <code>pwa/src/components/recipes/HeroPhotoViewer.tsx</code> (120ms fade, reduced-motion guard, <code>useOverlayBackDismiss</code>, portal to <code>document.body</code>, 640px tablet cap), <code>RecipeDetailHeroAndHeader.tsx:113-129</code> (lower-left <code>Maximize2</code> cue in reading mode only), <code>RecipeDetailOverlays.tsx:64-71</code>, and <code>CooksModeOverlays.tsx:381-388</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P0 · Missing visible expand cue in Cook’s mode (spec vs. live code):</strong>
+          <code>CooksModeHeroHeader.tsx:75-92</code> (<code>HeroPhotoOpenButton</code>) renders an empty transparent button over the hero photo with NO visible 48px <code>Maximize2</code> icon on either the phone banner or tablet card — even though the title reserves <code>pr-14</code> at lines 209 and 320 for it. Target: render the visible 48px expand cue at bottom-right as shown in sections 1 and 2.
+        </div>
+        <div class="drift-item">
+          <strong>P1 · Cook’s mode fallback, alt copy &amp; title pill drift:</strong>
+          <code>CooksModeHeroHeader.tsx:170, 243</code> uses <code>bg-charcoal/5</code> and faded <code>text-charcoal/10</code> / <code>/15</code> instead of <code>RecipeCardPlaceholder</code> (<code>bg-cream text-garden-ink</code>); line 239 hardcodes <code>alt={initialRecipe.name || 'Recipe'}</code> on phone instead of the localized fallback; line 326 wraps the phone title in <code>bg-charcoal/65 px-1</code> over an already dark gradient scrim.
+        </div>
+        <div class="drift-item">
+          <strong>P1 · High Contrast AAA Close ring &amp; focus offset:</strong>
+          <code>HeroPhotoViewer.tsx:38, 55</code> uses <code>bg-charcoal</code> (#28231f), <code>border-white/40</code>, and <code>focus-visible:outline-offset-2</code>. Target: <code>charcoal-900</code> (#191512) ground with a crisp white 3px border in High Contrast AAA and <code>outline-offset-4</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Detail hero height, badge casing &amp; disabled opacity:</strong>
+          <code>RecipeDetailHeroAndHeader.tsx:99</code> sizes the hero container using <code>heroSrc &amp;&amp; failedHero !== heroSrc</code> instead of <code>hasUsableHero</code> (which also checks <code>recipe.heroSource !== 'none'</code>); line 286 applies <code>uppercase</code> on meal-type pills instead of sentence case; <code>CooksModeHeroHeader.tsx:56, 196, 268, 355</code> uses <code>disabled:opacity-60</code> and lines 56, 196, 268, 299, 313 use <code>outline-offset-2</code> instead of <code>opacity-50</code> and <code>outline-offset-4</code>.
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Source spec: openspec/changes/hero-photo-viewer/design.md · Legacy board: docs/design/visual-language/designs/hero-photo-viewer-suite.svg · Dual-mode tokens synced verbatim to pwa/src/app/globals.css.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

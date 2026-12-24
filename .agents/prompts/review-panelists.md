@@ -7,7 +7,7 @@ description: Opt-in multi-perspective UX, product, and engineering review using 
 
 Run a structured, multi-perspective review grounded in [AGENT.md](../../AGENT.md), [What's for Supper North Star](../../docs/design/creative-direction-north-star.md) (_"That’s one less thing weighing on me. We chose this together, it feels like us, and I’m looking forward to supper."_), [Mission](../core/mission.md), and [Ontology](../core/ontology.md).
 
-- **Subject-aware context:** When reviewing SVG design/journey boards (`docs/design/visual-language/designs/*.svg`) or UI/UX flows, load the [designer skill](../skills/designer/SKILL.md) and [visual language reference](../../docs/design/visual-language-reference.md). When reviewing a code/diff slice, load [shared review context](review-context.md).
+- **Subject-aware context:** When reviewing design HTML boards or Mermaid journeys (`docs/design/visual-language/`) or UI/UX flows, load the [designer skill](../skills/designer/SKILL.md) and [visual language reference](../../docs/design/visual-language-reference.md). When reviewing a code/diff slice, load [shared review context](review-context.md).
 - **Read-only & anti-roleplay:** Produce analytical stress-tests, trade-off trees, and ranked findings. Never edit files, run builds/tests unless already supplied, invent roadmap bloat, or write theatrical first-person monologues unless explicitly requested.
 
 ## Adaptive Two-Ring Panelists

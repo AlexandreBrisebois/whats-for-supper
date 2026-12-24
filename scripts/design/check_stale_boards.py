@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check which design SVGs may be stale relative to their owned PWA code.
+"""Check which design boards and journeys may be stale relative to their owned PWA code.
 
 Usage:
   check_stale_boards.py [--base REF] [--all] [--fail-on-stale]
@@ -100,7 +100,7 @@ def _stale_by_history(board_map: dict[str, list[str]]) -> dict[str, list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Check stale design SVGs against owned code.")
+    parser = argparse.ArgumentParser(description="Check stale design boards and journeys against owned code.")
     parser.add_argument("--base", help="Git ref to diff against (REF...HEAD)")
     parser.add_argument("--all", action="store_true", help="Compare last commit timestamps across all boards")
     parser.add_argument("--fail-on-stale", action="store_true", help="Exit 1 if any board is stale")

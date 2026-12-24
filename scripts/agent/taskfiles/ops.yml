@@ -8,17 +8,12 @@ shopt: [globstar]
 
 tasks:
   design:check:
-    desc: "🎨 Check design SVGs (tokens, >=12px type floor, banned copy)"
+    desc: "🎨 Check design HTML boards & Mermaid journeys (tokens, >=12px floor, >=48px targets, Mermaid, banned copy)"
     cmds:
-      - '"{{.PYTHON}}" -B scripts/design/check_svgs.py {{.CLI_ARGS}}'
-
-  design:render:
-    desc: "Render design SVGs to PNG slices (-- --changed, -- --all, -- --refs, -- --out DIR)"
-    cmds:
-      - node scripts/design/render_svgs.cjs {{.CLI_ARGS}}
+      - '"{{.PYTHON}}" -B scripts/design/check_designs.py {{.CLI_ARGS}}'
 
   design:stale:
-    desc: "Check which design SVGs may be stale for changed code (-- --all for full history)"
+    desc: "Check which design boards/journeys may be stale for changed code (-- --all for full history)"
     cmds:
       - '"{{.PYTHON}}" -B scripts/design/check_stale_boards.py {{.CLI_ARGS}}'
 
