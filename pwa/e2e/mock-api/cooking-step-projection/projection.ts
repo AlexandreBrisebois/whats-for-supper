@@ -18,8 +18,7 @@ function isV3NounAnnotation(binding: any): boolean {
 }
 
 export function correlateIngredientSteps(recipe: any): Map<string, number[]> {
-  const consuming = new Map<string, Set<number>>();
-  const mentions = new Map<string, Set<number>>();
+  const stepsByLine = new Map<string, Set<number>>();
   let stepNumber = 0;
 
   for (const section of recipe.instructionSections ?? []) {
@@ -28,27 +27,20 @@ export function correlateIngredientSteps(recipe: any): Map<string, number[]> {
       stepNumber++;
       for (const binding of step.bindings ?? []) {
         if (!valid(recipe, step, binding)) continue;
-        const targetMap = binding.role === 'mention' ? mentions : consuming;
-        const existing = targetMap.get(binding.ingredientLineId) ?? new Set<number>();
+        const existing = stepsByLine.get(binding.ingredientLineId) ?? new Set<number>();
         existing.add(stepNumber);
-        targetMap.set(binding.ingredientLineId, existing);
+        stepsByLine.set(binding.ingredientLineId, existing);
       }
     }
   }
 
   const result = new Map<string, number[]>();
   for (const line of recipe.ingredientLines ?? []) {
-    const c = consuming.get(line.id);
-    const m = mentions.get(line.id);
-    if (c && c.size > 0)
+    const steps = stepsByLine.get(line.id);
+    if (steps && steps.size > 0)
       result.set(
         line.id,
-        [...c].sort((a, b) => a - b)
-      );
-    else if (m && m.size > 0)
-      result.set(
-        line.id,
-        [...m].sort((a, b) => a - b)
+        [...steps].sort((a, b) => a - b)
       );
     else result.set(line.id, []);
   }

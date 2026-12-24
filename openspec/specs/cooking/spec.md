@@ -325,7 +325,7 @@ On phones (`< md`), cooking steps in both `All steps` and `Step by step` SHALL o
 
 - **WHEN** a cook views ingredients in the `320px` peek sheet or `md+` Open Cookbook Spread
 - **THEN** `7–8` ingredient rows fit on a `320px` viewport without stagger animation lag as a calm flat hairline list (`>= 48px` tap rows, `>= 12px` typography, no red/green row card fills, no per-row step pill buttons)
-- **AND** ingredients are grouped under plain step name headers (`1. Sear chicken`, `2. Roast with garlic`, multi-step items placed under their first consuming step, unbound items in a trailing `Other` group) and sorted alphabetically within each group
+- **AND** ingredients are grouped under plain step name headers (`1. Sear chicken`, `2. Roast with garlic`, multi-step items placed under their first referenced step, unbound items in a trailing `Other` group) and sorted alphabetically within each group
 - **AND** checking off an ingredient as you cook toggles only the checkmark indicator without striking through (`line-through`) or dimming the text
 
 ### Requirement: Expose cooking reading and control semantics

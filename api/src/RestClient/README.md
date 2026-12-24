@@ -30,20 +30,20 @@ Every request title starts with one of these:
 
 ## Which file
 
-| I want to…                                                      | File                      |
-| --------------------------------------------------------------- | ------------------------- |
-| Check the API is up                                             | `00-health.rest`          |
-| Manage family members                                           | `02-family.rest`          |
-| Read, edit, create, delete or restore a recipe                  | `03-recipes.rest`         |
+| I want to…                                                           | File                      |
+| -------------------------------------------------------------------- | ------------------------- |
+| Check the API is up                                                  | `00-health.rest`          |
+| Manage family members                                                | `02-family.rest`          |
+| Read, edit, create, delete or restore a recipe                       | `03-recipes.rest`         |
 | Back up, restore, take a recovery snapshot, or export/import recipes | `04-management.rest`      |
-| Look at or vote in Discovery                                    | `05-discovery.rest`       |
-| Plan, move, defer or lock suppers                               | `06-schedule.rest`        |
-| Reindex, regenerate, backfill; check or retry a job             | `07-workflow.rest`        |
-| Capture or restore the demo snapshot                            | `08-demo-mode.rest`       |
-| See what search returns                                         | `10-search.rest`          |
-| Reimport a recipe, or investigate a failed reimport             | `11-recipe-reimport.rest` |
-| Test the embedding provider directly (Google, not WFS)          | `12-embeddings.rest`      |
-| Check capture activity, inspect, retry or clear failed captures | `13-captures.rest`        |
+| Look at or vote in Discovery                                         | `05-discovery.rest`       |
+| Plan, move, defer or lock suppers                                    | `06-schedule.rest`        |
+| Reindex, regenerate, backfill; check or retry a job                  | `07-workflow.rest`        |
+| Capture or restore the demo snapshot                                 | `08-demo-mode.rest`       |
+| See what search returns                                              | `10-search.rest`          |
+| Reimport a recipe, or investigate a failed reimport                  | `11-recipe-reimport.rest` |
+| Test the embedding provider directly (Google, not WFS)               | `12-embeddings.rest`      |
+| Check capture activity, inspect, retry or clear failed captures      | `13-captures.rest`        |
 
 ## Conventions
 

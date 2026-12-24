@@ -7,6 +7,7 @@ What's for Supper (WFS) currently requires `GEMINI_API_KEY` at deployment time (
 ## Outcome and Scope
 
 Deliver three cohesive runtime capability tiers (`aiStatus`: `unconfigured | paused | active`) strictly decoupled from `demoMode`:
+
 - **No AI (`unconfigured`):** Complete Family Cookbook (planning, Discovery voting, Pass-the-Phone, Hosting, Cook's Mode, Groceries, `0ms` keyword search) plus 4 native Zero-AI intake paths (manual recipe creation + photos + `$0` real dish hero, Schema.org JSON-LD website link import with saved-link fallback, local PDFium card save, multi-file `.txt` `wfs-share` `2.0` import & hero-less sharing), with zero visible AI controls or jargon.
 - **Limited AI Budget (`paused`):** Classify hard Google quota/billing/auth errors (including `Google.GenAI.ApiException`) separately from transient RPM spikes; short-circuit all 4 AI transports; preserve mid-capture originals/links/PDFs; show calm contextual notices only on `/capture`, Settings, and interrupted Home activity rows (zero global banner); resume manually only via Settings **Check again** or server restart.
 - **Full AI (`active`):** Zero regression to 1-tap "Save & forget" capture, Economy/Fast pacing, `RecipeHeroAgent` illustrations, guided repair, Smart Sort, and hybrid search, enhanced with `$0` real dish hero protection (`heroSource = 'user'`) and on-demand AI gap-fill (`fill_missing` / `reread_original`).

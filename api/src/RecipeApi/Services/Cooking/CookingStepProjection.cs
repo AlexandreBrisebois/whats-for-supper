@@ -28,8 +28,7 @@ public static class CookingStepProjection
 
     public static IReadOnlyDictionary<Guid, int[]> CorrelateIngredientSteps(StructuredRecipeContent content)
     {
-        var consuming = new Dictionary<Guid, SortedSet<int>>();
-        var mentions = new Dictionary<Guid, SortedSet<int>>();
+        var stepsByLine = new Dictionary<Guid, SortedSet<int>>();
         var stepNumber = 0;
 
         foreach (var section in content.InstructionSections)
@@ -43,11 +42,10 @@ public static class CookingStepProjection
                 {
                     if (!CookingStepBindingValidator.Eligible(content, step, binding, bindings))
                         continue;
-                    var targetMap = binding!.Role == "mention" ? mentions : consuming;
-                    if (!targetMap.TryGetValue(binding.IngredientLineId, out var set))
+                    if (!stepsByLine.TryGetValue(binding!.IngredientLineId, out var set))
                     {
                         set = [];
-                        targetMap[binding.IngredientLineId] = set;
+                        stepsByLine[binding.IngredientLineId] = set;
                     }
                     set.Add(stepNumber);
                 }
@@ -57,12 +55,9 @@ public static class CookingStepProjection
         var result = new Dictionary<Guid, int[]>(content.IngredientLines.Count);
         foreach (var line in content.IngredientLines)
         {
-            if (consuming.TryGetValue(line.Id, out var steps) && steps.Count > 0)
-                result[line.Id] = [.. steps];
-            else if (mentions.TryGetValue(line.Id, out var mentionSteps) && mentionSteps.Count > 0)
-                result[line.Id] = [.. mentionSteps];
-            else
-                result[line.Id] = [];
+            result[line.Id] = stepsByLine.TryGetValue(line.Id, out var steps) && steps.Count > 0
+                ? [.. steps]
+                : [];
         }
         return result;
     }

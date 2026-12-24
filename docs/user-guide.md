@@ -251,16 +251,16 @@ What's for Supper works as a complete **Family Cookbook** out of the box—even 
 
 ### With Automatic Recipe Reading vs. Without It
 
-| What you want to do | Without AI (Built-in Family Cookbook) | With Automatic Recipe Reading (AI active) |
-| :--- | :--- | :--- |
-| **Tonight, Weekly Planner, Discovery voting, Pass-the-Phone, Hosting, Cook's Mode, and Groceries** | Full support | Full support |
-| **Keyword search** | Full support | Full support, plus **meaning-based search** for cravings and related phrases |
-| **Manual recipe creation** | Full support (name, ingredients, steps, notes, time, portions, vegetarian, meal types) | Full support |
-| **Original recipe photos & real dish cover photos** | Full support — save cookbook/card photos and upload real photos of your own cooked dishes | Full support (real dish cover photos are never overwritten automatically) |
-| **`.txt` recipe sharing** | Full support (import and share `.txt` recipe bundles, with or without a cover photo) | Full support |
-| **PDF recipe cards** | Saves PDF pages directly as a ready recipe card you can view in **View original** and cook from | Also reads the PDF automatically to extract title, ingredients, and steps |
-| **Website recipe links** | Extracts standard recipe data when the site provides it, or saves the link ready to fill in | Reads any recipe webpage automatically |
-| **Illustrated dish covers & Describe it** | Not used | Generates illustrated dish covers when no real dish photo exists, and drafts recipes from a short description |
+| What you want to do                                                                                | Without AI (Built-in Family Cookbook)                                                           | With Automatic Recipe Reading (AI active)                                                                     |
+| :------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| **Tonight, Weekly Planner, Discovery voting, Pass-the-Phone, Hosting, Cook's Mode, and Groceries** | Full support                                                                                    | Full support                                                                                                  |
+| **Keyword search**                                                                                 | Full support                                                                                    | Full support, plus **meaning-based search** for cravings and related phrases                                  |
+| **Manual recipe creation**                                                                         | Full support (name, ingredients, steps, notes, time, portions, vegetarian, meal types)          | Full support                                                                                                  |
+| **Original recipe photos & real dish cover photos**                                                | Full support — save cookbook/card photos and upload real photos of your own cooked dishes       | Full support (real dish cover photos are never overwritten automatically)                                     |
+| **`.txt` recipe sharing**                                                                          | Full support (import and share `.txt` recipe bundles, with or without a cover photo)            | Full support                                                                                                  |
+| **PDF recipe cards**                                                                               | Saves PDF pages directly as a ready recipe card you can view in **View original** and cook from | Also reads the PDF automatically to extract title, ingredients, and steps                                     |
+| **Website recipe links**                                                                           | Extracts standard recipe data when the site provides it, or saves the link ready to fill in     | Reads any recipe webpage automatically                                                                        |
+| **Illustrated dish covers & Describe it**                                                          | Not used                                                                                        | Generates illustrated dish covers when no real dish photo exists, and drafts recipes from a short description |
 
 ### Activating Automatic Recipe Reading
 
@@ -354,8 +354,8 @@ Tap the gear icon on **Profile** to open **Settings**, which contains:
 2. **Usual portions** — set the default household portion count.
 3. **Quick Votes** — configure Discovery voting round targets.
 4. **Pass the phone** — opt this device into handoff turns during Discovery.
-5. **Prepare recipes overnight** *(shown when Automatic recipe reading is active)* — toggle ON (default) to queue new recipes overnight at lower AI cost, or OFF to prepare them right away (~2 min).
-6. **Automatic recipe reading** *(shown when an AI key is configured)* — see whether automatic reading is active or paused, tap **Check again** after resolving an AI limit, run **Fill in unfinished recipes (overnight)**, or update smart search in the background without interrupting keyword search.
+5. **Prepare recipes overnight** _(shown when Automatic recipe reading is active)_ — toggle ON (default) to queue new recipes overnight at lower AI cost, or OFF to prepare them right away (~2 min).
+6. **Automatic recipe reading** _(shown when an AI key is configured)_ — see whether automatic reading is active or paused, tap **Check again** after resolving an AI limit, run **Fill in unfinished recipes (overnight)**, or update smart search in the background without interrupting keyword search.
 7. **Failed Captures** — review, retry, or delete failed recipe imports.
 
 ---

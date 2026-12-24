@@ -4,12 +4,12 @@ Operator reference for the lower-cost processing tier. Family-facing behavior is
 
 ## Tiers
 
-| Work | Tier | Transport |
-| --- | --- | --- |
-| Fast capture (default), single-recipe reindex, search queries | Live | Standard Gemini calls |
+| Work                                                                                                           | Tier    | Transport                                   |
+| -------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------- |
+| Fast capture (default), single-recipe reindex, search queries                                                  | Live    | Standard Gemini calls                       |
 | Flash text steps of No rush captures, corpus rebuilds, `imports/bulk`, categorization and vegetarian backfills | Economy | `service_tier: "flex"` on `/v1beta/openai/` |
-| Hero images (No rush captures, forced rebuilds, every hero regeneration) | Economy | Gemini Batch API (`Files` + `Batches`) |
-| Bulk search embeddings (reconciliation, `backfill-search`, economy captures) | Economy | `asyncBatchEmbedContent` |
+| Hero images (No rush captures, forced rebuilds, every hero regeneration)                                       | Economy | Gemini Batch API (`Files` + `Batches`)      |
+| Bulk search embeddings (reconciliation, `backfill-search`, economy captures)                                   | Economy | `asyncBatchEmbedContent`                    |
 
 Google advertises about 50% off for Flex and Batch. The discount was not visible in any API response, so confirm it in your Google billing console. Cost is relative: the hero image is still the largest per-recipe cost, and Flash pricing is scheduled to change, so check [Google's pricing](https://ai.google.dev/gemini-api/docs/pricing).
 

@@ -972,4 +972,53 @@ describe('CooksMode projection', () => {
     fireEvent.click(screen.getByTestId('single-page-edit-step-2'));
     expect(screen.getByRole('textbox')).toHaveValue('Add 2 cloves garlic and broth.');
   });
+
+  it('groups undated ingredients with an earlier mention prep step under that first referenced step', async () => {
+    layoutMocks.stacked = false;
+    getRecipeMock.mockResolvedValue({
+      id: 'undated-prep-mention',
+      name: 'Garlic Chicken',
+      image: '',
+      ingredients: ['2 cloves garlic', '1 tbsp olive oil'],
+      recipeInstructions: '1. Chop garlic.\n2. Sear in oil and add garlic.',
+      ingredientLines: [
+        { id: 'line-garlic', description: 'garlic', shopping: { name: 'garlic' } },
+        { id: 'line-oil', description: 'olive oil', shopping: { name: 'olive oil' } },
+      ],
+      instructionSections: [
+        {
+          id: 'sec-1',
+          name: 'Prep',
+          steps: [
+            {
+              id: 'step-1',
+              text: 'Chop garlic.',
+              bindings: [{ ingredientLineId: 'line-garlic', role: 'mention' }],
+            },
+            {
+              id: 'step-2',
+              text: 'Sear in oil and add garlic.',
+              bindings: [
+                { ingredientLineId: 'line-oil', role: 'omitted_amount' },
+                { ingredientLineId: 'line-garlic', role: 'omitted_amount' },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    render(
+      <CooksMode
+        recipe={{ id: 'undated-prep-mention', name: 'Garlic Chicken', image: '' }}
+        onClose={vi.fn()}
+      />
+    );
+
+    const groupHeaders = await screen.findAllByTestId('ingredient-step-group-header');
+    expect(groupHeaders.map((el) => el.textContent)).toEqual(['Step 1', 'Step 2']);
+
+    const checkboxes = screen.getAllByTestId('ingredient-toggle');
+    expect(checkboxes.map((el) => el.textContent)).toEqual(['2 cloves garlic', '1 tbsp olive oil']);
+  });
 });

@@ -18,12 +18,13 @@ public sealed class CookingStepV3ProjectorTests
         int start,
         int end,
         string quote,
-        object payload) =>
+        object payload,
+        Guid? stepId = null) =>
         JsonSerializer.SerializeToElement(new
         {
             id = Guid.NewGuid(),
             ingredientLineId,
-            stepId = StepId,
+            stepId = stepId ?? StepId,
             validatedContentRevision = "content",
             validatedTextRevision = "text",
             span = new { start, end, expectedText = quote },
@@ -286,5 +287,60 @@ public sealed class CookingStepV3ProjectorTests
             4);
         Assert.Equal([1], lines[0].StepNumbers);
         Assert.Empty(lines[4].StepNumbers);
+    }
+
+    [Fact]
+    public void CorrelateIngredientSteps_IncludesEarlierMentionPrepStepWithLaterConsumingStep()
+    {
+        var garlicId = Guid.NewGuid();
+        var parsleyId = Guid.NewGuid();
+        var saltId = Guid.NewGuid();
+        var step1Id = Guid.NewGuid();
+        var step2Id = Guid.NewGuid();
+        const string step1Text = "Chop the garlic and garnish with parsley.";
+        const string step2Text = "Add the garlic to the pan.";
+
+        var content = new StructuredRecipeContent(
+            3, "content", "source", 2,
+            [
+                Line(garlicId, "Garlic", "2", "cloves"),
+                Line(parsleyId, "Parsley", null, null),
+                Line(saltId, "Salt", null, null)
+            ],
+            [
+                new(SectionId, "Cook",
+                [
+                    new(step1Id, step1Text, "text",
+                    [
+                        V3Binding(garlicId, "mention",
+                            step1Text.IndexOf("the garlic", StringComparison.Ordinal),
+                            step1Text.IndexOf("the garlic", StringComparison.Ordinal) + "the garlic".Length,
+                            "the garlic",
+                            new { },
+                            step1Id),
+                        V3Binding(parsleyId, "mention",
+                            step1Text.IndexOf("parsley", StringComparison.Ordinal),
+                            step1Text.IndexOf("parsley", StringComparison.Ordinal) + "parsley".Length,
+                            "parsley",
+                            new { },
+                            step1Id)
+                    ]),
+                    new(step2Id, step2Text, "text",
+                    [
+                        V3Binding(garlicId, "omitted_amount",
+                            step2Text.IndexOf("the garlic", StringComparison.Ordinal),
+                            step2Text.IndexOf("the garlic", StringComparison.Ordinal) + "the garlic".Length,
+                            "the garlic",
+                            new { shareNumerator = 1, shareDenominator = 1 },
+                            step2Id)
+                    ])
+                ])
+            ]);
+
+        var correlation = CookingStepProjection.CorrelateIngredientSteps(content);
+
+        Assert.Equal([1, 2], correlation[garlicId]);
+        Assert.Equal([1], correlation[parsleyId]);
+        Assert.Empty(correlation[saltId]);
     }
 }

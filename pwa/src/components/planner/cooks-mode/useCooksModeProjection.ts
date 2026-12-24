@@ -23,8 +23,7 @@ import type {
 import { useProjectionInvalidationProbe } from './useProjectionInvalidationProbe';
 
 function correlateUndatedIngredientSteps(recipe: Recipe | null): Map<string, number[]> {
-  const consuming = new Map<string, Set<number>>();
-  const mentions = new Map<string, Set<number>>();
+  const stepsByLine = new Map<string, Set<number>>();
   if (!recipe?.instructionSections) return new Map();
 
   let stepNumber = 0;
@@ -34,12 +33,10 @@ function correlateUndatedIngredientSteps(recipe: Recipe | null): Map<string, num
       for (const binding of step.bindings ?? []) {
         const lineId = binding.ingredientLineId ? String(binding.ingredientLineId) : '';
         if (!lineId) continue;
-        const target =
-          String(binding.role ?? '').toLowerCase() === 'mention' ? mentions : consuming;
-        let bucket = target.get(lineId);
+        let bucket = stepsByLine.get(lineId);
         if (!bucket) {
           bucket = new Set<number>();
-          target.set(lineId, bucket);
+          stepsByLine.set(lineId, bucket);
         }
         bucket.add(stepNumber);
       }
@@ -50,7 +47,7 @@ function correlateUndatedIngredientSteps(recipe: Recipe | null): Map<string, num
   for (const line of recipe.ingredientLines ?? []) {
     const lineId = line.id ? String(line.id) : '';
     if (!lineId) continue;
-    const chosen = consuming.get(lineId) ?? mentions.get(lineId);
+    const chosen = stepsByLine.get(lineId);
     result.set(lineId, chosen ? [...chosen].sort((a, b) => a - b) : []);
   }
   return result;
