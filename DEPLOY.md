@@ -129,23 +129,21 @@ Family members are managed in the app's Settings screen. Before the family can u
 
 ## 7. Backup and restore
 
-Recipe data (images, `recipe.info` files) lives in the directory mapped to `DATA_ROOT`. This is the only directory that needs to be backed up. The database can be fully reconstructed from these files using the built-in restore endpoint.
+**`DATA_ROOT` alone is not a complete household backup.** To protect both recipes/media and household state (members, preferences, meal plans, votes, weekly interest history, groceries, calendar events, and settings), back up **both**:
 
-**Sync to disk:**
+1. **PostgreSQL database** (via `pg_dump` or the online exact-recovery snapshot below), **and**
+2. **`DATA_ROOT`** (original images, PDFs, hero images, and recipe sidecar files).
 
-```
-POST /api/management/sync/to-disk
-```
+Keep backups on a separate device or failure domain; a second directory on the same disk does not protect against disk loss.
 
-Writes the current DB state back to disk (updates `recipe.info` files with the current WFS-owned recipe facts, including confirmed vegetarian-classifier metadata).
+For full, verified household snapshots and exact restore (including `Recovery__BackupRoot`, preflight checks, and journal reconciliation), see [Online exact household recovery](docs/operations/exact-recovery.md).
 
-**Sync from disk (after a DB wipe or migration):**
+**Operational disk sync (recipe/file merge, not a full restore):**
 
-```
-POST /api/management/sync/from-disk
-```
+- `POST /api/management/sync/to-disk` — queues an in-place operational disk sync from the database to `DATA_ROOT`.
+- `POST /api/management/sync/from-disk` — merges supported files from `DATA_ROOT` into the database; it is not an independent disaster-recovery restore and keeps unrelated destination rows.
 
-Reads all `recipe.info` files from `DATA_ROOT` and reconstructs the database. Older retired dietary/health fields are ignored; current WFS-owned recipe facts are restored from disk.
+See [Recovery exports](docs/operations/recovery-exports.md) for current sync coverage, compatibility requirements, and limitations.
 
 **Disconnected recipe export & import (gifting a clean recipe library to a new household):**
 
@@ -191,7 +189,7 @@ X-Hearth-Secret: <HEARTH_SECRET>
 
 Hydrates recipes and ingredient categories with zero LLM extraction or hero-image calls and no placeholder family members. If embeddings were omitted or `"recomputeEmbeddings": true`, `search-reconciliation` is automatically enqueued.
 
-> **NAS tip:** Point `DATA_ROOT` at a shared folder on your NAS that is already covered by your regular backup routine (e.g. Synology Hyper Backup). Recipe images are large; factor them into your backup storage estimates.
+> **NAS tip:** Point `DATA_ROOT` at a shared folder on your NAS that is already covered by your regular backup routine (e.g. Synology Hyper Backup), and include your PostgreSQL dumps (or `Recovery__BackupRoot` exact-recovery snapshots) in that backup routine as well. Recipe images are large; factor them into your backup storage estimates.
 
 ### Dreaming maintenance cycle
 
@@ -210,24 +208,16 @@ DREAMING_CRON_UTC=0 6 * * *
 
 ### Demo Mode (Showcase)
 
-Demo Mode provides a "frozen" environment for showcasing the app without incurring AI costs or accumulating permanent user data.
+Demo Mode provides a resettable showcase environment without incurring AI costs or accumulating permanent visitor data.
 
 | Variable                | Default     | What it does                                             |
 | ----------------------- | ----------- | -------------------------------------------------------- |
 | `DEMO_MODE`             | `false`     | Enables demo restrictions and reset workflows.           |
 | `DEMO_RESTORE_CRON_UTC` | `0 3 * * *` | Frequency of the automated reset to the master snapshot. |
 
-**Master Snapshot:**
-To set the state that users will see on every reset, configure the app the way you want it (add recipes, set a plan), then trigger a capture:
+Capture and restore use immutable version-4 baselines under `DataRoot/demo/<baseline-id>` (selected via `DataRoot/demo/current`) and coordinated database/file publication (`POST /api/management/demo-capture`, `POST /api/management/demo-restore`, and `GET /api/management/status` for `demoSnapshotReady`).
 
-```bash
-POST /api/management/demo-capture
-```
-
-This clones the active database and `recipes/` folder into `DATA_ROOT/demo/`. Every restore run will truncate all active tables and replace them with this snapshot.
-
-**AI Restrictions:**
-In Demo Mode, expensive AI processors (recipe extraction, search re-ranking) are bypassed. Lexical search and pre-computed embeddings remain fully functional.
+See [Prepare and operate a resettable demo](docs/operations/prepared-demo.md) for private preparation, baseline validation, reset behavior, and diagnostics.
 
 ---
 
