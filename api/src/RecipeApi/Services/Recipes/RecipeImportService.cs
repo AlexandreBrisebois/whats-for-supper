@@ -65,29 +65,6 @@ public class RecipeImportService(
         }
     }
 
-    public async Task<RecipeImportStatusResponseDto?> GetImportStatus(Guid recipeId)
-    {
-        var idString = recipeId.ToString();
-        IQueryable<WorkflowInstance> query;
-        query = db.WorkflowInstances
-            .FromSql($"SELECT * FROM workflow_instances WHERE workflow_id IN ('recipe-import', 'url-import') AND parameters::text LIKE {"%" + idString + "%"}");
-
-        var instance = await query
-            .OrderByDescending(i => i.CreatedAt)
-            .Include(i => i.Tasks)
-            .FirstOrDefaultAsync();
-
-        if (instance == null) return null;
-
-        var failedTask = instance.Tasks.FirstOrDefault(t => t.Status == Models.TaskStatus.Failed);
-
-        return new RecipeImportStatusResponseDto
-        {
-            Status = instance.Status.ToString(),
-            ErrorMessage = failedTask?.ErrorMessage
-        };
-    }
-
     public async Task<WorkflowInstanceDetailDto?> GetImportByIdAsync(Guid importId, Guid familyMemberId)
     {
         if (!await db.FamilyMembers.AnyAsync(member => member.Id == familyMemberId))

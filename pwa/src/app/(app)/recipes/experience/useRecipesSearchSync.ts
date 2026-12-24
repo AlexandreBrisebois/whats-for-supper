@@ -21,6 +21,7 @@ interface UseRecipesSearchSyncParams {
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   query: string;
   activeFilters: RecipeSearchFiltersDto;
+  setActiveFilters: React.Dispatch<React.SetStateAction<RecipeSearchFiltersDto>>;
   activePreferences: RecipeSearchPreferencesDto;
   setIsDiscoverableOnly: React.Dispatch<React.SetStateAction<boolean>>;
   setGotoOnly: React.Dispatch<React.SetStateAction<boolean>>;
@@ -48,6 +49,7 @@ export function useRecipesSearchSync({
   searchInputRef,
   query,
   activeFilters,
+  setActiveFilters,
   activePreferences,
   setIsDiscoverableOnly,
   setGotoOnly,
@@ -133,13 +135,22 @@ export function useRecipesSearchSync({
   ]);
 
   useEffect(() => {
+    if (entryContext.readyToReviewOnly) {
+      void runSearch('', { readyToReviewOnly: true }, {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     const previous = lastEntryContextRef.current;
     if (JSON.stringify(previous) === entryContextKey) return;
     lastEntryContextRef.current = entryContext;
     if (entryContext.focus || entryContext.addToDay !== null) setSearchControlsExpanded(true);
+    const readyToReviewChanged = previous.readyToReviewOnly !== entryContext.readyToReviewOnly;
     const collectionChanged =
       previous.gotoOnly !== entryContext.gotoOnly ||
       previous.discoverableOnly !== entryContext.discoverableOnly ||
+      readyToReviewChanged ||
       previous.addToDay !== entryContext.addToDay ||
       previous.weekOffset !== entryContext.weekOffset ||
       previous.referenceWeekStartDate !== entryContext.referenceWeekStartDate;
@@ -148,8 +159,19 @@ export function useRecipesSearchSync({
     setStackRenderVersion((version) => version + 1);
     setGotoOnly(entryContext.gotoOnly);
     setIsDiscoverableOnly(entryContext.discoverableOnly);
-    if (hasSearchIntent(query, activeFilters, activePreferences)) {
-      void runSearch(query, activeFilters, activePreferences, {
+    const nextFilters: RecipeSearchFiltersDto = readyToReviewChanged
+      ? entryContext.readyToReviewOnly
+        ? { ...activeFilters, readyToReviewOnly: true }
+        : (() => {
+            const { readyToReviewOnly: _ready, ...rest } = activeFilters;
+            return rest;
+          })()
+      : activeFilters;
+    if (readyToReviewChanged) {
+      setActiveFilters(nextFilters);
+    }
+    if (hasSearchIntent(query, nextFilters, activePreferences)) {
+      void runSearch(query, nextFilters, activePreferences, {
         gotoOnly: entryContext.gotoOnly,
         discoverableOnly: entryContext.discoverableOnly,
       });

@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planner Multi-Dish Suite (Shipped · Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .btn, .icon-close {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .status-pill-shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+    max-width: 78ch;
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .board-stage[data-viewport='320'] .frame-grid,
+  .board-stage[data-viewport='390'] .frame-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .frame-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .frame-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .phone-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .phone-card-cream {
+    background: var(--color-cream);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sheet-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .icon-close {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease;
+    word-break: break-word;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-neutral {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    border-color: var(--role-chrome-line);
+  }
+
+  .today-divider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .today-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .today-line {
+    height: 1px;
+    flex: 1;
+    background: var(--role-hearth-line);
+  }
+
+  .day-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .date-col {
+    width: 44px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .date-day {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-ink-muted);
+  }
+
+  .date-num {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .date-num-today {
+    color: var(--role-hearth-ink);
+  }
+
+  .day-card {
+    flex: 1;
+    min-width: 0;
+    border-radius: 18px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    overflow: hidden;
+  }
+
+  .day-card-past {
+    background: var(--color-cream);
+  }
+
+  .day-card-body {
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .day-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn-48 {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--role-icon-affordance);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .swap-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--color-ochre-50);
+    color: var(--role-sunlight-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .disclosure-row {
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-top: 1px solid var(--role-chrome-line);
+    background: transparent;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    text-align: left;
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--role-chrome-line);
+  }
+
+  .drawer-hide-btn {
+    flex: 1;
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-ink-muted);
+    text-align: left;
+  }
+
+  .dish-slot {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--role-chrome-line);
+  }
+
+  .dish-slot-primary {
+    border-left: 3px solid var(--role-garden-fill);
+    background: var(--color-sage-50);
+  }
+
+  .dish-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    color: var(--role-garden-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .dish-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .add-dish-footer {
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    background: var(--color-cream-50);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+    text-align: left;
+  }
+
+  .add-dish-plus {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px dashed var(--role-hearth-line);
+    color: var(--role-hearth-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .caption {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+    line-height: 1.4;
+  }
+
+  .caption-strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .drift-panel {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drift-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .drift-item strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .baseline-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .baseline-item strong {
+    color: var(--role-garden-ink);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Planner Multi-Dish Suite · Shipped Era 3</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Weekly Planner · Multi-Dish Day Cards</span>
+        <div class="badge-cluster">
+          <span class="status-pill-shipped">Shipped · Era 3</span>
+          <span class="layer-badge">Temporal hierarchy · Collapsed disclosure · Dish drawer</span>
+        </div>
+      </div>
+      <h1 class="board-title">Calm multi-dish planning without repeated headlines</h1>
+      <p class="board-subtitle">Past days recede onto warm cream; Today leads with a Hearth divider; collapsed multi-dish days disclose sides via <code>with ...</code> and expand into a single-focus dish drawer.</p>
+    </header>
+
+    <section aria-labelledby="sec-planner">
+      <h2 class="section-title" id="sec-planner">1 · Temporal day rows, collapsed disclosure &amp; expanded dish drawer</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1A · Temporal rows &amp; Today divider</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="day-row">
+              <div class="date-col">
+                <span class="date-day">Tue</span>
+                <span class="date-num">22</span>
+              </div>
+              <div class="day-card day-card-past">
+                <div class="day-card-body">
+                  <div class="dish-info">
+                    <p class="caption-strong">Roasted Tomato Soup</p>
+                    <p class="caption">Past day · Read-only</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="today-divider">
+              <span class="today-label">Today</span>
+              <span class="today-line" aria-hidden="true"></span>
+            </div>
+
+            <div class="day-row">
+              <div class="date-col">
+                <span class="date-day">Wed</span>
+                <span class="date-num date-num-today">23</span>
+              </div>
+              <div class="day-card">
+                <div class="day-card-body">
+                  <div class="dish-info">
+                    <p class="caption-strong">Miso Glazed Salmon</p>
+                    <p class="caption">Chosen · 4 portions</p>
+                  </div>
+                  <div class="day-actions">
+                    <button type="button" class="icon-btn-48" aria-label="Change this recipe">
+                      <span class="swap-badge" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>
+                        </svg>
+                      </span>
+                    </button>
+                    <button type="button" class="icon-btn-48" aria-label="Hold to move">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="caption">Past days use <code>bg-cream</code> and omit edit controls; Today/upcoming use <code>bg-white</code>.</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1B · Collapsed multi-dish disclosure</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="day-row">
+              <div class="date-col">
+                <span class="date-day">Thu</span>
+                <span class="date-num">24</span>
+              </div>
+              <div class="day-card">
+                <div class="day-card-body">
+                  <div class="dish-info">
+                    <p class="caption-strong">Herb Roast Chicken</p>
+                    <p class="caption">1 of 3 dishes prepared</p>
+                  </div>
+                  <div class="day-actions">
+                    <button type="button" class="icon-btn-48" aria-label="Change this recipe">
+                      <span class="swap-badge" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>
+                        </svg>
+                      </span>
+                    </button>
+                    <button type="button" class="icon-btn-48" aria-label="Hold to move">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="disclosure-row" aria-expanded="false">
+                  <span>with Crispy Potatoes, Green Salad</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <p class="caption">Headline shows Slot 1 only; sides appear in the <code>with ...</code> disclosure row.</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1C · Expanded PlannerDayDishDrawer</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="day-card">
+              <div class="drawer-head">
+                <button type="button" class="drawer-hide-btn" aria-expanded="true">
+                  <span>3 dishes · Hide</span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m18 15-6-6-6 6"/>
+                  </svg>
+                </button>
+                <button type="button" class="icon-btn-48" aria-label="Change this recipe">
+                  <span class="swap-badge" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>
+                    </svg>
+                  </span>
+                </button>
+              </div>
+
+              <div class="dish-slot dish-slot-primary">
+                <span class="dish-thumb" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+                  </svg>
+                </span>
+                <div class="dish-info">
+                  <p class="caption-strong">Herb Roast Chicken</p>
+                  <p class="caption">Prepared Dec 24</p>
+                </div>
+                <button type="button" class="icon-btn-48" aria-label="Remove Herb Roast Chicken">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                  </svg>
+                </button>
+                <button type="button" class="icon-btn-48" aria-label="Hold to reorder Herb Roast Chicken">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="dish-slot">
+                <span class="dish-thumb" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/>
+                  </svg>
+                </span>
+                <div class="dish-info">
+                  <p class="caption-strong">Crispy Potatoes</p>
+                </div>
+                <button type="button" class="icon-btn-48" aria-label="Remove Crispy Potatoes">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                  </svg>
+                </button>
+                <button type="button" class="icon-btn-48" aria-label="Hold to reorder Crispy Potatoes">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>
+                  </svg>
+                </button>
+              </div>
+
+              <button type="button" class="add-dish-footer">
+                <span class="add-dish-plus" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"/><path d="M12 5v14"/>
+                  </svg>
+                </span>
+                <span>+ Add a dish</span>
+              </button>
+            </div>
+            <p class="caption">Slot 1 uses <code>3px</code> <code>garden-fill</code> left accent and <code>sage-50</code> tint with zero extra badge.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">2 · Shipped baseline vs. observed drift in pwa/src/</h2>
+      <div class="drift-panel">
+        <div class="baseline-item">
+          <strong>Shipped baseline components verified present:</strong>
+          <code>PlannerDayCard.tsx</code>, <code>PlannerDayMealBody.tsx</code>, <code>PlannerDayDishDrawer.tsx</code>, <code>useDishOrderDrag.ts</code>, and <code>usePlannerDaySlotMove.ts</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Expanded drawer still renders day-level drag handle:</strong>
+          <code>PlannerDayDishDrawer.tsx:261</code> renders <code>PlannerDragHandle</code> beside <code>change-recipe-button</code> when expanded, showing both day and dish drag handles simultaneously.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Raw alpha surfaces &amp; divider tokens:</strong>
+          <code>PlannerDayCard.tsx:136</code> uses <code>bg-terracotta/15</code> for the Today divider line instead of <code>bg-hearth-line</code>; <code>PlannerDayDishDrawer.tsx:387</code> uses <code>hover:bg-terracotta-50/60 active:bg-terracotta/10</code>; <code>PlannerDayMealBody.tsx:165,168,275,346,348</code> uses raw alpha backgrounds.
+        </div>
+        <div class="drift-item">
+          <strong>P3 · Missing explicit button type attributes:</strong>
+          <code>PlannerDayMealBody.tsx:159,289,343</code> omits explicit <code>type="button"</code> on non-cooking, recipe-open, and empty meal triggers.
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Paired journey spec: docs/design/visual-language/designs/planner-multi-dish-journeys.md · Dual-mode tokens synced verbatim to pwa/src/app/globals.css.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

@@ -36,7 +36,16 @@
     "pwa/src/components/home/CaptureActivitySheet.tsx",
     "pwa/src/components/captures/**"
   ],
+  "docs/design/visual-language/designs/capture-activity-recovery-suite.html": [
+    "pwa/src/components/home/CaptureActivityBar.tsx",
+    "pwa/src/components/home/CaptureActivitySheet.tsx",
+    "pwa/src/components/captures/**"
+  ],
   "docs/design/visual-language/designs/capture-journeys.md": [
+    "pwa/src/app/(app)/capture/**",
+    "pwa/src/components/capture/**"
+  ],
+  "docs/design/visual-language/designs/capture-suite.html": [
     "pwa/src/app/(app)/capture/**",
     "pwa/src/components/capture/**"
   ],
@@ -45,11 +54,24 @@
     "pwa/src/components/planner/cooks-mode/**",
     "pwa/src/components/cooking/StepCues.tsx"
   ],
+  "docs/design/visual-language/designs/cooks-mode-suite.html": [
+    "pwa/src/components/planner/CooksMode.tsx",
+    "pwa/src/components/planner/cooks-mode/**",
+    "pwa/src/components/cooking/StepCues.tsx"
+  ],
   "docs/design/visual-language/designs/discovery-voting-journeys.md": [
     "pwa/src/app/(app)/discovery/**",
     "pwa/src/components/discovery/**"
   ],
+  "docs/design/visual-language/designs/discovery-voting-suite.html": [
+    "pwa/src/app/(app)/discovery/**",
+    "pwa/src/components/discovery/**"
+  ],
   "docs/design/visual-language/designs/grocery-checklist-journeys.md": [
+    "pwa/src/components/planner/GroceryList.tsx",
+    "pwa/src/components/planner/grocery-list/**"
+  ],
+  "docs/design/visual-language/designs/grocery-checklist-suite.html": [
     "pwa/src/components/planner/GroceryList.tsx",
     "pwa/src/components/planner/grocery-list/**"
   ],
@@ -63,7 +85,16 @@
     "pwa/src/components/home/tonight-menu/**",
     "pwa/src/components/cooking/IngredientChecklistRow.tsx"
   ],
+  "docs/design/visual-language/designs/home-ingredient-checklist-suite.html": [
+    "pwa/src/components/home/TonightMenuCard.tsx",
+    "pwa/src/components/home/tonight-menu/**",
+    "pwa/src/components/cooking/IngredientChecklistRow.tsx"
+  ],
   "docs/design/visual-language/designs/hosting-occasion-voting-journeys.md": [
+    "pwa/src/components/hosting/**",
+    "pwa/src/app/hosting/[token]/**"
+  ],
+  "docs/design/visual-language/designs/hosting-occasion-voting-suite.html": [
     "pwa/src/components/hosting/**",
     "pwa/src/app/hosting/[token]/**"
   ],
@@ -71,7 +102,16 @@
     "pwa/src/app/(auth)/**",
     "pwa/src/components/identity/**"
   ],
+  "docs/design/visual-language/designs/onboarding-and-invite-suite.html": [
+    "pwa/src/app/(auth)/**",
+    "pwa/src/components/identity/**"
+  ],
   "docs/design/visual-language/designs/pass-the-phone-handoff-journeys.md": [
+    "pwa/src/components/discovery/PassThePhone.tsx",
+    "pwa/src/components/common/NavigationHandoffDock.tsx",
+    "pwa/src/components/profile/PassThePhoneSettingsSection.tsx"
+  ],
+  "docs/design/visual-language/designs/pass-the-phone-handoff-suite.html": [
     "pwa/src/components/discovery/PassThePhone.tsx",
     "pwa/src/components/common/NavigationHandoffDock.tsx",
     "pwa/src/components/profile/PassThePhoneSettingsSection.tsx"
@@ -84,7 +124,20 @@
     "pwa/src/components/planner/PlanningPivotSheet.tsx",
     "pwa/src/components/planner/NonCookingDaySheet.tsx"
   ],
+  "docs/design/visual-language/designs/pivot-recovery-suite.html": [
+    "pwa/src/components/home/SkipRecoveryDialog.tsx",
+    "pwa/src/components/home/skip-recovery/**",
+    "pwa/src/components/home/command-center/SavedNonCookingPlanCard.tsx",
+    "pwa/src/components/home/NonCookingVignette.tsx",
+    "pwa/src/components/planner/PlanningPivotSheet.tsx",
+    "pwa/src/components/planner/NonCookingDaySheet.tsx"
+  ],
   "docs/design/visual-language/designs/planner-multi-dish-journeys.md": [
+    "pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx",
+    "pwa/src/app/(app)/planner/_components/PlannerDayMealBody.tsx",
+    "pwa/src/app/(app)/planner/_components/PlannerDayDishDrawer.tsx"
+  ],
+  "docs/design/visual-language/designs/planner-multi-dish-suite.html": [
     "pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx",
     "pwa/src/app/(app)/planner/_components/PlannerDayMealBody.tsx",
     "pwa/src/app/(app)/planner/_components/PlannerDayDishDrawer.tsx"
@@ -98,7 +151,21 @@
     "pwa/src/components/recipes/PlanningDayChooser.tsx",
     "pwa/src/components/recipes/AddOrReplaceSheet.tsx"
   ],
+  "docs/design/visual-language/designs/recipes-and-detail-suite.html": [
+    "pwa/src/app/(app)/recipes/**",
+    "pwa/src/components/recipes/RecipeFiltersSheet.tsx",
+    "pwa/src/components/recipes/RecipeDetailSheet.tsx",
+    "pwa/src/components/recipes/detail/**",
+    "pwa/src/components/recipes/ActionGearMenu.tsx",
+    "pwa/src/components/recipes/PlanningDayChooser.tsx",
+    "pwa/src/components/recipes/AddOrReplaceSheet.tsx"
+  ],
   "docs/design/visual-language/designs/settings-portions-and-reindex-journeys.md": [
+    "pwa/src/components/profile/UsualPortionsSection.tsx",
+    "pwa/src/components/profile/SearchIndexSection.tsx",
+    "pwa/src/components/profile/DiscoverySettingsSection.tsx"
+  ],
+  "docs/design/visual-language/designs/settings-portions-and-reindex-suite.html": [
     "pwa/src/components/profile/UsualPortionsSection.tsx",
     "pwa/src/components/profile/SearchIndexSection.tsx",
     "pwa/src/components/profile/DiscoverySettingsSection.tsx"

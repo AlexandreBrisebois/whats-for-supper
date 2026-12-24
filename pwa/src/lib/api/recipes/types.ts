@@ -95,11 +95,6 @@ export interface RecipeImportReportSubmission {
   issueResult: IssueResultReason;
 }
 
-export interface RecipeImportStatus {
-  status: string;
-  errorMessage: string | null;
-}
-
 export class RecipeSearchRequestError extends Error {
   constructor(readonly status: number) {
     super(`Recipe search failed with status ${status}`);

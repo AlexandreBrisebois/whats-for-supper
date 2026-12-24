@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings: Usual Portions, Recipe Search &amp; Profile Suite (Shipped · Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .btn, .icon-close {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .status-pill-shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 999px;
+    padding: 4px 11px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+    max-width: 78ch;
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .board-stage[data-viewport='320'] .frame-grid,
+  .board-stage[data-viewport='390'] .frame-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .frame-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .frame-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .phone-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .phone-card-cream {
+    background: var(--color-cream);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sheet-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .icon-close {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease;
+    word-break: break-word;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-secondary-hearth {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-neutral {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    border-color: var(--role-chrome-line);
+  }
+
+  .btn-garden {
+    background: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .portions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .num-input-box {
+    width: 72px;
+    height: 48px;
+    border-radius: 12px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .switch-pill {
+    width: 56px;
+    height: 48px;
+    padding: 10px 6px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .switch-track {
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--role-garden-fill);
+    padding: 3px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .switch-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--color-cream-50);
+  }
+
+  .progress-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--color-charcoal-100);
+    overflow: hidden;
+    display: flex;
+  }
+
+  .progress-fill-garden {
+    width: 82%;
+    background: var(--role-garden-fill);
+  }
+
+  .progress-fill-ochre {
+    width: 12%;
+    background: var(--color-ochre-500);
+  }
+
+  .tile-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  .tile-garden {
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  .tile-muted {
+    background: var(--color-charcoal-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  .tile-num {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--role-ink-body);
+  }
+
+  .notice-hearth {
+    background: var(--color-terracotta-50);
+    border: 1px solid var(--role-hearth-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notice-hearth-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .notice-sunlight {
+    background: var(--color-ochre-50);
+    border: 1.5px solid var(--role-sunlight-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notice-sunlight-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+  }
+
+  .notice-garden {
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-garden-ink);
+  }
+
+  .field-box {
+    min-height: 48px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .caption {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+    line-height: 1.4;
+  }
+
+  .caption-strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-ink-body);
+  }
+
+  .drift-panel {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drift-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .drift-item strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .baseline-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .baseline-item strong {
+    color: var(--role-garden-ink);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Settings: Portions, Search &amp; Profile Suite · Era 3</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Shared Table · Profile &amp; Household Settings</span>
+        <div class="badge-cluster">
+          <span class="status-pill-shipped">Shipped · Era 3</span>
+          <span class="layer-badge">Paired with settings-portions-and-reindex-journeys.md</span>
+        </div>
+      </div>
+      <h1 class="board-title">Settings: Usual Portions, Recipe Search &amp; Profile</h1>
+      <p class="board-subtitle">Auto-saving Usual portions with recovery banners, overnight import speed toggle, plain-language Recipe search health, Discovery cooldown tiles, and the Profile family/language/contrast stack.</p>
+    </header>
+
+    <section aria-labelledby="sec-portions">
+      <h2 class="section-title" id="sec-portions">1 · Auto-Saving Usual Portions &amp; Import Speed</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1A · Usual portions &amp; conflict recovery</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div>
+              <h3 class="sheet-title">Usual portions</h3>
+              <p class="caption">Total to cook, including leftovers.</p>
+            </div>
+            <div class="portions-row">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span class="num-input-box">6</span>
+                <span class="caption-strong">portions</span>
+              </div>
+              <span class="caption-strong">☑ Use family size (4)</span>
+            </div>
+            <div class="notice-garden" role="status">Saved automatically</div>
+            <div class="notice-hearth" role="alert">
+              <p class="notice-hearth-title">Current portions have changed.</p>
+              <p class="caption">Your draft is kept; edit or leave the field to save.</p>
+              <button type="button" class="btn btn-secondary-hearth">Retry</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1B · Prepare recipes overnight</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="portions-row">
+              <div>
+                <h3 class="sheet-title">Prepare recipes overnight</h3>
+                <p class="caption">Ready overnight (lower AI cost)</p>
+              </div>
+              <button type="button" class="switch-pill" role="switch" aria-checked="true" aria-label="Prepare recipes overnight">
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </button>
+            </div>
+            <p class="caption">Regenerating a recipe photo always runs overnight.</p>
+            <div class="notice-sunlight">
+              <p class="notice-sunlight-title">Demo mode active</p>
+              <p class="caption">Your preference is saved; AI preparation is paused in Demo mode.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-search">
+      <h2 class="section-title" id="sec-search">2 · Recipe Search Health &amp; Discovery Settings</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2A · Recipe search refresh status</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <span class="caption">Recipe search</span>
+            <h3 class="sheet-title">42 of 48 searchable</h3>
+            <div class="progress-track" aria-hidden="true">
+              <span class="progress-fill-garden"></span>
+              <span class="progress-fill-ochre"></span>
+            </div>
+            <p class="caption">39 smart matching · 3 keyword-only · 6 not ready</p>
+            <button type="button" class="btn btn-primary">Refresh missing recipes (6)</button>
+            <div class="notice-garden" role="status">Refreshing search in background — no need to start it again.</div>
+            <div class="notice-sunlight">
+              <p class="notice-sunlight-title">Demo Mode keeps keyword search active</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2B · Discovery &amp; cooldown settings</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <h3 class="sheet-title">Discovery</h3>
+            <div class="tile-pair">
+              <div class="tile-garden">
+                <div class="tile-num">18</div>
+                <div class="caption-strong">In discovery</div>
+              </div>
+              <div class="tile-muted">
+                <div class="tile-num">0</div>
+                <div class="caption-strong">In cooldown</div>
+                <div class="caption">None resting now</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-garden">View discovery recipes</button>
+            <button type="button" class="btn btn-neutral">How it works</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-profile">
+      <h2 class="section-title" id="sec-profile">3 · Profile Contrast, Language &amp; Family Stack</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">3A · Profile page stack</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Table's Set!</h3>
+              <button type="button" class="icon-close" aria-label="Settings">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            <div class="field-box">
+              <span>Alex (Family member)</span>
+              <span class="caption">Switch</span>
+            </div>
+            <div class="seg-group" role="group" aria-label="Language" style="width: 100%;">
+              <button type="button" class="seg-btn" aria-pressed="true" style="flex: 1;">English</button>
+              <button type="button" class="seg-btn" aria-pressed="false" style="flex: 1;">Français</button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Display contrast" style="width: 100%;">
+              <button type="button" class="seg-btn" aria-pressed="true" style="flex: 1;">Standard AA</button>
+              <button type="button" class="seg-btn" aria-pressed="false" style="flex: 1;">High contrast AAA</button>
+            </div>
+            <button type="button" class="btn btn-neutral">Pass the phone PIN &amp; preferences</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">4 · Shipped baseline vs. observed drift in pwa/src/</h2>
+      <div class="drift-panel">
+        <div class="baseline-item">
+          <strong>Shipped baseline components verified present:</strong>
+          <code>UsualPortionsSection.tsx</code>, <code>PortionsRecoveryBanner.tsx</code>, <code>CapturePaceSection.tsx</code>, <code>SearchIndexSection.tsx</code>, <code>DiscoverySettingsSection.tsx</code>, and <code>pwa/src/app/(app)/profile/page.tsx</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P1 · Legacy technical fallback copy in SearchIndexSection:</strong>
+          <code>pwa/src/components/profile/SearchIndexSection.tsx:127,167-177,212,216</code> still passes legacy technical fallback strings to <code>t(...)</code> when locale resolution is bypassed, and hides the refresh button when <code>actionableCount === 0</code> (line 222).
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Portions inline saved confirmation &amp; hover/track tokens:</strong>
+          <code>UsualPortionsSection.tsx</code> currently saves silently without an inline saved confirmation badge (shown in 1A). <code>DiscoverySettingsSection.tsx:130,147</code> uses <code>hover:bg-garden-fill/90</code> and <code>hover:bg-sage-50/50</code> instead of <code>hover:bg-garden-fill-deep</code> and <code>hover:bg-sage-50</code>; <code>CapturePaceSection.tsx:114</code> uses <code>bg-charcoal-200</code> on the off-state switch track.
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Paired spec: docs/design/visual-language/designs/settings-portions-and-reindex-journeys.md · Dual-mode tokens synced verbatim to pwa/src/app/globals.css.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

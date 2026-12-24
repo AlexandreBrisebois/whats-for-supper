@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grocery Checklist &amp; Aisle Order Suite (Shipped · Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .btn, .icon-close {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .status-pill-shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 999px;
+    padding: 4px 11px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+    max-width: 78ch;
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .board-stage[data-viewport='320'] .frame-grid,
+  .board-stage[data-viewport='390'] .frame-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .frame-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .frame-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .phone-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .phone-card-cream {
+    background: var(--color-cream);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sheet-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .icon-close {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .icon-close:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease;
+    word-break: break-word;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-primary:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn-secondary-hearth {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-secondary-hearth:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn-neutral {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    border-color: var(--role-chrome-line);
+  }
+
+  .btn-neutral:hover {
+    background: var(--color-cream);
+  }
+
+  .btn-garden {
+    background: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .btn-garden:hover {
+    background: var(--role-garden-fill-deep);
+  }
+
+  .btn-sunlight {
+    background: var(--color-cream-50);
+    color: var(--role-sunlight-ink);
+    border-color: var(--role-sunlight-line);
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-row > .btn {
+    flex: 1 1 120px;
+  }
+
+  .aisle-card {
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--color-cream-50);
+  }
+
+  .aisle-head {
+    width: 100%;
+    min-height: 56px;
+    border: 0;
+    border-bottom: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+  }
+
+  .aisle-head-complete {
+    background: var(--color-sage-50);
+    border-bottom-color: var(--role-garden-line);
+  }
+
+  .aisle-title {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .garden-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    color: var(--role-garden-ink);
+    flex-shrink: 0;
+  }
+
+  .grocery-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--role-chrome-line);
+  }
+
+  .grocery-row:last-child {
+    border-bottom: 0;
+  }
+
+  .grocery-row-checked {
+    background: var(--color-charcoal-50);
+  }
+
+  .check-btn {
+    min-height: 48px;
+    min-width: 48px;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    color: var(--role-ink-body);
+  }
+
+  .check-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    border: 2px solid var(--role-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--color-cream-50);
+  }
+
+  .check-box-done {
+    background: var(--role-garden-fill);
+    border-color: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .item-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--role-ink-body);
+  }
+
+  .item-name-done {
+    text-decoration: line-through;
+    color: var(--role-ink-muted);
+  }
+
+  .item-sub {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+  }
+
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn-48 {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .icon-btn-48:hover {
+    background: var(--color-cream);
+    color: var(--role-ink-body);
+  }
+
+  .sources-disclosure {
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .source-link-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .chip-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .aisle-chip {
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .aisle-chip-active {
+    background: var(--color-sage-50);
+    border-color: var(--role-garden-line);
+    color: var(--role-garden-ink);
+  }
+
+  .composer-box {
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 18px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .composer-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .field-box {
+    flex: 1;
+    min-height: 48px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--role-ink-muted);
+    display: flex;
+    align-items: center;
+  }
+
+  .autocomplete-list {
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--color-cream-50);
+  }
+
+  .autocomplete-opt {
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-bottom: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--role-ink-body);
+  }
+
+  .autocomplete-opt:last-child {
+    border-bottom: 0;
+  }
+
+  .drag-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    min-height: 52px;
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 14px;
+    background: var(--color-cream-50);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .drag-row-active {
+    border-color: var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+  }
+
+  .notice-sunlight {
+    background: var(--color-ochre-50);
+    border: 1.5px solid var(--role-sunlight-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notice-sunlight-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+  }
+
+  .notice-garden {
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notice-hearth {
+    background: var(--color-terracotta-50);
+    border: 1px solid var(--role-hearth-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notice-hearth-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .caption {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+    line-height: 1.4;
+  }
+
+  .caption-strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-ink-body);
+  }
+
+  .drift-panel {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drift-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .drift-item strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .baseline-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .baseline-item strong {
+    color: var(--role-garden-ink);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Grocery Checklist &amp; Aisle Order Suite · Era 3</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Shared Table · Planner · Grocery Checklist</span>
+        <div class="badge-cluster">
+          <span class="status-pill-shipped">Shipped · Era 3</span>
+          <span class="layer-badge">Paired with grocery-checklist-journeys.md</span>
+        </div>
+      </div>
+      <h1 class="board-title">Grocery Checklist &amp; Aisle Order</h1>
+      <p class="board-subtitle">Per-aisle shopping loop with Garden completion pills, recipe-book source disclosures, household extras composer, store aisle reordering, and offline/sync recovery.</p>
+    </header>
+
+    <section aria-labelledby="sec-loop">
+      <h2 class="section-title" id="sec-loop">1 · Per-Aisle Checklist, Source Disclosure &amp; Extras Composer</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1A · Aisle checklist &amp; Garden progress</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Grocery Checklist</h3>
+              <button type="button" class="icon-btn-48" aria-label="Store aisle order">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="aisle-card">
+              <button type="button" class="aisle-head" aria-expanded="true">
+                <div>
+                  <div class="aisle-title">Produce</div>
+                  <div class="item-sub">1/3 items</div>
+                </div>
+                <span class="garden-pill">1/3</span>
+              </button>
+              <div class="grocery-row">
+                <button type="button" class="check-btn">
+                  <span class="check-box" aria-hidden="true"></span>
+                  <span>
+                    <span class="item-name">Bananas</span><br>
+                    <span class="item-sub">Extra · Household</span>
+                  </span>
+                </button>
+              </div>
+              <div class="grocery-row">
+                <button type="button" class="check-btn">
+                  <span class="check-box" aria-hidden="true"></span>
+                  <span>
+                    <span class="item-name">Yellow onions</span><br>
+                    <span class="item-sub">3 medium · 2 recipes</span>
+                  </span>
+                </button>
+                <div class="row-actions">
+                  <button type="button" class="icon-btn-48" aria-label="Recipe sources">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
+                    </svg>
+                  </button>
+                  <button type="button" class="icon-btn-48" aria-label="Move aisle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="grocery-row grocery-row-checked">
+                <button type="button" class="check-btn">
+                  <span class="check-box check-box-done" aria-hidden="true">✓</span>
+                  <span>
+                    <span class="item-name item-name-done">Fresh parsley</span><br>
+                    <span class="item-sub">1 bunch</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="aisle-card">
+              <button type="button" class="aisle-head aisle-head-complete" aria-expanded="false">
+                <div>
+                  <div class="aisle-title">Bakery</div>
+                  <div class="item-sub">2/2 items</div>
+                </div>
+                <span class="garden-pill">Done</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1B · Recipe-book sources &amp; section picker</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="sources-disclosure">
+              <span class="caption-strong">Used in</span>
+              <div class="source-link-row">
+                <span>Roast Chicken &amp; Herbs</span>
+                <span class="caption">2 medium</span>
+              </div>
+              <div class="source-link-row">
+                <span>French Onion Soup</span>
+                <span class="caption">1 medium</span>
+              </div>
+              <button type="button" class="btn btn-neutral">Review original quantities</button>
+            </div>
+
+            <div class="sources-disclosure">
+              <span class="caption-strong">Move “Yellow onions”</span>
+              <p class="caption">Different saved sections apply. Choose one for this food.</p>
+              <div class="chip-wrap">
+                <button type="button" class="aisle-chip aisle-chip-active">Produce</button>
+                <button type="button" class="aisle-chip">Pantry</button>
+                <button type="button" class="aisle-chip">Deli</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1C · Add an extra composer &amp; past week</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="composer-box">
+              <div class="composer-row">
+                <div class="field-box">Oat mi</div>
+                <button type="button" class="btn btn-primary" style="width: auto; padding: 0 18px;">Add</button>
+              </div>
+              <div class="autocomplete-list" role="listbox" aria-label="Extra suggestions">
+                <button type="button" class="autocomplete-opt">Oat milk · Dairy &amp; Refrigerated</button>
+                <button type="button" class="autocomplete-opt">Oatmeal · Breakfast &amp; Grains</button>
+              </div>
+            </div>
+
+            <div class="aisle-card">
+              <div class="grocery-row">
+                <div>
+                  <div class="item-name">Sparkling water</div>
+                  <div class="item-sub">Past week · Read-only</div>
+                </div>
+                <span class="garden-pill">Bought</span>
+              </div>
+              <div class="grocery-row">
+                <div>
+                  <div class="item-name">Foil wrap</div>
+                  <div class="item-sub">Past week · Read-only</div>
+                </div>
+                <span class="caption-strong">Not bought</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-aisle">
+      <h2 class="section-title" id="sec-aisle">2 · Household Store Aisle Order &amp; Sync Recovery</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2A · AisleOrderSheet reorder</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="sheet-head">
+              <div>
+                <h3 class="sheet-title">Store aisle order</h3>
+                <p class="caption">Applies for the whole household</p>
+              </div>
+              <button type="button" class="icon-close" aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
+              </button>
+            </div>
+            <span class="garden-pill" role="status">Saved</span>
+            <div class="drag-row drag-row-active">
+              <span>1 · Produce</span>
+              <span class="caption">Hold or ↑ ↓</span>
+            </div>
+            <div class="drag-row">
+              <span>2 · Bakery</span>
+              <span class="caption">Hold or ↑ ↓</span>
+            </div>
+            <div class="drag-row">
+              <span>3 · Dairy &amp; Refrigerated</span>
+              <span class="caption">Hold or ↑ ↓</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-neutral">Reset to default</button>
+              <button type="button" class="btn btn-primary">Done</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2B · Offline, sync &amp; portions recovery</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="notice-hearth" role="alert">
+              <p class="notice-hearth-title">Couldn't save · Tap to retry</p>
+              <p class="caption">Row check mutation failed while offline.</p>
+            </div>
+            <div class="notice-sunlight" role="status">
+              <p class="notice-sunlight-title">Updated · Tap to check</p>
+              <p class="caption">Quantity changed since last view.</p>
+            </div>
+            <div class="notice-hearth" role="alert">
+              <p class="notice-hearth-title">Portions saved. Shopping list needs updating.</p>
+              <button type="button" class="btn btn-secondary-hearth">Retry</button>
+            </div>
+            <div class="notice-garden" role="status">
+              <p class="caption-strong">Updating your shopping list…</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">3 · Shipped baseline vs. observed drift in pwa/src/</h2>
+      <div class="drift-panel">
+        <div class="baseline-item">
+          <strong>Shipped baseline components verified present:</strong>
+          <code>GroceryList.tsx</code>, <code>GroceryListHeader.tsx</code>, <code>GroceryAisleSection.tsx</code>, <code>GroceryRecipeRow.tsx</code>, <code>RecipeSourcesRegion.tsx</code>, <code>GroceryExtraRow.tsx</code>, <code>GroceryExtraComposer.tsx</code>, <code>SectionPicker.tsx</code>, <code>UnlistedMealIngredientsNotice.tsx</code>, and <code>AisleOrderSheet.tsx</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P1 · 44px touch targets on extra row &amp; composer options:</strong>
+          <code>pwa/src/components/planner/grocery-list/GroceryExtraRow.tsx:74,79,88,113,144,173</code>, <code>SectionPicker.tsx:108</code>, and <code>GroceryExtraComposer.tsx:66</code> still use <code>min-h-11</code> / <code>h-11 w-11</code> (44px) instead of the Era 3 48px floor (<code>min-h-12</code>).
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Raw alpha utilities instead of semantic tokens:</strong>
+          <code>GroceryAisleSection.tsx:127,181</code> uses <code>bg-sage/20</code> and <code>divide-charcoal/5</code>; <code>SectionPicker.tsx:31,108</code> uses <code>bg-charcoal/3</code> and <code>bg-charcoal/5</code>; <code>AisleOrderSheet.tsx:190,244</code> uses <code>bg-charcoal/45 backdrop-blur-sm</code> and <code>hover:bg-charcoal/5</code>; <code>GroceryListHeader.tsx:33,146</code> uses <code>backdrop-blur-md</code> on opaque <code>bg-white</code>.
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Paired spec: docs/design/visual-language/designs/grocery-checklist-journeys.md · Dual-mode tokens synced verbatim to pwa/src/app/globals.css.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

@@ -14,6 +14,7 @@ export const LIST_PAGE_SIZE = 12;
 export interface RecipesEntryContext {
   gotoOnly: boolean;
   discoverableOnly: boolean;
+  readyToReviewOnly: boolean;
   focus: boolean;
   addToDay: string | null;
   weekOffset: string | null;
@@ -29,6 +30,7 @@ export function buildRecipesEntryContext(
   return {
     gotoOnly: searchParams.get('gotoOnly') === 'true',
     discoverableOnly: searchParams.get('discoverableOnly') === 'true',
+    readyToReviewOnly: searchParams.get('readyToReviewOnly') === 'true',
     focus: searchParams.get('focus') === 'search',
     addToDay: searchParams.get('addToDay'),
     weekOffset: searchParams.get('weekOffset'),

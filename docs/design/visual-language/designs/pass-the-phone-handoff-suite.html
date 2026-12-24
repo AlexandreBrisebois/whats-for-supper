@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pass the Phone Handoff Suite (Shipped · Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .btn, .icon-close {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .status-pill-shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+    max-width: 78ch;
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .board-stage[data-viewport='320'] .frame-grid,
+  .board-stage[data-viewport='390'] .frame-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .frame-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .frame-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .phone-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .phone-card-cream {
+    background: var(--color-cream);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sheet-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .icon-close {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .icon-close:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease;
+    word-break: break-word;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-primary:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn-secondary-hearth {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-neutral {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    border-color: var(--role-chrome-line);
+  }
+
+  .btn-garden {
+    background: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-row > .btn {
+    flex: 1 1 130px;
+  }
+
+  .settings-card {
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 22px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .switch-btn {
+    min-height: 48px;
+    min-width: 56px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+  }
+
+  .switch-track {
+    width: 56px;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--role-garden-fill);
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .switch-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--color-cream-50);
+  }
+
+  .disclosure-btn {
+    min-height: 48px;
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--role-chrome-line);
+    background: transparent;
+    padding: 10px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    text-align: left;
+  }
+
+  .well-card {
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notice-sunlight {
+    background: var(--color-ochre-100);
+    border: 1.5px solid var(--role-sunlight-line);
+    border-radius: 16px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-sunlight-ink);
+  }
+
+  .curtain-surface {
+    background: var(--color-cream);
+    border: 1.5px solid var(--role-chrome-line);
+    border-radius: 22px;
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+
+  .curtain-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    background: var(--color-terracotta-50);
+    border: 1px solid var(--role-hearth-line);
+    color: var(--role-hearth-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .deck-preview {
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 22px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .deck-dish-hero {
+    border-radius: 16px;
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .deck-actions {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .vote-orb {
+    width: 60px;
+    height: 60px;
+    min-width: 60px;
+    min-height: 60px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vote-orb-like {
+    background: var(--role-garden-fill);
+    border-color: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .glass-nav-dock {
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  :root[data-contrast='high'] .glass-nav-dock {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dock-return-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .toast-garden {
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-garden-ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .caption {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+    line-height: 1.4;
+  }
+
+  .caption-strong {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .drift-panel {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drift-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .drift-item strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .baseline-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .baseline-item strong {
+    color: var(--role-garden-ink);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Pass the Phone Handoff Suite · Shipped Era 3</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Discovery &amp; Settings · Pass the Phone Handoff</span>
+        <div class="badge-cluster">
+          <span class="status-pill-shipped">Shipped · Era 3</span>
+          <span class="layer-badge">Per-device opt-in · Privacy curtain · Locked turn</span>
+        </div>
+      </div>
+      <h1 class="board-title">Vote together on one phone without losing your place</h1>
+      <p class="board-subtitle">Per-device opt-in in Settings, a full-screen privacy curtain before switching members, a locked borrowed-turn bottom dock, and a calm return to the host with saved votes.</p>
+    </header>
+
+    <section aria-labelledby="sec-handoff">
+      <h2 class="section-title" id="sec-handoff">1 · End-to-end Pass-the-Phone handoff flow</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1A · Settings · Per-device opt-in</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="settings-card">
+              <div class="settings-row">
+                <div>
+                  <h3 class="sheet-title">Pass the phone</h3>
+                  <p class="caption">Vote together on this device</p>
+                </div>
+                <button type="button" class="switch-btn" role="switch" aria-checked="true" aria-label="Pass the phone">
+                  <span class="switch-track" aria-hidden="true">
+                    <span class="switch-thumb"></span>
+                  </span>
+                </button>
+              </div>
+              <div class="notice-sunlight">
+                Add another family member in Settings to use this.
+              </div>
+              <button type="button" class="disclosure-btn" aria-expanded="true">
+                <span>Hide details</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m18 15-6-6-6 6"/>
+                </svg>
+              </button>
+              <div class="well-card">
+                <p class="caption-strong">Let the kids help pick supper from your phone.</p>
+                <p class="caption">Only turns on for this device.</p>
+              </div>
+            </div>
+            <p class="caption">Stored in <code>localStorage</code> (<code>wfs.passThePhone.enabled</code>, default OFF).</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1B · Full-screen privacy curtain</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="curtain-surface" role="dialog" aria-label="Hand the phone to Leo">
+              <div class="curtain-badge" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>
+                </svg>
+              </div>
+              <h3 class="sheet-title">Hand the phone to Leo</h3>
+              <p class="caption">Focus lands on the primary button; Escape cancels and returns focus to the trigger.</p>
+              <button type="button" class="btn btn-primary">Let's go, Leo!</button>
+              <button type="button" class="btn btn-neutral">Cancel</button>
+            </div>
+            <p class="caption">Awaits <code>waitForPendingVotes()</code> before switching the active family member.</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1C · Locked borrowed-turn dock</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="deck-preview">
+              <div class="deck-dish-hero">
+                <span class="caption-strong">Quick Votes · Leo</span>
+                <h3 class="sheet-title">Crispy Sheet-Pan Gnocchi</h3>
+                <p class="caption">25 min · Family favorite</p>
+              </div>
+              <div class="deck-actions">
+                <button type="button" class="vote-orb" aria-label="Pass">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                  </svg>
+                </button>
+                <button type="button" class="vote-orb vote-orb-like" aria-label="Like">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <nav class="glass-nav-dock" aria-label="Leo's turn">
+              <span class="caption-strong">Leo's turn</span>
+              <button type="button" class="dock-return-btn">← Back to Alex</button>
+            </nav>
+            <p class="caption">Replaces household tabs with <code>.glass-nav</code> dock locked in <code>sessionStorage</code>.</p>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1D · Turn wrap-up &amp; return</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="well-card">
+              <h3 class="sheet-title">Nice picks, Leo!</h3>
+              <p class="caption">Early exit opens a confirmation modal; completed turns return directly.</p>
+              <button type="button" class="btn btn-garden">← Back to Alex</button>
+            </div>
+            <div class="well-card">
+              <p class="caption-strong">Return to Alex?</p>
+              <p class="caption">Leo's votes so far are saved.</p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-neutral">Keep voting</button>
+                <button type="button" class="btn btn-primary">Back to Alex</button>
+              </div>
+            </div>
+            <div class="toast-garden" role="status">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"/>
+              </svg>
+              <span>Welcome back, Alex — Leo's votes are saved.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">2 · Shipped baseline vs. observed drift in pwa/src/</h2>
+      <div class="drift-panel">
+        <div class="baseline-item">
+          <strong>Shipped baseline components verified present:</strong>
+          <code>PassThePhoneSettingsSection.tsx</code>, <code>PassThePhone.tsx</code>, <code>NavigationHandoffDock.tsx</code>, <code>useDiscoveryHandoff.ts</code>, and <code>DiscoveryConvergedView.tsx</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Sibling dock position &amp; material asymmetry:</strong>
+          <code>NavigationHandoffDock.tsx:90</code> anchors <code>fixed bottom-0</code> with translucent <code>glass-nav</code>, whereas guest <code>HostingPassThePhone.tsx:726</code> anchors at the top with solid <code>bg-white border-b border-chrome-line</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Guest curtain &amp; modal High Contrast / token drift:</strong>
+          <code>HostingPassThePhone.tsx:672</code> uses <code>bg-charcoal/45 backdrop-blur-sm</code> without a High Contrast opaque scrim override, and <code>HostingPassThePhone.tsx:791</code> uses raw hex <code>fill="#E1AD01" stroke="#E1AD01"</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P3 · Button radius mix across curtain vs. exit modal:</strong>
+          <code>PassThePhone.tsx:148</code> curtain confirm/cancel use <code>rounded-full</code> pills while <code>NavigationHandoffDock.tsx:188</code> exit modal buttons use <code>rounded-2xl</code>.
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Paired journey spec: docs/design/visual-language/designs/pass-the-phone-handoff-journeys.md · Dual-mode tokens synced verbatim to pwa/src/app/globals.css.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

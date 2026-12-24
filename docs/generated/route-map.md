@@ -49,30 +49,30 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 ## 3. PWA API Client Wrappers (`pwa/src/lib/api/*.ts`)
 
-| Wrapper                                    | Kiota Namespace / Transport        |
-| ------------------------------------------ | ---------------------------------- |
-| `pwa/src/lib/api/aisle-order.ts`           | `api.settings`                     |
-| `pwa/src/lib/api/api-client.ts`            | Kiota client factory               |
-| `pwa/src/lib/api/captures.ts`              | `api.captures`                     |
-| `pwa/src/lib/api/demo-session.ts`          | Direct `fetch` / SSR transport     |
-| `pwa/src/lib/api/discovery.ts`             | `api.discovery`                    |
-| `pwa/src/lib/api/family.ts`                | `api.family`                       |
-| `pwa/src/lib/api/featureFlags.ts`          | `api.featureFlags`                 |
-| `pwa/src/lib/api/foods.ts`                 | `api.foods`                        |
-| `pwa/src/lib/api/grocery-extras.ts`        | `api.groceryExtras`                |
-| `pwa/src/lib/api/grocery-quantities.ts`    | Wire mapper / pure helper          |
-| `pwa/src/lib/api/hosting-guest-mappers.ts` | Wire mapper / pure helper          |
-| `pwa/src/lib/api/hosting-guest.ts`         | Direct `fetch` / SSR transport     |
-| `pwa/src/lib/api/hosting.ts`               | `api.hosting`                      |
-| `pwa/src/lib/api/ingredients.ts`           | Wire mapper / pure helper          |
-| `pwa/src/lib/api/management.ts`            | `api.management`                   |
-| `pwa/src/lib/api/planner.ts`               | `api.schedule`                     |
-| `pwa/src/lib/api/quick-votes.ts`           | `api.settings`                     |
-| `pwa/src/lib/api/recipes.ts`               | `api.recipeImports`, `api.recipes` |
-| `pwa/src/lib/api/schedule.ts`              | `api.schedule`                     |
-| `pwa/src/lib/api/settings.ts`              | `api.settings`                     |
-| `pwa/src/lib/api/structured-edit-wire.ts`  | Wire mapper / pure helper          |
-| `pwa/src/lib/api/supper-servings.ts`       | `api.schedule`                     |
+| Wrapper                                    | Kiota Namespace / Transport    |
+| ------------------------------------------ | ------------------------------ |
+| `pwa/src/lib/api/aisle-order.ts`           | `api.settings`                 |
+| `pwa/src/lib/api/api-client.ts`            | Kiota client factory           |
+| `pwa/src/lib/api/captures.ts`              | `api.captures`                 |
+| `pwa/src/lib/api/demo-session.ts`          | Direct `fetch` / SSR transport |
+| `pwa/src/lib/api/discovery.ts`             | `api.discovery`                |
+| `pwa/src/lib/api/family.ts`                | `api.family`                   |
+| `pwa/src/lib/api/featureFlags.ts`          | `api.featureFlags`             |
+| `pwa/src/lib/api/foods.ts`                 | `api.foods`                    |
+| `pwa/src/lib/api/grocery-extras.ts`        | `api.groceryExtras`            |
+| `pwa/src/lib/api/grocery-quantities.ts`    | Wire mapper / pure helper      |
+| `pwa/src/lib/api/hosting-guest-mappers.ts` | Wire mapper / pure helper      |
+| `pwa/src/lib/api/hosting-guest.ts`         | Direct `fetch` / SSR transport |
+| `pwa/src/lib/api/hosting.ts`               | `api.hosting`                  |
+| `pwa/src/lib/api/ingredients.ts`           | Wire mapper / pure helper      |
+| `pwa/src/lib/api/management.ts`            | `api.management`               |
+| `pwa/src/lib/api/planner.ts`               | `api.schedule`                 |
+| `pwa/src/lib/api/quick-votes.ts`           | `api.settings`                 |
+| `pwa/src/lib/api/recipes.ts`               | `api.recipes`                  |
+| `pwa/src/lib/api/schedule.ts`              | `api.schedule`                 |
+| `pwa/src/lib/api/settings.ts`              | `api.settings`                 |
+| `pwa/src/lib/api/structured-edit-wire.ts`  | Wire mapper / pure helper      |
+| `pwa/src/lib/api/supper-servings.ts`       | `api.schedule`                 |
 
 ## 4. Backend Controllers (`api/src/RecipeApi/Controllers/*.cs`)
 

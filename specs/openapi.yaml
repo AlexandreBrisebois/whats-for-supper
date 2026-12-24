@@ -1984,13 +1984,6 @@ components:
       properties:
         importId: { type: string, format: uuid }
 
-    RecipeImportStatusResponseDto:
-      type: object
-      required: [status]
-      properties:
-        status: { type: string }
-        errorMessage: { type: [string, 'null'] }
-
     RecipeImportSummaryDto:
       type: object
       required: [importedCount, queueCount, failedCount]

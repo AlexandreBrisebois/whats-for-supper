@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capture &amp; Import Suite (Shipped · Era 3)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p { margin: 0; }
+
+  button, .btn, [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+  }
+
+  button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--role-nav-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--role-chrome-line);
+    padding: 12px 16px;
+  }
+
+  :root[data-contrast='high'] .preview-bar {
+    background: var(--color-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .preview-bar-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .preview-brand {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .control-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .seg-btn {
+    min-height: 48px;
+    min-width: 48px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--role-ink-muted);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .board-stage {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 24px 16px 56px;
+    transition: max-width 150ms ease;
+  }
+
+  .board-stage[data-viewport='320'] {
+    max-width: 320px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .board-stage[data-viewport='390'] {
+    max-width: 390px;
+    border-left: 1px dashed var(--role-chrome-line);
+    border-right: 1px dashed var(--role-chrome-line);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board-stage, .seg-btn, .btn, .icon-close {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  .board-header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--role-chrome-line);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .eyebrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .badge-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .status-pill-shipped {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-garden-ink);
+    background: var(--color-sage-50);
+    border: 1px solid var(--role-garden-line);
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 999px;
+    padding: 4px 12px;
+  }
+
+  .board-title {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 6px;
+  }
+
+  .board-subtitle {
+    font-size: 15px;
+    color: var(--role-ink-muted);
+    max-width: 78ch;
+  }
+
+  section {
+    margin-bottom: 32px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    margin-bottom: 12px;
+  }
+
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .board-stage[data-viewport='320'] .frame-grid,
+  .board-stage[data-viewport='390'] .frame-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .frame-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .frame-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .phone-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 26px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .phone-card-cream {
+    background: var(--color-cream);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sheet-title {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .icon-close {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 150ms ease;
+  }
+
+  .icon-close:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .dropzone {
+    border: 2px dashed var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    border-radius: 24px;
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .camera-orb {
+    width: 88px;
+    height: 88px;
+    min-width: 88px;
+    min-height: 88px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .camera-orb:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    min-width: 48px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid transparent;
+    transition: background-color 150ms ease;
+    word-break: break-word;
+  }
+
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .btn-primary:hover {
+    background: var(--role-hearth-fill-hover);
+  }
+
+  .btn-secondary-hearth {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-secondary-hearth:hover {
+    background: var(--color-terracotta-50);
+  }
+
+  .btn-neutral {
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    border-color: var(--role-chrome-line);
+  }
+
+  .btn-neutral:hover {
+    background: var(--color-cream);
+  }
+
+  .btn-garden {
+    background: var(--role-garden-fill);
+    color: var(--color-cream-50);
+  }
+
+  .btn-garden:hover {
+    background: var(--role-garden-fill-deep);
+  }
+
+  .btn-danger-outline {
+    background: var(--color-terracotta-50);
+    color: var(--role-hearth-ink);
+    border-color: var(--role-hearth-line);
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-row > .btn {
+    flex: 1 1 130px;
+  }
+
+  .field-box {
+    min-height: 48px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--role-ink-body);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    word-break: break-word;
+  }
+
+  .field-area {
+    min-height: 76px;
+    align-items: flex-start;
+  }
+
+  .notice-hearth {
+    background: var(--color-terracotta-50);
+    border: 1px solid var(--role-hearth-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .notice-hearth-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .notice-sunlight {
+    background: var(--color-ochre-50);
+    border: 1.5px solid var(--role-sunlight-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .notice-sunlight-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+  }
+
+  .caption {
+    font-size: 12px;
+    color: var(--role-ink-muted);
+    line-height: 1.4;
+  }
+
+  .caption-strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--role-ink-body);
+  }
+
+  .route-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    background: var(--color-charcoal-100);
+    border-radius: 999px;
+    padding: 4px 10px;
+    align-self: flex-start;
+  }
+
+  .photo-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .photo-thumb {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-charcoal-100);
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px;
+  }
+
+  .photo-thumb-main {
+    border: 2px solid var(--role-sunlight-line);
+  }
+
+  .main-dish-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-sunlight-ink);
+    background: var(--color-ochre-100);
+    border: 1px solid var(--role-sunlight-line);
+    border-radius: 999px;
+    padding: 3px 8px;
+    align-self: flex-start;
+  }
+
+  .pace-dock {
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pace-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+  }
+
+  .pace-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--role-hearth-fill);
+    background: var(--color-cream-50);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+
+  .pace-check-on {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+
+  .pdf-meta-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream);
+  }
+
+  .pdf-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--color-terracotta-50);
+    border: 1px solid var(--role-hearth-line);
+    color: var(--role-hearth-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .hero-bundle-card {
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+  }
+
+  .hero-bundle-banner {
+    height: 112px;
+    background: var(--color-sage-100);
+    border-bottom: 1px solid var(--role-garden-line);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .hero-bundle-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+    gap: 10px;
+  }
+
+  .compare-card {
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .compare-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-hearth-ink);
+  }
+
+  .compare-eyebrow-muted {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--role-ink-muted);
+  }
+
+  .drift-panel {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(40, 35, 31, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drift-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-hearth-line);
+    background: var(--color-terracotta-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .drift-item strong {
+    color: var(--role-hearth-ink);
+  }
+
+  .baseline-item {
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--role-garden-line);
+    background: var(--color-sage-50);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .baseline-item strong {
+    color: var(--role-garden-ink);
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: var(--color-charcoal-100);
+    color: var(--role-ink-body);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+
+  .board-footer {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="preview-bar" role="region" aria-label="Design board preview controls">
+    <div class="preview-bar-inner">
+      <span class="preview-brand">Capture &amp; Import Suite · Shipped Era 3</span>
+      <div class="control-groups">
+        <div class="seg-group" role="group" aria-label="Contrast mode">
+          <button type="button" class="seg-btn" id="btn-contrast-aa" aria-pressed="true" onclick="setContrast('standard')">Standard AA</button>
+          <button type="button" class="seg-btn" id="btn-contrast-aaa" aria-pressed="false" onclick="setContrast('high')">High contrast AAA</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Viewport width">
+          <button type="button" class="seg-btn" id="btn-vp-320" aria-pressed="false" onclick="setViewport('320')">320px</button>
+          <button type="button" class="seg-btn" id="btn-vp-390" aria-pressed="false" onclick="setViewport('390')">390px</button>
+          <button type="button" class="seg-btn" id="btn-vp-desktop" aria-pressed="true" onclick="setViewport('desktop')">Desktop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="board-stage" id="board-stage" data-viewport="desktop">
+    <header class="board-header">
+      <div class="eyebrow-row">
+        <span class="eyebrow">WFS / Shared Table · Capture &amp; Import</span>
+        <div class="badge-cluster">
+          <span class="status-pill-shipped">Shipped · Era 3</span>
+          <span class="layer-badge">Paired with capture-journeys.md</span>
+        </div>
+      </div>
+      <h1 class="board-title">Capture &amp; Import Suite</h1>
+      <p class="board-subtitle">Save-and-forget async intake across photo staging, web link duplicate checks, describe-and-generate, PDF confirmation, shared .txt bundle import, and paired duplicate resolution.</p>
+    </header>
+
+    <section aria-labelledby="sec-intake">
+      <h2 class="section-title" id="sec-intake">1 · Unified Add a Recipe Entry &amp; Photo Staging</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1A · Add a Recipe entry with ?returnTo=</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Add a Recipe</h3>
+              <button type="button" class="icon-close" aria-label="Cancel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <span class="route-pill">/capture?returnTo=%2Frecipes</span>
+            <div class="dropzone">
+              <button type="button" class="camera-orb" aria-label="Take a photo">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                <span>Take a photo</span>
+              </button>
+              <button type="button" class="btn btn-secondary-hearth">Pick from Gallery</button>
+            </div>
+            <button type="button" class="btn btn-neutral">Paste recipe link</button>
+            <button type="button" class="btn btn-neutral">Describe a recipe</button>
+            <button type="button" class="btn btn-neutral">Import recipe file</button>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1B · Collapsed photo staging</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Add a Recipe</h3>
+              <button type="button" class="icon-close" aria-label="Cancel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="photo-strip">
+              <div class="photo-thumb photo-thumb-main">
+                <span class="main-dish-badge">★ Main Dish</span>
+                <span class="caption-strong">Page 1 · Dish photo</span>
+              </div>
+              <div class="photo-thumb">
+                <span class="caption">☆ Set main</span>
+                <span class="caption-strong">Page 2 · Ingredients</span>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary-hearth">Take another photo</button>
+              <button type="button" class="btn btn-neutral">Add from Gallery</button>
+            </div>
+            <div class="pace-dock">
+              <div class="pace-row">
+                <span class="pace-check" aria-hidden="true"></span>
+                <div>
+                  <p class="caption-strong">Need this tonight?</p>
+                  <p class="caption">Prepares now (~2 min). Otherwise ready overnight.</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">1C · Web link review</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Paste recipe link</h3>
+              <button type="button" class="icon-close" aria-label="Cancel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="field-box">https://cooking.example.com/lemon-orzo</div>
+            <div class="notice-sunlight" role="status">
+              <p class="notice-sunlight-title">You already have a recipe from this link: Lemon Herb Orzo</p>
+              <button type="button" class="btn btn-neutral">View existing recipe</button>
+            </div>
+            <div class="pace-dock">
+              <div class="pace-row">
+                <span class="pace-check pace-check-on" aria-hidden="true">✓</span>
+                <div>
+                  <p class="caption-strong">Need this tonight?</p>
+                  <p class="caption">Prepares now (~2 min). Otherwise ready overnight.</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-secondary">
+      <h2 class="section-title" id="sec-secondary">2 · Describe, PDF Confirmation, Shared .txt &amp; Duplicate Sheet</h2>
+      <div class="frame-grid">
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2A · Describe-and-generate</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Describe a recipe</h3>
+              <button type="button" class="icon-close" aria-label="Cancel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <p class="caption">Give it a name and we’ll synthesize the full recipe for you.</p>
+            <div class="field-box">Crispy Chickpea &amp; Tahini Bowls</div>
+            <div class="field-box field-area">Roasted chickpeas, warm pita, cucumber salad, lemon tahini dressing</div>
+            <div class="pace-dock">
+              <div class="pace-row">
+                <span class="pace-check" aria-hidden="true"></span>
+                <div>
+                  <p class="caption-strong">Need this tonight?</p>
+                  <p class="caption">Prepares now (~2 min). Otherwise ready overnight.</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2B · PDF confirmation</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Import PDF</h3>
+              <button type="button" class="icon-close" aria-label="Cancel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <p class="caption">One recipe · up to 10 pages · 20 MiB.</p>
+            <div class="pdf-meta-card">
+              <div class="pdf-icon-box" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+              </div>
+              <div>
+                <p class="caption-strong">nonna-lasagna.pdf</p>
+                <p class="caption">4 pages · 3.2 MiB</p>
+              </div>
+            </div>
+            <div class="field-box">Notes: Use fresh basil between layers</div>
+            <div class="pace-dock">
+              <div class="pace-row">
+                <span class="pace-check" aria-hidden="true"></span>
+                <div>
+                  <p class="caption-strong">Need this tonight?</p>
+                  <p class="caption">Prepares now (~2 min). Otherwise ready overnight.</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2C · Hero-led shared .txt import</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card">
+            <div class="hero-bundle-card">
+              <div class="hero-bundle-banner">
+                <span class="status-pill-shipped">Shared .txt bundle</span>
+                <h3 class="sheet-title">Sheet-Pan Harissa Salmon</h3>
+              </div>
+              <div class="hero-bundle-body">
+                <p class="caption">11 ingredients · 4 steps · 30 min</p>
+                <button type="button" class="btn btn-neutral">Preview steps</button>
+              </div>
+            </div>
+            <div class="notice-sunlight" role="status">
+              <p class="notice-sunlight-title">This recipe already exists in your library.</p>
+            </div>
+            <button type="button" class="btn btn-primary">Import recipe</button>
+          </div>
+        </div>
+
+        <div class="frame-col">
+          <div class="frame-meta">
+            <span class="frame-label">2D · PairedDuplicateReviewSheet</span>
+            <span class="status-pill-shipped">Shipped · Era 3</span>
+          </div>
+          <div class="phone-card phone-card-cream">
+            <div class="sheet-head">
+              <h3 class="sheet-title">Possible duplicate</h3>
+              <button type="button" class="icon-close" aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <p class="caption">Compare both recipes and choose what stays in your cookbook. Moved recipes stay recoverable in Recycle Bin.</p>
+            <div class="compare-grid">
+              <div class="compare-card">
+                <span class="compare-eyebrow">New import</span>
+                <p class="caption-strong">Lemon Herb Orzo</p>
+                <p class="caption">25 min · 9 ingredients</p>
+              </div>
+              <div class="compare-card">
+                <span class="compare-eyebrow-muted">Existing in library</span>
+                <p class="caption-strong">Lemon Herb Orzo</p>
+                <p class="caption">25 min · Rated ★★★★☆</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-neutral">Keep both recipes</button>
+            <button type="button" class="btn btn-danger-outline">Keep existing · move new to Bin</button>
+            <button type="button" class="btn btn-danger-outline">Keep new · move existing to Bin</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-drift">
+      <h2 class="section-title" id="sec-drift">3 · Shipped baseline vs. observed drift in pwa/src/</h2>
+      <div class="drift-panel">
+        <div class="baseline-item">
+          <strong>Shipped baseline components verified present:</strong>
+          <code>pwa/src/app/(app)/capture/page.tsx</code>, <code>CaptureHeader.tsx</code>, <code>PhotoCaptureSection.tsx</code>, <code>UrlCaptureSection.tsx</code>, <code>DescribeCaptureSection.tsx</code>, <code>BundleImportReview.tsx</code>, <code>CaptureSaveDock.tsx</code>, <code>PdfCaptureConfirmation.tsx</code>, and <code>PairedDuplicateReviewSheet.tsx</code>.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Surface translucency &amp; arbitrary radii in photo staging:</strong>
+          <code>pwa/src/components/capture/minimal/PhotoCaptureSection.tsx:102,106,286,327</code> uses translucent <code>bg-terracotta-50/40</code> / <code>hover:bg-terracotta-50/70</code> and <code>bg-white/80</code> with arbitrary radii (<code>rounded-[2.5rem]</code>, <code>rounded-[3rem]</code>, <code>rounded-[2rem]</code>) instead of opaque surface tokens.
+        </div>
+        <div class="drift-item">
+          <strong>P2 · Fallback copy &amp; dock geometry drift:</strong>
+          <code>PhotoCaptureSection.tsx:89,277</code> and <code>DescribeCaptureSection.tsx:54-56</code> carry fallback strings that diverge from <code>pwa/src/locales/en/capture.json</code>; <code>BundleImportReview.tsx:84,252</code> uses <code>rounded-[2rem] py-6 text-lg</code> on the primary button instead of <code>min-h-12 rounded-2xl text-base</code>; <code>PdfCapturePanel.tsx:120-124</code> renders <code>pdf-share-error</code> as a bare <code>&lt;p role="alert"&gt;</code> instead of the bordered alert box.
+        </div>
+      </div>
+    </section>
+
+    <footer class="board-footer">
+      Source journeys: docs/design/visual-language/designs/capture-journeys.md · Owners: pwa/src/app/(app)/capture/**, pwa/src/components/capture/**, pwa/src/locales/{en,fr}/capture.json · Dual-mode tokens synced verbatim to pwa/src/app/globals.css.
+    </footer>
+  </main>
+
+  <script>
+    function setContrast(mode) {
+      const isHigh = mode === 'high';
+      if (isHigh) {
+        document.documentElement.setAttribute('data-contrast', 'high');
+      } else {
+        document.documentElement.removeAttribute('data-contrast');
+      }
+      document.getElementById('btn-contrast-aa').setAttribute('aria-pressed', String(!isHigh));
+      document.getElementById('btn-contrast-aaa').setAttribute('aria-pressed', String(isHigh));
+    }
+
+    function setViewport(vp) {
+      const stage = document.getElementById('board-stage');
+      stage.setAttribute('data-viewport', vp);
+      document.getElementById('btn-vp-320').setAttribute('aria-pressed', String(vp === '320'));
+      document.getElementById('btn-vp-390').setAttribute('aria-pressed', String(vp === '390'));
+      document.getElementById('btn-vp-desktop').setAttribute('aria-pressed', String(vp === 'desktop'));
+    }
+  </script>
+</body>
+</html>

@@ -16,6 +16,11 @@
     "takeoutNoCooking": "Takeout or delivery · no cooking",
     "decidingTonight": "Deciding tonight",
     "captureRecipe": "Add a Recipe",
+    "readyToReview": {
+      "one": "1 recipe ready for review",
+      "many": "{{count}} recipes ready for review",
+      "manyPlus": "10+ recipes ready for review"
+    },
     "snapPasteUploadDescribe": "Snap, paste, upload, or describe",
     "snapPasteUploadWrite": "Snap, paste, upload, or write it down",
     "captureActivity": {

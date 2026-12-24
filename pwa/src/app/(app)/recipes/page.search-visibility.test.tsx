@@ -1084,4 +1084,21 @@ describe('header Filters placement and single-row search bar', () => {
     expect(clearBtn).toBeVisible();
     expect(clearBtn.closest('#recipes-search-controls')).not.toBeNull();
   });
+
+  it('deep-links /recipes?readyToReviewOnly=true into active Ready for review search filter', async () => {
+    mocks.setSearchParams('readyToReviewOnly=true');
+    await act(async () => {
+      render(<UnifiedRecipesPage />);
+    });
+
+    await waitFor(() =>
+      expect(mocks.searchRecipes).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: '',
+          filters: expect.objectContaining({ readyToReviewOnly: true }),
+        })
+      )
+    );
+    expect(screen.getByTestId('mobile-filters-button')).toHaveAccessibleName('Filters, 1 active');
+  });
 });

@@ -65,9 +65,25 @@ const mocks = vi.hoisted(() => ({
       },
     ],
   }),
-  searchRecipes: vi.fn().mockResolvedValue({
-    results: [{ id: 'salmon-1', name: 'Garlic Butter Salmon', imageUrl: '/img/salmon' }],
-  }),
+  searchRecipes: vi
+    .fn()
+    .mockImplementation(async (request?: { filters?: { readyToReviewOnly?: boolean } }) =>
+      request?.filters?.readyToReviewOnly
+        ? {
+            results: [],
+            appliedFilters: {},
+            searchMode: null,
+            resultPath: null,
+            nextCursor: null,
+          }
+        : {
+            results: [{ id: 'salmon-1', name: 'Garlic Butter Salmon', imageUrl: '/img/salmon' }],
+            appliedFilters: {},
+            searchMode: null,
+            resultPath: null,
+            nextCursor: null,
+          }
+    ),
   plan: { kind: 'empty' } as SupperPlan,
   occurrenceId: 'saved-today' as string | null,
   todayStatus: 0 as 0 | 2 | 3,

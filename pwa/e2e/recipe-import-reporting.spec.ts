@@ -265,8 +265,10 @@ test.describe('Recipe import issue reporting', () => {
     expect(state.importStatusReads).toBe(0);
     await page.getByTestId('import-issue-save').click();
     await expect.poll(() => state.acceptedLaunches).toBe(1);
-    await expect.poll(() => state.importStatusReads).toBeGreaterThan(0);
-    await expect(page.getByTestId('recipe-import-issue-status-readyToReview')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Review issue' })).toHaveCount(0);
+    await expect(page.getByText('Reimporting in background')).toBeVisible();
+    expect(state.importStatusReads).toBe(0);
+    await expect(page.getByTestId('recipe-import-issue-status-reported')).toBeVisible();
   });
 
   test('retains a rejected draft and saves only on a later explicit retry', async ({ page }) => {
@@ -294,7 +296,7 @@ test.describe('Recipe import issue reporting', () => {
     expect(state.importStatusReads).toBe(0);
   });
 
-  test('starts eligible content feedback, polls its returned ID, and keeps the durable outcome', async ({
+  test('starts eligible content feedback without polling and shows durable outcome on reopen', async ({
     page,
   }) => {
     const state = await installRecipeHarness(page);
@@ -313,12 +315,23 @@ test.describe('Recipe import issue reporting', () => {
         reasons: [RecipeImportIssueReasonObject.Ingredients],
         note: 'Please check every quantity.',
       });
-    await expect.poll(() => state.importStatusReads).toBeGreaterThan(0);
-    await expect(page.getByTestId('recipe-import-issue-status-readyToReview')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Report issue' })).toHaveCount(0);
+    await expect(page.getByText('Reimporting in background')).toBeVisible();
+    expect(state.importStatusReads).toBe(0);
+
+    state.recipe = {
+      ...state.recipe,
+      importIssue: {
+        ...state.recipe.importIssue!,
+        isReimporting: false,
+        status: RecipeImportIssueStatusObject.ReadyToReview,
+      },
+    };
 
     await openRecipeDetail(page);
     const detail = page.getByTestId('recipe-detail-sheet');
     await expect(detail.getByTestId('recipe-import-issue-status-readyToReview')).toBeVisible();
+    expect(state.importStatusReads).toBe(0);
     await page.getByTestId('action-gear-menu').click();
     await expect(page.getByTestId('action-reimport-recipe')).toHaveCount(0);
   });
@@ -371,7 +384,7 @@ test.describe('Recipe import issue reporting', () => {
   });
 
   for (const terminalStatus of ['failed', 'paused'] as const) {
-    test(`refreshes ${terminalStatus} polling results, shows recovery, and unlocks controls`, async ({
+    test(`shows recovery and unlocks controls after ${terminalStatus} background re-import on reopen without polling`, async ({
       page,
     }) => {
       const state = await installRecipeHarness(page, {}, terminalStatus);
@@ -382,12 +395,27 @@ test.describe('Recipe import issue reporting', () => {
       await page.getByTestId('import-issue-note').fill('Please check the temperatures.');
       await page.getByTestId('import-issue-save').click();
 
-      await expect.poll(() => state.importStatusReads).toBeGreaterThan(0);
+      await expect(page.getByText('Reimporting in background')).toBeVisible();
+      expect(state.importStatusReads).toBe(0);
+
+      state.recipe = {
+        ...state.recipe,
+        importIssue: {
+          ...state.recipe.importIssue!,
+          isReimporting: false,
+          status: RecipeImportIssueStatusObject.Reported,
+          reimportFailureMessage:
+            'We couldn’t re-import this recipe. Your report is saved. Add or change a detail, then Save to try again.',
+        },
+      };
+
+      await openRecipeDetail(page);
       await expect(
         page.getByText(
           'We couldn’t re-import this recipe. Your report is saved. Add or change a detail, then Save to try again.'
         )
       ).toBeVisible();
+      expect(state.importStatusReads).toBe(0);
       await page.getByTestId('action-gear-menu').click();
       await page.getByTestId('action-report-import-issue').click();
       await expect(page.getByTestId('import-issue-save')).toBeEnabled();

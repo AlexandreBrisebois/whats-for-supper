@@ -24,6 +24,7 @@ export function emitSearchResultDiscoverableUpdate(recipeId: string, isDiscovera
 interface UseRecipesSearchExecutionParams {
   isDiscoverableOnly: boolean;
   gotoOnly: boolean;
+  initialFilters?: RecipeSearchFiltersDto;
   weekOffset: string | null;
   addToDay: string | null;
   browseViewMode: BrowseViewMode;
@@ -33,6 +34,7 @@ interface UseRecipesSearchExecutionParams {
 export function useRecipesSearchExecution({
   isDiscoverableOnly,
   gotoOnly,
+  initialFilters,
   weekOffset,
   addToDay,
   browseViewMode,
@@ -44,7 +46,9 @@ export function useRecipesSearchExecution({
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [searchIndex, setSearchIndex] = useState(0);
-  const [activeFilters, setActiveFilters] = useState<RecipeSearchFiltersDto>({});
+  const [activeFilters, setActiveFilters] = useState<RecipeSearchFiltersDto>(
+    () => initialFilters ?? {}
+  );
   const [activePreferences, setActivePreferences] = useState<RecipeSearchPreferencesDto>({});
   const [searchSortModeOverride, setSearchSortModeOverride] = useState<BrowseSortMode | null>(null);
 

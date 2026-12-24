@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { QuickCaptureTrigger } from './HomeSections';
 import { CaptureActivityBar } from './CaptureActivityBar';
+import { ReadyToReviewBadge } from './ReadyToReviewBadge';
 import { TonightMenuCard } from './TonightMenuCard';
 import { TonightPivotCard } from './TonightPivotCard';
 import { SolarLoader } from '../ui/SolarLoader';
@@ -171,6 +172,7 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
 
       <QuickCaptureTrigger />
       <CaptureActivityBar />
+      <ReadyToReviewBadge />
 
       <HomeCommandOverlays
         showCooksMode={tonightActions.showCooksMode}

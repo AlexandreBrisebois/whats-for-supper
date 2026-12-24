@@ -12,7 +12,6 @@ import type {
   Recipe,
   RecipeImportIssueDraft,
   RecipeImportReportSubmission,
-  RecipeImportStatus,
 } from './types';
 
 function classifyIssueSubmission(value: unknown, submittedId: string): IssueResultReason {
@@ -142,15 +141,6 @@ export async function resolveRecipeImportIssue(id: string): Promise<Recipe> {
   const result = await apiClient.api.recipes.byId(id as any).importReport.delete();
   if (!result?.recipe) throw new Error('Recipe not found');
   return mapToRecipe(result.recipe);
-}
-
-export async function getRecipeImportStatus(importId: string): Promise<RecipeImportStatus> {
-  const result = await apiClient.api.recipeImports.byImportId(importId as any).get();
-  if (!result?.status) throw new Error('Import status was not returned');
-  return {
-    status: result.status,
-    errorMessage: null,
-  };
 }
 
 export async function uploadRecipeOriginal(id: string, file: File): Promise<{ id: number }> {

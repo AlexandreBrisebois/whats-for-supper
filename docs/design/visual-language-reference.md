@@ -14,46 +14,39 @@ Self-contained single-file HTML boards with synced `--color-*` + `--role-*` toke
 > [!NOTE]
 > Foundational boards reflect shipped PWA patterns validated against `pwa/src/` and `pwa/src/locales/{en,fr}/*.json`. Known live-app `"1 app feel"` inconsistencies discovered during migration are tracked (not silently fixed) in [visual-unification-audit-plan.md](plans/visual-unification-audit-plan.md). All UI files in `pwa/src/app/` and `pwa/src/components/` use dual-mode `--role-*` semantic tokens (`LEGACY_ERA_ALLOWLIST` in [visual-contract.test.ts](../../pwa/src/test/visual-contract.test.ts) is empty).
 
-## Temporary Active Unshipped HTML Suites (`docs/design/visual-language/designs/`)
+## 15 Paired Feature Suites & Markdown + Mermaid Journeys (`docs/design/visual-language/designs/`)
 
-Self-contained interactive HTML suites for active OpenSpec changes. Both distinguish already-shipped baseline UI from **`Planned / Unshipped`** targets and will be retired once their OpenSpec changes are archived (live PWA code + Playwright [visual-a11y-contract.ts](../../pwa/e2e/visual-a11y-contract.ts) own shipped pixels).
-
-- [Suite · Adaptive AI Tiers & Family Cookbook (`Planned / Unshipped` targets)](visual-language/designs/adaptive-ai-cookbook-suite.html) — Tracks remaining alignment between live baseline and `openspec/changes/adaptive-ai-tiers-and-manual-cookbook/`.
-- [Suite · Hero Photo Viewer (`Planned / Unshipped` targets)](visual-language/designs/hero-photo-viewer-suite.html) — Tracks Cook's Mode visible `48×48` expand cue and tablet sizing for `openspec/changes/hero-photo-viewer/`.
-
-## 15 Permanent Markdown + Mermaid Journeys (`docs/design/visual-language/designs/`)
-
-Code-validated flowcharts, state transitions, edge-case/recovery paths, and EN/FR copy tables checked by `task design:check` ([check_designs.py](../../scripts/design/check_designs.py)).
+Each domain has a code-validated Markdown + Mermaid journey doc (`*-journeys.md`) paired with a self-contained Era 3 HTML visual suite (`*-suite.html`), checked by `task design:check` ([check_designs.py](../../scripts/design/check_designs.py)). Two suites track active **`Planned / Unshipped`** OpenSpec targets (`adaptive-ai-cookbook-suite.html` and `hero-photo-viewer-suite.html`); the remaining 13 reflect shipped PWA components and EN/FR locales (live PWA code + Playwright [visual-a11y-contract.ts](../../pwa/e2e/visual-a11y-contract.ts) remain the runtime source of truth for shipped pixels).
 
 ### Home, Tonight, Cook’s Mode & Pivot Recovery
 
-- [Journeys · Home Meal Card Ingredient Checklist](visual-language/designs/home-ingredient-checklist-journeys.md)
-- [Journeys · Household Pivot, Recovery & Cookbook Bookmark](visual-language/designs/pivot-recovery-journeys.md) _(absorbs retired no-cook bookmark suite)_
-- [Journeys · Cook’s Mode Entry, Cooking & Recovery](visual-language/designs/cooks-mode-journeys.md)
-- [Journeys · Hero Photo Viewer](visual-language/designs/hero-photo-viewer-journeys.md) _(marks unshipped Cook’s Mode cue `Planned / Unshipped`)_
+- Home Meal Card Ingredient Checklist: [Journeys](visual-language/designs/home-ingredient-checklist-journeys.md) · [Visual Suite](visual-language/designs/home-ingredient-checklist-suite.html)
+- Household Pivot, Recovery & Cookbook Bookmark: [Journeys](visual-language/designs/pivot-recovery-journeys.md) · [Visual Suite](visual-language/designs/pivot-recovery-suite.html)
+- Cook’s Mode Entry, Cooking & Recovery: [Journeys](visual-language/designs/cooks-mode-journeys.md) · [Visual Suite](visual-language/designs/cooks-mode-suite.html)
+- Hero Photo Viewer: [Journeys](visual-language/designs/hero-photo-viewer-journeys.md) · [Visual Suite (`Planned / Unshipped`)](visual-language/designs/hero-photo-viewer-suite.html)
 
 ### Capture, Async Progress & Adaptive AI
 
-- [Journeys · Household Capture & Import](visual-language/designs/capture-journeys.md)
-- [Journeys · End-to-End Capture, Parallel Progress & Recovery](visual-language/designs/capture-activity-recovery-journeys.md)
-- [Journeys · Adaptive AI Tiers & Family Cookbook](visual-language/designs/adaptive-ai-cookbook-journeys.md)
+- Household Capture & Import: [Journeys](visual-language/designs/capture-journeys.md) · [Visual Suite](visual-language/designs/capture-suite.html)
+- End-to-End Capture, Parallel Progress & Recovery: [Journeys](visual-language/designs/capture-activity-recovery-journeys.md) · [Visual Suite](visual-language/designs/capture-activity-recovery-suite.html)
+- Adaptive AI Tiers & Family Cookbook: [Journeys](visual-language/designs/adaptive-ai-cookbook-journeys.md) · [Visual Suite (`Planned / Unshipped`)](visual-language/designs/adaptive-ai-cookbook-suite.html)
 
 ### Discovery, Pass-the-Phone & Hosting
 
-- [Journeys · Discovery Voting, Check-In & Matches](visual-language/designs/discovery-voting-journeys.md) _(extracted from retired Discovery suite)_
-- [Journeys · Pass the Phone Discovery Handoff](visual-language/designs/pass-the-phone-handoff-journeys.md)
-- [Journeys · We're Hosting Occasion & Guest Voting](visual-language/designs/hosting-occasion-voting-journeys.md) _(covers host, household & scoped `/hosting/[token]` guest voting)_
+- Discovery Voting, Check-In & Matches: [Journeys](visual-language/designs/discovery-voting-journeys.md) · [Visual Suite](visual-language/designs/discovery-voting-suite.html)
+- Pass the Phone Discovery Handoff: [Journeys](visual-language/designs/pass-the-phone-handoff-journeys.md) · [Visual Suite](visual-language/designs/pass-the-phone-handoff-suite.html)
+- We're Hosting Occasion & Guest Voting: [Journeys](visual-language/designs/hosting-occasion-voting-journeys.md) · [Visual Suite](visual-language/designs/hosting-occasion-voting-suite.html) _(covers host, household, scoped `/hosting/[token]` guest voting & `#389` aligned Change Plan flows)_
 
 ### Planner, Multi-Dish & Groceries
 
-- [Journeys · Planner Multi-Dish Day Card](visual-language/designs/planner-multi-dish-journeys.md) _(extracted from retired multi-dish suite)_
-- [Journeys · Grocery Checklist, Aisle Order, Shopping & Sync](visual-language/designs/grocery-checklist-journeys.md) _(absorbs retired aisle-order suite)_
+- Planner Multi-Dish Day Card: [Journeys](visual-language/designs/planner-multi-dish-journeys.md) · [Visual Suite](visual-language/designs/planner-multi-dish-suite.html)
+- Grocery Checklist, Aisle Order, Shopping & Sync: [Journeys](visual-language/designs/grocery-checklist-journeys.md) · [Visual Suite](visual-language/designs/grocery-checklist-suite.html)
 
 ### Recipes Browse, Detail, Settings & Onboarding
 
-- [Journeys · Recipes Browse, Detail Sheet & Day Picker](visual-language/designs/recipes-and-detail-journeys.md) _(consolidates retired Recipes UX, Detail Sheet & Day Picker suites)_
-- [Journeys · Settings Auto-Save Usual Portions & Recipe Reindexing](visual-language/designs/settings-portions-and-reindex-journeys.md)
-- [Journeys · Onboarding & Invite Cold-Start](visual-language/designs/onboarding-and-invite-journeys.md)
+- Recipes Browse, Detail Sheet & Day Picker: [Journeys](visual-language/designs/recipes-and-detail-journeys.md) · [Visual Suite](visual-language/designs/recipes-and-detail-suite.html)
+- Settings Auto-Save Usual Portions & Recipe Reindexing: [Journeys](visual-language/designs/settings-portions-and-reindex-journeys.md) · [Visual Suite](visual-language/designs/settings-portions-and-reindex-suite.html)
+- Onboarding & Invite Cold-Start: [Journeys](visual-language/designs/onboarding-and-invite-journeys.md) · [Visual Suite](visual-language/designs/onboarding-and-invite-suite.html)
 
 ## Future Design Work (4-Tier Ladder)
 

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  getRecipe,
-  getRecipeImportStatus,
   saveRecipeImportIssue,
   resolveRecipeImportIssue,
   type RecipeImportIssueDraft,
@@ -11,8 +9,6 @@ import { useUiStore } from '@/store/uiStore';
 import { t } from '@/locales';
 import { useLocale } from '@/components/common/LocaleProvider';
 
-const IMPORT_STATUS_POLL_INTERVAL_MS = 1000;
-
 export interface UseRecipeImportIssueControllerOptions {
   recipeId: string;
   recipe: Recipe | null;
@@ -21,7 +17,6 @@ export interface UseRecipeImportIssueControllerOptions {
 }
 
 export function useRecipeImportIssueController({
-  recipeId,
   recipe,
   initialReviewDuplicate,
   setRecipe,
@@ -30,8 +25,6 @@ export function useRecipeImportIssueController({
   const [showImportIssueSheet, setShowImportIssueSheet] = useState(false);
   const [showPairedDuplicateSheet, setShowPairedDuplicateSheet] = useState(false);
   const autoOpenedDuplicateForRef = useRef<string | null>(null);
-  const importPollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const watchedImportIdRef = useRef<string | null>(null);
   const addToast = useUiStore((state) => state.addToast);
 
   const suspectedDuplicateId =
@@ -52,13 +45,6 @@ export function useRecipeImportIssueController({
     }
   }, [initialReviewDuplicate, recipe, suspectedDuplicateId]);
 
-  useEffect(() => {
-    return () => {
-      watchedImportIdRef.current = null;
-      if (importPollTimerRef.current) clearTimeout(importPollTimerRef.current);
-    };
-  }, [recipeId]);
-
   const openIssueReview = () => {
     if (suspectedDuplicateId) {
       setShowPairedDuplicateSheet(true);
@@ -69,33 +55,6 @@ export function useRecipeImportIssueController({
 
   const closeImportIssue = () => setShowImportIssueSheet(false);
 
-  const pollImportUntilTerminal = async (targetRecipeId: string, importId: string) => {
-    if (watchedImportIdRef.current !== importId) return;
-
-    try {
-      const result = await getRecipeImportStatus(importId);
-      if (watchedImportIdRef.current !== importId) return;
-
-      const status = result.status.toLowerCase();
-      if (status === 'completed' || status === 'failed' || status === 'paused') {
-        const refreshedRecipe = await getRecipe(targetRecipeId);
-        if (watchedImportIdRef.current !== importId) return;
-        setRecipe(refreshedRecipe);
-        watchedImportIdRef.current = null;
-        importPollTimerRef.current = null;
-        return;
-      }
-    } catch (error) {
-      console.error('Failed to check recipe import status', error);
-    }
-
-    if (watchedImportIdRef.current === importId) {
-      importPollTimerRef.current = setTimeout(() => {
-        void pollImportUntilTerminal(targetRecipeId, importId);
-      }, IMPORT_STATUS_POLL_INTERVAL_MS);
-    }
-  };
-
   const handleSaveImportIssue = async (draft: RecipeImportIssueDraft) => {
     if (!recipe) return;
     const submission = await saveRecipeImportIssue(recipe.id, draft);
@@ -104,10 +63,7 @@ export function useRecipeImportIssueController({
       throw new Error('Re-import launch failed');
     }
     setShowImportIssueSheet(false);
-    if (submission.reimportStarted && submission.importId) {
-      watchedImportIdRef.current = submission.importId;
-      if (importPollTimerRef.current) clearTimeout(importPollTimerRef.current);
-      void pollImportUntilTerminal(recipe.id, submission.importId);
+    if (submission.reimportStarted) {
       addToast({
         type: 'success',
         message: t('recipes.reimportingInBackground', 'Reimporting in background', locale),

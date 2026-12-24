@@ -16,6 +16,11 @@
     "takeoutNoCooking": "À emporter ou en livraison · pas de cuisine",
     "decidingTonight": "À décider ce soir",
     "captureRecipe": "Ajouter une recette",
+    "readyToReview": {
+      "one": "1 recette à vérifier",
+      "many": "{{count}} recettes à vérifier",
+      "manyPlus": "10+ recettes à vérifier"
+    },
     "snapPasteUploadDescribe": "Photo, lien, fichier ou idée",
     "snapPasteUploadWrite": "Photo, lien, fichier ou rédaction",
     "captureActivity": {

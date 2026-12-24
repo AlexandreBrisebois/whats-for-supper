@@ -319,8 +319,15 @@ describe('issue Save response handling', () => {
           'true'
         );
       }
-      if (reason === 'processing_acknowledged')
-        await waitFor(() => expect(mockGetRecipeImportStatus).toHaveBeenCalledTimes(1));
+      if (reason === 'processing_acknowledged') {
+        await waitFor(() =>
+          expect(mockAddToast).toHaveBeenCalledWith({
+            type: 'success',
+            message: 'Reimporting in background',
+          })
+        );
+        expect(mockGetRecipeImportStatus).not.toHaveBeenCalled();
+      }
       expect(mockSaveRecipeImportIssue).toHaveBeenCalledTimes(1);
       view.unmount();
     }

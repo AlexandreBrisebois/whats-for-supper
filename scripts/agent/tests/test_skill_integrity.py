@@ -172,7 +172,7 @@ class SkillIntegrityTests(unittest.TestCase):
         reference_md = ROOT / "docs/design/visual-language-reference.md"
         ref_text = reference_md.read_text(encoding="utf-8")
         live_artifacts = check_designs.discover_default_files()
-        self.assertEqual(len(live_artifacts), 21)
+        self.assertEqual(len(live_artifacts), 34)
         for artifact in live_artifacts:
             with self.subTest(artifact=artifact.name):
                 self.assertIn(

@@ -59,6 +59,7 @@ export function useRecipesSearchController({
   const execution = useRecipesSearchExecution({
     isDiscoverableOnly,
     gotoOnly,
+    initialFilters: entryContext.readyToReviewOnly ? { readyToReviewOnly: true } : {},
     weekOffset: entryContext.weekOffset,
     addToDay: entryContext.addToDay,
     browseViewMode,
@@ -105,6 +106,7 @@ export function useRecipesSearchController({
     searchInputRef,
     query,
     activeFilters,
+    setActiveFilters,
     activePreferences,
     setIsDiscoverableOnly,
     setGotoOnly,

@@ -356,14 +356,9 @@ describe('RecipeDetailSheet', () => {
     expect(screen.queryByTestId('detail-import-issue-trigger')).toBeNull();
   });
 
-  it('starts ID-addressable polling only from an accepted report Save response', async () => {
+  it('closes the sheet, shows background re-import toast, and never polls import status', async () => {
     const initialRecipe = await mockGetRecipe();
-    const refreshedRecipe = {
-      ...initialRecipe,
-      importIssue: { reasons: ['ingredients'], note: null, status: 'readyToReview' },
-    };
-    mockGetRecipe.mockReset();
-    mockGetRecipe.mockResolvedValue(refreshedRecipe).mockResolvedValueOnce(initialRecipe);
+    mockGetRecipe.mockClear();
     mockSaveRecipeImportIssue.mockResolvedValue({
       recipe: {
         ...initialRecipe,
@@ -378,11 +373,8 @@ describe('RecipeDetailSheet', () => {
       importId: '550e8400-e29b-41d4-a716-446655440222',
       reimportLaunchFailed: false,
     });
-    mockGetRecipeImportStatus
-      .mockResolvedValueOnce({ status: 'Processing', errorMessage: null })
-      .mockResolvedValueOnce({ status: 'Completed', errorMessage: null });
 
-    const view = render(
+    render(
       <RecipeDetailSheet
         recipeId="550e8400-e29b-41d4-a716-446655440111"
         onClose={vi.fn()}
@@ -397,43 +389,24 @@ describe('RecipeDetailSheet', () => {
     fireEvent.change(screen.getByLabelText('What should we check?'), {
       target: { value: 'Missing amounts' },
     });
-    vi.useFakeTimers();
-    try {
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-      });
 
-      expect(mockGetRecipeImportStatus).toHaveBeenCalledExactlyOnceWith(
-        '550e8400-e29b-41d4-a716-446655440222'
-      );
-      expect(mockGetRecipe).toHaveBeenCalledTimes(1);
-      expect(screen.queryByRole('dialog', { name: 'Report issue' })).toBeNull();
-      expect(mockAddToast).toHaveBeenCalledWith({
-        type: 'success',
-        message: 'Reimporting in background',
-      });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
 
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
-      });
+    expect(mockGetRecipeImportStatus).not.toHaveBeenCalled();
+    expect(mockGetRecipe).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog', { name: 'Report issue' })).toBeNull();
+    expect(mockAddToast).toHaveBeenCalledWith({
+      type: 'success',
+      message: 'Reimporting in background',
+    });
 
-      expect(mockGetRecipeImportStatus).toHaveBeenNthCalledWith(
-        2,
-        '550e8400-e29b-41d4-a716-446655440222'
-      );
-      expect(mockGetRecipe).toHaveBeenCalledTimes(2);
-      expect(mockGetRecipe).toHaveBeenLastCalledWith('550e8400-e29b-41d4-a716-446655440111');
-      expect(screen.getByLabelText('Recipe ready for review')).toBeVisible();
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(2000);
-      });
-      expect(mockGetRecipeImportStatus).toHaveBeenCalledTimes(2);
-      expect(mockGetRecipe).toHaveBeenCalledTimes(2);
-    } finally {
-      view.unmount();
-      vi.useRealTimers();
-    }
+    fireEvent.click(screen.getByTestId('action-gear-menu'));
+    fireEvent.click(screen.getByRole('button', { name: 'Review issue' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mark as resolved' })).toBeDisabled();
+    expect(mockGetRecipeImportStatus).not.toHaveBeenCalled();
   });
 
   it('keeps a failed hero out of the original recipe photo editor', async () => {

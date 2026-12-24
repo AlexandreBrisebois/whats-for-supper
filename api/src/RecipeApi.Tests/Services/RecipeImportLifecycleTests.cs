@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Moq;
 using RecipeApi.Data;
 using RecipeApi.Models;
 using RecipeApi.Services;
@@ -46,26 +44,6 @@ public class RecipeImportLifecycleTests
         await service.TriggerImport(recipe.Id);
 
         Assert.Empty(db.RecipeImportReports);
-    }
-
-    [Fact]
-    public async Task GetImportStatus_ReturnsNewestPhotoOrUrlAttempt()
-    {
-        await using var db = TestDbContextFactory.Create();
-        var recipe = SeedRecipe(db, imageCount: 1);
-        var olderPhoto = Workflow("recipe-import", recipe.Id, DateTimeOffset.UtcNow.AddMinutes(-2));
-        var newerUrl = Workflow("url-import", recipe.Id, DateTimeOffset.UtcNow.AddMinutes(-1));
-        newerUrl.Status = WorkflowStatus.Completed;
-        db.WorkflowInstances.AddRange(olderPhoto, newerUrl);
-        await db.SaveChangesAsync();
-        var service = new RecipeImportService(
-            db,
-            Mock.Of<IWorkflowOrchestrator>());
-
-        var result = await service.GetImportStatus(recipe.Id);
-
-        Assert.NotNull(result);
-        Assert.Equal(nameof(WorkflowStatus.Completed), result.Status);
     }
 
     [Fact]
@@ -335,20 +313,4 @@ public class RecipeImportLifecycleTests
             Note = "Check quantities"
         });
     }
-
-    private static WorkflowInstance Workflow(
-        string workflowId,
-        Guid recipeId,
-        DateTimeOffset createdAt) => new()
-        {
-            Id = Guid.NewGuid(),
-            WorkflowId = workflowId,
-            Status = WorkflowStatus.Processing,
-            Parameters = JsonSerializer.Serialize(new Dictionary<string, string>
-            {
-                ["recipeId"] = recipeId.ToString()
-            }),
-            CreatedAt = createdAt,
-            UpdatedAt = createdAt
-        };
 }
