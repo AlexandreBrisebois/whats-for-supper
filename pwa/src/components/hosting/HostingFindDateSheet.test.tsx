@@ -192,10 +192,10 @@ describe('HostingFindDateSheet', () => {
     expect(screen.queryByTestId('hosting-find-date-week-list')).toBeNull();
 
     expect(screen.getByTestId('hosting-find-date-day-2026-12-15')).toBeDisabled();
-    const otherHostingDay = screen.getByTestId('hosting-find-date-day-2026-12-18');
-    expect(otherHostingDay).toBeDisabled();
-    expect(otherHostingDay).toHaveAttribute('data-plan-kind', 'hosting');
     await waitFor(() => {
+      const otherHostingDay = screen.getByTestId('hosting-find-date-day-2026-12-18');
+      expect(otherHostingDay).toBeDisabled();
+      expect(otherHostingDay).toHaveAttribute('data-plan-kind', 'hosting');
       expect(screen.getByTestId('hosting-find-date-day-2026-12-17')).toHaveAttribute(
         'data-plan-kind',
         'meal'
@@ -606,9 +606,11 @@ describe('HostingFindDateSheet', () => {
     fireEvent.click(sunBtn);
 
     const confirmBtn = screen.getByTestId('hosting-find-date-confirm');
-    expect(confirmBtn).toBeDisabled();
+    await waitFor(() => {
+      expect(confirmBtn).toBeDisabled();
+    });
 
-    const resetBtn = screen.getByTestId('hosting-find-date-source-cooked-reset');
+    const resetBtn = await screen.findByTestId('hosting-find-date-source-cooked-reset');
     expect(screen.getByTestId('hosting-find-date-source-cooked-preserve')).toHaveTextContent(
       /keep prepared dishes/i
     );
