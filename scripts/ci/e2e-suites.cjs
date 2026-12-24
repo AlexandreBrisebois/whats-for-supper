@@ -3,7 +3,7 @@ const path = require('node:path');
 
 const suites = {
   tonight: [
-    'action-pivot', 'cooking-dishes', 'home-goto', 'home-recipe', 'home-recipe-pivots', 'home-recipe-voting', 'cook-mode-steps',
+    'action-pivot', 'cooking-dishes', 'home-goto', 'home-ipad-adaptive', 'home-recipe', 'home-recipe-pivots', 'home-recipe-voting', 'cook-mode-steps',
     'cooking-instruction-recovery',
   ],
   planning: [

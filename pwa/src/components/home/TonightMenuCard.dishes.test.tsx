@@ -57,6 +57,9 @@ describe('TonightMenuCard multi-dish supper', () => {
     expect(rows[1]).toHaveTextContent(`Prepared ${formatSupperPlanDate('2026-10-16')}`);
 
     fireEvent.click(rows[0]!);
+    expect(onCookMode).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(`tonight-dish-cook-${caesarDish.recipe.id}`));
     expect(onCookMode).toHaveBeenCalledWith(caesarDish.recipe.id);
   });
 

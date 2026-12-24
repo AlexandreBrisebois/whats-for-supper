@@ -90,6 +90,24 @@
     "pwa/src/components/home/tonight-menu/**",
     "pwa/src/components/cooking/IngredientChecklistRow.tsx"
   ],
+  "docs/design/visual-language/designs/ipad-adaptive-home-journeys.md": [
+    "pwa/src/components/common/Navigation.tsx",
+    "pwa/src/components/common/NavigationHandoffDock.tsx",
+    "pwa/src/components/common/Layout.tsx",
+    "pwa/src/components/home/HomeCommandCenter.tsx",
+    "pwa/src/components/home/TonightMenuCard.tsx",
+    "pwa/src/components/home/TonightPivotCard.tsx",
+    "pwa/src/components/home/tonight-menu/**"
+  ],
+  "docs/design/visual-language/designs/ipad-adaptive-home-suite.html": [
+    "pwa/src/components/common/Navigation.tsx",
+    "pwa/src/components/common/NavigationHandoffDock.tsx",
+    "pwa/src/components/common/Layout.tsx",
+    "pwa/src/components/home/HomeCommandCenter.tsx",
+    "pwa/src/components/home/TonightMenuCard.tsx",
+    "pwa/src/components/home/TonightPivotCard.tsx",
+    "pwa/src/components/home/tonight-menu/**"
+  ],
   "docs/design/visual-language/designs/hosting-occasion-voting-journeys.md": [
     "pwa/src/components/hosting/**",
     "pwa/src/app/hosting/[token]/**"

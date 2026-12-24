@@ -67,8 +67,19 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
     setRetryStart,
   });
 
+  const isWideSpread =
+    !isLoading &&
+    (((plan.kind === 'meal' || isHostingChosen) &&
+      Boolean(currentRecipe?.id && currentRecipe?.name) &&
+      !isCooked) ||
+      (showSupperChoices && !isHostingOpen));
+
   return (
-    <div className="flex flex-col gap-5 pt-3 pb-12 max-w-[27rem] mx-auto w-full px-4 sm:gap-8 sm:px-0 sm:pt-4 sm:max-w-sm">
+    <div
+      className={`flex flex-col gap-5 pt-3 pb-12 max-w-[27rem] mx-auto w-full px-4 sm:gap-8 sm:px-0 sm:pt-4 sm:max-w-sm md:px-6 ${
+        isWideSpread ? 'md:max-w-4xl' : 'md:max-w-xl'
+      }`}
+    >
       {tonightActions.takeOutError && (
         <div
           role="alert"
@@ -91,7 +102,8 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
         >
           <p>{calendarError}</p>
           <button
-            className="mt-2 min-h-11 font-bold text-hearth-ink focus-visible:outline-2 focus-visible:outline-ink-body"
+            type="button"
+            className="mt-2 min-h-12 min-w-12 px-3 font-bold text-hearth-ink focus-visible:outline-2 focus-visible:outline-ink-body"
             onClick={() =>
               retryStart ? retryStart() : void useWeekStore.getState().retryCalendarAction()
             }
@@ -170,9 +182,11 @@ export function HomeCommandCenter({ todaysRecipe, todayStatus }: HomeCommandCent
         </>
       )}
 
-      <QuickCaptureTrigger />
-      <CaptureActivityBar />
-      <ReadyToReviewBadge />
+      <div className="flex flex-col gap-4 w-full md:max-w-xl md:mx-auto">
+        <QuickCaptureTrigger />
+        <CaptureActivityBar />
+        <ReadyToReviewBadge />
+      </div>
 
       <HomeCommandOverlays
         showCooksMode={tonightActions.showCooksMode}

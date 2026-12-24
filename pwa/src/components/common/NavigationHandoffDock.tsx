@@ -88,13 +88,13 @@ export function NavigationHandoffDock({
           locale
         )}
         className={[
-          'fixed bottom-0 left-0 right-0 z-30 flex items-center justify-center pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1 glass-nav',
+          'fixed bottom-0 left-0 right-0 z-30 flex items-center justify-center pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1 glass-nav md:bottom-[calc(1rem+env(safe-area-inset-bottom))] md:left-1/2 md:right-auto md:w-[min(calc(100vw-2rem),36rem)] md:-translate-x-1/2 md:rounded-full md:border md:border-chrome-line md:px-4 md:pb-1.5 md:pt-1.5',
           className,
         ].join(' ')}
       >
         <div
           data-testid="handoff-dock"
-          className="flex w-full max-w-md flex-wrap items-center justify-between gap-2 px-5 py-1"
+          className="flex w-full max-w-md md:max-w-none flex-wrap items-center justify-between gap-2 px-5 py-1"
         >
           <span data-testid="handoff-dock-turn" className="text-sm font-bold text-ink-body">
             {tWithVars(

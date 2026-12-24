@@ -87,6 +87,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
   test('Confirming GOTO plans the meal and persists across reload and planner', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/welcome');
     await page.evaluate(async (id) => {
       const response = await fetch(`/api/recipes/${id}`, {

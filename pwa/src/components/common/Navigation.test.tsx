@@ -46,6 +46,7 @@ import { usePlannerStore } from '@/store/plannerStore';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { useFamilyStore } from '@/store/familyStore';
 import { useUiStore } from '@/store/uiStore';
+import { useWeekStore } from '@/store/weekStore';
 import {
   clearHandoffLock,
   getHandoffLock,
@@ -84,6 +85,7 @@ describe('Navigation', () => {
     clearHandoffLock();
     setLocale('en');
     useUiStore.setState({ toasts: [] });
+    useWeekStore.setState({ schedule: [], pinnedCurrentWeek: null });
     useFamilyStore.setState({
       familyMembers: [
         { id: 'member-alex', name: 'Alex' },
@@ -621,5 +623,38 @@ describe('Navigation', () => {
     expect(screen.getByTestId('nav-item-discovery').querySelector('div')).toHaveClass(
       'animate-pulse-ochre'
     );
+  });
+
+  it('settles into Quiet Parity when week has planned suppers and no collecting/converged round, and includes floating pill dock classes', () => {
+    mocks.pathname = '/home';
+    useWeekStore.setState({
+      schedule: [
+        {
+          date: '2026-10-12' as any,
+          plan: { kind: 'meal', dishes: [] } as any,
+          status: 0,
+          _uiId: 'day-1',
+          _isPending: false,
+        } as any,
+      ],
+      pinnedCurrentWeek: null,
+    });
+    useDiscoveryStore.setState({
+      session: sessionFor('unowned', 1, []),
+      sessionStatus: 'ready',
+    });
+
+    render(
+      <LocaleProvider>
+        <Navigation />
+      </LocaleProvider>
+    );
+
+    const nav = screen.getByTestId('app-bottom-navigation');
+    expect(nav).toHaveClass('md:rounded-full', 'md:border-chrome-line', 'md:border');
+
+    const orb = screen.getByTestId('nav-item-discovery').querySelector('div');
+    expect(orb).toHaveClass('bg-white', 'text-ink-body', 'border-chrome-line');
+    expect(orb).not.toHaveClass('bg-ochre-100', 'animate-pulse-ochre');
   });
 });

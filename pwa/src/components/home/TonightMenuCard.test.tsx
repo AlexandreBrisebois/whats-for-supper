@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { buildCookProgressKey } from '@/lib/cooking/ingredientChecklist';
 import { setLocale } from '@/locales';
 import { usePlannerStore } from '@/store/plannerStore';
@@ -411,6 +411,9 @@ describe('Tonight captured dated ingredients', () => {
     expect(projectionMocks.read).toHaveBeenCalledWith('side-1', assigned);
 
     fireEvent.click(screen.getByTestId('tonight-dish-row-side-1'));
+    expect(onCookMode).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('tonight-dish-cook-side-1'));
     expect(onCookMode).toHaveBeenCalledExactlyOnceWith('side-1');
   });
 });
@@ -573,5 +576,101 @@ describe('Tonight ingredient checklist continuity and A-Z order', () => {
       'aria-checked',
       'true'
     );
+  });
+});
+
+describe('TonightMenuCard adaptive tablet spread', () => {
+  const createMatchMediaMock = (initialMatches: boolean) => {
+    let matches = initialMatches;
+    const listeners = new Set<(e: MediaQueryListEvent) => void>();
+    const mql = {
+      get matches() {
+        return matches;
+      },
+      media: '(min-width: 768px)',
+      onchange: null,
+      addEventListener: (_event: string, listener: (e: MediaQueryListEvent) => void) => {
+        listeners.add(listener);
+      },
+      removeEventListener: (_event: string, listener: (e: MediaQueryListEvent) => void) => {
+        listeners.delete(listener);
+      },
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    };
+    return {
+      mql,
+      setMatches(next: boolean) {
+        matches = next;
+        for (const listener of listeners) {
+          listener({ matches: next, media: '(min-width: 768px)' } as MediaQueryListEvent);
+        }
+      },
+    };
+  };
+
+  it('opens prep column automatically at >= 768px, names headline dish for 2+ dishes, and keeps checked items across resize', async () => {
+    const mm = createMatchMediaMock(true);
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation(() => mm.mql);
+    projectionMocks.read.mockResolvedValue(projected(400));
+
+    try {
+      render(
+        <TonightMenuCard
+          {...recipe}
+          ingredientContext={assigned}
+          dishes={[
+            { role: 'main', recipe: { id: 'one', name: 'Garden supper', image: '' } },
+            { role: 'side', recipe: { id: 'side-1', name: 'Caesar Salad', image: '' } },
+          ]}
+        />
+      );
+
+      expect(screen.queryByTestId('tonight-ingredients-toggle')).not.toBeInTheDocument();
+      expect(screen.getByTestId('tonight-prep-headline-name')).toHaveTextContent('Garden supper');
+
+      const checkbox = await screen.findByRole('checkbox', { name: '400 g pasta' });
+      fireEvent.click(checkbox);
+      expect(checkbox).toHaveAttribute('aria-checked', 'true');
+
+      await act(async () => {
+        mm.setMatches(false);
+      });
+      expect(screen.getByTestId('tonight-ingredients-toggle')).toBeInTheDocument();
+      expect(screen.getByTestId('tonight-ingredients-ready-count')).toHaveTextContent('1/1 ready');
+
+      await act(async () => {
+        mm.setMatches(true);
+      });
+      expect(await screen.findByRole('checkbox', { name: '400 g pasta' })).toHaveAttribute(
+        'aria-checked',
+        'true'
+      );
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it('uses role="status" on passive mount failure and escalates to role="alert" after Retry', async () => {
+    const mm = createMatchMediaMock(true);
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation(() => mm.mql);
+    projectionMocks.read.mockRejectedValue(new Error('network down'));
+
+    try {
+      render(<TonightMenuCard {...recipe} ingredientContext={assigned} />);
+
+      const errorBox = await screen.findByTestId('tonight-ingredients-error');
+      expect(errorBox).toHaveAttribute('role', 'status');
+
+      fireEvent.click(screen.getByTestId('tonight-ingredients-retry'));
+      await waitFor(() => {
+        expect(screen.getByTestId('tonight-ingredients-error')).toHaveAttribute('role', 'alert');
+      });
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });

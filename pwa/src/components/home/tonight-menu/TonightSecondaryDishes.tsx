@@ -181,15 +181,8 @@ export function TonightSecondaryDishes({
         const dishName = dish.recipe.name || t('recipes.unknownRecipe', 'Unknown Recipe', locale);
         const prepDate = dish.preparation?.preparedOn?.toString() ?? '';
         return (
-          <li key={dishId}>
-            <button
-              type="button"
-              data-testid={`tonight-dish-row-${dishId}`}
-              onClick={() => {
-                if (dish.recipe.id) onCookMode?.(dish.recipe.id);
-              }}
-              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition-colors hover:bg-cream active:bg-charcoal-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
-            >
+          <li key={dishId} data-testid={`tonight-dish-row-${dishId}`} className="py-1">
+            <div className="flex min-h-12 w-full items-center gap-3 px-1 py-1.5">
               <DishRowThumbnail image={dish.recipe.image} />
               <div className="min-w-0 flex-1">
                 <p className="font-heading text-base font-bold text-ink-body leading-snug break-words">
@@ -208,7 +201,18 @@ export function TonightSecondaryDishes({
                   </p>
                 )}
               </div>
-            </button>
+              {dish.recipe.id && (
+                <button
+                  type="button"
+                  data-testid={`tonight-dish-cook-${dishId}`}
+                  onClick={() => onCookMode?.(dish.recipe.id!)}
+                  aria-label={`${t('home.cook', 'Cook', locale)} ${dishName}`}
+                  className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-2xl border border-hearth-line bg-white px-3.5 py-2 text-sm font-semibold text-hearth-ink transition-colors hover:bg-terracotta-50 active:bg-terracotta-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
+                >
+                  {t('home.cook', 'Cook', locale)}
+                </button>
+              )}
+            </div>
             {dish.recipe.id && ingredientContext !== undefined && (
               <SecondaryDishIngredients
                 dishId={dishId}

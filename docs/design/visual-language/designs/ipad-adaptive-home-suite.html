@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Era 3 Adaptive iPad Home &amp; Floating Nav Dock (Slice A Pilot)</title>
+<!-- Icon outlines reused from Lucide 1.60.0. ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The following Lucide icons are derived from the Feather project:
+The MIT License (MIT) Copyright (c) 2013-present Cole Bemis
+-->
+<style>
+  :root {
+    --color-terracotta: #b85542;
+    --color-ochre: #e1ad01;
+    --color-sage: #8a9a5b;
+    --color-cream: #fdfcf0;
+    --color-charcoal: #28231f;
+
+    --color-terracotta-50: #f9ece9;
+    --color-terracotta-100: #f2d9d4;
+    --color-terracotta-200: #e6b3a9;
+    --color-terracotta-300: #d98d7e;
+    --color-terracotta-400: #cd6753;
+    --color-terracotta-500: #b85542;
+    --color-terracotta-600: #a44a37;
+    --color-terracotta-700: #7b3829;
+    --color-terracotta-800: #52251b;
+    --color-terracotta-900: #29130e;
+
+    --color-ochre-50: #fffbe6;
+    --color-ochre-100: #fff7cc;
+    --color-ochre-200: #ffee99;
+    --color-ochre-300: #ffe666;
+    --color-ochre-400: #ffdd33;
+    --color-ochre-500: #e1ad01;
+    --color-ochre-600: #b88d01;
+    --color-ochre-700: #8f6d01;
+    --color-ochre-800: #664e01;
+    --color-ochre-900: #3d2f00;
+
+    --color-sage-50: #f1f3eb;
+    --color-sage-100: #e3e7d7;
+    --color-sage-200: #c7cfb0;
+    --color-sage-300: #abb789;
+    --color-sage-400: #8f9f62;
+    --color-sage-500: #8a9a5b;
+    --color-sage-600: #6e7a49;
+    --color-sage-700: #525b37;
+    --color-sage-800: #373d25;
+    --color-sage-900: #1b1e12;
+
+    --color-cream-50: #ffffff;
+    --color-cream-100: #fdfcf0;
+    --color-cream-200: #faf8d1;
+    --color-cream-300: #f7f4b2;
+    --color-cream-400: #f4f093;
+    --color-cream-500: #f1ed74;
+
+    --color-charcoal-50: #faf8f5;
+    --color-charcoal-100: #f3efea;
+    --color-charcoal-200: #e5dfd7;
+    --color-charcoal-300: #cfc6bc;
+    --color-charcoal-400: #9b9085;
+    --color-charcoal-500: #6e645b;
+    --color-charcoal-600: #524a43;
+    --color-charcoal-700: #3d3630;
+    --color-charcoal-800: #28231f;
+    --color-charcoal-900: #191512;
+
+    --role-ink-body: #28231f;
+    --role-ink-muted: #6e645b;
+    --role-hearth-fill: #b85542;
+    --role-hearth-fill-hover: #a44a37;
+    --role-hearth-fill-active: #7b3829;
+    --role-hearth-ink: #a44a37;
+    --role-hearth-line: #e6b3a9;
+    --role-garden-fill: #4e6e52;
+    --role-garden-fill-deep: #3d5940;
+    --role-garden-ink: #4e6e52;
+    --role-garden-line: #c7cfb0;
+    --role-sunlight-ink: #856400;
+    --role-sunlight-line: #ffe666;
+    --role-chrome-line: #e5dfd7;
+    --role-icon-affordance: #9b9085;
+    --role-nav-bg: rgba(253, 252, 240, 0.85);
+    --role-nav-border: rgba(255, 255, 255, 0.2);
+
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-heading: 'Outfit', 'Inter', system-ui, sans-serif;
+  }
+
+  :root[data-contrast='high'] {
+    --role-ink-body: #191512;
+    --role-ink-muted: #524a43;
+    --role-hearth-fill: #7b3829;
+    --role-hearth-fill-hover: #52251b;
+    --role-hearth-fill-active: #29130e;
+    --role-hearth-ink: #7b3829;
+    --role-hearth-line: #a44a37;
+    --role-garden-fill: #324d36;
+    --role-garden-fill-deep: #243a27;
+    --role-garden-ink: #324d36;
+    --role-garden-line: #324d36;
+    --role-sunlight-ink: #664e01;
+    --role-sunlight-line: #8f6d01;
+    --role-chrome-line: #6e645b;
+    --role-icon-affordance: #524a43;
+    --role-nav-bg: #fdfcf0;
+    --role-nav-border: #6e645b;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--color-cream);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  p { margin: 0; }
+
+  .preview-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--color-cream);
+    border-bottom: 1px solid var(--role-chrome-line);
+  }
+  .preview-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .preview-title h1 { font-size: 18px; font-weight: 700; }
+  .preview-title span { font-size: 12px; color: var(--role-ink-muted); }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .ctrl-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ctrl-btn[aria-pressed='true'] {
+    background: var(--role-hearth-fill);
+    border-color: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+  }
+  .ctrl-btn:focus-visible, .btn:focus-visible {
+    outline: 2px solid var(--role-ink-body);
+    outline-offset: 4px;
+  }
+
+  .canvas {
+    padding: 24px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    align-items: center;
+  }
+  .compare-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .frame-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    max-width: 100%;
+  }
+  .frame-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+  }
+  .viewport-frame {
+    container-type: inline-size;
+    container-name: vp;
+    width: 768px;
+    max-width: 100%;
+    background: var(--color-cream);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 28px;
+    padding: 20px 16px 24px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .viewport-frame[data-size='320'] { width: 320px; }
+  .viewport-frame[data-size='390'] { width: 390px; }
+  .viewport-frame[data-size='768'] { width: 768px; }
+  .viewport-frame[data-size='1024'] { width: 1024px; }
+
+  .tonight-card {
+    background: var(--color-cream-50);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 40px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 432px;
+  }
+  .hero-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .eyebrow {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--role-ink-muted);
+  }
+  .ready-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background: var(--color-terracotta-50);
+    color: var(--role-hearth-ink);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hero-photo {
+    aspect-ratio: 5 / 4;
+    width: 100%;
+    border-radius: 28px;
+    background: linear-gradient(145deg, var(--color-terracotta-100), var(--color-cream-200));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--role-garden-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .recipe-title {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--role-ink-body);
+  }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 12px 18px;
+    border-radius: 24px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1 1 120px;
+  }
+  .btn-primary {
+    background: var(--role-hearth-fill);
+    color: var(--color-cream-100);
+    border: 1px solid var(--role-hearth-fill);
+  }
+  .btn-secondary {
+    background: var(--color-cream-50);
+    color: var(--role-hearth-ink);
+    border: 1px solid var(--role-hearth-line);
+  }
+  .btn-pill {
+    flex: 0 0 auto;
+    padding: 0 16px;
+    border-radius: 16px;
+    font-size: 14px;
+  }
+
+  .prep-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .prep-heading {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+  .prep-sub {
+    font-size: 13px;
+    color: var(--role-ink-muted);
+  }
+  .check-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .check-row {
+    min-height: 48px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    text-align: left;
+  }
+  .check-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    border: 2px solid var(--role-garden-line);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-cream-50);
+  }
+  .check-dot.done {
+    background: var(--role-garden-fill);
+    border-color: var(--role-garden-fill);
+  }
+
+  .secondary-list {
+    border-top: 1px solid var(--role-chrome-line);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .secondary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .secondary-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+  .secondary-name {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+
+  .capture-bar {
+    width: 100%;
+    max-width: 576px;
+    margin: 0 auto;
+    min-height: 48px;
+    padding: 14px 18px;
+    border-radius: 28px;
+    background: var(--color-cream-50);
+    border: 2px solid var(--role-chrome-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--role-ink-body);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .capture-sub {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--role-ink-muted);
+  }
+
+  .dock-bar {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    padding: 8px 12px 10px;
+    background: var(--role-nav-bg);
+    border-top: 1px solid var(--role-chrome-line);
+    border-radius: 0 0 24px 24px;
+    gap: 4px;
+  }
+  .dock-item {
+    min-height: 48px;
+    min-width: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+    gap: 2px;
+  }
+  .dock-item.active { color: var(--role-hearth-ink); }
+  .medallion {
+    width: 56px;
+    height: 56px;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--role-chrome-line);
+    background: var(--color-cream-50);
+    color: var(--role-ink-body);
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: -18px;
+  }
+  .medallion.sunlight {
+    background: var(--color-ochre-100);
+    border-color: var(--role-sunlight-line);
+    color: var(--role-sunlight-ink);
+  }
+  .medallion.garden {
+    background: var(--role-garden-fill);
+    border-color: var(--role-garden-fill-deep);
+    color: var(--color-cream-50);
+  }
+
+  .handoff-pill {
+    width: 100%;
+    max-width: 576px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 18px;
+    background: var(--role-nav-bg);
+    border: 1px solid var(--role-chrome-line);
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--role-ink-body);
+  }
+  .handoff-return {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--role-ink-muted);
+  }
+
+  @container vp (min-width: 768px) {
+    .tonight-card {
+      max-width: 896px;
+      display: grid;
+      grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+      padding: 28px;
+    }
+    .prep-col {
+      border-left: 1px solid var(--role-chrome-line);
+      padding-left: 28px;
+    }
+    .hero-photo {
+      aspect-ratio: 4 / 3;
+      max-height: 240px;
+    }
+    .dock-bar {
+      width: min(calc(100% - 32px), 576px);
+      margin: 0 auto;
+      border: 1px solid var(--role-chrome-line);
+      border-radius: 9999px;
+      padding: 6px 16px;
+    }
+  }
+
+  @container vp (min-width: 1000px) {
+    .tonight-card {
+      grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    }
+  }
+
+  .status-note {
+    font-size: 13px;
+    color: var(--role-ink-body);
+    background: var(--color-terracotta-50);
+    border: 1px solid var(--role-hearth-line);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <header class="preview-bar">
+    <div class="preview-title">
+      <h1 data-en="Era 3 Adaptive iPad Home &amp; Floating Nav Dock" data-fr="Accueil iPad adaptatif Ère 3 et dock flottant">Era 3 Adaptive iPad Home &amp; Floating Nav Dock</h1>
+      <span data-en="Slice A Pilot · Opaque warm paper (#FFFFFF / #FDFCF0) · AAA 1px chrome-line perimeter" data-fr="Pilote Tranche A · Papier chaud opaque (#FFFFFF / #FDFCF0) · Bordure AAA 1px chrome-line">Slice A Pilot · Opaque warm paper (#FFFFFF / #FDFCF0) · AAA 1px chrome-line perimeter</span>
+    </div>
+    <div class="controls">
+      <button type="button" class="ctrl-btn" id="btn-contrast" aria-pressed="false" data-en="Standard AA" data-fr="Standard AA">Standard AA</button>
+      <button type="button" class="ctrl-btn" id="btn-locale" aria-pressed="false">EN / FR</button>
+      <button type="button" class="ctrl-btn vp-btn" data-vp="320" aria-pressed="false">320px</button>
+      <button type="button" class="ctrl-btn vp-btn" data-vp="390" aria-pressed="false">390px</button>
+      <button type="button" class="ctrl-btn vp-btn" data-vp="768" aria-pressed="true">768px · iPad</button>
+      <button type="button" class="ctrl-btn vp-btn" data-vp="1024" aria-pressed="false">1024px · Landscape</button>
+      <button type="button" class="ctrl-btn vp-btn" data-vp="compare" aria-pressed="false">Desktop Compare</button>
+    </div>
+  </header>
+
+  <main class="canvas">
+    <div class="compare-row" id="stage">
+      <div class="frame-wrap" id="primary-wrap">
+        <span class="frame-label" id="primary-label">768px · iPad Portrait (Split View safe)</span>
+        <section class="viewport-frame" id="primary-frame" data-size="768">
+          <article class="tonight-card">
+            <div class="hero-col">
+              <div class="eyebrow-row">
+                <h2 class="eyebrow" data-en="Tonight's menu" data-fr="Au menu ce soir">Tonight's menu</h2>
+                <span class="ready-pill" data-en="READY IN 45M" data-fr="PRÊT EN 45 MIN">READY IN 45M</span>
+              </div>
+              <div class="hero-photo" data-en="Hero dish photo (opaque card)" data-fr="Photo du plat (carte opaque)">Hero dish photo (opaque card)</div>
+              <h3 class="recipe-title" data-en="Homemade Lasagna" data-fr="Lasagne maison">Homemade Lasagna</h3>
+              <div class="cta-row">
+                <button type="button" class="btn btn-primary" data-en="Cook" data-fr="Cuisiner">Cook</button>
+                <button type="button" class="btn btn-secondary" data-en="Change plan" data-fr="Changer le plan">Change plan</button>
+              </div>
+            </div>
+
+            <div class="prep-col">
+              <div>
+                <h4 class="prep-heading" data-en="Homemade Lasagna · Ingredients &amp; info" data-fr="Lasagne maison · Ingrédients et info">Homemade Lasagna · Ingredients &amp; info</h4>
+                <p class="prep-sub" data-en="4 portions · Shared checklist with Cook's Mode" data-fr="4 portions · Liste partagée avec le mode cuisine">4 portions · Shared checklist with Cook's Mode</p>
+              </div>
+              <ul class="check-list">
+                <li class="check-row"><span class="check-dot done">✓</span><span data-en="500 g ground beef" data-fr="500 g bœuf haché">500 g ground beef</span></li>
+                <li class="check-row"><span class="check-dot"></span><span data-en="2 cans crushed tomatoes" data-fr="2 boîtes tomates broyées">2 cans crushed tomatoes</span></li>
+                <li class="check-row"><span class="check-dot"></span><span data-en="250 g ricotta" data-fr="250 g ricotta">250 g ricotta</span></li>
+              </ul>
+
+              <div class="secondary-list">
+                <div class="secondary-row">
+                  <div class="secondary-meta">
+                    <span class="secondary-name" data-en="Caesar Salad" data-fr="Salade César">Caesar Salad</span>
+                    <span class="prep-sub" data-en="View ingredients (no surprise jump)" data-fr="Voir les ingrédients (sans saut surprise)">View ingredients (no surprise jump)</span>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-pill" data-en="Cook" data-fr="Cuisiner">Cook</button>
+                </div>
+              </div>
+
+              <div class="status-note">
+                <span data-en="Could not confirm ingredients for this supper. (role=status on passive mount; role=alert on Retry)" data-fr="Impossible de confirmer les ingrédients de ce souper. (role=status au chargement ; role=alert après Réessayer)">Could not confirm ingredients for this supper. (role=status on passive mount; role=alert on Retry)</span>
+                <button type="button" class="btn btn-primary btn-pill" data-en="Retry" data-fr="Réessayer">Retry</button>
+              </div>
+            </div>
+          </article>
+
+          <div class="capture-bar">
+            <div>
+              <div data-en="Add a Recipe" data-fr="Ajouter une recette">Add a Recipe</div>
+              <div class="capture-sub" data-en="Adding recipes · Snap, paste, upload, or describe" data-fr="Ajout de recettes · Photo, lien, fichier ou idée">Adding recipes · Snap, paste, upload, or describe</div>
+            </div>
+            <span aria-hidden="true">›</span>
+          </div>
+
+          <nav class="dock-bar" aria-label="Bottom navigation preview">
+            <span class="dock-item active" data-en="Home" data-fr="Accueil">Home</span>
+            <span class="dock-item" data-en="Recipes" data-fr="Recettes">Recipes</span>
+            <span class="dock-item">
+              <span class="medallion" data-en="Quiet" data-fr="Calme">Quiet</span>
+              <span data-en="Discovery" data-fr="Découverte">Discovery</span>
+            </span>
+            <span class="dock-item" data-en="Planner" data-fr="Plan">Planner</span>
+            <span class="dock-item" data-en="Profile" data-fr="Profil">Profile</span>
+          </nav>
+
+          <div class="handoff-pill">
+            <span data-en="Alex's turn" data-fr="Tour de Alexandre">Alex's turn</span>
+            <span class="handoff-return" data-en="← Back to Marie-Claire" data-fr="← Retour à Marie-Claire">← Back to Marie-Claire</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="frame-wrap hidden" id="compare-wrap">
+        <span class="frame-label">390px · Phone baseline</span>
+        <section class="viewport-frame" data-size="390">
+          <article class="tonight-card">
+            <div class="hero-col">
+              <div class="eyebrow-row">
+                <h2 class="eyebrow" data-en="Tonight's menu" data-fr="Au menu ce soir">Tonight's menu</h2>
+                <span class="ready-pill" data-en="READY IN 45M" data-fr="PRÊT EN 45 MIN">READY IN 45M</span>
+              </div>
+              <div class="hero-photo" data-en="Hero dish photo" data-fr="Photo du plat">Hero dish photo</div>
+              <h3 class="recipe-title" data-en="Homemade Lasagna" data-fr="Lasagne maison">Homemade Lasagna</h3>
+              <div class="cta-row">
+                <button type="button" class="btn btn-primary" data-en="Cook" data-fr="Cuisiner">Cook</button>
+                <button type="button" class="btn btn-secondary" data-en="Change plan" data-fr="Changer le plan">Change plan</button>
+              </div>
+            </div>
+          </article>
+          <nav class="dock-bar" aria-label="Phone navigation preview">
+            <span class="dock-item active" data-en="Home" data-fr="Accueil">Home</span>
+            <span class="dock-item" data-en="Recipes" data-fr="Recettes">Recipes</span>
+            <span class="dock-item">
+              <span class="medallion garden">✓</span>
+              <span data-en="Menu's in" data-fr="Le menu est prêt !">Menu's in</span>
+            </span>
+            <span class="dock-item" data-en="Planner" data-fr="Plan">Planner</span>
+            <span class="dock-item" data-en="Profile" data-fr="Profil">Profile</span>
+          </nav>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const btnContrast = document.getElementById('btn-contrast');
+    const btnLocale = document.getElementById('btn-locale');
+    const primaryFrame = document.getElementById('primary-frame');
+    const primaryLabel = document.getElementById('primary-label');
+    const compareWrap = document.getElementById('compare-wrap');
+    let locale = 'en';
+
+    const labels = {
+      '320': '320px · Narrow phone / Slide Over',
+      '390': '390px · Phone baseline',
+      '768': '768px · iPad Portrait (Split View safe)',
+      '1024': '1024px · iPad Landscape (CTAs above 768px fold)',
+      'compare': '768px · iPad Spread vs. 390px · Phone'
+    };
+
+    function applyLocale() {
+      document.querySelectorAll('[data-en]').forEach((el) => {
+        el.textContent = el.dataset[locale];
+      });
+      btnContrast.textContent = root.dataset.contrast === 'high' ? 'High contrast AAA' : 'Standard AA';
+    }
+
+    btnContrast.addEventListener('click', () => {
+      const high = root.dataset.contrast !== 'high';
+      if (high) root.dataset.contrast = 'high';
+      else delete root.dataset.contrast;
+      btnContrast.setAttribute('aria-pressed', String(high));
+      btnContrast.textContent = high ? 'High contrast AAA' : 'Standard AA';
+    });
+
+    btnLocale.addEventListener('click', () => {
+      locale = locale === 'en' ? 'fr' : 'en';
+      btnLocale.setAttribute('aria-pressed', String(locale === 'fr'));
+      applyLocale();
+    });
+
+    document.querySelectorAll('.vp-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const vp = btn.dataset.vp;
+        document.querySelectorAll('.vp-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        if (vp === 'compare') {
+          primaryFrame.dataset.size = '768';
+          compareWrap.classList.remove('hidden');
+        } else {
+          primaryFrame.dataset.size = vp;
+          compareWrap.classList.add('hidden');
+        }
+        primaryLabel.textContent = labels[vp];
+      });
+    });
+  </script>
+</body>
+</html>

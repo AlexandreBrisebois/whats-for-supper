@@ -129,6 +129,7 @@ test.describe('Home Command Center — Planned Recipe Flow', () => {
       if (/\/api\/schedule/.test(request.url()) && request.method() !== 'GET')
         mutations.push(request.method() + ' ' + request.url());
     });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/home');
     const card = page.getByTestId('tonight-menu-card');
     await expect(card.getByRole('heading', { name: recipe.name! })).toBeVisible();

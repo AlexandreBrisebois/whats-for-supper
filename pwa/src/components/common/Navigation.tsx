@@ -11,6 +11,7 @@ import { ROUTES } from '@/lib/constants/routes';
 import { useDiscoveryStore } from '@/store/discoveryStore';
 import { absoluteMonday } from '@/lib/deployment-calendar';
 import { usePlannerStore } from '@/store/plannerStore';
+import { useWeekStore } from '@/store/weekStore';
 import { useFamily } from '@/hooks/useFamily';
 import { useHandoffLock } from '@/lib/discovery/passThePhone';
 import { t } from '@/locales';
@@ -52,6 +53,10 @@ export function Navigation({ className = '' }: NavigationProps) {
     )
   );
   const collecting = memberHasPendingDiscovery && pathname !== ROUTES.DISCOVERY;
+  const weekDays = useWeekStore((s) => s.pinnedCurrentWeek?.days ?? s.schedule);
+  const hasPlannedSupper = weekDays.some((day) => day.plan && day.plan.kind !== 'empty');
+  const elevateDiscoverySunlight =
+    !converged && (session?.phase === 'collecting' || !hasPlannedSupper);
   const convergedHref = convergedMonday
     ? (`/planner?${new URLSearchParams({ weekOffset: '0', referenceWeekStartDate: convergedMonday })}` as Route)
     : (ROUTES.DISCOVERY as Route);
@@ -107,7 +112,7 @@ export function Navigation({ className = '' }: NavigationProps) {
     <nav
       data-testid="app-bottom-navigation"
       className={[
-        'fixed bottom-0 left-0 right-0 z-30 flex items-end justify-around pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1 glass-nav',
+        'fixed bottom-0 left-0 right-0 z-30 flex items-end justify-around pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1 glass-nav md:bottom-[calc(1rem+env(safe-area-inset-bottom))] md:left-1/2 md:right-auto md:w-[min(calc(100vw-2rem),36rem)] md:-translate-x-1/2 md:rounded-full md:border md:border-chrome-line md:px-4 md:pb-1.5 md:pt-1.5',
         className,
       ].join(' ')}
     >
@@ -151,10 +156,14 @@ export function Navigation({ className = '' }: NavigationProps) {
             >
               <div
                 className={[
-                  'relative flex h-16 w-16 items-center justify-center rounded-full ring-4 ring-cream-100 shadow-ochre-floating',
+                  'relative flex h-16 w-16 items-center justify-center rounded-full ring-4 ring-cream-100',
                   converged
-                    ? 'bg-garden-fill text-white border border-garden-fill-deep'
-                    : 'bg-ochre-100 text-sunlight-ink border border-sunlight-line',
+                    ? 'bg-garden-fill text-white border border-garden-fill-deep shadow-sm'
+                    : elevateDiscoverySunlight
+                      ? 'bg-ochre-100 text-sunlight-ink border border-sunlight-line shadow-ochre-floating'
+                      : primaryActive
+                        ? 'bg-terracotta-50 text-hearth-ink border border-hearth-line shadow-sm'
+                        : 'bg-white text-ink-body border border-chrome-line shadow-sm',
                   collecting ? 'animate-pulse-ochre' : '',
                   converged && arrived ? 'animate-arrive-garden' : '',
                 ].join(' ')}
@@ -163,8 +172,14 @@ export function Navigation({ className = '' }: NavigationProps) {
               </div>
               <span
                 className={[
-                  'text-xs font-semibold leading-tight',
-                  converged ? 'text-garden-ink' : 'text-sunlight-ink',
+                  'min-w-0 text-center text-xs font-semibold leading-tight',
+                  converged
+                    ? 'text-garden-ink'
+                    : elevateDiscoverySunlight
+                      ? 'text-sunlight-ink'
+                      : primaryActive
+                        ? 'text-hearth-ink'
+                        : 'text-ink-muted',
                 ].join(' ')}
               >
                 {item.label}
@@ -194,7 +209,7 @@ export function Navigation({ className = '' }: NavigationProps) {
             <div className="relative">
               <Icon size={24} strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
             </div>
-            <span>{item.label}</span>
+            <span className="min-w-0 text-center">{item.label}</span>
           </Link>
         );
       })}

@@ -355,6 +355,18 @@
   box-shadow: none;
 }
 
+@media (min-width: 768px) {
+  .glass-nav {
+    border: 1px solid var(--role-chrome-line);
+    box-shadow: 0 12px 32px -8px rgba(40, 35, 31, 0.14);
+  }
+
+  :root[data-contrast='high'] .glass-nav {
+    border: 1px solid var(--role-chrome-line);
+    box-shadow: none;
+  }
+}
+
 :root[data-contrast='high'] .glass-header {
   background: var(--color-cream);
   -webkit-backdrop-filter: none;

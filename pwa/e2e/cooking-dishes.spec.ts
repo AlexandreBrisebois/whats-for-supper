@@ -95,7 +95,7 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await expect(dishRows.nth(1)).toContainText('Tiramisu');
     await dishRows.nth(1).scrollIntoViewIfNeeded();
 
-    await dishRows.nth(0).click();
+    await page.getByTestId(`tonight-dish-cook-${MOCK_IDS.RECIPE_LIST_01}`).click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toHaveText('Caesar Salad');
 
@@ -118,7 +118,10 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
     await page.getByTestId(`cooks-mode-dish-option-${MOCK_IDS.RECIPE_LASAGNA}`).click();
     await expect(page.getByTestId('cooks-mode-recipe-name')).toContainText(/Lasagna/i);
 
-    const firstIngredient = page.getByTestId('ingredient-toggle').first();
+    const firstIngredient = page
+      .getByTestId('cooks-mode-overlay')
+      .getByTestId('ingredient-toggle')
+      .first();
     await expect(firstIngredient).toBeVisible();
     await firstIngredient.click();
     await expect(firstIngredient).toHaveAttribute('aria-checked', 'true');

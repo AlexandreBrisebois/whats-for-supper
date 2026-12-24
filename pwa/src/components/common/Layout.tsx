@@ -47,7 +47,7 @@ export function Layout({
       {!hideHeader && <Header title={title} leftAction={leftAction} rightAction={rightAction} />}
 
       <main
-        className={`relative flex flex-col flex-1 ${lockViewportHeight ? 'min-h-0' : ''} ${hideHeader ? 'safe-top' : ''} ${isFluid ? '' : 'px-4 py-8 md:px-6'} ${hideNavigation ? 'safe-bottom' : 'pb-[calc(6rem+env(safe-area-inset-bottom))]'} ${mainClassName}`}
+        className={`relative flex flex-col flex-1 ${lockViewportHeight ? 'min-h-0' : ''} ${hideHeader ? 'safe-top' : ''} ${isFluid ? '' : 'px-4 py-8 md:px-6'} ${hideNavigation ? 'safe-bottom' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]'} ${mainClassName}`}
       >
         <div
           className={
@@ -60,7 +60,7 @@ export function Layout({
         </div>
       </main>
 
-      {!hideNavigation && <Navigation className={hideHeader ? '' : 'md:hidden'} />}
+      {!hideNavigation && <Navigation />}
     </div>
   );
 }

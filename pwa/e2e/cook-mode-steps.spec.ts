@@ -256,7 +256,7 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
   }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await openOriginalCooking(page);
-    await page.getByTestId('ingredient-toggle').first().click();
+    await page.getByTestId('cooks-mode-overlay').getByTestId('ingredient-toggle').first().click();
     await page.getByTestId('cooks-mode-step-next').click();
     const surface = page.getByTestId('cooks-mode-instructions');
     await surface.evaluate((element) => {
@@ -291,7 +291,7 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openOriginalCooking(page);
-    await page.getByTestId('ingredient-toggle').first().click();
+    await page.getByTestId('cooks-mode-overlay').getByTestId('ingredient-toggle').first().click();
     await page.getByTestId('cooks-mode-step-next').click();
     const overlay = page.getByTestId('cooks-mode-overlay');
     const before = await overlay.innerText();
@@ -675,6 +675,7 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
         writes.push(request.method() + ' ' + url.pathname);
       if (url.pathname.endsWith('/ingredient-projection')) reads.push(url.search);
     });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/home');
     await expect(page.getByTestId('tonight-menu-card')).toBeVisible();
     await page.getByTestId('tonight-ingredients-toggle').click();

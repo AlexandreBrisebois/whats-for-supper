@@ -14,12 +14,13 @@ Self-contained single-file HTML boards with synced `--color-*` + `--role-*` toke
 > [!NOTE]
 > Foundational boards reflect shipped PWA patterns validated against `pwa/src/` and `pwa/src/locales/{en,fr}/*.json`. Known live-app `"1 app feel"` inconsistencies discovered during migration are tracked (not silently fixed) in [visual-unification-audit-plan.md](plans/visual-unification-audit-plan.md). All UI files in `pwa/src/app/` and `pwa/src/components/` use dual-mode `--role-*` semantic tokens (`LEGACY_ERA_ALLOWLIST` in [visual-contract.test.ts](../../pwa/src/test/visual-contract.test.ts) is empty).
 
-## 15 Paired Feature Suites & Markdown + Mermaid Journeys (`docs/design/visual-language/designs/`)
+## 16 Paired Feature Suites & Markdown + Mermaid Journeys (`docs/design/visual-language/designs/`)
 
-Each domain has a code-validated Markdown + Mermaid journey doc (`*-journeys.md`) paired with a self-contained Era 3 HTML visual suite (`*-suite.html`), checked by `task design:check` ([check_designs.py](../../scripts/design/check_designs.py)). Two suites track active **`Planned / Unshipped`** OpenSpec targets (`adaptive-ai-cookbook-suite.html` and `hero-photo-viewer-suite.html`); the remaining 13 reflect shipped PWA components and EN/FR locales (live PWA code + Playwright [visual-a11y-contract.ts](../../pwa/e2e/visual-a11y-contract.ts) remain the runtime source of truth for shipped pixels).
+Each domain has a code-validated Markdown + Mermaid journey doc (`*-journeys.md`) paired with a self-contained Era 3 HTML visual suite (`*-suite.html`), checked by `task design:check` ([check_designs.py](../../scripts/design/check_designs.py)). Two suites track active **`Planned / Unshipped`** OpenSpec targets (`adaptive-ai-cookbook-suite.html` and `hero-photo-viewer-suite.html`); the remaining 14 reflect shipped PWA components and EN/FR locales (live PWA code + Playwright [visual-a11y-contract.ts](../../pwa/e2e/visual-a11y-contract.ts) remain the runtime source of truth for shipped pixels).
 
 ### Home, Tonight, Cook’s Mode & Pivot Recovery
 
+- Home Adaptive iPad & Larger-Screen Layouts (Slice A Pilot): [Journeys](visual-language/designs/ipad-adaptive-home-journeys.md) · [Visual Suite](visual-language/designs/ipad-adaptive-home-suite.html)
 - Home Meal Card Ingredient Checklist: [Journeys](visual-language/designs/home-ingredient-checklist-journeys.md) · [Visual Suite](visual-language/designs/home-ingredient-checklist-suite.html)
 - Household Pivot, Recovery & Cookbook Bookmark: [Journeys](visual-language/designs/pivot-recovery-journeys.md) · [Visual Suite](visual-language/designs/pivot-recovery-suite.html)
 - Cook’s Mode Entry, Cooking & Recovery: [Journeys](visual-language/designs/cooks-mode-journeys.md) · [Visual Suite](visual-language/designs/cooks-mode-suite.html)
@@ -47,6 +48,25 @@ Each domain has a code-validated Markdown + Mermaid journey doc (`*-journeys.md`
 - Recipes Browse, Detail Sheet & Day Picker: [Journeys](visual-language/designs/recipes-and-detail-journeys.md) · [Visual Suite](visual-language/designs/recipes-and-detail-suite.html)
 - Settings Auto-Save Usual Portions & Recipe Reindexing: [Journeys](visual-language/designs/settings-portions-and-reindex-journeys.md) · [Visual Suite](visual-language/designs/settings-portions-and-reindex-suite.html)
 - Onboarding & Invite Cold-Start: [Journeys](visual-language/designs/onboarding-and-invite-journeys.md) · [Visual Suite](visual-language/designs/onboarding-and-invite-suite.html)
+
+## Era 3 Adaptive iPad Grammar
+
+What's for Supper extends its warm Family Cookbook sheet from phones to tablets and larger screens without abandoning opaque paper, quiet hierarchy, or single-handed reachability.
+
+| Viewport tier | Width | Navigation & Home layout |
+| :--- | :--- | :--- |
+| **Narrow phone / Slide Over** | `320px` | Full-width docked `.glass-nav`, stacked single-column Tonight card, collapsible `View ingredients`, `min-w-0` wrapping for EN/FR |
+| **Phone** | `390px` | Full-width docked `.glass-nav`, stacked single-column Tonight card (`max-w-sm`), `>= 48×48px` targets |
+| **iPad Portrait / Split View** | `768px` | Centered floating `.glass-nav` pill dock (`w-[min(calc(100vw-2rem),36rem)]`) with full `1px` `--role-chrome-line` perimeter (`#E5DFD7` AA → `#6E645B` AAA); `TonightMenuCard` / `TonightPivotCard` expand to `max-w-4xl` two-column cookbook spread; compact states center at `max-w-xl` |
+| **11" iPad Portrait (note)** | `834px` | Same two-column spread and floating pill dock with comfortable side cream margins; verified in Playwright matrix |
+| **iPad Landscape** | `1024×768` | Left hero column (`~360–400px`) with title, `Ready in`, Hosting badge, and primary/secondary CTAs visible **above the `768px` fold** without scrolling; right open prep column |
+| **Desktop** | `>= 1280px` | Bounded `max-w-4xl` spread (or `max-w-xl` compact) centered on `#FDFCF0` cream canvas with floating pill dock |
+
+- **Floating `.glass-nav` pill dock:** Centered horizontally at `>= 768px` with a full 4-side `1px` `--role-chrome-line` perimeter border so the opaque `#FDFCF0` High Contrast AAA dock never disappears into the `#FDFCF0` canvas. Scroll clearance is `pb-[calc(7rem+env(safe-area-inset-bottom))]` so `CaptureActivityBar` never hides behind the `-top-3` Discovery medallion. French labels wrap safely via `flex-wrap` inside `NavigationHandoffDock`.
+- **Quiet Parity Discovery medallion:** Elevate warm Sunlight ochre **only** when voting is `collecting` (pulsing off `/discovery`) or the week has zero planned suppers. Settle into calm, non-pulsing paper parity (`bg-white border-chrome-line text-ink-body`) once tonight is planned and no voting round is open.
+- **Content-adaptive Home width tiers:** Tonight stays first (`<= 2` top-level focal groups; never reorder `Add a Recipe` above Tonight; at most **1 filled `bg-hearth-fill` CTA** on the spread). `TonightMenuCard` and `TonightPivotCard` expand to `max-w-4xl`; `SavedNonCookingPlanCard`, `CookedSuccessCard`, `HostingOpenPivotCard`, loading, and subordinate `QuickCaptureTrigger` / `CaptureActivityBar` stay centered at `max-w-xl`.
+- **Unified right-hand prep column (`H1`):** 1-dish nights show the chrome-free open `Ingredients & info` checklist on the right. 2+ dish nights explicitly name the headline dish at the top of the right-hand prep column and stack secondary dishes below with inline ingredient expansion plus an explicit `>= 48×48px` `Cook` / `Cuisiner` outline pill so inspecting a secondary dish row never jumps unexpectedly into Cook's Mode.
+- **Opaque warm paper (`H8`) & persistent errors (`H4`):** Keep reading cards, prep columns, and dialogs 100% opaque `#FFFFFF` / `#FDFCF0` (zero `backdrop-blur`). Restrict blur strictly to Standard `.glass-nav` and hero `View Original` capsules. Passive mount ingredient errors use `role="status"` and escalate to `role="alert"` on user `Retry`, persisting until retried, resolved, or Tonight's plan changes.
 
 ## Future Design Work (4-Tier Ladder)
 
