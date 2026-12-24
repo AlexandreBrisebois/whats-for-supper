@@ -197,6 +197,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
 
   useEffect(() => {
     if (!detailRecipeId || originalSourceReview || isHostingAddDish) return;
+    if (targetSubmissionInFlight.current > 0) return;
     let active = true;
     const generation = ++targetReadGeneration.current;
     const key = detailTargetKey;

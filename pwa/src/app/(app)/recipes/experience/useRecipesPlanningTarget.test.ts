@@ -371,4 +371,29 @@ describe('useRecipesPlanningTarget', () => {
       expect(mocks.getPlannerSlot.mock.calls.length).toBeGreaterThan(initialReads);
     });
   });
+
+  it('does not bump targetReadGeneration when a queued refresh effect runs after submission begins', async () => {
+    const { result } = renderHook(() => useRecipesPlanningTarget(searchParams));
+
+    await waitFor(() => {
+      expect(result.current.visibleTarget).toBeDefined();
+      expect(mocks.invalidationCallback).toBeTypeOf('function');
+    });
+
+    const initialReads = mocks.getPlannerSlot.mock.calls.length;
+    let capturedGeneration = 0;
+
+    act(() => {
+      mocks.invalidationCallback?.();
+      capturedGeneration = result.current.getTargetReadGeneration();
+      result.current.beginTargetSubmission();
+    });
+
+    expect(result.current.getTargetReadGeneration()).toBe(capturedGeneration);
+    expect(mocks.getPlannerSlot.mock.calls.length).toBe(initialReads);
+
+    act(() => {
+      result.current.endTargetSubmission();
+    });
+  });
 });
