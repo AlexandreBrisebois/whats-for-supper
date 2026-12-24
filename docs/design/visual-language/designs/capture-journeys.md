@@ -2,16 +2,16 @@
 
 **Status:** Shipped (Era 3 · Save-and-forget async intake, PDF/shared `.txt` handoff & overnight pace dock)
 
-| Role | Code owner |
-| --- | --- |
-| Route entry & query param handoff | `pwa/src/app/(app)/capture/page.tsx` |
-| AI-vs-manual/demo intake switch | `pwa/src/components/capture/CaptureWithPdf.tsx`, `pwa/src/components/capture/MinimalCapture.tsx` |
-| Shared page header & cancel lock | `pwa/src/components/capture/CaptureHeader.tsx` |
-| Photo, link, describe & bundle sections | `pwa/src/components/capture/minimal/{PhotoCaptureSection,UrlCaptureSection,DescribeCaptureSection,BundleImportReview}.tsx` |
-| Save dock & overnight pace session | `pwa/src/components/capture/minimal/CaptureSaveDock.tsx`, `pwa/src/components/capture/minimal/useRapidCaptureSession.ts` |
-| Intake orchestration & duplicate check | `pwa/src/components/capture/minimal/{useMinimalCaptureController,usePhotoCaptureFlow,useUrlCaptureFlow,useDescribeCaptureFlow,useBundleImportFlow,useDuplicateRecipeCheck,useSharedPhotoClaim}.ts` |
-| PDF share claim & confirmation | `pwa/src/components/capture/PdfCapturePanel.tsx`, `pwa/src/components/capture/PdfCaptureConfirmation.tsx` |
-| EN/FR strings (`capture.*`) | `pwa/src/locales/en/capture.json`, `pwa/src/locales/fr/capture.json` |
+| Role                                    | Code owner                                                                                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route entry & query param handoff       | `pwa/src/app/(app)/capture/page.tsx`                                                                                                                                                               |
+| AI-vs-manual/demo intake switch         | `pwa/src/components/capture/CaptureWithPdf.tsx`, `pwa/src/components/capture/MinimalCapture.tsx`                                                                                                   |
+| Shared page header & cancel lock        | `pwa/src/components/capture/CaptureHeader.tsx`                                                                                                                                                     |
+| Photo, link, describe & bundle sections | `pwa/src/components/capture/minimal/{PhotoCaptureSection,UrlCaptureSection,DescribeCaptureSection,BundleImportReview}.tsx`                                                                         |
+| Save dock & overnight pace session      | `pwa/src/components/capture/minimal/CaptureSaveDock.tsx`, `pwa/src/components/capture/minimal/useRapidCaptureSession.ts`                                                                           |
+| Intake orchestration & duplicate check  | `pwa/src/components/capture/minimal/{useMinimalCaptureController,usePhotoCaptureFlow,useUrlCaptureFlow,useDescribeCaptureFlow,useBundleImportFlow,useDuplicateRecipeCheck,useSharedPhotoClaim}.ts` |
+| PDF share claim & confirmation          | `pwa/src/components/capture/PdfCapturePanel.tsx`, `pwa/src/components/capture/PdfCaptureConfirmation.tsx`                                                                                          |
+| EN/FR strings (`capture.*`)             | `pwa/src/locales/en/capture.json`, `pwa/src/locales/fr/capture.json`                                                                                                                               |
 
 ## 1 · Save & Return Home (Async Intake & Pace Dock)
 
@@ -85,26 +85,26 @@ sequenceDiagram
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Page heading | `capture.addRecipe` | Add a Recipe | Ajouter une recette |
-| Cancel button aria | `capture.cancelCapture` | Cancel | Annuler |
-| Primary camera CTA | `capture.takePhoto` / `capture.takeAnotherPhoto` | Take a photo / Take another photo | Prendre une photo / Prendre une autre photo |
-| Gallery button | `capture.pickFromGallery` / `capture.addFromGallery` | Pick from Gallery / Add from Gallery | Choisir dans la galerie / Ajouter de la galerie |
-| Secondary actions | `capture.pasteRecipeLink` / `capture.describeRecipe` / `capture.importRecipeFile` | Paste recipe link / Describe a recipe / Import recipe file | Coller un lien de recette / Décrire une recette / Importer un fichier de recette |
-| Main dish badge | `capture.mainDish` | Main Dish | Plat principal |
-| Pace checkbox & hint | `capture.prepareNowLabel` / `capture.prepareNowHint` | Need this tonight? / Prepares now (~2 min). Otherwise ready overnight. | Besoin ce soir ? / Prépare maintenant (~2 min). Sinon prête demain. |
-| Save dock CTA | `capture.save` | Save | Enregistrer |
-| Photo upload overlay | `capture.savingPhotosOverlay` / `capture.takeYouHomePhotos` | Saving your photos… / We’ll take you home as soon as they’re saved. | Enregistrement de vos photos… / Nous vous ramenons à l’accueil dès qu’elles sont enregistrées. |
-| PDF confirmation | `capture.pdf.importHeading` / `capture.pdf.guidance` | Import PDF / One recipe · up to 10 pages · 20 MiB. | Importer un PDF / Une recette · 10 pages maximum · 20 Mio. |
-| PDF uncertain upload | `capture.pdf.uncertain` | Couldn’t confirm the upload. Try again; another submission may create a duplicate. | Impossible de confirmer le téléversement. Réessayez; un nouvel envoi peut créer un doublon. |
-| PDF share restart | `capture.pdf.restart` | Choose or share the PDF again. | Choisissez ou partagez le PDF à nouveau. |
-| Photo share error | `capture.photoShareRestart` | Couldn’t load the shared photo. Choose or share it again. | Impossible de charger la photo partagée. Choisissez-la ou partagez-la à nouveau. |
-| URL duplicate warning | `capture.duplicateUrl` / `capture.viewExistingRecipe` | You already have a recipe from this link: {{name}} / View existing recipe | Vous avez déjà une recette provenant de ce lien : {{name}} / Voir la recette existante |
-| Name duplicate warning | `capture.duplicateName` | A recipe with this name already exists in your library. | Une recette portant ce nom existe déjà dans votre bibliothèque. |
-| Bundle duplicate & preview | `capture.duplicateExists` / `capture.previewSteps` / `capture.hidePreview` | This recipe already exists in your library. / Preview steps / Hide preview | Cette recette existe déjà dans votre bibliothèque. / Aperçu des étapes / Masquer l’aperçu |
-| Bundle submit CTA | `capture.importRecipeBtn` | Import recipe | Importer la recette |
-| Link / describe alerts | `capture.urlCaptureFailed` / `capture.missingRecipeName` | Failed to import URL. Please try again. / Please enter a recipe name. | Impossible d'importer ce lien. Veuillez réessayer. / Veuillez saisir un nom de recette. |
+| State / Control            | Locale key                                                                        | English                                                                            | French                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Page heading               | `capture.addRecipe`                                                               | Add a Recipe                                                                       | Ajouter une recette                                                                            |
+| Cancel button aria         | `capture.cancelCapture`                                                           | Cancel                                                                             | Annuler                                                                                        |
+| Primary camera CTA         | `capture.takePhoto` / `capture.takeAnotherPhoto`                                  | Take a photo / Take another photo                                                  | Prendre une photo / Prendre une autre photo                                                    |
+| Gallery button             | `capture.pickFromGallery` / `capture.addFromGallery`                              | Pick from Gallery / Add from Gallery                                               | Choisir dans la galerie / Ajouter de la galerie                                                |
+| Secondary actions          | `capture.pasteRecipeLink` / `capture.describeRecipe` / `capture.importRecipeFile` | Paste recipe link / Describe a recipe / Import recipe file                         | Coller un lien de recette / Décrire une recette / Importer un fichier de recette               |
+| Main dish badge            | `capture.mainDish`                                                                | Main Dish                                                                          | Plat principal                                                                                 |
+| Pace checkbox & hint       | `capture.prepareNowLabel` / `capture.prepareNowHint`                              | Need this tonight? / Prepares now (~2 min). Otherwise ready overnight.             | Besoin ce soir ? / Prépare maintenant (~2 min). Sinon prête demain.                            |
+| Save dock CTA              | `capture.save`                                                                    | Save                                                                               | Enregistrer                                                                                    |
+| Photo upload overlay       | `capture.savingPhotosOverlay` / `capture.takeYouHomePhotos`                       | Saving your photos… / We’ll take you home as soon as they’re saved.                | Enregistrement de vos photos… / Nous vous ramenons à l’accueil dès qu’elles sont enregistrées. |
+| PDF confirmation           | `capture.pdf.importHeading` / `capture.pdf.guidance`                              | Import PDF / One recipe · up to 10 pages · 20 MiB.                                 | Importer un PDF / Une recette · 10 pages maximum · 20 Mio.                                     |
+| PDF uncertain upload       | `capture.pdf.uncertain`                                                           | Couldn’t confirm the upload. Try again; another submission may create a duplicate. | Impossible de confirmer le téléversement. Réessayez; un nouvel envoi peut créer un doublon.    |
+| PDF share restart          | `capture.pdf.restart`                                                             | Choose or share the PDF again.                                                     | Choisissez ou partagez le PDF à nouveau.                                                       |
+| Photo share error          | `capture.photoShareRestart`                                                       | Couldn’t load the shared photo. Choose or share it again.                          | Impossible de charger la photo partagée. Choisissez-la ou partagez-la à nouveau.               |
+| URL duplicate warning      | `capture.duplicateUrl` / `capture.viewExistingRecipe`                             | You already have a recipe from this link: {{name}} / View existing recipe          | Vous avez déjà une recette provenant de ce lien : {{name}} / Voir la recette existante         |
+| Name duplicate warning     | `capture.duplicateName`                                                           | A recipe with this name already exists in your library.                            | Une recette portant ce nom existe déjà dans votre bibliothèque.                                |
+| Bundle duplicate & preview | `capture.duplicateExists` / `capture.previewSteps` / `capture.hidePreview`        | This recipe already exists in your library. / Preview steps / Hide preview         | Cette recette existe déjà dans votre bibliothèque. / Aperçu des étapes / Masquer l’aperçu      |
+| Bundle submit CTA          | `capture.importRecipeBtn`                                                         | Import recipe                                                                      | Importer la recette                                                                            |
+| Link / describe alerts     | `capture.urlCaptureFailed` / `capture.missingRecipeName`                          | Failed to import URL. Please try again. / Please enter a recipe name.              | Impossible d'importer ce lien. Veuillez réessayer. / Veuillez saisir un nom de recette.        |
 
 ## Accessibility & Layout Contract
 

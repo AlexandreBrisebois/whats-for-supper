@@ -2,15 +2,15 @@
 
 **Status:** Partially Shipped (Viewer modal & detail expand cue shipped; Cook’s Mode visible 48px expand cue & 2K master serving remain Planned / Unshipped)
 
-| Role | Code owner |
-| --- | --- |
-| Full-screen photo-only viewer portal | `pwa/src/components/recipes/HeroPhotoViewer.tsx` |
-| Recipe detail reading hero & visible cue | `pwa/src/components/recipes/detail/RecipeDetailHeroAndHeader.tsx` |
-| Recipe detail viewer portal mount | `pwa/src/components/recipes/detail/RecipeDetailOverlays.tsx` |
-| Cook’s Mode hero banner/card photo button | `pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx` |
-| Cook’s Mode viewer portal mount | `pwa/src/components/planner/cooks-mode/CooksModeOverlays.tsx` |
-| Versioned hero revision URL helper | `pwa/src/store/heroMediaStore.ts` |
-| Design spec & decisions | `openspec/changes/hero-photo-viewer/design.md` |
+| Role                                                | Code owner                                                                                                                               |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Full-screen photo-only viewer portal                | `pwa/src/components/recipes/HeroPhotoViewer.tsx`                                                                                         |
+| Recipe detail reading hero & visible cue            | `pwa/src/components/recipes/detail/RecipeDetailHeroAndHeader.tsx`                                                                        |
+| Recipe detail viewer portal mount                   | `pwa/src/components/recipes/detail/RecipeDetailOverlays.tsx`                                                                             |
+| Cook’s Mode hero banner/card photo button           | `pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx`                                                                          |
+| Cook’s Mode viewer portal mount                     | `pwa/src/components/planner/cooks-mode/CooksModeOverlays.tsx`                                                                            |
+| Versioned hero revision URL helper                  | `pwa/src/store/heroMediaStore.ts`                                                                                                        |
+| Design spec & decisions                             | `openspec/changes/hero-photo-viewer/design.md`                                                                                           |
 | EN/FR strings (`recipes.viewPhoto`, `common.close`) | `pwa/src/locales/en/recipes.json`, `pwa/src/locales/fr/recipes.json`, `pwa/src/locales/en/common.json`, `pwa/src/locales/fr/common.json` |
 
 ## 1 · Entry, Viewing & One-Level Close Flows
@@ -65,12 +65,12 @@ flowchart TD
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Photo button / cue label | `recipes.viewPhoto` | View photo | Voir la photo |
-| Close viewer control | `common.close` | Close | Fermer |
-| View Original button (sits above photo) | `recipes.viewOriginal` | View Original | Voir l'original |
-| Fallback recipe alt | `planner.recipeFallbackAlt` | Recipe | Recette |
+| State / Control                         | Locale key                  | English       | French          |
+| --------------------------------------- | --------------------------- | ------------- | --------------- |
+| Photo button / cue label                | `recipes.viewPhoto`         | View photo    | Voir la photo   |
+| Close viewer control                    | `common.close`              | Close         | Fermer          |
+| View Original button (sits above photo) | `recipes.viewOriginal`      | View Original | Voir l'original |
+| Fallback recipe alt                     | `planner.recipeFallbackAlt` | Recipe        | Recette         |
 
 ## Accessibility & Layout Contract
 

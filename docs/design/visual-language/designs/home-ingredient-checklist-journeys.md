@@ -2,16 +2,16 @@
 
 **Status:** Shipped (Era 3 · Option A flat A–Z checklist & Cook’s Mode continuity)
 
-| Role | Code owner |
-| --- | --- |
-| Main dish card & CTA shell | `pwa/src/components/home/TonightMenuCard.tsx` |
-| Main dish collapsible checklist drawer | `pwa/src/components/home/tonight-menu/TonightMenuIngredientsSection.tsx` |
-| Secondary dish rows & isolated drawers | `pwa/src/components/home/tonight-menu/TonightSecondaryDishes.tsx` |
-| Checklist keys, sorting & ready label hook | `pwa/src/components/home/tonight-menu/useDishChecklist.ts` |
-| Projection fetch & SSE invalidation hook | `pwa/src/components/home/tonight-menu/useDishIngredientProjection.ts` |
-| Shared flat checklist row primitive | `pwa/src/components/cooking/IngredientChecklistRow.tsx` |
-| Progress key builder & past-date pruner | `pwa/src/lib/cooking/ingredientChecklist.ts` |
-| Persisted `cookGathered` store (`localStorage`) | `pwa/src/store/plannerStore.ts` |
+| Role                                            | Code owner                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Main dish card & CTA shell                      | `pwa/src/components/home/TonightMenuCard.tsx`                                                                                        |
+| Main dish collapsible checklist drawer          | `pwa/src/components/home/tonight-menu/TonightMenuIngredientsSection.tsx`                                                             |
+| Secondary dish rows & isolated drawers          | `pwa/src/components/home/tonight-menu/TonightSecondaryDishes.tsx`                                                                    |
+| Checklist keys, sorting & ready label hook      | `pwa/src/components/home/tonight-menu/useDishChecklist.ts`                                                                           |
+| Projection fetch & SSE invalidation hook        | `pwa/src/components/home/tonight-menu/useDishIngredientProjection.ts`                                                                |
+| Shared flat checklist row primitive             | `pwa/src/components/cooking/IngredientChecklistRow.tsx`                                                                              |
+| Progress key builder & past-date pruner         | `pwa/src/lib/cooking/ingredientChecklist.ts`                                                                                         |
+| Persisted `cookGathered` store (`localStorage`) | `pwa/src/store/plannerStore.ts`                                                                                                      |
 | EN/FR strings (`home.*`, `recipes.projection*`) | `pwa/src/locales/en/home.json`, `pwa/src/locales/fr/home.json`, `pwa/src/locales/en/recipes.json`, `pwa/src/locales/fr/recipes.json` |
 
 ## 1 · Primary Continuity Flow (Home Drawer → Cook’s Mode → Done)
@@ -80,25 +80,25 @@ flowchart TD
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Card eyebrow | `home.tonightsMenu` | Tonight's menu | Au menu ce soir |
-| Ready time pill | `common.readyIn` | READY IN {{time}} | PRÊT EN {{time}} |
-| Primary CTA | `home.cook` | Cook | Cuisiner |
-| Secondary CTA | `home.changePlan` | Change plan | Changer le plan |
-| Drawer open trigger | `home.viewIngredients` | View ingredients | Voir les ingrédients |
-| Drawer close trigger | `home.hideIngredients` | Hide ingredients | Masquer les ingrédients |
-| Ready count (collapsed, 1) | `home.ingredientsReadyOne` | {{checked}} ready | {{checked}} prêt |
-| Ready count (collapsed, N) | `home.ingredientsReadyMany` | {{checked}} ready | {{checked}} prêts |
-| Ready ratio (expanded, 1) | `home.ingredientsReadyRatioOne` | {{checked}}/{{total}} ready | {{checked}}/{{total}} prêt |
-| Ready ratio (expanded, N) | `home.ingredientsReadyRatioMany` | {{checked}}/{{total}} ready | {{checked}}/{{total}} prêts |
-| Drawer heading | `home.ingredientsAndInfo` | Ingredients & info | Ingrédients et info |
-| Portion label | `recipes.portionCount` | {{count}} portions | {{count}} portions |
-| Initial loading | `recipes.projectionLoading` | Loading ingredients for this date… | Chargement des ingrédients pour cette date… |
-| Load failure alert | `recipes.projectionFailed` | Could not confirm ingredients for this supper. | Impossible de confirmer les ingrédients de ce souper. |
-| Retry button | `common.retry` | Retry | Réessayer |
-| Partial / unresolved notice | `recipes.projectionReview` | Some amounts need review. Consult the original recipe. | Certaines quantités sont à vérifier. Consultez la recette originale. |
-| Empty list | `home.noIngredients` | No ingredients listed | Aucun ingrédient listé |
+| State / Control             | Locale key                       | English                                                | French                                                               |
+| --------------------------- | -------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| Card eyebrow                | `home.tonightsMenu`              | Tonight's menu                                         | Au menu ce soir                                                      |
+| Ready time pill             | `common.readyIn`                 | READY IN {{time}}                                      | PRÊT EN {{time}}                                                     |
+| Primary CTA                 | `home.cook`                      | Cook                                                   | Cuisiner                                                             |
+| Secondary CTA               | `home.changePlan`                | Change plan                                            | Changer le plan                                                      |
+| Drawer open trigger         | `home.viewIngredients`           | View ingredients                                       | Voir les ingrédients                                                 |
+| Drawer close trigger        | `home.hideIngredients`           | Hide ingredients                                       | Masquer les ingrédients                                              |
+| Ready count (collapsed, 1)  | `home.ingredientsReadyOne`       | {{checked}} ready                                      | {{checked}} prêt                                                     |
+| Ready count (collapsed, N)  | `home.ingredientsReadyMany`      | {{checked}} ready                                      | {{checked}} prêts                                                    |
+| Ready ratio (expanded, 1)   | `home.ingredientsReadyRatioOne`  | {{checked}}/{{total}} ready                            | {{checked}}/{{total}} prêt                                           |
+| Ready ratio (expanded, N)   | `home.ingredientsReadyRatioMany` | {{checked}}/{{total}} ready                            | {{checked}}/{{total}} prêts                                          |
+| Drawer heading              | `home.ingredientsAndInfo`        | Ingredients & info                                     | Ingrédients et info                                                  |
+| Portion label               | `recipes.portionCount`           | {{count}} portions                                     | {{count}} portions                                                   |
+| Initial loading             | `recipes.projectionLoading`      | Loading ingredients for this date…                     | Chargement des ingrédients pour cette date…                          |
+| Load failure alert          | `recipes.projectionFailed`       | Could not confirm ingredients for this supper.         | Impossible de confirmer les ingrédients de ce souper.                |
+| Retry button                | `common.retry`                   | Retry                                                  | Réessayer                                                            |
+| Partial / unresolved notice | `recipes.projectionReview`       | Some amounts need review. Consult the original recipe. | Certaines quantités sont à vérifier. Consultez la recette originale. |
+| Empty list                  | `home.noIngredients`             | No ingredients listed                                  | Aucun ingrédient listé                                               |
 
 ## Accessibility & Layout Contract
 

@@ -2,16 +2,16 @@
 
 **Status:** Shipped (Era 3 · Four-card swipe deck, Quick Votes check-in, wrap-up & convergence)
 
-| Role | Code owner |
-| --- | --- |
-| Discovery route & state orchestration | `pwa/src/app/(app)/discovery/page.tsx` |
-| Turn state, Quick Votes gate & vote dispatch | `pwa/src/app/(app)/discovery/_components/useDiscoveryController.ts` |
-| Stack hydration, silent refetch & fill-the-gap sync | `pwa/src/app/(app)/discovery/_components/useDiscoveryStackSync.ts` |
-| Swipeable recipe card & LOVE/PASS overlays | `pwa/src/components/discovery/DiscoveryCard.tsx` |
-| Quick Votes check-in card | `pwa/src/app/(app)/discovery/_components/DiscoveryQuickVotesCheckIn.tsx` |
-| Empty & wrap-up card | `pwa/src/app/(app)/discovery/_components/DiscoveryEmptyState.tsx` |
-| Converged celebration & handoff return | `pwa/src/app/(app)/discovery/_components/DiscoveryConvergedView.tsx` |
-| Family voting link nudge modal | `pwa/src/components/discovery/FamilyNudgeDialog.tsx` |
+| Role                                                  | Code owner                                                                                                                         |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Discovery route & state orchestration                 | `pwa/src/app/(app)/discovery/page.tsx`                                                                                             |
+| Turn state, Quick Votes gate & vote dispatch          | `pwa/src/app/(app)/discovery/_components/useDiscoveryController.ts`                                                                |
+| Stack hydration, silent refetch & fill-the-gap sync   | `pwa/src/app/(app)/discovery/_components/useDiscoveryStackSync.ts`                                                                 |
+| Swipeable recipe card & LOVE/PASS overlays            | `pwa/src/components/discovery/DiscoveryCard.tsx`                                                                                   |
+| Quick Votes check-in card                             | `pwa/src/app/(app)/discovery/_components/DiscoveryQuickVotesCheckIn.tsx`                                                           |
+| Empty & wrap-up card                                  | `pwa/src/app/(app)/discovery/_components/DiscoveryEmptyState.tsx`                                                                  |
+| Converged celebration & handoff return                | `pwa/src/app/(app)/discovery/_components/DiscoveryConvergedView.tsx`                                                               |
+| Family voting link nudge modal                        | `pwa/src/components/discovery/FamilyNudgeDialog.tsx`                                                                               |
 | EN/FR strings (`discovery.*`, `settings.discovery.*`) | `pwa/src/locales/en/home.json`, `pwa/src/locales/fr/home.json`, `pwa/src/locales/en/common.json`, `pwa/src/locales/fr/common.json` |
 
 ## 1 · Primary Swipe Deck, Quick Votes Check-In & Convergence
@@ -87,23 +87,23 @@ flowchart TD
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Time pill on card | `common.readyIn` | READY IN {{time}} | PRÊT EN {{time}} |
-| Swipe overlay stamps | `discovery.love` / `discovery.pass` | LOVE / PASS | J'adore / Passer |
-| Action button aria labels | `discovery.dislikeRecipeAria` / `discovery.likeRecipeAria` | Dislike recipe / Like recipe | Ne pas aimer la recette / Aimer la recette |
-| Quick Votes check-in title | `discovery.quickVotes.title` | Your picks are in! | Vos choix sont notés ! |
-| Quick Votes check-in body | `discovery.quickVotes.body` | Let's see what the rest of the family thinks. Come back anytime, or keep going. | Voyons ce que le reste de la famille en pense. Revenez quand vous voulez, ou continuez. |
-| Quick Votes continue CTA | `discovery.quickVotes.keepVoting` | Keep voting | Continuer à voter |
-| Wrap-up title | `discovery.wrapUpTitle` | That's a wrap! | C'est tout pour aujourd'hui ! |
-| Wrap-up with matches | `discovery.matchesFound` | You found {{count}} matches with your family! Ready to get cooking? | Vous avez trouvé {{count}} matchs avec votre famille ! On cuisine ? |
-| Wrap-up zero matches | `discovery.noMoreRecipes` | You've seen everything for now. Why not add some fresh ideas? | Vous avez tout vu pour le moment. De nouvelles idées ? |
-| Wrap-up CTAs | `discovery.goToPlanner` / `discovery.captureNew` | Go to Planner / Add a Recipe | Aller au Planning / Ajouter une recette |
-| Load error card | `discovery.loadErrorTitle` / `discovery.loadErrorBody` | Couldn't load suggestions / Check your connection and try again. | Impossible de charger les suggestions / Vérifiez votre connexion et réessayez. |
-| Converged celebration | `discovery.menuIsIn` / `discovery.seeMatches` | Menu's in! / See your matches | Le menu est prêt ! / Découvrez vos recettes en commun |
-| Nudge modal title & subtitle | `discovery.nudge.title` / `discovery.nudge.subtitle` | Nudge the family / Share this week's voting link | Relancer la famille / Partagez le lien de vote de cette semaine |
-| Nudge modal actions | `discovery.nudge.copy` / `discovery.nudge.share` / `discovery.nudge.linkCopied` | Copy / Share / Link copied! | Copier / Partager / Lien copié ! |
-| Settings Discovery section | `settings.discovery.inDiscoveryLabel` / `settings.discovery.inCooldownLabel` | In discovery / In cooldown | En découverte / En pause |
+| State / Control              | Locale key                                                                      | English                                                                         | French                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Time pill on card            | `common.readyIn`                                                                | READY IN {{time}}                                                               | PRÊT EN {{time}}                                                                        |
+| Swipe overlay stamps         | `discovery.love` / `discovery.pass`                                             | LOVE / PASS                                                                     | J'adore / Passer                                                                        |
+| Action button aria labels    | `discovery.dislikeRecipeAria` / `discovery.likeRecipeAria`                      | Dislike recipe / Like recipe                                                    | Ne pas aimer la recette / Aimer la recette                                              |
+| Quick Votes check-in title   | `discovery.quickVotes.title`                                                    | Your picks are in!                                                              | Vos choix sont notés !                                                                  |
+| Quick Votes check-in body    | `discovery.quickVotes.body`                                                     | Let's see what the rest of the family thinks. Come back anytime, or keep going. | Voyons ce que le reste de la famille en pense. Revenez quand vous voulez, ou continuez. |
+| Quick Votes continue CTA     | `discovery.quickVotes.keepVoting`                                               | Keep voting                                                                     | Continuer à voter                                                                       |
+| Wrap-up title                | `discovery.wrapUpTitle`                                                         | That's a wrap!                                                                  | C'est tout pour aujourd'hui !                                                           |
+| Wrap-up with matches         | `discovery.matchesFound`                                                        | You found {{count}} matches with your family! Ready to get cooking?             | Vous avez trouvé {{count}} matchs avec votre famille ! On cuisine ?                     |
+| Wrap-up zero matches         | `discovery.noMoreRecipes`                                                       | You've seen everything for now. Why not add some fresh ideas?                   | Vous avez tout vu pour le moment. De nouvelles idées ?                                  |
+| Wrap-up CTAs                 | `discovery.goToPlanner` / `discovery.captureNew`                                | Go to Planner / Add a Recipe                                                    | Aller au Planning / Ajouter une recette                                                 |
+| Load error card              | `discovery.loadErrorTitle` / `discovery.loadErrorBody`                          | Couldn't load suggestions / Check your connection and try again.                | Impossible de charger les suggestions / Vérifiez votre connexion et réessayez.          |
+| Converged celebration        | `discovery.menuIsIn` / `discovery.seeMatches`                                   | Menu's in! / See your matches                                                   | Le menu est prêt ! / Découvrez vos recettes en commun                                   |
+| Nudge modal title & subtitle | `discovery.nudge.title` / `discovery.nudge.subtitle`                            | Nudge the family / Share this week's voting link                                | Relancer la famille / Partagez le lien de vote de cette semaine                         |
+| Nudge modal actions          | `discovery.nudge.copy` / `discovery.nudge.share` / `discovery.nudge.linkCopied` | Copy / Share / Link copied!                                                     | Copier / Partager / Lien copié !                                                        |
+| Settings Discovery section   | `settings.discovery.inDiscoveryLabel` / `settings.discovery.inCooldownLabel`    | In discovery / In cooldown                                                      | En découverte / En pause                                                                |
 
 ## Accessibility & Layout Contract
 

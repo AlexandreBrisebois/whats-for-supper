@@ -2,14 +2,14 @@
 
 **Status:** Shipped (Era 3 · Auto-save portions, overnight import toggle, library search health & discovery status)
 
-| Role | Code owner |
-| --- | --- |
-| Auto-save Usual portions card | `pwa/src/components/profile/UsualPortionsSection.tsx` |
-| Portions conflict & error recovery banner | `pwa/src/components/profile/portions/PortionsRecoveryBanner.tsx` |
-| Auto-save overnight import speed switch | `pwa/src/components/profile/CapturePaceSection.tsx` |
-| Library recipe search health & missing refresh card | `pwa/src/components/profile/SearchIndexSection.tsx` |
-| Discovery & cooldown status card + explainer | `pwa/src/components/profile/DiscoverySettingsSection.tsx` |
-| Contextual single-recipe search refresh (`•••` menu) | `pwa/src/components/recipes/ActionGearMenu.tsx` |
+| Role                                                                                        | Code owner                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Auto-save Usual portions card                                                               | `pwa/src/components/profile/UsualPortionsSection.tsx`                                                                                                                                                              |
+| Portions conflict & error recovery banner                                                   | `pwa/src/components/profile/portions/PortionsRecoveryBanner.tsx`                                                                                                                                                   |
+| Auto-save overnight import speed switch                                                     | `pwa/src/components/profile/CapturePaceSection.tsx`                                                                                                                                                                |
+| Library recipe search health & missing refresh card                                         | `pwa/src/components/profile/SearchIndexSection.tsx`                                                                                                                                                                |
+| Discovery & cooldown status card + explainer                                                | `pwa/src/components/profile/DiscoverySettingsSection.tsx`                                                                                                                                                          |
+| Contextual single-recipe search refresh (`•••` menu)                                        | `pwa/src/components/recipes/ActionGearMenu.tsx`                                                                                                                                                                    |
 | EN/FR strings (`usualPortions.*`, `settings.discovery.*`, `searchIndex.*`, `capturePace.*`) | `pwa/src/locales/en/household.json`, `pwa/src/locales/fr/household.json`, `pwa/src/locales/en/common.json`, `pwa/src/locales/fr/common.json`, `pwa/src/locales/en/recipes.json`, `pwa/src/locales/fr/recipes.json` |
 
 ## 1 · Auto-Save Usual Portions & Conflict Recovery
@@ -66,23 +66,23 @@ flowchart LR
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Usual portions title | `usualPortions.title` | Usual portions | Portions habituelles |
-| Family size checkbox | `usualPortions.useFamilySize` | Use family size | Taille famille |
-| Portions conflict | `usualPortions.changed` | Current portions have changed. Your draft is kept; edit or leave the field to save. | Les portions actuelles ont changé. Votre brouillon est conservé ; modifiez ou quittez le champ pour enregistrer. |
-| Import speed title | `capturePace.title` | Prepare recipes overnight | Préparer pour demain |
-| Import speed regen note | `capturePace.regenNote` | Regenerating a recipe photo always runs overnight. | La régénération d’une photo se fait toujours durant la nuit. |
-| Import speed Demo note | `capturePace.demoTitle` | Demo mode active | Mode démo actif |
-| Recipe search eyebrow | `searchIndex.eyebrow` | Recipe search | Recherche de recettes |
-| Recipe search heading | `searchIndex.heading` | {{searchable}} of {{total}} searchable | {{searchable}} sur {{total}} cherchables |
-| Missing refresh CTA | `searchIndex.indexMissingCount` | Refresh missing recipes ({{count}}) | Actualiser les recettes manquantes ({{count}}) |
-| Search background status | `searchIndex.queued` | Refreshing search in background — no need to start it again. | Actualisation en arrière-plan — inutile de relancer. |
-| Discovery tile labels | `settings.discovery.inDiscoveryLabel` / `inCooldownLabel` | In discovery / In cooldown | En découverte / En pause |
-| Cooldown zero state | `settings.discovery.inCooldownEmptySubline` | None resting now | Aucune en pause |
-| Discovery link CTA | `settings.discovery.viewRecipes` | View discovery recipes | Voir les recettes en découverte |
-| Discovery explainer toggle | `settings.discovery.howItWorks` | How it works | Comment ça fonctionne |
-| Single-recipe refresh | `recipes.reindex` / `reindexQueued` | Refresh search / Updating search for this recipe. | Actualiser la recherche / Mise à jour de la recherche pour cette recette. |
+| State / Control            | Locale key                                                | English                                                                             | French                                                                                                           |
+| -------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Usual portions title       | `usualPortions.title`                                     | Usual portions                                                                      | Portions habituelles                                                                                             |
+| Family size checkbox       | `usualPortions.useFamilySize`                             | Use family size                                                                     | Taille famille                                                                                                   |
+| Portions conflict          | `usualPortions.changed`                                   | Current portions have changed. Your draft is kept; edit or leave the field to save. | Les portions actuelles ont changé. Votre brouillon est conservé ; modifiez ou quittez le champ pour enregistrer. |
+| Import speed title         | `capturePace.title`                                       | Prepare recipes overnight                                                           | Préparer pour demain                                                                                             |
+| Import speed regen note    | `capturePace.regenNote`                                   | Regenerating a recipe photo always runs overnight.                                  | La régénération d’une photo se fait toujours durant la nuit.                                                     |
+| Import speed Demo note     | `capturePace.demoTitle`                                   | Demo mode active                                                                    | Mode démo actif                                                                                                  |
+| Recipe search eyebrow      | `searchIndex.eyebrow`                                     | Recipe search                                                                       | Recherche de recettes                                                                                            |
+| Recipe search heading      | `searchIndex.heading`                                     | {{searchable}} of {{total}} searchable                                              | {{searchable}} sur {{total}} cherchables                                                                         |
+| Missing refresh CTA        | `searchIndex.indexMissingCount`                           | Refresh missing recipes ({{count}})                                                 | Actualiser les recettes manquantes ({{count}})                                                                   |
+| Search background status   | `searchIndex.queued`                                      | Refreshing search in background — no need to start it again.                        | Actualisation en arrière-plan — inutile de relancer.                                                             |
+| Discovery tile labels      | `settings.discovery.inDiscoveryLabel` / `inCooldownLabel` | In discovery / In cooldown                                                          | En découverte / En pause                                                                                         |
+| Cooldown zero state        | `settings.discovery.inCooldownEmptySubline`               | None resting now                                                                    | Aucune en pause                                                                                                  |
+| Discovery link CTA         | `settings.discovery.viewRecipes`                          | View discovery recipes                                                              | Voir les recettes en découverte                                                                                  |
+| Discovery explainer toggle | `settings.discovery.howItWorks`                           | How it works                                                                        | Comment ça fonctionne                                                                                            |
+| Single-recipe refresh      | `recipes.reindex` / `reindexQueued`                       | Refresh search / Updating search for this recipe.                                   | Actualiser la recherche / Mise à jour de la recherche pour cette recette.                                        |
 
 ## Accessibility & Layout Contract
 

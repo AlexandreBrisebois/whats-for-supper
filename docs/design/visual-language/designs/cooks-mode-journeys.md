@@ -2,17 +2,17 @@
 
 **Status:** Shipped (Era 3 · Schema.org v3 adaptive step cues & detail parity)
 
-| Role | Code owner |
-| --- | --- |
-| Main overlay & state wiring | `pwa/src/components/planner/CooksMode.tsx` |
-| Hero header, view toggle, original/photo/flag | `pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx` |
-| Progress header, pin guard & recovery banners | `pwa/src/components/planner/cooks-mode/CooksModeContextBanners.tsx` |
-| Footer controls, peek trigger & completion gate | `pwa/src/components/planner/cooks-mode/CooksModeFooterControls.tsx` |
-| Ingredients prep, step groups & no-steps card | `pwa/src/components/planner/cooks-mode/CooksModeIngredientsPrep.tsx` |
-| Mobile ingredients peek sheet | `pwa/src/components/planner/cooks-mode/CooksModeIngredientsSheet.tsx` |
-| Dishes, post-dish, detail, report & photo overlays | `pwa/src/components/planner/cooks-mode/CooksModeOverlays.tsx` |
-| Adaptive step spans & marginalia cues | `pwa/src/components/cooking/StepCues.tsx` |
-| EN/FR strings (`cook.*`) | `pwa/src/locales/en/planner.json`, `pwa/src/locales/fr/planner.json` |
+| Role                                               | Code owner                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------- |
+| Main overlay & state wiring                        | `pwa/src/components/planner/CooksMode.tsx`                            |
+| Hero header, view toggle, original/photo/flag      | `pwa/src/components/planner/cooks-mode/CooksModeHeroHeader.tsx`       |
+| Progress header, pin guard & recovery banners      | `pwa/src/components/planner/cooks-mode/CooksModeContextBanners.tsx`   |
+| Footer controls, peek trigger & completion gate    | `pwa/src/components/planner/cooks-mode/CooksModeFooterControls.tsx`   |
+| Ingredients prep, step groups & no-steps card      | `pwa/src/components/planner/cooks-mode/CooksModeIngredientsPrep.tsx`  |
+| Mobile ingredients peek sheet                      | `pwa/src/components/planner/cooks-mode/CooksModeIngredientsSheet.tsx` |
+| Dishes, post-dish, detail, report & photo overlays | `pwa/src/components/planner/cooks-mode/CooksModeOverlays.tsx`         |
+| Adaptive step spans & marginalia cues              | `pwa/src/components/cooking/StepCues.tsx`                             |
+| EN/FR strings (`cook.*`)                           | `pwa/src/locales/en/planner.json`, `pwa/src/locales/fr/planner.json`  |
 
 ## 1 · Primary Cooking & Detail Parity Flow
 
@@ -85,20 +85,20 @@ flowchart TD
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Loading overlay | `cook.gettingReady` | Getting your kitchen ready... | Préparation de votre cuisine... |
-| View toggle | `cook.viewStepByStep` / `cook.viewAllSteps` | Step by step / All steps | Étape par étape / Toutes les étapes |
-| Amounts toggle | `cook.amountsPlanned` / `cook.amountsOriginal` | Planned / Original | Prévu / D’origine |
-| Unscaled steps notice | `cook.originalAmounts` | Ingredients are adjusted; step amounts remain original. | Les ingrédients sont ajustés ; les quantités des étapes restent d’origine. |
-| Pin guard bar | `cook.quantitiesAvailable` / `cook.refreshQuantities` | Updated quantities are available. / Refresh quantities | Des quantités mises à jour sont disponibles. / Actualiser les quantités |
-| Refresh failure | `cook.quantityRefreshFailed` | Could not confirm updated quantities. Your current quantities and cooking work are kept. | Impossible de confirmer les nouvelles quantités. Vos quantités actuelles et votre travail sont conservés. |
-| Projection error | `cook.scaledAmountsUnavailable` / `cook.showOriginalIngredients` | Scaled amounts could not be confirmed yet. / Show original ingredients | Les quantités ajustées n’ont pas pu être confirmées. / Afficher les ingrédients d’origine |
-| Saved card fallback | `cook.originalCardReadyTitle` | Cook from your saved recipe card | Cuisinez depuis votre fiche enregistrée |
-| No-steps card | `cook.instructionsUnavailable` / `cook.recipeDetails` | Cooking instructions are not available for this recipe. / Recipe details | Les instructions de cuisson de cette recette ne sont pas disponibles. / Détails de la recette |
-| Multi-dish switcher | `cook.dishesCount` / `cook.leaveForNow` | Dishes · {{count}} / Leave for now | Plats · {{count}} / Continuer plus tard |
-| Completion CTA | `cook.cooked` / `cook.checkPreparation` | Cooked / Check preparation | Cuisiné / Vérifier la préparation |
-| Celebration | `cook.supperDoneTitle` / `cook.supperDoneSubtitle` | Supper's done! / Nice work. | Le souper est prêt ! / Beau travail. |
+| State / Control       | Locale key                                                       | English                                                                                  | French                                                                                                    |
+| --------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Loading overlay       | `cook.gettingReady`                                              | Getting your kitchen ready...                                                            | Préparation de votre cuisine...                                                                           |
+| View toggle           | `cook.viewStepByStep` / `cook.viewAllSteps`                      | Step by step / All steps                                                                 | Étape par étape / Toutes les étapes                                                                       |
+| Amounts toggle        | `cook.amountsPlanned` / `cook.amountsOriginal`                   | Planned / Original                                                                       | Prévu / D’origine                                                                                         |
+| Unscaled steps notice | `cook.originalAmounts`                                           | Ingredients are adjusted; step amounts remain original.                                  | Les ingrédients sont ajustés ; les quantités des étapes restent d’origine.                                |
+| Pin guard bar         | `cook.quantitiesAvailable` / `cook.refreshQuantities`            | Updated quantities are available. / Refresh quantities                                   | Des quantités mises à jour sont disponibles. / Actualiser les quantités                                   |
+| Refresh failure       | `cook.quantityRefreshFailed`                                     | Could not confirm updated quantities. Your current quantities and cooking work are kept. | Impossible de confirmer les nouvelles quantités. Vos quantités actuelles et votre travail sont conservés. |
+| Projection error      | `cook.scaledAmountsUnavailable` / `cook.showOriginalIngredients` | Scaled amounts could not be confirmed yet. / Show original ingredients                   | Les quantités ajustées n’ont pas pu être confirmées. / Afficher les ingrédients d’origine                 |
+| Saved card fallback   | `cook.originalCardReadyTitle`                                    | Cook from your saved recipe card                                                         | Cuisinez depuis votre fiche enregistrée                                                                   |
+| No-steps card         | `cook.instructionsUnavailable` / `cook.recipeDetails`            | Cooking instructions are not available for this recipe. / Recipe details                 | Les instructions de cuisson de cette recette ne sont pas disponibles. / Détails de la recette             |
+| Multi-dish switcher   | `cook.dishesCount` / `cook.leaveForNow`                          | Dishes · {{count}} / Leave for now                                                       | Plats · {{count}} / Continuer plus tard                                                                   |
+| Completion CTA        | `cook.cooked` / `cook.checkPreparation`                          | Cooked / Check preparation                                                               | Cuisiné / Vérifier la préparation                                                                         |
+| Celebration           | `cook.supperDoneTitle` / `cook.supperDoneSubtitle`               | Supper's done! / Nice work.                                                              | Le souper est prêt ! / Beau travail.                                                                      |
 
 ## Accessibility & Layout Contract
 

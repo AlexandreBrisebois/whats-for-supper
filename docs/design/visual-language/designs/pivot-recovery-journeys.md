@@ -2,19 +2,19 @@
 
 **Status:** Shipped (Era 3 · Unified compact pivot/recovery sheets & Cookbook Bookmark no-cook cards)
 
-| Role | Code owner |
-| --- | --- |
-| Shared Era 3 sheet shell & meal context | `pwa/src/components/ui/PivotSheetShell.tsx` |
-| Plan B two-step recovery dialog | `pwa/src/components/home/SkipRecoveryDialog.tsx` |
-| Plan B Step 1 (3-up no-cook + cook lane) | `pwa/src/components/home/skip-recovery/SkipRecoveryStepOne.tsx` |
-| Plan B Step 2 (original meal disposition) | `pwa/src/components/home/skip-recovery/SkipRecoveryStepTwo.tsx` |
-| In-sheet conflict, retry & abandon view | `pwa/src/components/home/skip-recovery/SkipRecoveryConflictView.tsx` |
-| Hosting-specific recovery choices | `pwa/src/components/home/skip-recovery/SkipRecoveryHostingChoices.tsx` |
-| Settled no-cook Cookbook Bookmark card | `pwa/src/components/home/command-center/SavedNonCookingPlanCard.tsx` |
-| Unsettled Mystery night companion card | `pwa/src/components/home/TonightPivotCard.tsx` |
-| Shared 4-kind inline SVG vignette | `pwa/src/components/home/NonCookingVignette.tsx` |
-| Planner day pivot sheet | `pwa/src/components/planner/PlanningPivotSheet.tsx` |
-| Other plans / non-cooking day sheet | `pwa/src/components/planner/NonCookingDaySheet.tsx` |
+| Role                                                            | Code owner                                                                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Shared Era 3 sheet shell & meal context                         | `pwa/src/components/ui/PivotSheetShell.tsx`                                                                                          |
+| Plan B two-step recovery dialog                                 | `pwa/src/components/home/SkipRecoveryDialog.tsx`                                                                                     |
+| Plan B Step 1 (3-up no-cook + cook lane)                        | `pwa/src/components/home/skip-recovery/SkipRecoveryStepOne.tsx`                                                                      |
+| Plan B Step 2 (original meal disposition)                       | `pwa/src/components/home/skip-recovery/SkipRecoveryStepTwo.tsx`                                                                      |
+| In-sheet conflict, retry & abandon view                         | `pwa/src/components/home/skip-recovery/SkipRecoveryConflictView.tsx`                                                                 |
+| Hosting-specific recovery choices                               | `pwa/src/components/home/skip-recovery/SkipRecoveryHostingChoices.tsx`                                                               |
+| Settled no-cook Cookbook Bookmark card                          | `pwa/src/components/home/command-center/SavedNonCookingPlanCard.tsx`                                                                 |
+| Unsettled Mystery night companion card                          | `pwa/src/components/home/TonightPivotCard.tsx`                                                                                       |
+| Shared 4-kind inline SVG vignette                               | `pwa/src/components/home/NonCookingVignette.tsx`                                                                                     |
+| Planner day pivot sheet                                         | `pwa/src/components/planner/PlanningPivotSheet.tsx`                                                                                  |
+| Other plans / non-cooking day sheet                             | `pwa/src/components/planner/NonCookingDaySheet.tsx`                                                                                  |
 | EN/FR strings (`home.*`, `planner.*`, `planning.replacement.*`) | `pwa/src/locales/en/home.json`, `pwa/src/locales/fr/home.json`, `pwa/src/locales/en/planner.json`, `pwa/src/locales/fr/planner.json` |
 
 ## 1 · Home Plan B Recovery Flow (Zero Extra Menus)
@@ -92,31 +92,31 @@ stateDiagram-v2
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Plan B eyebrow | `home.recoveryFlow` | Plan B | Plan B |
-| Step progress | `home.stepOf` | Step {{current}} of {{total}} | Étape {{current}} sur {{total}} |
-| Step 1 heading | `home.backupPlanTitle` | What’s the backup plan? | Qu'est-ce qu'on fait à la place ? |
-| No-cook lane | `home.notCookingLane` | Not cooking tonight | Pas de cuisine ce soir |
-| Cook lane | `home.cookSomethingElseLane` | Cook something else | Cuisiner autre chose |
-| Take Out choice | `home.orderingIn` | Take Out | À emporter |
-| Eating out choice | `planner.eatingOut` | Eating out | Manger à l’extérieur |
-| Made plans choice | `home.madePlans` | Made plans | On a des plans |
-| Made plans validation | `planner.nonCookingInvalid` | Enter a message with 1–80 characters. | Entrez un message de 1 à 80 caractères. |
-| Step 2 context eyebrow | `home.originalMeal` | Original meal | Repas initial |
-| Step 2 move action | `planning.replacement.moveDate` | Move to {{date}} | Déplacer au {{date}} |
-| Step 2 next-week action | `home.saveForNextWeek` | Save for Next Week | Garder pour la semaine prochaine |
-| Step 2 remove action | `planning.replacement.removeDate` | Remove from {{date}} | Retirer du {{date}} |
-| Abandon confirm title | `planning.replacement.leaveTitle` | Leave this replacement? | Quitter ce remplacement ? |
-| Keep editing CTA | `planning.replacement.keepEditing` | Keep editing | Continuer |
-| Leave replacement CTA | `planning.replacement.leave` | Leave replacement | Quitter le remplacement |
-| Planner options eyebrow | `planner.choosePathLabel` | Planner options | Options du planificateur |
-| Other plans eyebrow | `planner.noCooking` | Other plans | Autres plans |
-| Mystery night label | `planner.mysteryNight` | Mystery night | Souper mystère |
-| Settled status pill | `home.planSet` | Plan set | Plan prévu |
-| Unsettled status pill | `home.decidingTonight` | Deciding tonight | À décider ce soir |
-| Bookmark edit CTA | `planner.editSupperPlan` | Edit supper plan | Modifier le souper |
-| Empty custom note fallback | `home.noCookingPlanSaved` | No cooking tonight · plan saved | Pas de cuisine ce soir · plan enregistré |
+| State / Control            | Locale key                         | English                               | French                                   |
+| -------------------------- | ---------------------------------- | ------------------------------------- | ---------------------------------------- |
+| Plan B eyebrow             | `home.recoveryFlow`                | Plan B                                | Plan B                                   |
+| Step progress              | `home.stepOf`                      | Step {{current}} of {{total}}         | Étape {{current}} sur {{total}}          |
+| Step 1 heading             | `home.backupPlanTitle`             | What’s the backup plan?               | Qu'est-ce qu'on fait à la place ?        |
+| No-cook lane               | `home.notCookingLane`              | Not cooking tonight                   | Pas de cuisine ce soir                   |
+| Cook lane                  | `home.cookSomethingElseLane`       | Cook something else                   | Cuisiner autre chose                     |
+| Take Out choice            | `home.orderingIn`                  | Take Out                              | À emporter                               |
+| Eating out choice          | `planner.eatingOut`                | Eating out                            | Manger à l’extérieur                     |
+| Made plans choice          | `home.madePlans`                   | Made plans                            | On a des plans                           |
+| Made plans validation      | `planner.nonCookingInvalid`        | Enter a message with 1–80 characters. | Entrez un message de 1 à 80 caractères.  |
+| Step 2 context eyebrow     | `home.originalMeal`                | Original meal                         | Repas initial                            |
+| Step 2 move action         | `planning.replacement.moveDate`    | Move to {{date}}                      | Déplacer au {{date}}                     |
+| Step 2 next-week action    | `home.saveForNextWeek`             | Save for Next Week                    | Garder pour la semaine prochaine         |
+| Step 2 remove action       | `planning.replacement.removeDate`  | Remove from {{date}}                  | Retirer du {{date}}                      |
+| Abandon confirm title      | `planning.replacement.leaveTitle`  | Leave this replacement?               | Quitter ce remplacement ?                |
+| Keep editing CTA           | `planning.replacement.keepEditing` | Keep editing                          | Continuer                                |
+| Leave replacement CTA      | `planning.replacement.leave`       | Leave replacement                     | Quitter le remplacement                  |
+| Planner options eyebrow    | `planner.choosePathLabel`          | Planner options                       | Options du planificateur                 |
+| Other plans eyebrow        | `planner.noCooking`                | Other plans                           | Autres plans                             |
+| Mystery night label        | `planner.mysteryNight`             | Mystery night                         | Souper mystère                           |
+| Settled status pill        | `home.planSet`                     | Plan set                              | Plan prévu                               |
+| Unsettled status pill      | `home.decidingTonight`             | Deciding tonight                      | À décider ce soir                        |
+| Bookmark edit CTA          | `planner.editSupperPlan`           | Edit supper plan                      | Modifier le souper                       |
+| Empty custom note fallback | `home.noCookingPlanSaved`          | No cooking tonight · plan saved       | Pas de cuisine ce soir · plan enregistré |
 
 ## Accessibility & Layout Contract
 

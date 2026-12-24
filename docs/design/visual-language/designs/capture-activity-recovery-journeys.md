@@ -2,14 +2,14 @@
 
 **Status:** Shipped (Era 3 · Priority-ordered Home bar, activity sheet, overnight queue controls & Settings recovery)
 
-| Role | Code owner |
-| --- | --- |
-| Home ambient bar & priority ordering | `pwa/src/components/home/CaptureActivityBar.tsx` |
-| Activity drawer / sheet & actions | `pwa/src/components/home/CaptureActivitySheet.tsx` |
-| Active preparing / indexing rows | `pwa/src/components/home/PreparingCapturesGroup.tsx` |
-| Overnight batch queue & escape hatches | `pwa/src/components/home/QueuedBatchCapturesGroup.tsx` |
-| Shared failed import row & confirmation | `pwa/src/components/captures/FailedCaptureRow.tsx` |
-| Settings failed imports section | `pwa/src/components/profile/FailedCapturesSection.tsx` |
+| Role                                                   | Code owner                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| Home ambient bar & priority ordering                   | `pwa/src/components/home/CaptureActivityBar.tsx`                                       |
+| Activity drawer / sheet & actions                      | `pwa/src/components/home/CaptureActivitySheet.tsx`                                     |
+| Active preparing / indexing rows                       | `pwa/src/components/home/PreparingCapturesGroup.tsx`                                   |
+| Overnight batch queue & escape hatches                 | `pwa/src/components/home/QueuedBatchCapturesGroup.tsx`                                 |
+| Shared failed import row & confirmation                | `pwa/src/components/captures/FailedCaptureRow.tsx`                                     |
+| Settings failed imports section                        | `pwa/src/components/profile/FailedCapturesSection.tsx`                                 |
 | EN/FR strings (`home.captureActivity.*`, `settings.*`) | `pwa/src/locales/en/{home,household}.json`, `pwa/src/locales/fr/{home,household}.json` |
 
 ## 1 · Priority-Ordered Home Bar State Machine
@@ -88,28 +88,28 @@ flowchart LR
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Bar: needs attention | `home.captureActivity.needsAttentionOne` / `needsAttentionMany` | 1 needs attention / {{count}} need attention | 1 recette requiert votre attention / {{count}} recettes requièrent votre attention |
-| Bar: attention + preparing | `home.captureActivity.attentionWithPreparing` | {{attention}} · {{preparing}} preparing | {{attention}} · {{preparing}} en préparation |
-| Bar: single / multi preparing | `home.captureActivity.preparingOne` / `preparingMany` | Preparing {{title}} / Preparing {{count}} recipes | Préparation : {{title}} / Préparation de {{count}} recettes |
-| Bar: breakdown | `home.captureActivity.breakdownActive` | {{preparing}} preparing · {{indexed}} ready | {{preparing}} en préparation · {{indexed}} prête(s) |
-| Bar: finishing / paused | `home.captureActivity.searchableStillEnriching` / `searchableEnrichmentPaused` | Adding finishing touches / Finishing touches paused | Derniers ajustements en cours / Ajustements en pause |
-| Bar: queued overnight | `home.captureActivity.queuedOne` / `queuedMany` | 1 recipe queued / {{count}} recipes queued | 1 recette en file / {{count}} recettes en file |
-| Bar: queued subline | `home.captureActivity.queuedSublineOne` | Usually ready overnight · Tap to inspect | Prête d’ici demain · Touchez pour voir |
-| Bar: queued footer | `home.captureActivity.queuedFooterOne` / `queuedFooterMany` | 1 queued overnight · Usually ready by morning / {{count}} queued overnight · Usually ready by morning | 1 en file · Prête d’ici demain / {{count}} en file · Prêtes d’ici demain |
-| Sheet header | `home.captureActivity.sheetTitle` / `sheetSubtitle` | Adding recipes / In progress, overnight & needing review | Ajout de recettes / En cours, pour demain et à vérifier |
-| Sheet sections | `home.captureActivity.sectionAttention` / `sectionPreparing` / `sectionSearchable` | Needs attention / Preparing / Ready to view | Requiert votre attention / En préparation / Prêtes à consulter |
-| Duplicate review hint | `home.captureActivity.duplicateReviewHint` | Saved · Possible duplicate — tap to review | Enregistrée · Doublon possible — touchez pour vérifier |
-| Retry finishing CTA | `home.captureActivity.retryEnrichment` / `retryingEnrichment` | Retry finishing / Retrying… | Réessayer / Nouvel essai… |
-| Overnight queue heading | `home.captureActivity.sectionQueuedOvernight` | Queued overnight ({{count}}) | En file pour la nuit ({{count}}) |
-| Queue substates | `home.captureActivity.batchSubstateCollecting` / `batchSubstateSubmitted` | Waiting for next batch / Queued for tonight · Ready within 24h | En attente du prochain lot / En cours pour demain · Prête sous 24 h |
-| Queue escape hatches | `home.captureActivity.processNow` / `startOvernightRun` | Prepare now (~2 min) / Start overnight run (up to 24h) | Préparer maintenant (~2 min) / Lancer le traitement (24 h) |
-| Failed row actions | `settings.retry` / `settings.retrying` / `settings.finishRecipeYourself` | Retry / Retry requested / Finish recipe yourself | Réessayer / Nouvel essai demandé / Terminer la recette vous-même |
-| Copy details feedback | `settings.copyDetails` / `settings.detailsCopied` | Copy support details / Details copied | Copier les détails d’assistance / Détails copiés |
-| Inline confirm (re-import) | `settings.dismissCaptureConsequence` / `settings.dismissCapture` | Dismiss this failed re-import notice? Your saved recipe stays in your cookbook. / Dismiss | Ignorer cet avis de réimportation? Votre recette enregistrée reste intacte. / Ignorer |
-| Inline confirm (new import) | `settings.deleteCaptureConsequence` / `settings.deleteCapture` | Delete this failed import and its unfinished files? / Delete | Supprimer cet import échoué et ses fichiers inachevés? / Supprimer |
-| Settings section heading | `settings.failedCaptures` | Failed imports | Imports échoués |
+| State / Control               | Locale key                                                                         | English                                                                                               | French                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Bar: needs attention          | `home.captureActivity.needsAttentionOne` / `needsAttentionMany`                    | 1 needs attention / {{count}} need attention                                                          | 1 recette requiert votre attention / {{count}} recettes requièrent votre attention    |
+| Bar: attention + preparing    | `home.captureActivity.attentionWithPreparing`                                      | {{attention}} · {{preparing}} preparing                                                               | {{attention}} · {{preparing}} en préparation                                          |
+| Bar: single / multi preparing | `home.captureActivity.preparingOne` / `preparingMany`                              | Preparing {{title}} / Preparing {{count}} recipes                                                     | Préparation : {{title}} / Préparation de {{count}} recettes                           |
+| Bar: breakdown                | `home.captureActivity.breakdownActive`                                             | {{preparing}} preparing · {{indexed}} ready                                                           | {{preparing}} en préparation · {{indexed}} prête(s)                                   |
+| Bar: finishing / paused       | `home.captureActivity.searchableStillEnriching` / `searchableEnrichmentPaused`     | Adding finishing touches / Finishing touches paused                                                   | Derniers ajustements en cours / Ajustements en pause                                  |
+| Bar: queued overnight         | `home.captureActivity.queuedOne` / `queuedMany`                                    | 1 recipe queued / {{count}} recipes queued                                                            | 1 recette en file / {{count}} recettes en file                                        |
+| Bar: queued subline           | `home.captureActivity.queuedSublineOne`                                            | Usually ready overnight · Tap to inspect                                                              | Prête d’ici demain · Touchez pour voir                                                |
+| Bar: queued footer            | `home.captureActivity.queuedFooterOne` / `queuedFooterMany`                        | 1 queued overnight · Usually ready by morning / {{count}} queued overnight · Usually ready by morning | 1 en file · Prête d’ici demain / {{count}} en file · Prêtes d’ici demain              |
+| Sheet header                  | `home.captureActivity.sheetTitle` / `sheetSubtitle`                                | Adding recipes / In progress, overnight & needing review                                              | Ajout de recettes / En cours, pour demain et à vérifier                               |
+| Sheet sections                | `home.captureActivity.sectionAttention` / `sectionPreparing` / `sectionSearchable` | Needs attention / Preparing / Ready to view                                                           | Requiert votre attention / En préparation / Prêtes à consulter                        |
+| Duplicate review hint         | `home.captureActivity.duplicateReviewHint`                                         | Saved · Possible duplicate — tap to review                                                            | Enregistrée · Doublon possible — touchez pour vérifier                                |
+| Retry finishing CTA           | `home.captureActivity.retryEnrichment` / `retryingEnrichment`                      | Retry finishing / Retrying…                                                                           | Réessayer / Nouvel essai…                                                             |
+| Overnight queue heading       | `home.captureActivity.sectionQueuedOvernight`                                      | Queued overnight ({{count}})                                                                          | En file pour la nuit ({{count}})                                                      |
+| Queue substates               | `home.captureActivity.batchSubstateCollecting` / `batchSubstateSubmitted`          | Waiting for next batch / Queued for tonight · Ready within 24h                                        | En attente du prochain lot / En cours pour demain · Prête sous 24 h                   |
+| Queue escape hatches          | `home.captureActivity.processNow` / `startOvernightRun`                            | Prepare now (~2 min) / Start overnight run (up to 24h)                                                | Préparer maintenant (~2 min) / Lancer le traitement (24 h)                            |
+| Failed row actions            | `settings.retry` / `settings.retrying` / `settings.finishRecipeYourself`           | Retry / Retry requested / Finish recipe yourself                                                      | Réessayer / Nouvel essai demandé / Terminer la recette vous-même                      |
+| Copy details feedback         | `settings.copyDetails` / `settings.detailsCopied`                                  | Copy support details / Details copied                                                                 | Copier les détails d’assistance / Détails copiés                                      |
+| Inline confirm (re-import)    | `settings.dismissCaptureConsequence` / `settings.dismissCapture`                   | Dismiss this failed re-import notice? Your saved recipe stays in your cookbook. / Dismiss             | Ignorer cet avis de réimportation? Votre recette enregistrée reste intacte. / Ignorer |
+| Inline confirm (new import)   | `settings.deleteCaptureConsequence` / `settings.deleteCapture`                     | Delete this failed import and its unfinished files? / Delete                                          | Supprimer cet import échoué et ses fichiers inachevés? / Supprimer                    |
+| Settings section heading      | `settings.failedCaptures`                                                          | Failed imports                                                                                        | Imports échoués                                                                       |
 
 ## Accessibility & Layout Contract
 

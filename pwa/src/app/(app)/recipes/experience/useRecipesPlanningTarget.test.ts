@@ -341,4 +341,34 @@ describe('useRecipesPlanningTarget', () => {
     await Promise.resolve();
     expect(mocks.loadCalendarSnapshot).not.toHaveBeenCalled();
   });
+
+  it('ignores background projection invalidation while a target submission is in flight and resumes afterward', async () => {
+    const { result } = renderHook(() => useRecipesPlanningTarget(searchParams));
+
+    await waitFor(() => {
+      expect(result.current.visibleTarget).toBeDefined();
+      expect(mocks.invalidationCallback).toBeTypeOf('function');
+    });
+
+    const initialGeneration = result.current.getTargetReadGeneration();
+    const initialReads = mocks.getPlannerSlot.mock.calls.length;
+
+    act(() => {
+      result.current.beginTargetSubmission();
+      mocks.invalidationCallback?.();
+    });
+
+    expect(result.current.getTargetReadGeneration()).toBe(initialGeneration);
+    expect(mocks.getPlannerSlot.mock.calls.length).toBe(initialReads);
+
+    act(() => {
+      result.current.endTargetSubmission();
+      mocks.invalidationCallback?.();
+    });
+
+    expect(result.current.getTargetReadGeneration()).toBeGreaterThan(initialGeneration);
+    await waitFor(() => {
+      expect(mocks.getPlannerSlot.mock.calls.length).toBeGreaterThan(initialReads);
+    });
+  });
 });

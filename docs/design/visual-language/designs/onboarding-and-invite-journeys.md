@@ -2,18 +2,18 @@
 
 **Status:** Shipped (Era 3 · Cold-start passphrase gate, member picker & automatic invite resolver)
 
-| Role | Code owner |
-| --- | --- |
-| Welcome server wrapper & demo prefill | `pwa/src/app/(auth)/welcome/page.tsx` |
-| Passphrase form & error alert | `pwa/src/app/(auth)/welcome/WelcomeForm.tsx` |
-| Demo / Beta context strip wrapper | `pwa/src/components/identity/WelcomeDemoContext.tsx` |
-| Demo / Beta band & native `<dialog>` | `pwa/src/components/identity/DemoExplanation.tsx` |
-| Onboarding member picker & switch mode | `pwa/src/app/(auth)/onboarding/page.tsx` |
-| Invite link automatic resolver | `pwa/src/app/(auth)/invite/page.tsx` |
-| Family selector & add-member drawer | `pwa/src/components/identity/FamilySelector.tsx` |
-| Member list with inline rename & retry | `pwa/src/components/identity/FamilyMemberList.tsx` |
-| Add family member form | `pwa/src/components/identity/AddFamilyMemberForm.tsx` |
-| Reusable member picker listbox | `pwa/src/components/identity/MemberPickerList.tsx` |
+| Role                                                                               | Code owner                                                                                                                                   |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome server wrapper & demo prefill                                              | `pwa/src/app/(auth)/welcome/page.tsx`                                                                                                        |
+| Passphrase form & error alert                                                      | `pwa/src/app/(auth)/welcome/WelcomeForm.tsx`                                                                                                 |
+| Demo / Beta context strip wrapper                                                  | `pwa/src/components/identity/WelcomeDemoContext.tsx`                                                                                         |
+| Demo / Beta band & native `<dialog>`                                               | `pwa/src/components/identity/DemoExplanation.tsx`                                                                                            |
+| Onboarding member picker & switch mode                                             | `pwa/src/app/(auth)/onboarding/page.tsx`                                                                                                     |
+| Invite link automatic resolver                                                     | `pwa/src/app/(auth)/invite/page.tsx`                                                                                                         |
+| Family selector & add-member drawer                                                | `pwa/src/components/identity/FamilySelector.tsx`                                                                                             |
+| Member list with inline rename & retry                                             | `pwa/src/components/identity/FamilyMemberList.tsx`                                                                                           |
+| Add family member form                                                             | `pwa/src/components/identity/AddFamilyMemberForm.tsx`                                                                                        |
+| Reusable member picker listbox                                                     | `pwa/src/components/identity/MemberPickerList.tsx`                                                                                           |
 | EN/FR strings (`auth.*`, `family.*`, `invite.*`, `demoContext.*`, `betaContext.*`) | `pwa/src/locales/en/household.json`, `pwa/src/locales/fr/household.json`, `pwa/src/locales/en/common.json`, `pwa/src/locales/fr/common.json` |
 
 ## 1 · Cold Start via Passphrase (`/welcome` → `/onboarding` → `/home`)
@@ -75,30 +75,30 @@ stateDiagram-v2
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Welcome title | `auth.welcomeTitle` | What's for Supper? | What's for Supper? |
-| Demo prefill helper | `auth.demoPrefilled` | The demo passphrase is filled in for you. Tap Enter to explore. | Le mot de passe de la démo est déjà rempli pour vous. Appuyez sur Entrer pour explorer. |
-| Welcome subtitle | `auth.welcomeSubtitle` | Enter your family's passphrase to continue | Entrez le mot de passe de votre famille pour continuer |
-| Passphrase placeholder | `auth.passphrasePlaceholder` | Family passphrase | Mot de passe de la famille |
-| Incorrect passphrase | `auth.errorIncorrectPassphrase` | Incorrect passphrase. Ask a family member for the right one. | Mot de passe incorrect. Demandez à un membre de votre famille. |
-| Submit CTA / pending | `auth.enter` / `auth.checking` | Enter / Checking... | Entrer / Vérification... |
-| Demo band label | `demoContext.label` | Demo · What to know | Démo · À savoir |
-| Demo dialog CTA | `demoContext.start` | Start exploring | Commencer l’exploration |
-| Onboarding title | `auth.onboardingTitle` | Who are you? | C'est qui ? |
-| Onboarding subtitle | `auth.onboardingSubtitle` | Select your profile to start planning | Choisissez votre profil pour commencer |
-| Switch mode title | `auth.switchMember` | Switch Member | Changer de membre |
-| Switch mode subtitle | `auth.switchMemberSubtitle` | Select a different name to change perspective | Choisissez un autre nom pour changer de perspective |
-| Selected member tag | `family.selected` | you | moi |
-| Add member trigger | `family.addPrompt` | Don't see your name? Add it | Vous ne voyez pas votre nom ? Ajoutez-le |
-| Add member heading | `family.addMember` | Add a family member | Ajouter un membre de la famille |
-| Empty name validation | `family.nameError` | Please enter a name. | Veuillez entrer un nom. |
-| Duplicate name error | `family.nameTakenError` | A family member with this name already exists. | Un membre de la famille porte déjà ce nom. |
-| Roster load error | `family.loadError` | Couldn't load family members. Check your connection and try again. | Impossible de charger les membres. Vérifiez votre connexion et réessayez. |
-| Invite validating | `invite.joiningFamily` | Joining your family... | Connexion à votre famille... |
-| Invite invalid title | `invite.invalidTitle` | Invalid invite link | Lien d'invitation invalide |
-| Invite invalid body | `invite.invalidDescription` | This link may have expired or been tampered with. | Ce lien a peut-être expiré ou été modifié. |
-| Invite recovery link | `invite.goToWelcome` | Go to welcome | Aller à l'accueil |
+| State / Control        | Locale key                      | English                                                            | French                                                                                  |
+| ---------------------- | ------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Welcome title          | `auth.welcomeTitle`             | What's for Supper?                                                 | What's for Supper?                                                                      |
+| Demo prefill helper    | `auth.demoPrefilled`            | The demo passphrase is filled in for you. Tap Enter to explore.    | Le mot de passe de la démo est déjà rempli pour vous. Appuyez sur Entrer pour explorer. |
+| Welcome subtitle       | `auth.welcomeSubtitle`          | Enter your family's passphrase to continue                         | Entrez le mot de passe de votre famille pour continuer                                  |
+| Passphrase placeholder | `auth.passphrasePlaceholder`    | Family passphrase                                                  | Mot de passe de la famille                                                              |
+| Incorrect passphrase   | `auth.errorIncorrectPassphrase` | Incorrect passphrase. Ask a family member for the right one.       | Mot de passe incorrect. Demandez à un membre de votre famille.                          |
+| Submit CTA / pending   | `auth.enter` / `auth.checking`  | Enter / Checking...                                                | Entrer / Vérification...                                                                |
+| Demo band label        | `demoContext.label`             | Demo · What to know                                                | Démo · À savoir                                                                         |
+| Demo dialog CTA        | `demoContext.start`             | Start exploring                                                    | Commencer l’exploration                                                                 |
+| Onboarding title       | `auth.onboardingTitle`          | Who are you?                                                       | C'est qui ?                                                                             |
+| Onboarding subtitle    | `auth.onboardingSubtitle`       | Select your profile to start planning                              | Choisissez votre profil pour commencer                                                  |
+| Switch mode title      | `auth.switchMember`             | Switch Member                                                      | Changer de membre                                                                       |
+| Switch mode subtitle   | `auth.switchMemberSubtitle`     | Select a different name to change perspective                      | Choisissez un autre nom pour changer de perspective                                     |
+| Selected member tag    | `family.selected`               | you                                                                | moi                                                                                     |
+| Add member trigger     | `family.addPrompt`              | Don't see your name? Add it                                        | Vous ne voyez pas votre nom ? Ajoutez-le                                                |
+| Add member heading     | `family.addMember`              | Add a family member                                                | Ajouter un membre de la famille                                                         |
+| Empty name validation  | `family.nameError`              | Please enter a name.                                               | Veuillez entrer un nom.                                                                 |
+| Duplicate name error   | `family.nameTakenError`         | A family member with this name already exists.                     | Un membre de la famille porte déjà ce nom.                                              |
+| Roster load error      | `family.loadError`              | Couldn't load family members. Check your connection and try again. | Impossible de charger les membres. Vérifiez votre connexion et réessayez.               |
+| Invite validating      | `invite.joiningFamily`          | Joining your family...                                             | Connexion à votre famille...                                                            |
+| Invite invalid title   | `invite.invalidTitle`           | Invalid invite link                                                | Lien d'invitation invalide                                                              |
+| Invite invalid body    | `invite.invalidDescription`     | This link may have expired or been tampered with.                  | Ce lien a peut-être expiré ou été modifié.                                              |
+| Invite recovery link   | `invite.goToWelcome`            | Go to welcome                                                      | Aller à l'accueil                                                                       |
 
 ## Accessibility & Layout Contract
 

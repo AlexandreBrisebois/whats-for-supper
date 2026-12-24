@@ -2,19 +2,19 @@
 
 **Status:** Shipped (Era 3 · `+ Add` capture return, profile-saved A–Z / Smart Sort, detail reading/editing & direct occupied-day handoff)
 
-| Role | Code owner |
-| --- | --- |
-| Recipes page & orchestration | `pwa/src/app/(app)/recipes/RecipesExperience.tsx` |
-| Header toolbar, sort toggle, `+ Add` & planning banners | `pwa/src/app/(app)/recipes/experience/RecipesToolbarAndSearch.tsx` |
-| Filters modal (GOTO retained in shortcuts) | `pwa/src/components/recipes/RecipeFiltersSheet.tsx` |
-| Detail sheet shell, overlays & focus trap | `pwa/src/components/recipes/RecipeDetailSheet.tsx` |
-| Detail toolbar (`Cook`, `GOTO`, `Share`, `•••`, `Close`) | `pwa/src/components/recipes/detail/RecipeDetailToolbar.tsx` |
-| Detail hero photo, `Ready in`, `View Original` & regen banner | `pwa/src/components/recipes/detail/RecipeDetailHeroAndHeader.tsx` |
-| Detail sticky planning dock & bordered `Change day` | `pwa/src/components/recipes/detail/RecipePlanningActionsDock.tsx` |
-| Overflow `•••` menu (`Edit`, `Original`, `Reindex`, `Report`, `Bin`) | `pwa/src/components/recipes/ActionGearMenu.tsx` |
-| Day chooser modal & 2-zone row classifier | `pwa/src/components/recipes/PlanningDayChooser.tsx`, `pwa/src/components/recipes/classifyPlanningDay.ts` |
-| Direct occupied-day add-or-replace dialog | `pwa/src/components/recipes/AddOrReplaceSheet.tsx` |
-| EN/FR strings (`recipes.*`) | `pwa/src/locales/en/recipes.json`, `pwa/src/locales/fr/recipes.json` |
+| Role                                                                 | Code owner                                                                                               |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Recipes page & orchestration                                         | `pwa/src/app/(app)/recipes/RecipesExperience.tsx`                                                        |
+| Header toolbar, sort toggle, `+ Add` & planning banners              | `pwa/src/app/(app)/recipes/experience/RecipesToolbarAndSearch.tsx`                                       |
+| Filters modal (GOTO retained in shortcuts)                           | `pwa/src/components/recipes/RecipeFiltersSheet.tsx`                                                      |
+| Detail sheet shell, overlays & focus trap                            | `pwa/src/components/recipes/RecipeDetailSheet.tsx`                                                       |
+| Detail toolbar (`Cook`, `GOTO`, `Share`, `•••`, `Close`)             | `pwa/src/components/recipes/detail/RecipeDetailToolbar.tsx`                                              |
+| Detail hero photo, `Ready in`, `View Original` & regen banner        | `pwa/src/components/recipes/detail/RecipeDetailHeroAndHeader.tsx`                                        |
+| Detail sticky planning dock & bordered `Change day`                  | `pwa/src/components/recipes/detail/RecipePlanningActionsDock.tsx`                                        |
+| Overflow `•••` menu (`Edit`, `Original`, `Reindex`, `Report`, `Bin`) | `pwa/src/components/recipes/ActionGearMenu.tsx`                                                          |
+| Day chooser modal & 2-zone row classifier                            | `pwa/src/components/recipes/PlanningDayChooser.tsx`, `pwa/src/components/recipes/classifyPlanningDay.ts` |
+| Direct occupied-day add-or-replace dialog                            | `pwa/src/components/recipes/AddOrReplaceSheet.tsx`                                                       |
+| EN/FR strings (`recipes.*`)                                          | `pwa/src/locales/en/recipes.json`, `pwa/src/locales/fr/recipes.json`                                     |
 
 ## 1 · Recipes Header, Sort Toggle & `+ Add` Capture Return Loop
 
@@ -67,24 +67,24 @@ flowchart LR
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Planning mode banner | `recipes.choosingForDay` | Choosing for {{day}} | Choisir pour {{day}} |
-| Add recipe header button | `recipes.addRecipe` | Add recipe | Ajouter une recette |
-| Sort A–Z / Smart Sort | `recipes.sortAlphabetical` / `sortSmart` | Sort: A–Z / Smart Sort | Tri : A–Z / Tri intelligent |
-| Filters active ARIA | `recipes.filtersActiveCount` | Filters, {{count}} active | Filtres actifs : {{count}} |
-| GOTO filter chip | `recipes.filterGoto` | GOTO | GOTO |
-| Detail planned dock CTA | `recipes.plannedForDay` | Planned for {{day}} | Prévu pour {{day}} |
-| Detail refresh search item | `recipes.reindex` | Refresh search | Actualiser la recherche |
-| Hero refresh queued banner | `recipes.heroRefreshQueuedTitle` | Hero refresh queued · Updates within 24h | Nouvelle image en file |
-| Day chooser empty cue | `recipes.planCue` / `emptySupper` | Plan / No supper planned | Planifier / Aucun souper prévu |
-| Day chooser occupied cue | `recipes.addOrReplaceCue` | Tap to add as side or replace | Toucher pour ajouter ou remplacer |
-| Day chooser already-in cue | `recipes.alreadyInSupperCue` | Already in this supper · Open in Planner | Déjà dans ce souper · Ouvrir dans le planificateur |
-| Day chooser week read error | `recipes.weekReadFailed` | Could not read this week. Retry before choosing a day. | Impossible de lire cette semaine. Réessayez avant de choisir un jour. |
-| Add-or-replace header | `recipes.addOrReplaceTitle` | Plan {{recipe}} | Planifier {{recipe}} |
-| Currently planned label | `recipes.currentlyPlanned` | Currently planned | Souper prévu |
-| Add / Replace buttons | `recipes.addToDaySupper` / `replaceDaySupper` | Add to the meal / Replace {{day}}'s supper | Ajouter au repas / Remplacer le souper de {{day}} |
-| Back to chooser link | `recipes.chooseAnotherDay` | Choose another day | Choisir un autre jour |
+| State / Control             | Locale key                                    | English                                                | French                                                                |
+| --------------------------- | --------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| Planning mode banner        | `recipes.choosingForDay`                      | Choosing for {{day}}                                   | Choisir pour {{day}}                                                  |
+| Add recipe header button    | `recipes.addRecipe`                           | Add recipe                                             | Ajouter une recette                                                   |
+| Sort A–Z / Smart Sort       | `recipes.sortAlphabetical` / `sortSmart`      | Sort: A–Z / Smart Sort                                 | Tri : A–Z / Tri intelligent                                           |
+| Filters active ARIA         | `recipes.filtersActiveCount`                  | Filters, {{count}} active                              | Filtres actifs : {{count}}                                            |
+| GOTO filter chip            | `recipes.filterGoto`                          | GOTO                                                   | GOTO                                                                  |
+| Detail planned dock CTA     | `recipes.plannedForDay`                       | Planned for {{day}}                                    | Prévu pour {{day}}                                                    |
+| Detail refresh search item  | `recipes.reindex`                             | Refresh search                                         | Actualiser la recherche                                               |
+| Hero refresh queued banner  | `recipes.heroRefreshQueuedTitle`              | Hero refresh queued · Updates within 24h               | Nouvelle image en file                                                |
+| Day chooser empty cue       | `recipes.planCue` / `emptySupper`             | Plan / No supper planned                               | Planifier / Aucun souper prévu                                        |
+| Day chooser occupied cue    | `recipes.addOrReplaceCue`                     | Tap to add as side or replace                          | Toucher pour ajouter ou remplacer                                     |
+| Day chooser already-in cue  | `recipes.alreadyInSupperCue`                  | Already in this supper · Open in Planner               | Déjà dans ce souper · Ouvrir dans le planificateur                    |
+| Day chooser week read error | `recipes.weekReadFailed`                      | Could not read this week. Retry before choosing a day. | Impossible de lire cette semaine. Réessayez avant de choisir un jour. |
+| Add-or-replace header       | `recipes.addOrReplaceTitle`                   | Plan {{recipe}}                                        | Planifier {{recipe}}                                                  |
+| Currently planned label     | `recipes.currentlyPlanned`                    | Currently planned                                      | Souper prévu                                                          |
+| Add / Replace buttons       | `recipes.addToDaySupper` / `replaceDaySupper` | Add to the meal / Replace {{day}}'s supper             | Ajouter au repas / Remplacer le souper de {{day}}                     |
+| Back to chooser link        | `recipes.chooseAnotherDay`                    | Choose another day                                     | Choisir un autre jour                                                 |
 
 ## Accessibility & Layout Contract
 

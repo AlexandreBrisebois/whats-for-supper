@@ -59,26 +59,26 @@ Code-validated flowcharts, state transitions, edge-case/recovery paths, and EN/F
 
 Choose the lightest artifact that makes the decision clear:
 
-| Tier | When to use | Artifact | Lifecycle |
-| :--- | :--- | :--- | :--- |
-| **1. Small tweak** | Copy adjustment, spacing, minor bug fix, existing component reuse | Code + tests only (no design artifact) | Permanent in code/tests |
-| **2. New flow or recovery** | Entry points, decisions, handoffs, async states, failure/recovery paths | Markdown + Mermaid `docs/design/visual-language/designs/<slug>-journeys.md` | Permanent; checked by `task design:check` |
+| Tier                        | When to use                                                                | Artifact                                                                                                                          | Lifecycle                                                                           |
+| :-------------------------- | :------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **1. Small tweak**          | Copy adjustment, spacing, minor bug fix, existing component reuse          | Code + tests only (no design artifact)                                                                                            | Permanent in code/tests                                                             |
+| **2. New flow or recovery** | Entry points, decisions, handoffs, async states, failure/recovery paths    | Markdown + Mermaid `docs/design/visual-language/designs/<slug>-journeys.md`                                                       | Permanent; checked by `task design:check`                                           |
 | **3. Major screen reshape** | New screen anatomy, multi-state sheet layout, or novel interaction grammar | Temporary self-contained HTML prototype in `docs/design/visual-language/designs/<slug>-suite.html` (tagged `Planned / Unshipped`) | Retire/delete once shipped; live PWA + `visual-a11y-contract.ts` own shipped pixels |
-| **4. Visual mood** | Exploring photography warmth, culinary tone, or editorial direction | `generate_image` exploration asset | Reference only; never shipped as UI contract |
+| **4. Visual mood**          | Exploring photography warmth, culinary tone, or editorial direction        | `generate_image` exploration asset                                                                                                | Reference only; never shipped as UI contract                                        |
 
 ## Refined Family Cookbook aesthetic
 
 Food and the household's recipes carry anticipation and belonging. At ordinary mobile text size, let generous photography and a confident **Outfit** recipe title lead on warm cream (`#FDFCF0`, `.cookbook-bg`) and crisp opaque white (`#FFFFFF`) elevated cards (`TonightCardBase`), framed with considered whitespace, coherent rounding, and soft layered depth. Keep supporting **Inter** context calm and readable; do not flatten every surface or make every control compete at equal weight.
 
-| Home element | Era 3 Family Cookbook standard | Preserve |
-| :--- | :--- | :--- |
-| Food image | Generous near-square meal photo (`TonightMenuCard`) and 5:4 pivot crop (`TonightPivotCard`); text/actions grow independently | Subject visibility, responsive reflow, navigation reachability |
-| Recipe title | Main typographic anchor in Outfit (`text-ink-body`), bold weight, comfortable wrapping | Full EN/FR title on stable readable background |
-| Context / duration | Quiet `ink-muted` context (`#6E645B` AA -> `#524A43` AAA); sentence-case `Ready in 30m` pill (`bg-terracotta-50 text-hearth-ink` on white card; `bg-cream text-ink-body` on photo) | Existing localized Ready In wrapper and missing-time behavior |
-| Primary CTA (`Cook`, `Make this tonight`, `Search`) | `bg-hearth-fill text-cream-100` (`#B85542` `4.61:1` AA -> `#7B3829` `8.34:1` AAA); hover `bg-hearth-fill-hover`, pressed `bg-hearth-fill-active` | One dominant action per card, clear label, contrast, focus ring |
-| Secondary CTA (`Change plan`, `Take Out`, `Edit supper plan`) | White surface with `1px` `border-hearth-line` and `text-hearth-ink` (`#A44A37` `5.81:1` AA -> `#7B3829` `8.61:1` AAA), `min-h-12` / `min-h-14` | Visibly enabled actions and generous hit areas |
-| Ingredients disclosure | Left-aligned label and `ChevronDown` with transparent `>= 48 px` touch padding | Explicit expanded state, keyboard focus, local identity reset |
-| Empty / failed image | Modest icon on warm `cream` slot (`bg-cream text-garden-ink`) rather than a heavy gray slab | Honest state, recipe identity, no invented image |
+| Home element                                                  | Era 3 Family Cookbook standard                                                                                                                                                     | Preserve                                                        |
+| :------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| Food image                                                    | Generous near-square meal photo (`TonightMenuCard`) and 5:4 pivot crop (`TonightPivotCard`); text/actions grow independently                                                       | Subject visibility, responsive reflow, navigation reachability  |
+| Recipe title                                                  | Main typographic anchor in Outfit (`text-ink-body`), bold weight, comfortable wrapping                                                                                             | Full EN/FR title on stable readable background                  |
+| Context / duration                                            | Quiet `ink-muted` context (`#6E645B` AA -> `#524A43` AAA); sentence-case `Ready in 30m` pill (`bg-terracotta-50 text-hearth-ink` on white card; `bg-cream text-ink-body` on photo) | Existing localized Ready In wrapper and missing-time behavior   |
+| Primary CTA (`Cook`, `Make this tonight`, `Search`)           | `bg-hearth-fill text-cream-100` (`#B85542` `4.61:1` AA -> `#7B3829` `8.34:1` AAA); hover `bg-hearth-fill-hover`, pressed `bg-hearth-fill-active`                                   | One dominant action per card, clear label, contrast, focus ring |
+| Secondary CTA (`Change plan`, `Take Out`, `Edit supper plan`) | White surface with `1px` `border-hearth-line` and `text-hearth-ink` (`#A44A37` `5.81:1` AA -> `#7B3829` `8.61:1` AAA), `min-h-12` / `min-h-14`                                     | Visibly enabled actions and generous hit areas                  |
+| Ingredients disclosure                                        | Left-aligned label and `ChevronDown` with transparent `>= 48 px` touch padding                                                                                                     | Explicit expanded state, keyboard focus, local identity reset   |
+| Empty / failed image                                          | Modest icon on warm `cream` slot (`bg-cream text-garden-ink`) rather than a heavy gray slab                                                                                        | Honest state, recipe identity, no invented image                |
 
 ## Seven principles for consistent decisions
 
@@ -96,12 +96,12 @@ The complete warm `charcoal` ramp, dual-mode Standard AA / High Contrast AAA `--
 
 ### Garden cooled herb roles in source
 
-| Journey | Garden semantic role (`Standard AA -> High Contrast AAA`) | Source owner |
-| :--- | :--- | :--- |
-| Matches / celebration (`#5 Cooked`) | `bg-garden-fill` / `from-garden-fill to-garden-fill-deep` (`#4E6E52`->`#3D5940` AA; `#324D36`->`#243A27` AAA) + white/cream text and `bg-white border-garden-line text-garden-ink` `Dismiss` | [SuccessCard](../../pwa/src/components/ui/SuccessCard.tsx) |
-| Discovery | `LOVE` preference overlay (`bg-garden-fill/90 text-white`), `Just planned ✓` badge (`bg-sage-50 border-garden-line text-garden-ink`), `Like` button (`text-garden-ink border-garden-line`) | [DiscoveryCard](../../pwa/src/components/discovery/DiscoveryCard.tsx), `pwa/src/app/(app)/discovery/page.tsx` |
-| Planning & non-cooking | `Ask the Family` switch (`bg-garden-fill`), `NonCooking` options (`bg-sage-50 border-garden-line text-garden-ink`), `TonightPivotCard` icon (`bg-cream text-garden-ink`) | [DiscoveryToggleCard](../../pwa/src/components/recipes/DiscoveryToggleCard.tsx), [NonCookingDaySheet](../../pwa/src/components/planner/NonCookingDaySheet.tsx), [TonightPivotCard](../../pwa/src/components/home/TonightPivotCard.tsx) |
-| Groceries & Detail | Checked icons (`text-garden-ink`), aisle progress (`bg-sage-50 text-garden-ink`), recipe-book source links (`text-garden-ink`), `Like` rating ink (`text-garden-ink`) | [GroceryList](../../pwa/src/components/planner/GroceryList.tsx), [RecipeDetailSheet](../../pwa/src/components/recipes/RecipeDetailSheet.tsx) |
+| Journey                             | Garden semantic role (`Standard AA -> High Contrast AAA`)                                                                                                                                    | Source owner                                                                                                                                                                                                                           |
+| :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Matches / celebration (`#5 Cooked`) | `bg-garden-fill` / `from-garden-fill to-garden-fill-deep` (`#4E6E52`->`#3D5940` AA; `#324D36`->`#243A27` AAA) + white/cream text and `bg-white border-garden-line text-garden-ink` `Dismiss` | [SuccessCard](../../pwa/src/components/ui/SuccessCard.tsx)                                                                                                                                                                             |
+| Discovery                           | `LOVE` preference overlay (`bg-garden-fill/90 text-white`), `Just planned ✓` badge (`bg-sage-50 border-garden-line text-garden-ink`), `Like` button (`text-garden-ink border-garden-line`)   | [DiscoveryCard](../../pwa/src/components/discovery/DiscoveryCard.tsx), `pwa/src/app/(app)/discovery/page.tsx`                                                                                                                          |
+| Planning & non-cooking              | `Ask the Family` switch (`bg-garden-fill`), `NonCooking` options (`bg-sage-50 border-garden-line text-garden-ink`), `TonightPivotCard` icon (`bg-cream text-garden-ink`)                     | [DiscoveryToggleCard](../../pwa/src/components/recipes/DiscoveryToggleCard.tsx), [NonCookingDaySheet](../../pwa/src/components/planner/NonCookingDaySheet.tsx), [TonightPivotCard](../../pwa/src/components/home/TonightPivotCard.tsx) |
+| Groceries & Detail                  | Checked icons (`text-garden-ink`), aisle progress (`bg-sage-50 text-garden-ink`), recipe-book source links (`text-garden-ink`), `Like` rating ink (`text-garden-ink`)                        | [GroceryList](../../pwa/src/components/planner/GroceryList.tsx), [RecipeDetailSheet](../../pwa/src/components/recipes/RecipeDetailSheet.tsx)                                                                                           |
 
 ## Protected domain flows & bilingual copy
 
@@ -111,14 +111,14 @@ The complete warm `charcoal` ramp, dual-mode Standard AA / High Contrast AAA `--
 - **Recipes Browse & Detail:** Header `+ Add` (`/capture?returnTo=/recipes`), `A–Z` / `Explore` sort toggle, `RecipeFiltersSheet`, `Stack / List` switcher, `RecycleBinSheet`, Hearth planning banner, and Sunlight hosting banner. `RecipeDetailSheet` protects `Cook` + `GOTO` + `Share` + `•••` + `Close`, last-cooked/cooldown status, `2 / 4 / 6` preview, locked **Rating → Notes → Ask the Family** order, direct `aria-pressed` conflict comparison pills, and bottom `Plan for {{day}}` + bordered `Change day` button flowing `PlanningDayChooser` → `AddOrReplaceSheet`.
 - **Profile & Settings:** `Profile` keeps active member, `Language`, `Contrast` (`ContrastSelection` switch in live source), and per-device `Pass-the-Phone` opt-in. `Settings` currently ships **9 sections** (`Manage family`, auto-saving `Usual portions`, `Quick votes`, `Recipe Assistant / AiReadingSettingsSection`, `Capture pace`, `Recipe search`, `Discovery & cooldown status`, `Failed imports`, and `Preview features`).
 
-| Concept | English | French | Notes |
-| :--- | :--- | :--- | :--- |
-| Cook action | Cook | Cuisiner | Opens Cook's Mode |
-| Change intention | Change plan | Changer le plan | Opens recovery |
-| Search / Suggestions | Search / Suggestions | Recherche / Suggestions | Recipe selection (not a duration filter) |
-| Non-cooking plan | Take Out | À emporter | Records a plan (includes takeout and delivery), not an order |
-| Blank day | Leave this day unplanned | Laisser cette journée sans plan | Separate Planner action |
-| Profile contrast | Contrast · Standard / High contrast | Contraste · Standard / Contraste élevé | Per-member preference; unset falls back to OS `prefers-contrast: more` |
+| Concept              | English                             | French                                 | Notes                                                                  |
+| :------------------- | :---------------------------------- | :------------------------------------- | :--------------------------------------------------------------------- |
+| Cook action          | Cook                                | Cuisiner                               | Opens Cook's Mode                                                      |
+| Change intention     | Change plan                         | Changer le plan                        | Opens recovery                                                         |
+| Search / Suggestions | Search / Suggestions                | Recherche / Suggestions                | Recipe selection (not a duration filter)                               |
+| Non-cooking plan     | Take Out                            | À emporter                             | Records a plan (includes takeout and delivery), not an order           |
+| Blank day            | Leave this day unplanned            | Laisser cette journée sans plan        | Separate Planner action                                                |
+| Profile contrast     | Contrast · Standard / High contrast | Contraste · Standard / Contraste élevé | Per-member preference; unset falls back to OS `prefers-contrast: more` |
 
 ## Mobile review & automated verification
 
@@ -130,16 +130,16 @@ Before shipping UI work, verify both EN and FR across `320 px` narrow phone (`20
 
 ## Canonical code & contract owners
 
-| Owner | Responsibility |
-| :--- | :--- |
-| [globals.css](../../pwa/src/app/globals.css) | Authoritative Era 3 colors, warm charcoal ramp, dual-mode `--role-*` semantic variables, `.cookbook-bg`, `.glass*`, High Contrast `.glass-nav` |
-| [Root layout](../../pwa/src/app/layout.tsx) & [ContrastProvider](../../pwa/src/components/common/ContrastProvider.tsx) | Outfit / Inter font loading, `beforeInteractive` `data-contrast` init, member/OS contrast resolution |
-| [button.tsx](../../pwa/src/components/ui/button.tsx) | Shared Era 3 `<Button>` (`primary`, `secondary`, `ghost`, `danger`, `focus-visible:outline-ink-body`) |
-| [SolarLoader.tsx](../../pwa/src/components/ui/SolarLoader.tsx) & [ui/index.ts](../../pwa/src/components/ui/index.ts) | `CookbookLoader` primitive and `SolarLoader` compatibility alias |
-| [tokens.test.ts](../../pwa/src/test/tokens.test.ts) & [button.test.tsx](../../pwa/src/components/ui/button.test.tsx) | Monotonic warm neutral luminance, brand parity, Standard AA & High Contrast AAA floors, semantic key parity, and `<Button>` contract |
-| [visual-contract.test.ts](../../pwa/src/test/visual-contract.test.ts) | Static palette, tonal ochre, sage, micro-type, and zero-entry `LEGACY_ERA_ALLOWLIST` ratchet |
-| [visual-a11y-contract.ts](../../pwa/e2e/visual-a11y-contract.ts) | Computed composite contrast (`contrastLevel: 'aa' \| 'aaa'`), `>= 48 px` target geometry, and `320 px`/200% reflow helper |
-| `pwa/src/locales/{en,fr}/*.json` (`common`, `home`, `planner`, `recipes`, `capture`, `grocery`, `household`, `hosting-host`, `hosting-guest`, `demo-reset`) | Localized domain string catalogs verified by [locale-integrity.test.ts](../../pwa/src/locales/locale-integrity.test.ts) |
+| Owner                                                                                                                                                                                                                                                | Responsibility                                                                                                                                      |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [globals.css](../../pwa/src/app/globals.css)                                                                                                                                                                                                         | Authoritative Era 3 colors, warm charcoal ramp, dual-mode `--role-*` semantic variables, `.cookbook-bg`, `.glass*`, High Contrast `.glass-nav`      |
+| [Root layout](../../pwa/src/app/layout.tsx) & [ContrastProvider](../../pwa/src/components/common/ContrastProvider.tsx)                                                                                                                               | Outfit / Inter font loading, `beforeInteractive` `data-contrast` init, member/OS contrast resolution                                                |
+| [button.tsx](../../pwa/src/components/ui/button.tsx)                                                                                                                                                                                                 | Shared Era 3 `<Button>` (`primary`, `secondary`, `ghost`, `danger`, `focus-visible:outline-ink-body`)                                               |
+| [SolarLoader.tsx](../../pwa/src/components/ui/SolarLoader.tsx) & [ui/index.ts](../../pwa/src/components/ui/index.ts)                                                                                                                                 | `CookbookLoader` primitive and `SolarLoader` compatibility alias                                                                                    |
+| [tokens.test.ts](../../pwa/src/test/tokens.test.ts) & [button.test.tsx](../../pwa/src/components/ui/button.test.tsx)                                                                                                                                 | Monotonic warm neutral luminance, brand parity, Standard AA & High Contrast AAA floors, semantic key parity, and `<Button>` contract                |
+| [visual-contract.test.ts](../../pwa/src/test/visual-contract.test.ts)                                                                                                                                                                                | Static palette, tonal ochre, sage, micro-type, and zero-entry `LEGACY_ERA_ALLOWLIST` ratchet                                                        |
+| [visual-a11y-contract.ts](../../pwa/e2e/visual-a11y-contract.ts)                                                                                                                                                                                     | Computed composite contrast (`contrastLevel: 'aa' \| 'aaa'`), `>= 48 px` target geometry, and `320 px`/200% reflow helper                           |
+| `pwa/src/locales/{en,fr}/*.json` (`common`, `home`, `planner`, `recipes`, `capture`, `grocery`, `household`, `hosting-host`, `hosting-guest`, `demo-reset`)                                                                                          | Localized domain string catalogs verified by [locale-integrity.test.ts](../../pwa/src/locales/locale-integrity.test.ts)                             |
 | [check_designs.py](../../scripts/design/check_designs.py), [copy-rules.json](../../scripts/design/copy-rules.json), [check_stale_boards.py](../../scripts/design/check_stale_boards.py), [board-owners.json](../../scripts/design/board-owners.json) | Design HTML token/floor/48px/copy guard, Mermaid linter, stray-SVG rejection (`task design:check`), and board staleness check (`task design:stale`) |
 
 ## Official grounding

@@ -2,14 +2,14 @@
 
 **Status:** Shipped (Era 3 · Per-device opt-in, privacy curtain, locked kid turn & calm welcome-back dock)
 
-| Role | Code owner |
-| --- | --- |
-| Per-device Settings opt-in & "How it works" flyout | `pwa/src/components/profile/PassThePhoneSettingsSection.tsx` |
-| Member chooser trigger & full-screen privacy curtain | `pwa/src/components/discovery/PassThePhone.tsx` |
-| Handoff lock state & pending-vote settling gate | `pwa/src/app/(app)/discovery/_components/useDiscoveryHandoff.ts`, `pwa/src/lib/discovery/passThePhone.ts` |
-| Locked-turn bottom dock & exit confirmation modal | `pwa/src/components/common/NavigationHandoffDock.tsx` |
-| Converged handoff return & error handling | `pwa/src/app/(app)/discovery/_components/DiscoveryConvergedView.tsx` |
-| Scoped guest-link handoff & borrowed-turn dock | `pwa/src/components/hosting/HostingPassThePhone.tsx` |
+| Role                                                                  | Code owner                                                                                                                               |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Per-device Settings opt-in & "How it works" flyout                    | `pwa/src/components/profile/PassThePhoneSettingsSection.tsx`                                                                             |
+| Member chooser trigger & full-screen privacy curtain                  | `pwa/src/components/discovery/PassThePhone.tsx`                                                                                          |
+| Handoff lock state & pending-vote settling gate                       | `pwa/src/app/(app)/discovery/_components/useDiscoveryHandoff.ts`, `pwa/src/lib/discovery/passThePhone.ts`                                |
+| Locked-turn bottom dock & exit confirmation modal                     | `pwa/src/components/common/NavigationHandoffDock.tsx`                                                                                    |
+| Converged handoff return & error handling                             | `pwa/src/app/(app)/discovery/_components/DiscoveryConvergedView.tsx`                                                                     |
+| Scoped guest-link handoff & borrowed-turn dock                        | `pwa/src/components/hosting/HostingPassThePhone.tsx`                                                                                     |
 | EN/FR strings (`settings.passThePhone.*`, `discovery.passThePhone.*`) | `pwa/src/locales/en/household.json`, `pwa/src/locales/fr/household.json`, `pwa/src/locales/en/home.json`, `pwa/src/locales/fr/home.json` |
 
 ## 1 · Per-Device Opt-In, Privacy Curtain & Locked Discovery Turn
@@ -83,22 +83,22 @@ stateDiagram-v2
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Settings card title & subtitle | `settings.passThePhone.title` / `subtitle` | Pass the phone / Vote together on this device | Passer le téléphone / Votez ensemble sur cet appareil |
-| Settings disclosure toggle | `settings.passThePhone.howItWorks` / `hideDetails` | How it works / Hide details | Comment ça marche / Masquer les détails |
-| Settings lead & device scope | `settings.passThePhone.howItWorksLead` / `deviceScopeNote` | Let the kids help pick supper from your phone. / Only turns on for this device. | Laissez les enfants aider à choisir le souper depuis votre téléphone. / Activé uniquement sur cet appareil. |
-| Single-member hint | `settings.passThePhone.singleMemberHint` | Add another family member in Settings to use this. | Ajoutez un autre membre de la famille dans les paramètres pour l’utiliser. |
-| Trigger & chooser aria label | `discovery.passThePhone.trigger` / `chooseMemberLabel` | Pass the phone / Choose who votes next | Passer le téléphone / Choisir qui vote ensuite |
-| Curtain heading & confirm | `discovery.passThePhone.curtainHeading` / `curtainConfirm` | Hand the phone to {{name}} / Let's go, {{name}}! | Passez le téléphone à {{name}} / C'est parti, {{name}} ! |
-| Curtain busy & cancel | `discovery.passThePhone.curtainBusy` / `curtainCancel` | Getting {{name}}'s cards ready… / Cancel | Préparation des cartes de {{name}}… / Annuler |
-| Switch error & active guard | `discovery.passThePhone.switchError` / `stillSelected` | Couldn't switch to {{name}} just now. / {{name}} is still selected. | Impossible de passer à {{name}} pour le moment. / {{name}} est toujours sélectionné. |
-| Dock turn & return | `discovery.passThePhone.dockTurn` / `dockReturn` | {{name}}'s turn / ← Back to {{name}} | Tour de {{name}} / ← Retour à {{name}} |
-| Early exit modal | `discovery.passThePhone.exitConfirmTitle` / `exitConfirmBody` | Return to {{name}}? / {{name}}'s votes so far are saved. | Revenir à {{name}} ? / Les votes de {{name}} jusqu'ici sont enregistrés. |
-| Early exit buttons | `discovery.passThePhone.exitConfirmAction` / `exitKeepVoting` | Back to {{name}} / Keep voting | Retour à {{name}} / Continuer à voter |
-| Kid wrap-up celebration | `discovery.passThePhone.kidWrapUpTitle` | Nice picks, {{name}}! | Bons choix, {{name}} ! |
-| Converged locked-turn CTA | `discovery.passThePhone.convergedReturnAction` | Back to {{name}} & see matches | Retour à {{name}} et voir les choix |
-| Welcome-back toast | `discovery.passThePhone.welcomeBackToast` | Welcome back, {{origin}} — {{participant}}'s votes are saved. | Bon retour, {{origin}} — les votes de {{participant}} sont enregistrés. |
+| State / Control                | Locale key                                                    | English                                                                         | French                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Settings card title & subtitle | `settings.passThePhone.title` / `subtitle`                    | Pass the phone / Vote together on this device                                   | Passer le téléphone / Votez ensemble sur cet appareil                                                       |
+| Settings disclosure toggle     | `settings.passThePhone.howItWorks` / `hideDetails`            | How it works / Hide details                                                     | Comment ça marche / Masquer les détails                                                                     |
+| Settings lead & device scope   | `settings.passThePhone.howItWorksLead` / `deviceScopeNote`    | Let the kids help pick supper from your phone. / Only turns on for this device. | Laissez les enfants aider à choisir le souper depuis votre téléphone. / Activé uniquement sur cet appareil. |
+| Single-member hint             | `settings.passThePhone.singleMemberHint`                      | Add another family member in Settings to use this.                              | Ajoutez un autre membre de la famille dans les paramètres pour l’utiliser.                                  |
+| Trigger & chooser aria label   | `discovery.passThePhone.trigger` / `chooseMemberLabel`        | Pass the phone / Choose who votes next                                          | Passer le téléphone / Choisir qui vote ensuite                                                              |
+| Curtain heading & confirm      | `discovery.passThePhone.curtainHeading` / `curtainConfirm`    | Hand the phone to {{name}} / Let's go, {{name}}!                                | Passez le téléphone à {{name}} / C'est parti, {{name}} !                                                    |
+| Curtain busy & cancel          | `discovery.passThePhone.curtainBusy` / `curtainCancel`        | Getting {{name}}'s cards ready… / Cancel                                        | Préparation des cartes de {{name}}… / Annuler                                                               |
+| Switch error & active guard    | `discovery.passThePhone.switchError` / `stillSelected`        | Couldn't switch to {{name}} just now. / {{name}} is still selected.             | Impossible de passer à {{name}} pour le moment. / {{name}} est toujours sélectionné.                        |
+| Dock turn & return             | `discovery.passThePhone.dockTurn` / `dockReturn`              | {{name}}'s turn / ← Back to {{name}}                                            | Tour de {{name}} / ← Retour à {{name}}                                                                      |
+| Early exit modal               | `discovery.passThePhone.exitConfirmTitle` / `exitConfirmBody` | Return to {{name}}? / {{name}}'s votes so far are saved.                        | Revenir à {{name}} ? / Les votes de {{name}} jusqu'ici sont enregistrés.                                    |
+| Early exit buttons             | `discovery.passThePhone.exitConfirmAction` / `exitKeepVoting` | Back to {{name}} / Keep voting                                                  | Retour à {{name}} / Continuer à voter                                                                       |
+| Kid wrap-up celebration        | `discovery.passThePhone.kidWrapUpTitle`                       | Nice picks, {{name}}!                                                           | Bons choix, {{name}} !                                                                                      |
+| Converged locked-turn CTA      | `discovery.passThePhone.convergedReturnAction`                | Back to {{name}} & see matches                                                  | Retour à {{name}} et voir les choix                                                                         |
+| Welcome-back toast             | `discovery.passThePhone.welcomeBackToast`                     | Welcome back, {{origin}} — {{participant}}'s votes are saved.                   | Bon retour, {{origin}} — les votes de {{participant}} sont enregistrés.                                     |
 
 ## Accessibility & Layout Contract
 

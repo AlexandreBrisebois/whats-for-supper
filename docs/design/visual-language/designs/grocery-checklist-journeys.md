@@ -2,19 +2,19 @@
 
 **Status:** Shipped (Era 3 · Aisle checklist, recipe sources, extras composer & household aisle ordering)
 
-| Role | Code owner |
-| --- | --- |
-| Main checklist container & week/store wiring | `pwa/src/components/planner/GroceryList.tsx` |
-| Header, aisle-order trigger, portions banners & empty state | `pwa/src/components/planner/grocery-list/GroceryListHeader.tsx` |
-| Collapsible aisle card, progress ring & row sorting | `pwa/src/components/planner/grocery-list/GroceryAisleSection.tsx` |
-| Recipe row checkbox, subtotals, errors & sources toggle | `pwa/src/components/planner/grocery-list/GroceryRecipeRow.tsx` |
-| Recipe sources disclosure & original-amounts links | `pwa/src/components/planner/grocery-list/RecipeSourcesRegion.tsx` |
-| Household extra row (edit, check, past read-only) | `pwa/src/components/planner/grocery-list/GroceryExtraRow.tsx` |
-| Bottom composer with autocomplete & idempotent retry | `pwa/src/components/planner/grocery-list/GroceryExtraComposer.tsx` |
-| Section reclassification & conflict pill picker | `pwa/src/components/planner/grocery-list/SectionPicker.tsx` |
-| Meals without listed ingredients notice | `pwa/src/components/planner/grocery-list/UnlistedMealIngredientsNotice.tsx` |
-| Household aisle order dialog & slide-reorder drag | `pwa/src/components/planner/grocery-list/AisleOrderSheet.tsx` |
-| EN/FR strings (`grocery.*`, `portions.*`) | `pwa/src/locales/en/grocery.json`, `pwa/src/locales/fr/grocery.json`, `pwa/src/locales/en/planner.json`, `pwa/src/locales/fr/planner.json` |
+| Role                                                        | Code owner                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Main checklist container & week/store wiring                | `pwa/src/components/planner/GroceryList.tsx`                                                                                               |
+| Header, aisle-order trigger, portions banners & empty state | `pwa/src/components/planner/grocery-list/GroceryListHeader.tsx`                                                                            |
+| Collapsible aisle card, progress ring & row sorting         | `pwa/src/components/planner/grocery-list/GroceryAisleSection.tsx`                                                                          |
+| Recipe row checkbox, subtotals, errors & sources toggle     | `pwa/src/components/planner/grocery-list/GroceryRecipeRow.tsx`                                                                             |
+| Recipe sources disclosure & original-amounts links          | `pwa/src/components/planner/grocery-list/RecipeSourcesRegion.tsx`                                                                          |
+| Household extra row (edit, check, past read-only)           | `pwa/src/components/planner/grocery-list/GroceryExtraRow.tsx`                                                                              |
+| Bottom composer with autocomplete & idempotent retry        | `pwa/src/components/planner/grocery-list/GroceryExtraComposer.tsx`                                                                         |
+| Section reclassification & conflict pill picker             | `pwa/src/components/planner/grocery-list/SectionPicker.tsx`                                                                                |
+| Meals without listed ingredients notice                     | `pwa/src/components/planner/grocery-list/UnlistedMealIngredientsNotice.tsx`                                                                |
+| Household aisle order dialog & slide-reorder drag           | `pwa/src/components/planner/grocery-list/AisleOrderSheet.tsx`                                                                              |
+| EN/FR strings (`grocery.*`, `portions.*`)                   | `pwa/src/locales/en/grocery.json`, `pwa/src/locales/fr/grocery.json`, `pwa/src/locales/en/planner.json`, `pwa/src/locales/fr/planner.json` |
 
 ## 1 · Core Shopping Loop & Row Sorting
 
@@ -99,24 +99,24 @@ flowchart TD
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Header title | `grocery.checklist` | Grocery Checklist | Liste de Courses |
-| Aisle order trigger ARIA | `grocery.aisleOrder.triggerAria` | Store aisle order | Ordre des rayons |
-| Aisle order subtitle | `grocery.aisleOrder.subtitle` | Applies for the whole household | S’applique à tout le foyer |
-| Aisle drag instructions | `grocery.aisleOrder.dragInstructions` | Hold to drag {{aisle}}, or use the Up and Down arrow keys to reorder. | Maintenir pour déplacer {{aisle}}, ou utiliser les flèches Haut et Bas. |
-| Aisle status saving / saved | `grocery.aisleOrder.saving` / `saved` | Saving order… / Saved | Enregistrement… / Enregistré |
-| Aisle save error | `grocery.aisleOrder.saveError` | Couldn't save order. Reverted. | Impossible d’enregistrer. Rétabli. |
-| Aisle reset / done | `grocery.aisleOrder.reset` / `done` | Reset to default / Done | Réinitialiser / Terminé |
-| Empty state (normal) | `grocery.emptyTitle` | Your list is empty | Votre liste vous attend |
-| Empty state (pending week) | `grocery.pendingEmptyTitle` | Your menu isn’t saved yet | Votre menu n’est pas encore enregistré |
-| Section conflict prompt | `grocery.categoryConflict` | Different saved sections apply. Choose one for this food. | Plusieurs rayons sont enregistrés. Choisissez-en un pour cet aliment. |
-| Toggle save / qty error | `grocery.toggleSaveError` / `quantityUpdatedRetry` | Couldn't save · Tap to retry / Updated · Tap to check | Échec de l’enregistrement · Touchez pour réessayer / Quantité modifiée · Touchez pour cocher |
-| Composer placeholder | `grocery.extraPlaceholder` | Add milk, coffee, foil… | Ajouter lait, café, papier… |
-| Composer failure | `grocery.addExtraError` | Could not add this extra. Your text is still here; try again. | Impossible d’ajouter cet extra. Votre texte est conservé; réessayez. |
-| Past-week extra status | `grocery.bought` / `notBought` | Bought / Not bought | Acheté / Non acheté |
-| Portions updating / failed | `portions.updating` / `refreshFailed` | Updating your shopping list… / Portions saved. Shopping list needs updating. | Mise à jour de votre liste de courses… / Portions enregistrées. La liste de courses doit être mise à jour. |
-| Unlisted meal notice | `grocery.unlistedMeals.oneTitle` | 1 planned meal has no ingredients listed yet | 1 repas prévu n’a pas encore d’ingrédients |
+| State / Control             | Locale key                                         | English                                                                      | French                                                                                                     |
+| --------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Header title                | `grocery.checklist`                                | Grocery Checklist                                                            | Liste de Courses                                                                                           |
+| Aisle order trigger ARIA    | `grocery.aisleOrder.triggerAria`                   | Store aisle order                                                            | Ordre des rayons                                                                                           |
+| Aisle order subtitle        | `grocery.aisleOrder.subtitle`                      | Applies for the whole household                                              | S’applique à tout le foyer                                                                                 |
+| Aisle drag instructions     | `grocery.aisleOrder.dragInstructions`              | Hold to drag {{aisle}}, or use the Up and Down arrow keys to reorder.        | Maintenir pour déplacer {{aisle}}, ou utiliser les flèches Haut et Bas.                                    |
+| Aisle status saving / saved | `grocery.aisleOrder.saving` / `saved`              | Saving order… / Saved                                                        | Enregistrement… / Enregistré                                                                               |
+| Aisle save error            | `grocery.aisleOrder.saveError`                     | Couldn't save order. Reverted.                                               | Impossible d’enregistrer. Rétabli.                                                                         |
+| Aisle reset / done          | `grocery.aisleOrder.reset` / `done`                | Reset to default / Done                                                      | Réinitialiser / Terminé                                                                                    |
+| Empty state (normal)        | `grocery.emptyTitle`                               | Your list is empty                                                           | Votre liste vous attend                                                                                    |
+| Empty state (pending week)  | `grocery.pendingEmptyTitle`                        | Your menu isn’t saved yet                                                    | Votre menu n’est pas encore enregistré                                                                     |
+| Section conflict prompt     | `grocery.categoryConflict`                         | Different saved sections apply. Choose one for this food.                    | Plusieurs rayons sont enregistrés. Choisissez-en un pour cet aliment.                                      |
+| Toggle save / qty error     | `grocery.toggleSaveError` / `quantityUpdatedRetry` | Couldn't save · Tap to retry / Updated · Tap to check                        | Échec de l’enregistrement · Touchez pour réessayer / Quantité modifiée · Touchez pour cocher               |
+| Composer placeholder        | `grocery.extraPlaceholder`                         | Add milk, coffee, foil…                                                      | Ajouter lait, café, papier…                                                                                |
+| Composer failure            | `grocery.addExtraError`                            | Could not add this extra. Your text is still here; try again.                | Impossible d’ajouter cet extra. Votre texte est conservé; réessayez.                                       |
+| Past-week extra status      | `grocery.bought` / `notBought`                     | Bought / Not bought                                                          | Acheté / Non acheté                                                                                        |
+| Portions updating / failed  | `portions.updating` / `refreshFailed`              | Updating your shopping list… / Portions saved. Shopping list needs updating. | Mise à jour de votre liste de courses… / Portions enregistrées. La liste de courses doit être mise à jour. |
+| Unlisted meal notice        | `grocery.unlistedMeals.oneTitle`                   | 1 planned meal has no ingredients listed yet                                 | 1 repas prévu n’a pas encore d’ingrédients                                                                 |
 
 ## Accessibility & Layout Contract
 

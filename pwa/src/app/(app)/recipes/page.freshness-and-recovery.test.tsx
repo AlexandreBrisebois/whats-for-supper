@@ -692,6 +692,54 @@ describe('RecipesPage', () => {
       );
       expect(mocks.assignRecipeToDay).toHaveBeenCalledTimes(1);
     });
+
+    it('does not abort an in-flight planner assignment when a background schedule update arrives during the slot check', async () => {
+      mocks.setSearchParams(open + '&addToDay=0&weekOffset=0&referenceWeekStartDate=2026-05-04');
+      await act(async () => {
+        render(<UnifiedRecipesPage />);
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('action-add-to-day')).toHaveTextContent('May 4')
+      );
+      expect(screen.getByTestId('action-add-to-day')).toBeEnabled();
+
+      let releaseSlotCheck!: (value: any) => void;
+      mocks.getSchedule.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseSlotCheck = resolve;
+          })
+      );
+
+      fireEvent.click(screen.getByTestId('action-add-to-day'));
+      await waitFor(() => expect(releaseSlotCheck).toBeTypeOf('function'));
+
+      await act(async () => {
+        useWeekStore.setState({
+          ingredientProjectionUpdate: { weekStartDate: '2026-05-04', sequence: 1 },
+          schedule: { ...base },
+        });
+      });
+
+      await act(async () => {
+        releaseSlotCheck(base);
+      });
+
+      await waitFor(() =>
+        expect(mocks.assignRecipeToDay).toHaveBeenCalledWith(
+          0,
+          0,
+          expect.anything(),
+          '2026-05-04',
+          true
+        )
+      );
+      await waitFor(() =>
+        expect(mocks.push).toHaveBeenCalledWith(
+          '/planner?success=1&dayIndex=0&weekOffset=0&referenceWeekStartDate=2026-05-04'
+        )
+      );
+    });
   });
 
   describe('search toolbar layout and dynamic fill-the-gap placeholder', () => {

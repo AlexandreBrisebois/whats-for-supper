@@ -92,6 +92,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
 
   const [targetReadAttempt, setTargetReadAttempt] = useState(0);
   const targetReadGeneration = useRef(0);
+  const targetSubmissionInFlight = useRef(0);
   const [showDayChooser, setShowDayChooser] = useState<string | null>(null);
 
   const chosenTarget =
@@ -119,6 +120,12 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
   const isCurrentDetailContext = useCallback((key: string) => detailContextRef.current === key, []);
   const getTargetReadGeneration = useCallback(() => targetReadGeneration.current, []);
   const bumpTargetReadGeneration = useCallback(() => ++targetReadGeneration.current, []);
+  const beginTargetSubmission = useCallback(() => {
+    targetSubmissionInFlight.current += 1;
+  }, []);
+  const endTargetSubmission = useCallback(() => {
+    targetSubmissionInFlight.current = Math.max(0, targetSubmissionInFlight.current - 1);
+  }, []);
 
   const assignmentNeedsCheck = uncertainAssignment?.key === detailTargetKey;
   const automaticTarget = !chosenTarget && !hasPlanningTarget;
@@ -157,12 +164,17 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     setTargetReadAttempt((attempt) => attempt + 1);
   }, [detailTargetKey, setTargetRead, setTargetReadAttempt]);
 
+  const handleBackgroundInvalidation = useCallback(() => {
+    if (targetSubmissionInFlight.current > 0) return;
+    refreshDetailTarget();
+  }, [refreshDetailTarget]);
+
   useEffect(() => {
     if (!detailRecipeId || originalSourceReview || assignmentNeedsCheck || !visibleTargetDate)
       return;
     return subscribeIngredientProjectionInvalidation(
       !automaticTarget ? { context: 'proposed', supperDate: visibleTargetDate } : undefined,
-      refreshDetailTarget
+      handleBackgroundInvalidation
     );
   }, [
     detailRecipeId,
@@ -170,7 +182,7 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     assignmentNeedsCheck,
     automaticTarget,
     visibleTargetDate,
-    refreshDetailTarget,
+    handleBackgroundInvalidation,
   ]);
 
   const automaticAnchor =
@@ -301,6 +313,8 @@ export function useRecipesPlanningTarget(searchParams: Pick<URLSearchParams, 'ge
     isCurrentDetailContext,
     getTargetReadGeneration,
     bumpTargetReadGeneration,
+    beginTargetSubmission,
+    endTargetSubmission,
     assignmentNeedsCheck,
     automaticTarget,
     visibleTarget,

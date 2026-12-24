@@ -2,14 +2,14 @@
 
 **Status:** Shipped (Era 3 · Zero-repetition expanded dish editor & date-scoped add-dish flow)
 
-| Role | Code owner |
-| --- | --- |
-| Day card shell, Today label & temporal state | `pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx` |
-| Collapsed headline, hosting, non-cooking & empty bodies | `pwa/src/app/(app)/planner/_components/PlannerDayMealBody.tsx` |
-| Expanded dish drawer, reorder & add-dish footer | `pwa/src/app/(app)/planner/_components/PlannerDayDishDrawer.tsx` |
-| Dish pointer & keyboard reorder hook | `pwa/src/app/(app)/planner/_components/useDishOrderDrag.ts` |
-| Day-level keyboard slot move hook | `pwa/src/app/(app)/planner/_components/usePlannerDaySlotMove.ts` |
-| EN/FR strings (`planner.*`, `cook.preparedOn`) | `pwa/src/locales/en/planner.json`, `pwa/src/locales/fr/planner.json` |
+| Role                                                    | Code owner                                                           |
+| ------------------------------------------------------- | -------------------------------------------------------------------- |
+| Day card shell, Today label & temporal state            | `pwa/src/app/(app)/planner/_components/PlannerDayCard.tsx`           |
+| Collapsed headline, hosting, non-cooking & empty bodies | `pwa/src/app/(app)/planner/_components/PlannerDayMealBody.tsx`       |
+| Expanded dish drawer, reorder & add-dish footer         | `pwa/src/app/(app)/planner/_components/PlannerDayDishDrawer.tsx`     |
+| Dish pointer & keyboard reorder hook                    | `pwa/src/app/(app)/planner/_components/useDishOrderDrag.ts`          |
+| Day-level keyboard slot move hook                       | `pwa/src/app/(app)/planner/_components/usePlannerDaySlotMove.ts`     |
+| EN/FR strings (`planner.*`, `cook.preparedOn`)          | `pwa/src/locales/en/planner.json`, `pwa/src/locales/fr/planner.json` |
 
 ## 1 · Collapsed Headline Card vs. Expanded Dish Editor
 
@@ -62,22 +62,22 @@ flowchart TD
 
 ## Verified EN/FR Copy & Edge-Case Table
 
-| State / Control | Locale key | English | French |
-| --- | --- | --- | --- |
-| Today divider | `planner.today` | Today | Aujourd’hui |
-| Empty slot CTA | `planner.planSupper` | Plan supper | Planifier le souper |
-| Collapsed disclosure | `planner.withDishes` | with {{dishes}} | avec {{dishes}} |
-| Expanded top bar | `planner.dishesHide` | {{count}} dishes · Hide | {{count}} plats · Masquer |
-| Add dish footer & pivot row | `planner.addDish` | Add a dish | Ajouter un plat |
-| Pivot row subtitle | `planner.addDishSubtitle` | Add a side, salad, dessert, or another dish | Ajouter un accompagnement, une salade ou un autre plat |
-| Day-level swap button | `planner.choosePathTitle` | Change this recipe | Changer cette recette |
-| Remove dish ARIA | `planner.removeDishAria` | Remove {{name}} | Retirer {{name}} |
-| Dish drag handle ARIA | `planner.holdToReorderDish` | Hold to reorder {{name}} | Maintenir pour réorganiser {{name}} |
-| Dish drag instructions | `planner.reorderDishInstructions` | Hold to reorder. Use the Up and Down arrow keys to move this dish. | Maintenir pour réorganiser. Utilisez les flèches Haut et Bas pour déplacer ce plat. |
-| Partial prep progress | `planner.dishesPreparedProgress` | {{prepared}} of {{total}} dishes prepared | {{prepared}} sur {{total}} plats préparés |
-| Dish prepared date | `cook.preparedOn` | Prepared {{date}} | Préparé {{date}} |
-| Pending save badge | `planner.pendingNotSaved` | Not saved yet | Pas encore enregistré |
-| Unvoted meal badge | `planner.chosen` | Chosen | Choisie |
+| State / Control             | Locale key                        | English                                                            | French                                                                              |
+| --------------------------- | --------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Today divider               | `planner.today`                   | Today                                                              | Aujourd’hui                                                                         |
+| Empty slot CTA              | `planner.planSupper`              | Plan supper                                                        | Planifier le souper                                                                 |
+| Collapsed disclosure        | `planner.withDishes`              | with {{dishes}}                                                    | avec {{dishes}}                                                                     |
+| Expanded top bar            | `planner.dishesHide`              | {{count}} dishes · Hide                                            | {{count}} plats · Masquer                                                           |
+| Add dish footer & pivot row | `planner.addDish`                 | Add a dish                                                         | Ajouter un plat                                                                     |
+| Pivot row subtitle          | `planner.addDishSubtitle`         | Add a side, salad, dessert, or another dish                        | Ajouter un accompagnement, une salade ou un autre plat                              |
+| Day-level swap button       | `planner.choosePathTitle`         | Change this recipe                                                 | Changer cette recette                                                               |
+| Remove dish ARIA            | `planner.removeDishAria`          | Remove {{name}}                                                    | Retirer {{name}}                                                                    |
+| Dish drag handle ARIA       | `planner.holdToReorderDish`       | Hold to reorder {{name}}                                           | Maintenir pour réorganiser {{name}}                                                 |
+| Dish drag instructions      | `planner.reorderDishInstructions` | Hold to reorder. Use the Up and Down arrow keys to move this dish. | Maintenir pour réorganiser. Utilisez les flèches Haut et Bas pour déplacer ce plat. |
+| Partial prep progress       | `planner.dishesPreparedProgress`  | {{prepared}} of {{total}} dishes prepared                          | {{prepared}} sur {{total}} plats préparés                                           |
+| Dish prepared date          | `cook.preparedOn`                 | Prepared {{date}}                                                  | Préparé {{date}}                                                                    |
+| Pending save badge          | `planner.pendingNotSaved`         | Not saved yet                                                      | Pas encore enregistré                                                               |
+| Unvoted meal badge          | `planner.chosen`                  | Chosen                                                             | Choisie                                                                             |
 
 ## Accessibility & Layout Contract
 
