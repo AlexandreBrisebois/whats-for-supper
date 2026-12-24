@@ -440,8 +440,16 @@ export function PlannerDayMealBody({
               }}
               className="flex min-h-12 min-w-12 items-center justify-center rounded-xl active:scale-90 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink-body"
               data-testid="change-recipe-button"
-              title={t('planner.choosePathTitle', 'Change this recipe', locale)}
-              aria-label={t('planner.choosePathTitle', 'Change this recipe', locale)}
+              title={
+                isHostingChosen
+                  ? t('hostingHost.optionsEyebrow', 'Hosting options', locale)
+                  : t('planner.choosePathTitle', 'Change this recipe', locale)
+              }
+              aria-label={
+                isHostingChosen
+                  ? t('hostingHost.optionsEyebrow', 'Hosting options', locale)
+                  : t('planner.choosePathTitle', 'Change this recipe', locale)
+              }
             >
               <span
                 aria-hidden="true"

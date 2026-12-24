@@ -107,7 +107,11 @@ export const PlanningPivotSheet: React.FC<PlanningPivotSheetProps> = ({
 
   return (
     <PivotSheetShell
-      eyebrow={t('planner.choosePathLabel', 'Planner options', locale)}
+      eyebrow={
+        hosting
+          ? t('hostingHost.optionsEyebrow', 'Hosting options', locale)
+          : t('planner.choosePathLabel', 'Planner options', locale)
+      }
       subtitle={
         date ? <time dateTime={date}>{formatSupperPlanDate(date, locale)}</time> : undefined
       }

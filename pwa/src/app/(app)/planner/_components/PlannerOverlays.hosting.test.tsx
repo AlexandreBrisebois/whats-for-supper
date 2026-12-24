@@ -326,7 +326,7 @@ describe('PlannerOverlays hosting seam', () => {
     expect(await screen.findByTestId('hosting-find-date-sheet')).toBeInTheDocument();
   });
 
-  it('Change dish from Chosen hosting pivot lists only recipes already in the occasion (no search input)', async () => {
+  it('Change main dish from Chosen hosting pivot lists shortlist options first and collapses library search behind Add a menu idea', async () => {
     mocks.getHostingOverview.mockResolvedValue({
       id: 'occ-1',
       status: 'chosen',
@@ -364,11 +364,14 @@ describe('PlannerOverlays hosting seam', () => {
 
     fireEvent.click(screen.getByTestId('pivot-hosting-change-dish'));
     expect(await screen.findByTestId('hosting-change-dish-sheet')).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText('Search recipes')).toBeNull();
+    expect(screen.queryByTestId('hosting-change-dish-search-input')).toBeNull();
     expect(screen.queryByTestId('hosting-change-dish-option-r-1')).toBeNull();
 
     const option = await screen.findByTestId('hosting-change-dish-option-r-2');
     expect(option).toHaveTextContent('Roast Chicken');
+    expect(screen.getByTestId('hosting-change-dish-add-menu-idea')).toHaveTextContent(
+      'Add a menu idea'
+    );
     fireEvent.click(option);
   });
 

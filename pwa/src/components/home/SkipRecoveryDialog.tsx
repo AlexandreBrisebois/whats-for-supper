@@ -91,7 +91,11 @@ function SkipRecoveryDialogContent({
 
   return (
     <PivotSheetShell
-      eyebrow={t('home.recoveryFlow', 'Plan B', locale)}
+      eyebrow={
+        hosting
+          ? t('hostingHost.optionsEyebrow', 'Hosting options', locale)
+          : t('home.recoveryFlow', 'Plan B', locale)
+      }
       subtitle={headerSubtitle}
       stepProgress={showMultiStepChrome ? { current: step, total: 2 } : undefined}
       onBack={!replacement && step === 2 && canGoBack ? onBack : undefined}

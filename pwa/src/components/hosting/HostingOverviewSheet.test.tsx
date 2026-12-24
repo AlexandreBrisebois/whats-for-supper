@@ -488,6 +488,7 @@ describe('HostingOverviewSheet', () => {
     );
 
     const changeBtn = await screen.findByTestId('hosting-overview-change-dish');
+    expect(changeBtn).toHaveTextContent('Change main dish');
     fireEvent.click(changeBtn);
 
     expect(onChangeDish).not.toHaveBeenCalled();

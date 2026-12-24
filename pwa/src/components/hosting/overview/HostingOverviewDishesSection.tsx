@@ -136,11 +136,7 @@ export function HostingOverviewDishesSection({
           changingDish &&
           orderedDishes.filter((d) => d.recipeId !== chosenRecipeId).length === 0 && (
             <p className="text-xs font-medium text-ink-muted">
-              {t(
-                'hostingHost.changeDishNoAlternatives',
-                'No other dishes in this occasion',
-                locale
-              )}
+              {t('hostingHost.changeDishNoAlternatives', 'No menu ideas in this occasion', locale)}
             </p>
           )}
 
@@ -164,7 +160,7 @@ export function HostingOverviewDishesSection({
             <span>
               {changingDish
                 ? t('hostingHost.cancel', 'Cancel', locale)
-                : t('hostingHost.changeDish', 'Change dish', locale)}
+                : t('hostingHost.changeDish', 'Change main dish', locale)}
             </span>
           </button>
         )}

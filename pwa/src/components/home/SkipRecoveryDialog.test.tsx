@@ -141,6 +141,7 @@ describe('SkipRecoveryDialog', () => {
       <SkipRecoveryDialog isOpen step={1} onClose={vi.fn()} onBack={vi.fn()} onAction={vi.fn()} />
     );
     const title = screen.getByTestId('recovery-dialog-title');
+    expect(title).toHaveTextContent('Plan B');
     expect(title).not.toHaveClass('text-[10px]', 'uppercase');
     expect(screen.getByTestId('recovery-close')).toHaveClass('h-12', 'w-12');
 
@@ -446,7 +447,7 @@ it('keeps original disposition details and hides Choose a day for post-dispositi
   );
 });
 
-it('renders full Chosen hosting parity choices (Add a dish, Manage guests & votes, Cook something else, Find a new date, Cancel hosting) with multi-dish context and omits household dispositions', () => {
+it('renders full Chosen hosting parity choices (Add a dish, Manage guests & votes, Change main dish, Find a new date, Cancel hosting) with multi-dish context and omits household dispositions', () => {
   const onAction = vi.fn();
   render(
     <SkipRecoveryDialog
@@ -464,6 +465,8 @@ it('renders full Chosen hosting parity choices (Add a dish, Manage guests & vote
     />
   );
 
+  expect(screen.getByTestId('recovery-dialog-title')).toHaveTextContent('Hosting options');
+  expect(screen.queryByText('Plans changed. What are we doing instead?')).toBeNull();
   expect(screen.getByTestId('recovery-meal-context')).toHaveTextContent(
     "We're hosting · Homemade Lasagna + 1 dish"
   );
@@ -472,7 +475,7 @@ it('renders full Chosen hosting parity choices (Add a dish, Manage guests & vote
     /Manage guests & votes/
   );
   expect(screen.getByTestId('recovery-action-hosting-cook-else')).toHaveTextContent(
-    /Cook something else/
+    /Change main dish/
   );
   expect(screen.getByTestId('recovery-action-hosting-find-date')).toHaveTextContent(
     /Find a new date/
@@ -499,7 +502,7 @@ it('renders full Chosen hosting parity choices (Add a dish, Manage guests & vote
   expect(onAction).toHaveBeenNthCalledWith(5, 'hosting_cancel');
 });
 
-it('omits Add a dish and Cook something else for Open hosting in SkipRecoveryDialog', () => {
+it('omits Add a dish and Change main dish for Open hosting in SkipRecoveryDialog', () => {
   const onAction = vi.fn();
   render(
     <SkipRecoveryDialog
@@ -516,6 +519,8 @@ it('omits Add a dish and Cook something else for Open hosting in SkipRecoveryDia
     />
   );
 
+  expect(screen.getByTestId('recovery-dialog-title')).toHaveTextContent('Hosting options');
+  expect(screen.queryByText('Plans changed. What are we doing instead?')).toBeNull();
   expect(screen.getByTestId('recovery-meal-context')).toHaveTextContent("We're hosting");
   expect(screen.queryByTestId('recovery-action-hosting-add-dish')).toBeNull();
   expect(screen.queryByTestId('recovery-action-hosting-cook-else')).toBeNull();

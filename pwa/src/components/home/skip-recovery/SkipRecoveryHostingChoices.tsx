@@ -54,12 +54,7 @@ export function SkipRecoveryHostingChoices({
 
   return (
     <div className="flex flex-col gap-2" data-testid="hosting-recovery-choices">
-      <SheetMealContext
-        testId="recovery-meal-context"
-        eyebrow={eyebrow}
-        title={hosting.title}
-        subtitle={t('home.backupPlanSubtitle', 'Plans changed. What are we doing instead?', locale)}
-      />
+      <SheetMealContext testId="recovery-meal-context" eyebrow={eyebrow} title={hosting.title} />
 
       {hosting.status !== 'open' && (
         <button
@@ -122,7 +117,7 @@ export function SkipRecoveryHostingChoices({
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start text-left [overflow-wrap:anywhere]">
             <span className="font-heading text-[15px] font-extrabold leading-tight tracking-tight text-ink-body">
-              {t('hostingHost.homeRecoveryCookElseTitle', 'Cook something else', locale)}
+              {t('hostingHost.homeRecoveryCookElseTitle', 'Change main dish', locale)}
             </span>{' '}
             <span className="mt-0.5 text-xs font-medium leading-snug text-ink-muted">
               {t(

@@ -193,7 +193,10 @@ describe('PlannerDayMealBody', () => {
       expect(screen.getByTestId('recipe-name')).toHaveTextContent('Braised Short Ribs');
       expect(screen.getByTestId('hosting-chosen-subtitle')).toHaveTextContent('Holiday Dinner');
       expect(screen.getByTestId('preparation-status')).toBeInTheDocument();
-      expect(screen.getByTestId('change-recipe-button')).toBeInTheDocument();
+      const pivotButton = screen.getByTestId('change-recipe-button');
+      expect(pivotButton).toBeInTheDocument();
+      expect(pivotButton).toHaveAttribute('title', 'Hosting options');
+      expect(pivotButton).toHaveAttribute('aria-label', 'Hosting options');
       expect(screen.getByTestId('planner-drag-handle')).toBeInTheDocument();
     });
 
@@ -278,6 +281,14 @@ describe('PlannerDayMealBody', () => {
       );
       expect(screen.getByTestId('vote-count')).toHaveTextContent('1 voted');
       expect(screen.getByTestId('vote-count')).toHaveClass('bg-sage-50');
+      expect(screen.getByTestId('change-recipe-button')).toHaveAttribute(
+        'title',
+        'Change this recipe'
+      );
+      expect(screen.getByTestId('change-recipe-button')).toHaveAttribute(
+        'aria-label',
+        'Change this recipe'
+      );
 
       rerender(
         <PlannerDayMealBody

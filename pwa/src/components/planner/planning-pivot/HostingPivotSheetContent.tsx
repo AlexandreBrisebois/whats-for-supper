@@ -84,7 +84,7 @@ export const HostingPivotSheetContent: React.FC<HostingPivotSheetContentProps> =
             onClick={hosting.onChangeDish}
             tone="garden"
             icon={<UtensilsCrossed size={20} aria-hidden="true" />}
-            title={t('hostingHost.pivotChangeDishTitle', 'Change dish', locale)}
+            title={t('hostingHost.pivotChangeDishTitle', 'Change main dish', locale)}
             subtitle={t(
               'hostingHost.pivotChangeDishSubtitle',
               'Pick a different main dish',

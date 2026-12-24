@@ -104,6 +104,7 @@ describe('PlanningPivotSheet', () => {
     setLocale('en');
     renderSheet();
 
+    expect(screen.getByText('Planner options')).toBeInTheDocument();
     expect(screen.getByText('Change this recipe')).toBeInTheDocument();
     expect(screen.getByText('Choose how to replace or remove this recipe')).toBeInTheDocument();
     expect(screen.getByText('Suggestions')).toBeInTheDocument();
@@ -496,6 +497,7 @@ describe('PlanningPivotSheet hosting mode', () => {
       />
     );
 
+    expect(screen.getByText('Hosting options')).toBeInTheDocument();
     expect(screen.getByTestId('pivot-hosting-manage')).toHaveTextContent('Manage guests & votes');
     expect(screen.getByTestId('pivot-hosting-cancel')).toHaveTextContent('Cancel hosting');
     expect(screen.queryByTestId('pivot-add-dish')).toBeNull();
@@ -513,7 +515,7 @@ describe('PlanningPivotSheet hosting mode', () => {
     expect(onCancelHosting).toHaveBeenCalledTimes(1);
   });
 
-  it('renders Add a dish, Manage guests & votes, Change dish, and Cancel hosting for Chosen hosting', () => {
+  it('renders Add a dish, Manage guests & votes, Change main dish, and Cancel hosting for Chosen hosting', () => {
     const onAddDish = vi.fn();
     const onChangeDish = vi.fn();
     render(
@@ -537,9 +539,10 @@ describe('PlanningPivotSheet hosting mode', () => {
       />
     );
 
+    expect(screen.getByText('Hosting options')).toBeInTheDocument();
     expect(screen.getByTestId('pivot-add-dish')).toBeInTheDocument();
     expect(screen.getByTestId('pivot-hosting-manage')).toBeInTheDocument();
-    expect(screen.getByTestId('pivot-hosting-change-dish')).toHaveTextContent('Change dish');
+    expect(screen.getByTestId('pivot-hosting-change-dish')).toHaveTextContent('Change main dish');
     expect(screen.getByTestId('pivot-hosting-cancel')).toBeInTheDocument();
     expect(screen.queryByTestId('pivot-remove-recipe')).toBeNull();
 

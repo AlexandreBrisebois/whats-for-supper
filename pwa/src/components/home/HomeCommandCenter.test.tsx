@@ -298,7 +298,7 @@ vi.mock('@/components/home/SkipRecoveryDialog', () => ({
               data-testid="recovery-action-hosting-cook-else"
               onClick={() => onAction('hosting_cook_else')}
             >
-              Cook something else
+              Change main dish
             </button>
           )}
           <button
