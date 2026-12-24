@@ -69,38 +69,6 @@ export function TonightPivotCard({
       aria-busy={actionPending}
     >
       <TonightCardBase className="flex flex-col p-6 md:grid md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:items-center md:gap-8 md:p-7 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
-        <div data-testid="pivot-card-image-area" className="mb-5 md:mb-0">
-          {showGotoHelper ? (
-            <div
-              data-testid="empty-pivot-illustration"
-              className="flex aspect-[5/4] w-full shrink-0 items-center justify-center rounded-[2rem] bg-cream text-garden-ink md:max-h-[300px]"
-              aria-hidden="true"
-            >
-              <Utensils size={104} strokeWidth={1.25} />
-            </div>
-          ) : mysteryWithoutProposal ? (
-            <NonCookingVignette
-              kind="mystery"
-              testId="mystery-plan-illustration"
-              className="mb-0"
-            />
-          ) : (
-            <TonightRecipeImage
-              key={`${gotoRecipeId}:${imageUrl}`}
-              imageUrl={imageUrl}
-              alt={gotoDescription ?? t('cook.untitledRecipe', 'Untitled recipe', locale)}
-              className="aspect-[5/4] md:max-h-[300px]"
-              fallback={
-                isMystery ? (
-                  <NonCookingIcon kind="mystery" size={28} className="text-garden-ink" />
-                ) : (
-                  <Utensils size={28} />
-                )
-              }
-            />
-          )}
-        </div>
-
         <div className="flex min-w-0 flex-col">
           <div className="flex flex-wrap justify-between items-center gap-2 mb-4 px-1">
             <h2
@@ -124,6 +92,40 @@ export function TonightPivotCard({
             )}
           </div>
 
+          <div data-testid="pivot-card-image-area" className="mb-5 md:mb-0">
+            {showGotoHelper ? (
+              <div
+                data-testid="empty-pivot-illustration"
+                className="flex aspect-[5/4] w-full shrink-0 items-center justify-center rounded-[2rem] bg-cream text-garden-ink md:max-h-[300px]"
+                aria-hidden="true"
+              >
+                <Utensils size={104} strokeWidth={1.25} />
+              </div>
+            ) : mysteryWithoutProposal ? (
+              <NonCookingVignette
+                kind="mystery"
+                testId="mystery-plan-illustration"
+                className="mb-0"
+              />
+            ) : (
+              <TonightRecipeImage
+                key={`${gotoRecipeId}:${imageUrl}`}
+                imageUrl={imageUrl}
+                alt={gotoDescription ?? t('cook.untitledRecipe', 'Untitled recipe', locale)}
+                className="aspect-[5/4] md:max-h-[300px]"
+                fallback={
+                  isMystery ? (
+                    <NonCookingIcon kind="mystery" size={28} className="text-garden-ink" />
+                  ) : (
+                    <Utensils size={28} />
+                  )
+                }
+              />
+            )}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col">
           <div className="flex flex-col gap-2 px-1 mb-5">
             {mysteryWithoutProposal && (
               <h3

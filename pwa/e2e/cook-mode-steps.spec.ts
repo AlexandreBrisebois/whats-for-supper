@@ -455,7 +455,10 @@ test.describe('Cook Mode — HowToSection[] steps display', () => {
     await page.getByTestId('cook-mode-btn').click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();
     await collapseDevelopmentBadge(page);
-    const ingredient = page.getByTestId('ingredient-toggle').first();
+    const ingredient = page
+      .getByTestId('cooks-mode-overlay')
+      .getByTestId('ingredient-toggle')
+      .first();
     await ingredient.click();
     await page.getByTestId('cooks-mode-step-next').click();
 
@@ -729,7 +732,9 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
     await page.getByTestId('day-card-0').getByTestId('edit-recipe-button').click();
     await expect(page.getByTestId('recipe-ingredient-projection')).toContainText('400 g pasta');
     await page.getByTestId('action-cooks-mode').click();
-    await expect(page.getByTestId('ingredient-toggle')).toContainText('400 g pasta');
+    await expect(
+      page.getByTestId('cooks-mode-overlay').getByTestId('ingredient-toggle')
+    ).toContainText('400 g pasta');
     await page.getByTestId('cooking-view-step-by-step').click();
     await page.getByTestId('cooks-mode-step-next').click();
     await expect(page.getByTestId('cooks-mode-instructions')).toContainText(
@@ -1224,7 +1229,13 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
       if ((await stepToggle.getAttribute('aria-pressed')) !== 'true') {
         await stepToggle.click();
       }
-      if (await page.getByTestId('ingredient-toggle').first().isVisible()) {
+      if (
+        await page
+          .getByTestId('cooks-mode-overlay')
+          .getByTestId('ingredient-toggle')
+          .first()
+          .isVisible()
+      ) {
         await page.getByTestId('cooks-mode-step-next').click();
       }
       await page.getByTestId('cooks-mode-step-next').click();
