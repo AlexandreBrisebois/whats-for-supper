@@ -1,4 +1,4 @@
-FROM sqldef/psqldef:3.11.30 AS sqldef
+FROM sqldef/psqldef:3.11.31 AS sqldef
 
 FROM postgres:18.7-trixie
 
