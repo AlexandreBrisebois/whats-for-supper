@@ -18,11 +18,13 @@
 
 ## Decisions and Tradeoffs
 
-<!-- Record agreed choices and why they fit the behavior. For consequential choices,
-     explain the credible alternative and tradeoff. Identify proposed assumptions
-     explicitly. Resolve questions that could change scope, behavior, approach or
-     acceptance before producing dependent tasks. Keep each business rule with one
-     owner and expose dependencies/side effects. Avoid speculative abstractions. -->
+<!-- Record agreed choices and why they fit the behavior. For consequential product/UX
+     or architectural choices, present 2–3 concrete options (`Option A / B`) and a
+     `Strong Recommendation` validated against the North Star, `busy-review`, and
+     `review-panelists` where relevant. Identify proposed assumptions explicitly.
+     Resolve questions that could change scope, behavior, approach or acceptance before
+     producing dependent tasks. Keep each business rule with one owner and expose
+     dependencies/side effects. Avoid speculative abstractions. -->
 
 ## First Observable Slice
 
@@ -67,9 +69,11 @@
 
 <!-- CONDITIONAL: user-facing behavior.
      Describe primary action, loading/empty/error/success states and recovery.
-     Preserve navigation during background work. Apply Solar Earth and accessibility;
-     specify observable interaction/keyboard/focus checks where affected. Minimize
-     decisions and repeated effort for busy households. -->
+     Preserve navigation during background work. Reference affected
+     `docs/design/visual-language/designs/` Mermaid journeys or HTML boards (and
+     `task design:check` when updated). Apply Shared Table / Family Cookbook tokens
+     and accessibility; specify observable interaction/keyboard/focus checks where
+     affected. Minimize decisions and repeated effort for busy households. -->
 
 ## Risks and Deferrable Questions
 

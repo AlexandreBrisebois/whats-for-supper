@@ -8,7 +8,7 @@
 ## 1. <First observable slice>
 
 **Outcome and scenarios:** <!-- Observable outcome; exact requirement/scenario references. -->
-**Owners and boundaries:** <!-- Existing owners and required seams; authorized extent of this slice. -->
+**Owners and boundaries:** <!-- Existing owners, required seams, and disjoint owned file paths (for parallelizable slices); authorized extent of this slice. -->
 **Dependencies and prerequisites:** <!-- Earlier tasks, settled decisions, tools, fixtures/services/data. -->
 **Acceptance boundary:** <!-- What must run against real internal seams; where doubles are used;
                              any separate live/model/device qualification and its prerequisites. -->

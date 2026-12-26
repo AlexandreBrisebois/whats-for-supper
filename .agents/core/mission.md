@@ -19,5 +19,5 @@ Build reliable, maintainable capabilities without zombie code or speculative abs
 
 ## 4. Core Design & UX Patterns
 
-- **Trust First & SVG-First Design**: Prioritize understandable tasks, honest outcomes, and accessibility. Support them with warm Shared Table design, a contemporary family cookbook aesthetic, and established tokens guided by the [North Star](../../docs/design/creative-direction-north-star.md) and [designer skill](../skills/designer/SKILL.md) (build SVG design & journey boards first for new app surfaces, then work back from the SVGs and journeys against current code to write the OpenSpec).
+- **Trust First & Design-First**: Prioritize understandable tasks, honest outcomes, and accessibility. Support them with warm Shared Table design, a contemporary family cookbook aesthetic, and established tokens guided by the [North Star](../../docs/design/creative-direction-north-star.md) and [designer skill](../skills/designer/SKILL.md) (build Markdown + Mermaid journeys and self-contained HTML boards first for new app surfaces, then work back from the journeys and boards against current code to write the OpenSpec).
 - **Background work**: Keep primary interactions responsive while async work runs; persisted workflow lifecycle and status behavior live in [background-processing](../../openspec/specs/background-processing/spec.md).

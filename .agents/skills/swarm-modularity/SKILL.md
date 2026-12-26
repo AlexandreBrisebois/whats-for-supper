@@ -24,7 +24,7 @@ change, keeping unrelated dirty work untouched.
 
 Land shared partials in `specs/openapi/{paths,schemas}/<domain>.yaml`, run
 `task gen:client`, and commit or checkpoint shared C# DTO/interface/schema stubs,
-shared locale keys, SVG design/journey boards, and `scripts/ci/e2e-suites.cjs`
+shared locale keys, HTML design/journey boards, and `scripts/ci/e2e-suites.cjs`
 registrations before fanning out implementation workers. For wide refactors across
 consumers, sequence `expand -> parallel migrate -> contract` (keep old & new seams
 compatible during Phase 1, then remove the old seam in Phase 2). **Build the Lever:**
@@ -65,6 +65,6 @@ than fanning out manual LLM edits.
   `task agent:features`.
 - Run `task agent:boundaries` and one combined `task prepare` + `task verify`
   ([execution harness](../../core/execution-harness.md)), clean up finished worktrees
-  (`task agent:worktree -- remove <slug>`), and optionally run independent-context
+  (`task agent:worktree -- remove <slug>` or `task agent:worktree -- prune`), and optionally run independent-context
   reviews (`code-review.md` + `slop-review.md`, or `review-panelists.md`) in parallel
   via `run_workflow`.

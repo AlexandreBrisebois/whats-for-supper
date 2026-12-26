@@ -1,5 +1,6 @@
 """Tests for isolated swarm worktree provisioning, port derivation, and cleanup."""
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -93,6 +94,45 @@ class SwarmWorktreeTests(IsolatedGitTestCase):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):
                     swarm_worktree.validate_slug(bad)
+
+    def test_prune_worktrees_removes_safe_merged_and_keeps_wip_and_unmerged(self):
+        meta_safe = swarm_worktree.create_worktree(self.root, "prune-safe")
+        meta_wip = swarm_worktree.create_worktree(self.root, "prune-wip")
+        meta_unmerged = swarm_worktree.create_worktree(self.root, "prune-unmerged")
+
+        wt_wip = Path(meta_wip["path"])
+        (wt_wip / "README.md").write_text("wip edit\n", encoding="utf-8")
+
+        wt_unmerged = Path(meta_unmerged["path"])
+        (wt_unmerged / "feature.txt").write_text("ahead\n", encoding="utf-8")
+        subprocess.run(["git", "add", "feature.txt"], cwd=wt_unmerged, check=True)
+        subprocess.run(["git", "commit", "-qm", "ahead"], cwd=wt_unmerged, check=True)
+
+        dry = swarm_worktree.prune_worktrees(self.root, dry_run=True)
+        self.assertEqual([item["name"] for item in dry["would_remove"]], ["prune-safe"])
+        self.assertEqual(sorted(item["name"] for item in dry["kept"]), ["prune-unmerged", "prune-wip"])
+        self.assertTrue(Path(meta_safe["path"]).is_dir())
+
+        applied = swarm_worktree.prune_worktrees(self.root, dry_run=False)
+        self.assertEqual([item["name"] for item in applied["removed"]], ["prune-safe"])
+        self.assertEqual(sorted(item["name"] for item in applied["kept"]), ["prune-unmerged", "prune-wip"])
+        self.assertFalse(Path(meta_safe["path"]).exists())
+        branch_check = subprocess.run(
+            ["git", "show-ref", "--verify", "--quiet", "refs/heads/swarm/prune-safe"],
+            cwd=self.root,
+            check=False,
+        )
+        self.assertNotEqual(branch_check.returncode, 0)
+
+        swarm_worktree.remove_worktree(self.root, "prune-wip", force=True)
+        swarm_worktree.remove_worktree(self.root, "prune-unmerged", force=True)
+
+    def test_prune_worktrees_cleans_missing_directory_metadata(self):
+        meta = swarm_worktree.create_worktree(self.root, "prune-missing")
+        shutil.rmtree(Path(meta["path"]))
+        swarm_worktree.prune_worktrees(self.root, dry_run=False)
+        names = [item["name"] for item in swarm_worktree.list_worktrees(self.root)]
+        self.assertNotIn("prune-missing", names)
 
 
 if __name__ == "__main__":

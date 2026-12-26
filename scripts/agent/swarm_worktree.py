@@ -85,6 +85,7 @@ def create_worktree(
     if target_dir.exists():
         raise FileExistsError(f"Worktree path already exists: {target_dir}")
     target_dir.parent.mkdir(parents=True, exist_ok=True)
+    git_run(root, "worktree", "prune", "--expire=now", check=False)
 
     base_sha = git_run(root, "rev-parse", "--verify", f"{base}^{{commit}}").stdout.strip()
     branch_exists = git_run(
@@ -177,7 +178,7 @@ def remove_worktree(
     res = git_run(root, *args, check=False)
     if res.returncode != 0:
         raise RuntimeError(f"git worktree remove failed: {res.stderr.strip()}")
-    git_run(root, "worktree", "prune", check=False)
+    git_run(root, "worktree", "prune", "--expire=now", check=False)
     return wt_path
 
 
@@ -225,6 +226,39 @@ def audit_worktrees(root: Path, *, base: str = "HEAD") -> list[dict[str, object]
     return rows
 
 
+def prune_worktrees(
+    root: Path, *, base: str = "HEAD", dry_run: bool = False
+) -> dict[str, list[dict[str, object]]]:
+    """Prune stale git worktree metadata and remove merged safe worktrees."""
+    if not dry_run:
+        git_run(root, "worktree", "prune", "--expire=now", check=False)
+    rows = audit_worktrees(root, base=base)
+    removed: list[dict[str, object]] = []
+    would_remove: list[dict[str, object]] = []
+    kept: list[dict[str, object]] = []
+    for row in rows:
+        if row.get("bucket") != "safe":
+            kept.append(row)
+            continue
+        if dry_run:
+            would_remove.append(row)
+            continue
+        wt_path = Path(str(row["path"]))
+        force = row.get("dirty") != "clean"
+        args = ["worktree", "remove", *(["--force"] if force else []), str(wt_path)]
+        res = git_run(root, *args, check=False)
+        if res.returncode != 0:
+            kept.append(row)
+            continue
+        branch = str(row.get("branch") or "")
+        if branch.startswith("swarm/"):
+            git_run(root, "branch", "-d", branch, check=False)
+        removed.append(row)
+    if not dry_run:
+        git_run(root, "worktree", "prune", "--expire=now", check=False)
+    return {"removed": removed, "would_remove": would_remove, "kept": kept}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root")
@@ -244,6 +278,11 @@ def main(argv: list[str] | None = None) -> int:
     p_audit = sub.add_parser("audit", help="Read-only prune safety audit for non-main worktrees")
     p_audit.add_argument("--base", default="HEAD", help="Base ref for merge-base check (default: HEAD)")
     p_audit.add_argument("--json", action="store_true")
+
+    p_prune = sub.add_parser("prune", help="Prune stale metadata and remove merged safe worktrees")
+    p_prune.add_argument("--base", default="HEAD", help="Base ref for merge-base check (default: HEAD)")
+    p_prune.add_argument("--dry-run", action="store_true", help="Report removable worktrees without deleting")
+    p_prune.add_argument("--json", action="store_true")
 
     p_env = sub.add_parser("env", help="Print isolated environment exports for a worktree")
     p_env.add_argument("name", nargs="?", help="Optional worker slug")
@@ -301,6 +340,25 @@ def main(argv: list[str] | None = None) -> int:
                     f"- {item['name']}: bucket={item['bucket']} merged={item['merged']} "
                     f"dirty={item['dirty']} PWA={item['pwa_port']} API={item['api_port']} "
                     f"branch={item['branch']} | {item['path']}"
+                )
+        return 0
+
+    if args.action == "prune":
+        result = prune_worktrees(repo_root, base=args.base, dry_run=args.dry_run)
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            targets = result["would_remove"] if args.dry_run else result["removed"]
+            verb = "Would remove" if args.dry_run else "Removed"
+            if not targets:
+                print("No merged safe worktrees to prune.")
+            else:
+                for item in targets:
+                    print(f"✓ {verb} worktree '{item['name']}' ({item['branch']}) | {item['path']}")
+            for item in result["kept"]:
+                print(
+                    f"• Kept '{item['name']}' (bucket={item['bucket']}, merged={item['merged']}, "
+                    f"dirty={item['dirty']})"
                 )
         return 0
 

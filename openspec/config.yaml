@@ -14,7 +14,13 @@ context: |
 rules:
   proposal:
     - Inspect existing behavior and insertion points before proposing changes;
-      state scope and consequential unresolved decisions.
+      state scope, household priority tier (`P0 Must-Have`, `P1 Should-Have`, or
+      `P2 Nice-to-Have`), plain household payoff grounded in
+      `docs/design/creative-direction-north-star.md`, and consequential
+      unresolved decisions.
+    - Record explicitly deferred items with reasons under Outcome and Scope
+      (file revisit-worthy follow-ups as GitHub issues rather than separate
+      markdown plans).
     - For bug fixes, distinguish the reproducible defect, intended correction
       and nearby behavior that must remain working; do not turn a fix into a
       feature expansion.
@@ -39,6 +45,13 @@ rules:
   design:
     - Ground affected ownership, interfaces and integration decisions in current
       source; reuse established patterns and identify material tradeoffs.
+    - For consequential product or UX decisions, present 2–3 concrete options
+      (`Option A / B`) with a `Strong Recommendation` validated against the
+      North Star, `.agents/prompts/busy-review.md`, and
+      `.agents/prompts/review-panelists.md`.
+    - For user-facing changes, reference the affected
+      `docs/design/visual-language/designs/` Markdown + Mermaid journey or HTML
+      board and include `task design:check` when design artifacts change.
     - Identify the first observable slice, its affected layers and real
       integration boundaries under .agents/core/contract-testing.md.
     - Where useful, derive testable correctness properties from approved
@@ -55,6 +68,10 @@ rules:
   tasks:
     - Use bounded dependency-ordered tasks with named acceptance checks and
       traceability to requirements/scenarios.
+    - For multi-slice changes that can run concurrently, list disjoint owned
+      file paths per numbered slice under `Owners and boundaries` so isolated
+      worktree workers can execute slices in parallel without separate kickoff
+      documents.
     - Translate the slicing and test-first policy in
       .agents/core/contract-testing.md into concrete behavior increments,
       commands and required evidence; identify non-applicable behavior checks

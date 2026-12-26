@@ -172,7 +172,7 @@ tasks:
       - '"{{.PYTHON}}" -B scripts/agent/boundary_guard.py {{.CLI_ARGS}}'
 
   agent:worktree:
-    desc: "🤖 Manage isolated multi-agent swarm worktrees and derived ports (create, list, audit, env, remove)"
+    desc: "🤖 Manage isolated multi-agent swarm worktrees and derived ports (create, list, audit, prune, env, remove)"
     cmds:
       - '"{{.PYTHON}}" -B scripts/agent/swarm_worktree.py {{.CLI_ARGS}}'
 

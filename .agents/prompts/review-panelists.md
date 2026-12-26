@@ -1,6 +1,6 @@
 ---
 name: review-panelists
-description: Opt-in multi-perspective UX, product, and engineering review using counterfactual pre-mortems, cross-lens tension analysis, and Tree-of-Thought branching across SVG design boards, OpenSpec changes, or implementation slices.
+description: Opt-in multi-perspective UX, product, and engineering review using counterfactual pre-mortems, cross-lens tension analysis, and Tree-of-Thought branching across HTML design boards, Mermaid journeys, OpenSpec changes, or implementation slices.
 ---
 
 # Review Panelists
@@ -33,7 +33,7 @@ Activate every lens relevant to the subject; explicitly mark uninvolved lenses a
 
 ### Stage 1 — Inspect Reality & Run Divergent Pre-Mortems
 
-Read the actual SVG XML/panels, OpenSpec artifacts, or source diff + real callers first. Each active lens runs a concrete failure simulation (_"It is Tuesday at 5:30 PM on a `320px` French phone / slow network / mid-handoff—where does this break?"_). Preserve cross-panel conflicts rather than smoothing them into early consensus (for example, _Grandparents_ wanting explicit labels vs. _Son / Busy Review_ resisting `320px` clutter; _Developer_ surfacing conflict states vs. _Mom_ needing pull-forward auto-recovery).
+Read the actual HTML boards, Mermaid journeys, OpenSpec artifacts, or source diff + real callers first. Each active lens runs a concrete failure simulation (_"It is Tuesday at 5:30 PM on a `320px` French phone / slow network / mid-handoff—where does this break?"_). Preserve cross-panel conflicts rather than smoothing them into early consensus (for example, _Grandparents_ wanting explicit labels vs. _Son / Busy Review_ resisting `320px` clutter; _Developer_ surfacing conflict states vs. _Mom_ needing pull-forward auto-recovery).
 
 ### Stage 2 — Tree-of-Thought (ToT) Branching on Key Tensions
 
@@ -45,9 +45,9 @@ For the top **1–4** consequential defects or cross-lens conflicts (skip ToT ce
 
 ### Stage 3 — Disproof & 5-Gate Pruning
 
-Attempt to disprove each candidate defect against existing guards in code/SVGs first, then score and prune branches against five hard gates:
+Attempt to disprove each candidate defect against existing guards in code/boards first, then score and prune branches against five hard gates:
 
-1. **Evidence Gate:** Grounded in inspected SVG/spec/code (`observed`, `documented`, `reported`, or `hypothesized`), never inferred from filenames.
+1. **Evidence Gate:** Grounded in inspected board/spec/code (`observed`, `documented`, `reported`, or `hypothesized`), never inferred from filenames.
 2. **North Star & Era 3 Chrome Gate:** Reduces household burden; zero guilt, manufactured urgency, dead ends, or redundant chrome.
 3. **Bilingual & Accessibility Gate:** Holds at `320px` width, `200%` text scaling, French expansion, `>= 48×48px` targets, `>= 12px` type, Standard AA, and High Contrast AAA.
 4. **Architecture & Seam Gate:** Single authoritative owner, OpenAPI/Kiota/Store/DB agreement, and clean modularity boundaries.
@@ -55,7 +55,7 @@ Attempt to disprove each candidate defect against existing guards in code/SVGs f
 
 ### Stage 4 — Convergent Report
 
-1. **Subject, Active Lenses & Coverage Limits:** Exact files/SVG boards/SHAs inspected and any lenses skipped.
+1. **Subject, Active Lenses & Coverage Limits:** Exact files/HTML boards/SHAs inspected and any lenses skipped.
 2. **Panel Verdict (`Ready` | `Revise Before Next Step` | `Rethink Flow or Seam`):** 2–3 sentences anchored in the North Star household feeling.
 3. **Tree-of-Thought Tension Resolutions:** For each key tension: competing lenses + evidence → Branches `A / B / C` with why pruned branches failed the 5 gates → winning branch.
 4. **Ranked Actionable Items (`Finding` | `Risk` | `Open Question` | `Suggestion`):** Ordered by human and correctness impact (`evidence → consequence → smallest concrete fix`). May be empty when clean—never invent findings or filler praise.

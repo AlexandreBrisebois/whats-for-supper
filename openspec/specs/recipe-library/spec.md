@@ -1923,3 +1923,22 @@ The system SHALL treat every file under `data/app/recipes/*/original/*` as read-
 - **WHEN** the 282-recipe corpus (`269` `original/*`-backed captures and `13` `isSynthesized` text-only recipes) is upgraded in-place to v3
 - **THEN** `100%` of `original/*` SHA-256 checksums remain byte-identical (`0` modified, `0` deleted, `0` added)
 - **AND** `100%` of `recipes.id` UUIDs and relational history (`calendar_events`, `supper_dishes`, `recipe_votes`, `recipe_matches`, `rating`, `notes`, `added_by`, `last_cooked_date`, `finished_dish_index`, `is_discoverable`, and `rotation_*`) remain intact
+
+### Requirement: Open the detail hero photo in reading mode
+
+In recipe detail reading mode a displayed hero photo SHALL open the photo viewer, with its expand cue at the hero's lower left so View Original keeps the lower right. In edit mode the hero SHALL NOT open the viewer and SHALL show no cue, leaving regenerate and camera actions unchanged.
+
+#### Scenario: Reading mode opens
+
+- **WHEN** a person taps the hero photo in detail reading mode
+- **THEN** the photo viewer opens, and closing it returns to the same detail with draft and scroll position intact
+
+#### Scenario: Editing stays inert
+
+- **WHEN** detail is in edit mode
+- **THEN** tapping the hero opens no viewer, no cue shows, and regenerate and camera remain operable
+
+#### Scenario: Neighbouring controls keep working
+
+- **WHEN** a person taps View Original, the import-issue flag or Ready in on the hero
+- **THEN** only that control acts and the viewer does not open

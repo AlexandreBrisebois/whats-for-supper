@@ -2,14 +2,16 @@
 
 ## Why
 
-<!-- Name the concrete problem and who experiences it. Cite current behavior where known;
-     distinguish observations from proposed assumptions. Keep this brief. -->
+<!-- State the household priority tier (`P0 Must-Have`, `P1 Should-Have`, or `P2 Nice-to-Have`),
+     the concrete problem and who experiences it, and the 1-sentence North Star household payoff.
+     Cite current behavior where known; distinguish observations from proposed assumptions. -->
 
 ## Outcome and Scope
 
-<!-- What observable outcome will establish success? State this increment's boundary
-     and consequential exclusions. Resolve decisions that could change behavior,
-     approach or acceptance before writing dependent artifacts. -->
+<!-- What observable outcome will establish success? State this increment's boundary,
+     explicit deferrals (with rationale; file revisit-worthy follow-ups as GitHub issues),
+     and resolve decisions that could change behavior, approach or acceptance before
+     writing dependent artifacts. -->
 
 ## What Changes
 
