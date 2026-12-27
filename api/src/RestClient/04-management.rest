@@ -77,8 +77,8 @@ Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
 {
-  "exportId": "recipes-20261221-221429-9cf0a2",
+  "exportId": "recipes-20261227-205723-86be1c",
   "conflictPolicy": "skip",
-//  "conflictPolicy": "overwrite",
+  "conflictPolicy": "overwrite",
   "recomputeEmbeddings": false
 }
