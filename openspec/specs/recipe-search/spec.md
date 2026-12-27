@@ -556,7 +556,7 @@ Search SHALL trim and deduplicate nonblank preference concepts, joining them wit
 
 ### Requirement: Fall back from unavailable semantic work without promising relevance
 
-Disabled or unavailable semantic retrieval SHALL allow typed lexical serving. A semantic timeout or provider/vector exception SHALL fall back to lexical candidates; concept-only fallback SHALL search using the usable concepts. Caller cancellation observed during semantic work SHALL propagate rather than be converted to semantic-failure fallback.
+Disabled or unavailable semantic retrieval SHALL allow typed lexical serving. A semantic timeout or provider/vector exception SHALL fall back to lexical candidates. When built-in Focus concepts are supplied in non-AI or lexical-fallback mode, Search SHALL filter against indexed `search_metadata.focuses` using OR semantics across multiple built-in Focus selections and keep typed text separate from built-in Focus concepts. Caller cancellation SHALL propagate.
 
 #### Scenario: Typed provider failure
 
@@ -565,8 +565,23 @@ Disabled or unavailable semantic retrieval SHALL allow typed lexical serving. A 
 
 #### Scenario: Concept fallback
 
-- **WHEN** semantic work is disabled, unavailable, times out or errors for a concept-only request
-- **THEN** lexical retrieval uses the nonblank concepts with the active hard filters
+- **WHEN** semantic work is disabled, unavailable, times out or errors for a concept-only request using a configured custom concept outside the built-in Focus set
+- **THEN** lexical retrieval uses the nonblank custom concepts with the active hard filters
+
+#### Scenario: Non-AI Focus filter matches English and French recipes without false positives
+
+- **WHEN** semantic work is disabled or unavailable and the user selects Focus `fish` (EN "Fish" or FR "Poisson") with blank text
+- **THEN** Search returns ready recipes whose indexed `search_metadata.focuses` contains `"fish"` (including French and species-named fish recipes) and excludes poultry recipes that only mention `fish sauce`
+
+#### Scenario: Multiple built-in Focus concepts use OR semantics
+
+- **WHEN** semantic work is disabled or unavailable and the user selects both `fish` and `poultry` Focus chips
+- **THEN** Search returns ready recipes whose indexed `search_metadata.focuses` contains `"fish"` OR `"poultry"`
+
+#### Scenario: Built-in Focus combined with typed query text
+
+- **WHEN** semantic work is disabled or unavailable and the user selects Focus `fish` alongside typed text `"citron"`
+- **THEN** Search filters candidates by indexed `search_metadata.focuses` containing `"fish"` and matches `"citron"` lexically without requiring the literal token `"fish"` in `document_text`
 
 #### Scenario: Caller cancels
 
