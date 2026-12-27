@@ -146,6 +146,29 @@ public class RecipeSearchDocumentBuilderTests
         Assert.Equal(["poultry"], ReadFocuses(metadata));
     }
 
+    [Theory]
+    [InlineData("Mini Quiches Bacon et Jalapeño", "Cuites dans des moules à muffins", new[] { "bacon", "jalapeño", "œufs", "crème" }, new[] { "pork" })]
+    [InlineData("Mini Quiches Bacon et Jalapeño", "Un moule à quiche en silicone", new[] { "bacon", "fromage" }, new[] { "pork" })]
+    [InlineData("Wraps au poulet", "Tortilla plié en deux avec poulet grillé", new[] { "poulet", "tortilla" }, new[] { "poultry" })]
+    [InlineData("Vegetable Soup", "Classic broth soup", new[] { "2 celery ribs", "carrots", "onion" }, new string[0])]
+    [InlineData("Moules marinières", "Classique", new[] { "1 kg moules", "vin blanc", "échalotes" }, new[] { "fish" })]
+    public void Build_DeterministicFallbackAvoidsFrenchAndEnglishHomonymFalsePositives(
+        string name,
+        string description,
+        string[] ingredients,
+        string[] expected)
+    {
+        var recipe = Recipe(JsonSerializer.Serialize(ingredients));
+        recipe.Name = name;
+        recipe.Description = description;
+        recipe.Focuses = null;
+
+        var content = new RecipeSearchDocumentBuilder().Build(recipe);
+        using var metadata = JsonDocument.Parse(content.SearchMetadata);
+
+        Assert.Equal(expected, ReadFocuses(metadata));
+    }
+
     [Fact]
     public void Build_VegetarianRecipeExcludesMeatAndFishButAllowsPasta()
     {

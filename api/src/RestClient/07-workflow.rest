@@ -119,7 +119,24 @@ X-Hearth-Secret: {{hearthSecret}}
 # the workflow remains.
 # ═══════════════════════════════════════════════════════════════════════════
 
-### C1. START — Search reconciliation (find recipes whose search is missing or stale)
+### C1. START + AI — Search backfill (deduplicated; updates focus metadata & queues missing embeddings/focus batches)
+# Set "force": true to re-embed all ready recipes even if fingerprints match.
+# With "force": false, existing embeddings stay ready while missing focus_classification
+# batch items are queued (when AI is active) and search_metadata.focuses is refreshed.
+POST {{baseUrl}}/api/management/backfill-search
+Content-Type: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+{
+  "force": false
+}
+
+### C1 status — READ ONLY — Search index health and active job count
+GET {{baseUrl}}/api/management/search-status
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+### C1b. START — Search reconciliation (raw workflow trigger)
 # Scans ready recipes in batches. Queues B1-style reindex jobs only for recipes
 # whose search is missing, stale, or failed. Those reindex jobs call AI.
 # There is no per-recipe option; use B1 for one recipe.
@@ -132,7 +149,7 @@ X-Hearth-Secret: {{hearthSecret}}
   "parameters": {}
 }
 
-### C1 check — result: scanned, queued, cursor
+### C1b check — result: scanned, queued, cursor
 GET {{baseUrl}}/api/workflows/instances/{{searchReconciliation.response.body.$.data.instanceId}}
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}

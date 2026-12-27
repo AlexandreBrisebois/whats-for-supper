@@ -21,7 +21,7 @@ public static class RecipeFocusClassifier
     private static readonly HashSet<string> NonVegetarianFocuses = new([Beef, Poultry, Pork, Fish], StringComparer.OrdinalIgnoreCase);
 
     private static readonly Regex CondimentOrStockRegex = new(
-        @"\b(?:fish\s+sauce|sauce\s+de\s+poisson|sauce\s+poisson|nuoc[\s-]+mam|oyster\s+sauce|sauce\s+aux\s+huitres|sauce\s+huitre|worcestershire(?:\s+sauce)?|anchovy\s+paste|pate\s+d'anchois|chicken\s+(?:broth|stock)|bouillon\s+de\s+poulet|beef\s+(?:broth|stock)|bouillon\s+de\s+boeuf|pork\s+(?:broth|stock)|bouillon\s+de\s+porc|fish\s+(?:broth|stock)|fumet\s+de\s+poisson|bouillon\s+de\s+poisson|clam\s+juice|jus\s+de\s+palourde|shrimp\s+paste|pate\s+de\s+crevettes|bonito\s+flakes|dashi)\b",
+        @"\b(?:fish\s+sauce|sauce\s+de\s+poisson|sauce\s+poisson|nuoc[\s-]+mam|oyster\s+sauce|sauce\s+aux\s+huitres|sauce\s+huitre|worcestershire(?:\s+sauce)?|anchovy\s+paste|pate\s+d'anchois|chicken\s+(?:broth|stock)|bouillon\s+de\s+poulet|beef\s+(?:broth|stock)|bouillon\s+de\s+boeuf|pork\s+(?:broth|stock)|bouillon\s+de\s+porc|fish\s+(?:broth|stock)|fumet\s+de\s+poisson|bouillon\s+de\s+poisson|clam\s+juice|jus\s+de\s+palourde|shrimp\s+paste|pate\s+de\s+crevettes|bonito\s+flakes|dashi|dans\s+(?:un|des|les)\s+moules?|moules?\s+(?:a|en|pour))\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly (string Focus, Regex Pattern)[] FocusPatterns =
@@ -36,7 +36,8 @@ public static class RecipeFocusClassifier
             "quail", "caille", "cornish hen", "pintade", "hen", "poule", "chapon", "capon")),
         (Pork, BuildWordRegex(
             "pork", "porc", "bacon", "ham", "jambon", "prosciutto", "pancetta", "guanciale",
-            "sausage", "saucisse", "saucisses", "chorizo", "salami", "pepperoni", "ribs",
+            "sausage", "saucisse", "saucisses", "chorizo", "salami", "pepperoni",
+            "pork ribs", "baby back ribs", "spare ribs", "spareribs", "bbq ribs",
             "cotes levees", "pork chop", "pork chops", "cotelette de porc", "cotelettes de porc",
             "filet de porc", "pork tenderloin", "pork loin", "longe de porc", "pork shoulder",
             "epaule de porc", "lardon", "lardons", "pulled pork", "porc effiloche", "carnitas",
@@ -46,9 +47,10 @@ public static class RecipeFocusClassifier
             "tuna", "thon", "trout", "truite", "halibut", "fletan", "haddock", "aiglefin",
             "tilapia", "mackerel", "maquereau", "sardine", "sardines", "herring", "hareng",
             "snapper", "vivaneau", "sea bass", "loup de mer", "bar de mer", "perch", "perche",
-            "sole", "flounder", "plie", "mahi", "swordfish", "espadon", "catfish", "barbotte",
+            "sole", "flounder", "filet de plie", "filets de plie", "plie grise", "plie canadienne",
+            "mahi", "swordfish", "espadon", "catfish", "barbotte",
             "shrimp", "crevette", "crevettes", "prawn", "prawns", "scallop", "scallops",
-            "petoncle", "petoncles", "coquille saint-jacques", "mussel", "mussels", "moule", "moules",
+            "petoncle", "petoncles", "coquille saint-jacques", "mussel", "mussels", "moules",
             "clam", "clams", "palourde", "palourdes", "lobster", "homard", "crab", "crabe",
             "squid", "calmar", "calamari", "octopus", "pieuvre", "poulpe", "seafood", "fruits de mer",
             "anchovy", "anchovies", "anchois", "bouillabaisse", "ceviche", "gravlax")),
