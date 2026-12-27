@@ -194,7 +194,11 @@ test('detail opened from cook mode stacks the hero photo viewer and back closes 
   await page.getByRole('button', { name: 'Recipe details', exact: true }).click();
   await expect(page.getByTestId('recipe-detail-sheet')).toHaveCount(2);
 
-  await page.getByTestId('detail-hero-photo-open').last().click();
+  await page
+    .getByTestId('recipe-detail-sheet')
+    .last()
+    .getByTestId('detail-hero-photo-open')
+    .click();
   const viewer = page.getByTestId('hero-photo-viewer');
   await expect(viewer).toBeVisible();
 

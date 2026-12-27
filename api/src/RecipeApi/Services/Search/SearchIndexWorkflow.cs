@@ -182,6 +182,16 @@ public class SearchIndexWorkflow(
             },
             ct);
 
+    internal Task QueueFocusClassificationAsync(Recipe recipe, CancellationToken ct) =>
+        batches.EnqueueAsync(
+            new(
+                AiBatchJobKind.FocusClassification,
+                _geminiOptions.ModelId,
+                AiBatchCoalescingProfile.Bulk,
+                recipe.Id,
+                FocusClassificationBatchResultHandler.BuildPrompt(recipe)),
+            ct);
+
     internal bool HasReadyVector(RecipeSearchDocument doc, string fingerprint) =>
         doc.EmbeddingStatus == "ready" && HasCurrentVector(doc, fingerprint, _geminiOptions.EmbeddingModelId);
 

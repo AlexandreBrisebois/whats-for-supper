@@ -17,7 +17,7 @@ CREATE TABLE ai_batch_jobs (
     error_message text,
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
-    CONSTRAINT ai_batch_jobs_job_kind_check CHECK (job_kind IN ('hero_image', 'embeddings')),
+    CONSTRAINT ai_batch_jobs_job_kind_check CHECK (job_kind IN ('hero_image', 'embeddings', 'focus_classification')),
     CONSTRAINT ai_batch_jobs_coalescing_profile_check CHECK (coalescing_profile IN ('bulk', 'deferred_capture')),
     CONSTRAINT ai_batch_jobs_status_check CHECK (status IN ('collecting', 'submitting', 'submitted', 'running', 'succeeded', 'partially_succeeded', 'failed', 'cancelled', 'expired'))
 );

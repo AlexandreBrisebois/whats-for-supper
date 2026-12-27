@@ -11,7 +11,8 @@ public sealed record RecipeCategorizationResult(
     string? CuisineType,
     string[] MealTypes,
     bool? IsVegetarian,
-    DateTimeOffset CategorizedAt);
+    DateTimeOffset CategorizedAt,
+    string[]? Focuses = null);
 
 public sealed class RecipeCategorizer
 {
@@ -65,6 +66,7 @@ public sealed class RecipeCategorizer
         public string[]? MealTypes { get; set; }
         public string? PrimaryMealType { get; set; }
         public bool? IsVegetarian { get; set; }
+        public string[]? Focuses { get; set; }
     }
 
     public void EnsureAiAvailable() => _demoMode.EnsureAiAvailable();
@@ -75,6 +77,7 @@ public sealed class RecipeCategorizer
         var mealTypesList = new List<string>();
         string? primaryMeal = null;
         bool? isVegetarian = null;
+        string[]? focuses = null;
         var llmSucceeded = false;
 
         try
@@ -93,12 +96,17 @@ public sealed class RecipeCategorizer
 
                 Vegetarian: {{_vegetarianPolicy?.BuildPromptRules() ?? "Return true only when ingredients establish the recipe is vegetarian. Eggs and ordinary dairy are vegetarian. Use ingredients, never the title alone. Return null when insufficient."}}
 
+                Focuses: Select zero or more canonical main-dish focuses from:
+                beef, poultry, pork, fish, pasta
+                (Choose based on the main dish protein or pasta base. Ignore condiments, sauces, and stocks such as fish sauce, sauce de poisson, oyster sauce, worcestershire, chicken broth, or beef stock. Include no meat or fish focuses when isVegetarian is true. Return [] if none apply.)
+
                 Return a JSON object exactly matching this schema:
                 {
                   "cuisineType": "string",
                   "mealTypes": ["string"],
                   "primaryMealType": "string",
-                  "isVegetarian": true | false | null
+                  "isVegetarian": true | false | null,
+                  "focuses": ["beef" | "poultry" | "pork" | "fish" | "pasta"]
                 }
 
                 Return ONLY valid JSON. No markdown. No explanation.
@@ -130,6 +138,10 @@ public sealed class RecipeCategorizer
                 cuisineType = result.CuisineType;
                 primaryMeal = result.PrimaryMealType;
                 isVegetarian = result.IsVegetarian;
+                if (result.Focuses is not null)
+                {
+                    focuses = RecipeFocusClassifier.NormalizeFocuses(result.Focuses, isVegetarian);
+                }
 
                 if (result.MealTypes != null)
                 {
@@ -188,6 +200,7 @@ public sealed class RecipeCategorizer
             cuisineType,
             mealTypesList.ToArray(),
             isVegetarian,
-            _clock.UtcNow);
+            _clock.UtcNow,
+            focuses);
     }
 }

@@ -172,6 +172,7 @@ internal sealed class ManagementSeedService(
             UpdatedAt = clock.UtcNow,
             CuisineType = info.CuisineType,
             MealTypes = info.MealTypes,
+            Focuses = info.Focuses,
             IsDiscoverable = info.IsDiscoverable,
             RotationHumanOff = info.RotationVersion == 1 && info.RotationHumanOff,
             RotationSource = info.RotationVersion == 1 ? info.RotationSource : "Unknown",
@@ -294,6 +295,7 @@ internal sealed class ManagementSeedService(
             batch.UnbackedEmptyClassificationIds.Contains(recipe.Id)
             && (existing.CuisineType is not null
                 || existing.MealTypes is { Length: > 0 }
+                || existing.Focuses is not null
                 || existing.IsVegetarian is not null
                 || existing.IsDiscoverable
                 || existing.RotationHumanOff
@@ -310,6 +312,7 @@ internal sealed class ManagementSeedService(
             existing.IsVegetarian = recipe.IsVegetarian;
             existing.CuisineType = recipe.CuisineType;
             existing.MealTypes = recipe.MealTypes;
+            existing.Focuses = recipe.Focuses;
         }
         existing.LastCookedDate = recipe.LastCookedDate;
         existing.SourceUrl = recipe.SourceUrl;

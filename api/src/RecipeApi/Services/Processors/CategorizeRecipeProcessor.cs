@@ -116,6 +116,10 @@ public class CategorizeRecipeProcessor(
         {
             tracked.IsVegetarian = classifiedVegetarian;
         }
+        if (categorization.Focuses is not null)
+        {
+            tracked.Focuses = RecipeFocusClassifier.NormalizeFocuses(categorization.Focuses, tracked.IsVegetarian);
+        }
         if (tracked.IsReady && !tracked.RotationHumanOff && string.Equals(tracked.RotationSource, "Unknown", StringComparison.Ordinal))
         {
             tracked.IsDiscoverable = RecipeRotation.Suitable(tracked) && !tracked.CookedSuppressed;

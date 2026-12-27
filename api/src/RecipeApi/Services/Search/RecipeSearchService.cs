@@ -23,6 +23,14 @@ public class RecipeSearchService(
         long rerankingDurationMs = 0;
         var query = dto.Query?.Trim() ?? string.Empty;
         var concepts = RecipeSearchRanking.NormalizeConcepts(dto.Preferences?.Concepts);
+        var builtInFocuses = concepts
+            .Where(RecipeFocusClassifier.IsBuiltInFocus)
+            .Select(concept => concept.ToLowerInvariant())
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var customConcepts = concepts
+            .Where(concept => !RecipeFocusClassifier.IsBuiltInFocus(concept))
+            .ToArray();
         var normalizedOrder = string.IsNullOrWhiteSpace(dto.Order) ? null : dto.Order.Trim().ToLowerInvariant();
         var semanticQuery = RecipeSearchRanking.CreateSemanticQuery(query, concepts);
         var limit = Math.Clamp(dto.Limit ?? DefaultLimit, 1, MaxLimit);
@@ -63,7 +71,7 @@ public class RecipeSearchService(
         if (string.IsNullOrWhiteSpace(semanticQuery) && searchMode == "explicit")
             return await browseService.FilterOnlyAsync(recipesQuery, appliedFilters, limit, continuationFingerprint, ct, dto.WeekOffset, normalizedOrder);
 
-        var retrieval = await retrievalService.RetrieveAsync(recipesQuery, query, semanticQuery, appliedFilters, gotoRecipeIds, ct);
+        var retrieval = await retrievalService.RetrieveAsync(recipesQuery, query, semanticQuery, appliedFilters, gotoRecipeIds, ct, builtInFocuses, customConcepts);
         if (retrieval.FailureClass is not null)
         {
             telemetry.Emit(SearchTelemetryEvents.SearchFallbackServed, new()

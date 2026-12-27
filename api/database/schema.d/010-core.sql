@@ -52,6 +52,7 @@ CREATE TABLE recipes (
     food_mapping_evidence jsonb,
     cuisine_type text,
     meal_types text[],
+    focuses text[],
     created_at timestamptz DEFAULT now() NOT NULL,
     updated_at timestamptz DEFAULT now() NOT NULL,
     last_cooked_date timestamptz,

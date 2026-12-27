@@ -72,6 +72,9 @@ public class Recipe
     [Column("meal_types")]
     public string[]? MealTypes { get; set; }
 
+    [Column("focuses")]
+    public string[]? Focuses { get; set; }
+
     [Column("is_vegetarian")]
     public bool? IsVegetarian { get; set; }
 

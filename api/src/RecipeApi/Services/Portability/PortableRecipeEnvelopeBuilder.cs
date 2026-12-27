@@ -33,6 +33,7 @@ public static class PortableRecipeEnvelopeBuilder
             CreatedAt = recipe.CreatedAt,
             CuisineType = recipe.CuisineType,
             MealTypes = recipe.MealTypes,
+            Focuses = recipe.Focuses,
             IsDiscoverable = isDiscoverable,
             RotationVersion = 1,
             RotationHumanOff = false,
@@ -136,6 +137,7 @@ public static class PortableRecipeEnvelopeBuilder
             Notes = scrubbedInfo.Notes,
             CuisineType = scrubbedInfo.CuisineType,
             MealTypes = scrubbedInfo.MealTypes,
+            Focuses = scrubbedInfo.Focuses,
             IsVegetarian = scrubbedInfo.IsVegetarian,
             TotalTime = scrubbedInfo.TotalTime
         };

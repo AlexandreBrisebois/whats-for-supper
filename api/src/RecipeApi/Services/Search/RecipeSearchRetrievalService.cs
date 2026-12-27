@@ -67,7 +67,9 @@ public sealed class RecipeSearchRetrievalService
         string semanticQuery,
         RecipeSearchFiltersDto appliedFilters,
         Guid[]? gotoRecipeIds,
-        CancellationToken ct)
+        CancellationToken ct,
+        string[]? builtInFocuses = null,
+        string[]? customConcepts = null)
     {
         long lexicalDurationMs = 0;
         long semanticAttemptDurationMs = 0;
@@ -76,8 +78,11 @@ public sealed class RecipeSearchRetrievalService
         List<RankedRecipe> candidates;
         var resultPath = "lexical-only";
         var conceptOnly = string.IsNullOrWhiteSpace(query);
+        var aiActive = aiCapability?.IsActive ?? (embeddingProvider is GeminiEmbeddingProvider gep ? gep.IsAiActive : true);
+        var canAttemptSemantic = demoMode?.Enabled != true && aiActive && embeddingProvider is not null && semanticRepository is not null && SemanticOptions.Enabled;
+        var fallbackLexicalQuery = !conceptOnly ? query : string.Join(" ", customConcepts ?? []);
         var lexicalCandidates = new List<RankedRecipe>();
-        if (!conceptOnly)
+        if (!conceptOnly && canAttemptSemantic)
         {
             var lexicalStopwatch = System.Diagnostics.Stopwatch.StartNew();
             lexicalCandidates = await GetLexicalCandidatesAsync(recipesQuery, query, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds);
@@ -85,8 +90,7 @@ public sealed class RecipeSearchRetrievalService
             lexicalDurationMs = lexicalStopwatch.ElapsedMilliseconds;
         }
 
-        var aiActive = aiCapability?.IsActive ?? (embeddingProvider is GeminiEmbeddingProvider gep ? gep.IsAiActive : true);
-        if (demoMode?.Enabled != true && aiActive && embeddingProvider is not null && semanticRepository is not null && SemanticOptions.Enabled)
+        if (canAttemptSemantic)
         {
             var semanticAttemptStopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
@@ -104,17 +108,27 @@ public sealed class RecipeSearchRetrievalService
             }
             catch (OperationCanceledException)
             {
-                candidates = conceptOnly
-                    ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
-                    : lexicalCandidates;
+                candidates = await GetLexicalCandidatesAsync(
+                    recipesQuery,
+                    fallbackLexicalQuery,
+                    appliedFilters,
+                    ct,
+                    gotoRecipeIds: gotoRecipeIds,
+                    prioritizeMultiTermMatches: !conceptOnly,
+                    focuses: builtInFocuses);
                 resultPath = "fallback-lexical";
                 failureClass = "semantic_budget_exhausted";
             }
             catch (Exception)
             {
-                candidates = conceptOnly
-                    ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
-                    : lexicalCandidates;
+                candidates = await GetLexicalCandidatesAsync(
+                    recipesQuery,
+                    fallbackLexicalQuery,
+                    appliedFilters,
+                    ct,
+                    gotoRecipeIds: gotoRecipeIds,
+                    prioritizeMultiTermMatches: !conceptOnly,
+                    focuses: builtInFocuses);
                 resultPath = "fallback-lexical";
                 failureClass = "semantic_provider_or_vector_error";
             }
@@ -126,9 +140,17 @@ public sealed class RecipeSearchRetrievalService
         }
         else
         {
-            candidates = conceptOnly
-                ? await GetLexicalCandidatesAsync(recipesQuery, semanticQuery, appliedFilters, ct, gotoRecipeIds: gotoRecipeIds, prioritizeMultiTermMatches: false)
-                : lexicalCandidates;
+            var lexicalStopwatch = System.Diagnostics.Stopwatch.StartNew();
+            candidates = await GetLexicalCandidatesAsync(
+                recipesQuery,
+                fallbackLexicalQuery,
+                appliedFilters,
+                ct,
+                gotoRecipeIds: gotoRecipeIds,
+                prioritizeMultiTermMatches: !conceptOnly,
+                focuses: builtInFocuses);
+            lexicalStopwatch.Stop();
+            lexicalDurationMs = lexicalStopwatch.ElapsedMilliseconds;
             resultPath = conceptOnly ? "fallback-lexical" : resultPath;
         }
 
@@ -181,14 +203,15 @@ public sealed class RecipeSearchRetrievalService
         CancellationToken ct,
         Guid? excludedRecipeId = null,
         Guid[]? gotoRecipeIds = null,
-        bool prioritizeMultiTermMatches = true)
+        bool prioritizeMultiTermMatches = true,
+        string[]? focuses = null)
     {
         if (LexicalSearchOverride is not null)
         {
             return await LexicalSearchOverride(query, filters, ct);
         }
 
-        var databaseCandidates = await lexicalRepository.SearchAsync(query, filters ?? new RecipeSearchFiltersDto(), LexicalCandidateLimit, excludedRecipeId, ct, gotoRecipeIds, prioritizeMultiTermMatches);
+        var databaseCandidates = await lexicalRepository.SearchAsync(query, filters ?? new RecipeSearchFiltersDto(), LexicalCandidateLimit, excludedRecipeId, ct, gotoRecipeIds, prioritizeMultiTermMatches, focuses);
         var candidateIds = databaseCandidates.Select(candidate => candidate.RecipeId).ToArray();
         var recipesById = candidateIds.Length == 0
             ? new Dictionary<Guid, Recipe>()

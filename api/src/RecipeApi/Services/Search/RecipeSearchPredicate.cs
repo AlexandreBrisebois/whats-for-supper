@@ -64,7 +64,7 @@ internal static class RecipeSearchPredicate
         return query;
     }
 
-    public static string BuildSql(RecipeSearchFiltersDto filters, List<NpgsqlParameter> parameters, DateTimeOffset now, Guid[]? gotoRecipeIds = null)
+    public static string BuildSql(RecipeSearchFiltersDto filters, List<NpgsqlParameter> parameters, DateTimeOffset now, Guid[]? gotoRecipeIds = null, string[]? focuses = null)
     {
         var predicates = new List<string>();
         if (filters.GotoOnly == true)
@@ -84,6 +84,13 @@ internal static class RecipeSearchPredicate
         {
             parameters.Add(new NpgsqlParameter("mealTypes", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text) { Value = mealTypes });
             predicates.Add("EXISTS (SELECT 1 FROM unnest(r.meal_types) AS meal_type WHERE LOWER(meal_type) = ANY(@mealTypes))");
+        }
+
+        var normalizedFocuses = NormalizeValues(focuses);
+        if (normalizedFocuses.Length > 0)
+        {
+            parameters.Add(new NpgsqlParameter("focuses", NpgsqlTypes.NpgsqlDbType.Array | NpgsqlTypes.NpgsqlDbType.Text) { Value = normalizedFocuses });
+            predicates.Add("jsonb_exists_any(d.search_metadata -> 'focuses', @focuses)");
         }
 
         if (filters.NewRecipes == true)

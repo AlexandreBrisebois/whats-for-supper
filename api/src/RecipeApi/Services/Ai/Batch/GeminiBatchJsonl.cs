@@ -36,10 +36,13 @@ internal static class GeminiBatchJsonl
             json.WriteStartObject("thinkingConfig");
             json.WriteString("thinkingLevel", ThinkingLevel);
             json.WriteEndObject();
-            json.WriteStartObject("imageConfig");
-            json.WriteString("aspectRatio", Agents.RecipeHeroAgent.ImageAspectRatio);
-            json.WriteString("imageSize", Agents.RecipeHeroAgent.ImageSize);
-            json.WriteEndObject();
+            if (request.IncludeImageConfig)
+            {
+                json.WriteStartObject("imageConfig");
+                json.WriteString("aspectRatio", Agents.RecipeHeroAgent.ImageAspectRatio);
+                json.WriteString("imageSize", Agents.RecipeHeroAgent.ImageSize);
+                json.WriteEndObject();
+            }
             json.WriteEndObject();
             json.WriteEndObject();
             json.WriteEndObject();

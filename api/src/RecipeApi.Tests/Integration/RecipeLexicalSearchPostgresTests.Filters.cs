@@ -209,6 +209,121 @@ public partial class RecipeLexicalSearchPostgresTests
         Assert.Equal(returned.Count, returned.Distinct().Count());
     }
 
+    [PostgresFact]
+    public async Task NonAiFocus_Fish_ReturnsEnFrAndAiClassifiedWithoutFishSauceFalsePositive()
+    {
+        var salmon = await SeedFocusRecipeAsync("Baked Lemon Salmon", "[\"salmon\",\"lemon\"]");
+        var saumon = await SeedFocusRecipeAsync("Saumon au four", "[\"saumon\",\"citron\"]");
+        var patesPoisson = await SeedFocusRecipeAsync("Pâtes au poisson", "[\"pâtes\",\"poisson\"]");
+        var bouillabaisse = await SeedFocusRecipeAsync("Bouillabaisse", "[\"saffron\",\"fennel\"]", focuses: ["fish"]);
+        await SeedFocusRecipeAsync("Glazed Chicken", "[\"chicken breast\",\"fish sauce\"]");
+
+        var response = await CreateFilterService(provider: null, enabled: false).SearchAsync(new RecipeSearchRequestDto
+        {
+            Preferences = new() { Concepts = ["fish"] }
+        });
+
+        Assert.Equal(
+            new[] { salmon.Id, saumon.Id, patesPoisson.Id, bouillabaisse.Id }.Order(),
+            ResultIds(response).Order());
+    }
+
+    [PostgresFact]
+    public async Task NonAiFocus_MultipleBuiltInFocuses_UseOrSemantics()
+    {
+        var salmon = await SeedFocusRecipeAsync("Baked Lemon Salmon", "[\"salmon\"]");
+        var chicken = await SeedFocusRecipeAsync("Roast Chicken", "[\"chicken\"]");
+        await SeedFocusRecipeAsync("Beef Stew", "[\"beef\"]");
+
+        var response = await CreateFilterService(provider: null, enabled: false).SearchAsync(new RecipeSearchRequestDto
+        {
+            Preferences = new() { Concepts = ["fish", "poultry"] }
+        });
+
+        Assert.Equal(new[] { salmon.Id, chicken.Id }.Order(), ResultIds(response).Order());
+    }
+
+    [PostgresFact]
+    public async Task NonAiFocus_CombinedWithTypedQuery_FiltersByFocusAndMatchesTextSeparately()
+    {
+        var saumonCitron = await SeedFocusRecipeAsync("Saumon au four", "[\"saumon\",\"citron\"]");
+        await SeedFocusRecipeAsync("Truite grillée", "[\"truite\",\"aneth\"]");
+        await SeedFocusRecipeAsync("Poulet au citron", "[\"poulet\",\"citron\"]");
+
+        var response = await CreateFilterService(provider: null, enabled: false).SearchAsync(new RecipeSearchRequestDto
+        {
+            Query = "citron",
+            Preferences = new() { Concepts = ["fish"] }
+        });
+
+        Assert.Equal(new[] { saumonCitron.Id }, ResultIds(response));
+    }
+
+    [PostgresFact]
+    public async Task NonAiFocus_CustomConcept_RetainsLexicalFallback()
+    {
+        var cozy = await SeedFocusRecipeAsync("Cozy Vegetable Soup", "[\"carrots\",\"celery\"]");
+        await SeedFocusRecipeAsync("Summer Salad", "[\"lettuce\"]");
+
+        var response = await CreateFilterService(provider: null, enabled: false).SearchAsync(new RecipeSearchRequestDto
+        {
+            Preferences = new() { Concepts = ["cozy"] }
+        });
+
+        Assert.Equal(new[] { cozy.Id }, ResultIds(response));
+    }
+
+    [PostgresFact]
+    public async Task AiActiveFocus_StillInvokesSemanticVectorSearch()
+    {
+        var saumon = await SeedFocusRecipeAsync("Saumon", "[\"saumon\"]");
+        var provider = new ConceptEmbeddingProvider();
+
+        var response = await CreateFilterService(provider, enabled: true).SearchAsync(new RecipeSearchRequestDto
+        {
+            Preferences = new() { Concepts = ["fish"] }
+        });
+
+        Assert.Equal("semantic-only", response.ResultPath);
+        Assert.Equal(new[] { saumon.Id }, ResultIds(response));
+        Assert.Single(provider.Texts);
+    }
+
+    private async Task<Recipe> SeedFocusRecipeAsync(string name, string ingredientsJson, string[]? focuses = null)
+    {
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            RawMetadata = "{\"recipeIngredient\":" + ingredientsJson + "}",
+            Focuses = focuses,
+            IsReady = true,
+            IsDiscoverable = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        var content = new RecipeSearchDocumentBuilder().Build(recipe);
+        var fp = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
+        _db.Recipes.Add(recipe);
+        _db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+        {
+            RecipeId = recipe.Id,
+            DocumentText = content.DocumentText,
+            SearchMetadata = content.SearchMetadata,
+            IndexStatus = "ready",
+            EmbeddingStatus = "ready",
+            Embedding = UnitVector(0),
+            EmbeddingModel = "task4",
+            EmbeddingVersion = "v1",
+            SourceFingerprint = fp,
+            EmbeddingFingerprint = fp,
+            SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion,
+            LastIndexedAt = DateTimeOffset.UtcNow
+        });
+        await _db.SaveChangesAsync();
+        return recipe;
+    }
+
     private async Task<Recipe> SeedFilterRecipe(string name, string? cuisine, string[]? meals, float[]? vector = null)
     {
         var recipe = await SeedReadyDocumentAsync(name, "[]", embedding: vector ?? UnitVector(0));

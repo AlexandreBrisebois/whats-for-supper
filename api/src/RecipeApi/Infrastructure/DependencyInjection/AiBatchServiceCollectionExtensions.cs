@@ -19,6 +19,7 @@ public static class AiBatchServiceCollectionExtensions
         services.AddScoped<AiBatchSubmitter>();
         services.AddScoped<IBatchResultHandler, EmbeddingBatchResultHandler>();
         services.AddScoped<IBatchResultHandler, HeroImageBatchResultHandler>();
+        services.AddScoped<IBatchResultHandler, FocusClassificationBatchResultHandler>();
         services.AddScoped<AiBatchResultIngestor>();
         services.AddScoped<AiBatchProcessor>();
         services.AddHostedService<AiBatchPollerHostedService>();

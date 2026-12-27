@@ -77,6 +77,9 @@ public static class RecipeSearchRanking
 
     internal static List<RecipeSearchReasonDto> BuildLexicalReasons(Recipe recipe, string query)
     {
+        if (string.IsNullOrWhiteSpace(query))
+            return [new RecipeSearchReasonDto { Source = "name-match", Label = "Matches your filters" }];
+
         var nameMatch = new RecipeSearchReasonDto { Source = "name-match", Label = "Matches your search" };
         var patterns = IngredientOverlapScorer.ExtractQueryTerms(query)
             .SelectMany(term => new[] { term, IngredientOverlapScorer.NormalizeInflection(term) })

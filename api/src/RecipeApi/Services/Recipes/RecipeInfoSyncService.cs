@@ -34,6 +34,7 @@ public sealed class RecipeInfoSyncService
 
             info.CuisineType = recipe.CuisineType;
             info.MealTypes = recipe.MealTypes;
+            info.Focuses = recipe.Focuses;
             info.IsVegetarian = recipe.IsVegetarian;
             info.IsDiscoverable = recipe.IsDiscoverable;
             info.RotationVersion = 1;

@@ -490,6 +490,7 @@ public sealed class EmbeddingBatchResultHandlerTests : IAsyncLifetime
             Id = Guid.NewGuid(),
             Name = name,
             IsReady = true,
+            Focuses = [],
             AddedBy = _host.App.DefaultFamilyMemberId,
             CreatedAt = AiBatchTestHost.Start,
             UpdatedAt = AiBatchTestHost.Start,

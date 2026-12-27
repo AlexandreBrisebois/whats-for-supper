@@ -268,6 +268,7 @@ internal sealed class RecipeLibraryImportService(
             UpdatedAt = now,
             CuisineType = info?.CuisineType,
             MealTypes = info is not null ? info.MealTypes : null,
+            Focuses = info?.Focuses is null ? null : RecipeFocusClassifier.NormalizeFocuses(info.Focuses, info.IsVegetarian),
             IsDiscoverable = info?.IsDiscoverable ?? true,
             RotationHumanOff = info is not null && info.RotationVersion == 1 && info.RotationHumanOff,
             RotationSource = info is not null && info.RotationVersion == 1 ? info.RotationSource : "Unknown",
@@ -313,6 +314,7 @@ internal sealed class RecipeLibraryImportService(
         existing.IsSynthesized = recipe.IsSynthesized;
         existing.CuisineType = recipe.CuisineType;
         existing.MealTypes = recipe.MealTypes;
+        existing.Focuses = recipe.Focuses;
         existing.IsDiscoverable = recipe.IsDiscoverable;
         existing.RotationHumanOff = recipe.RotationHumanOff;
         existing.RotationSource = recipe.RotationSource;

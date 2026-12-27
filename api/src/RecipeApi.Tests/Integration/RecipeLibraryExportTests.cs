@@ -105,6 +105,7 @@ public class RecipeLibraryExportTests
             SupperSuitable = true,
             CuisineType = "Italian",
             MealTypes = ["Supper"],
+            Focuses = ["pasta"],
             IsVegetarian = true,
             TotalTime = "PT20M",
             ImageCount = 1,
@@ -124,6 +125,7 @@ public class RecipeLibraryExportTests
             Rating = RecipeRating.Like,
             CuisineType = "French",
             MealTypes = ["Supper"],
+            Focuses = [],
             IsVegetarian = true,
             ImageCount = 1,
             IsReady = true,
@@ -229,14 +231,18 @@ public class RecipeLibraryExportTests
         Assert.True(exportedInfo.IsDiscoverable);
         Assert.Equal("Italian", exportedInfo.CuisineType);
         Assert.True(exportedInfo.IsVegetarian);
+        Assert.NotNull(exportedInfo.Focuses);
+        Assert.Equal(["pasta"], exportedInfo.Focuses!);
 
         var noNotesSidecar = JsonDocument.Parse(
             await File.ReadAllTextAsync(Path.Combine(exportDir, "recipes", readyNoNotesId.ToString(), "search.index.json")));
         Assert.Equal("ready", noNotesSidecar.RootElement.GetProperty("embeddingStatus").GetString());
+        Assert.Empty(noNotesSidecar.RootElement.GetProperty("searchMetadata").GetProperty("focuses").EnumerateArray());
 
         var scrubbedNotesSidecar = JsonDocument.Parse(
             await File.ReadAllTextAsync(Path.Combine(exportDir, "recipes", readyId.ToString(), "search.index.json")));
         Assert.Equal("pending", scrubbedNotesSidecar.RootElement.GetProperty("embeddingStatus").GetString());
+        Assert.Equal(["pasta"], scrubbedNotesSidecar.RootElement.GetProperty("searchMetadata").GetProperty("focuses").EnumerateArray().Select(x => x.GetString()!).ToArray());
 
         var dropExportId = "test-export-drop-emb";
         var dropTask = new WorkflowTask

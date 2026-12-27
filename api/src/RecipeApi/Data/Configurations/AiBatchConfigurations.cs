@@ -15,7 +15,7 @@ public sealed class AiBatchJobConfiguration : IEntityTypeConfiguration<AiBatchJo
             .HasDatabaseName("idx_ai_batch_jobs_status_flush");
         builder.ToTable("ai_batch_jobs", table =>
         {
-            table.HasCheckConstraint("ai_batch_jobs_job_kind_check", "job_kind IN ('hero_image', 'embeddings')");
+            table.HasCheckConstraint("ai_batch_jobs_job_kind_check", "job_kind IN ('hero_image', 'embeddings', 'focus_classification')");
             table.HasCheckConstraint("ai_batch_jobs_coalescing_profile_check", "coalescing_profile IN ('bulk', 'deferred_capture')");
             table.HasCheckConstraint("ai_batch_jobs_status_check", "status IN ('collecting', 'submitting', 'submitted', 'running', 'succeeded', 'partially_succeeded', 'failed', 'cancelled', 'expired')");
         });

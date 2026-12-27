@@ -16,6 +16,7 @@ public class RecipeInfo
     public DateTimeOffset CreatedAt { get; set; }
     public string? CuisineType { get; set; }
     public string[]? MealTypes { get; set; }
+    public string[]? Focuses { get; set; }
     public bool IsDiscoverable { get; set; } = false;
     public int RotationVersion { get; set; }
     public bool RotationHumanOff { get; set; }

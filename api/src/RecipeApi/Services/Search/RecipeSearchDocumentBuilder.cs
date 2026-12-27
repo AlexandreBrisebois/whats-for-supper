@@ -6,7 +6,7 @@ using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services;
 
-public sealed record RecipeSearchContent(string DocumentText, string SearchMetadata, int SchemaVersion);
+public sealed record RecipeSearchContent(string DocumentText, string SearchMetadata, int SchemaVersion, string? FingerprintMetadata = null);
 
 public interface IRecipeSearchDocumentBuilder
 {
@@ -30,6 +30,8 @@ public sealed class RecipeSearchDocumentBuilder : IRecipeSearchDocumentBuilder
             ["totalTimeMinutes"] = ParseTotalMinutes(recipe.TotalTime)
         };
         if (recipe.IsVegetarian is bool isVegetarian) metadata["isVegetarian"] = isVegetarian;
+        var fingerprintMetadata = JsonSerializer.Serialize(metadata);
+        metadata["focuses"] = RecipeFocusClassifier.Classify(recipe);
         var text = new List<string>();
         Add(text, "Name", recipe.Name); Add(text, "Description", recipe.Description);
         AddMany(text, "Ingredients", ingredients); Add(text, "Notes", recipe.Notes);
@@ -37,7 +39,7 @@ public sealed class RecipeSearchDocumentBuilder : IRecipeSearchDocumentBuilder
         AddMany(text, "Meal types", mealTypes);
         if (recipe.IsVegetarian is bool classifiedVegetarian) text.Add($"Vegetarian: {classifiedVegetarian.ToString().ToLowerInvariant()}.");
         if (metadata["totalTimeMinutes"] is int minutes) text.Add($"Total time minutes: {minutes}.");
-        return new RecipeSearchContent(string.Join("\n", text), JsonSerializer.Serialize(metadata), CurrentSchemaVersion);
+        return new RecipeSearchContent(string.Join("\n", text), JsonSerializer.Serialize(metadata), CurrentSchemaVersion, fingerprintMetadata);
     }
 
     public static string? Normalize(string? value)

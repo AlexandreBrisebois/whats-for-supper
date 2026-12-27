@@ -12,7 +12,7 @@ public interface IGeminiBatchClient
     Task DeleteJobAsync(string jobName, CancellationToken ct);
 }
 
-public sealed record GeminiBatchRequest(string Key, string Text, byte[]? Image = null, string? ImageMimeType = null);
+public sealed record GeminiBatchRequest(string Key, string Text, byte[]? Image = null, string? ImageMimeType = null, bool IncludeImageConfig = true);
 
 public sealed record GeminiBatchJobState(string Status, string? OutputFileName = null, string? ErrorMessage = null);
 

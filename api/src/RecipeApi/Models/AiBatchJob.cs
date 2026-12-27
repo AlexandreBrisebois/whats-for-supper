@@ -7,6 +7,7 @@ public static class AiBatchJobKind
 {
     public const string HeroImage = "hero_image";
     public const string Embeddings = "embeddings";
+    public const string FocusClassification = "focus_classification";
 }
 
 public static class AiBatchCoalescingProfile

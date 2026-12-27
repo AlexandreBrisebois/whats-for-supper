@@ -80,6 +80,7 @@ internal sealed class ManagementBackupService(
                 existing.SourceUrl = recipe.SourceUrl;
                 existing.CuisineType = recipe.CuisineType;
                 existing.MealTypes = recipe.MealTypes;
+                existing.Focuses = recipe.Focuses;
 
                 await recipeStore.WriteInfoAsync(existing);
             }
@@ -110,7 +111,8 @@ internal sealed class ManagementBackupService(
                     LastCookedDate = recipe.LastCookedDate,
                     SourceUrl = recipe.SourceUrl,
                     CuisineType = recipe.CuisineType,
-                    MealTypes = recipe.MealTypes
+                    MealTypes = recipe.MealTypes,
+                    Focuses = recipe.Focuses
                 };
 
                 await recipeStore.WriteInfoAsync(info);

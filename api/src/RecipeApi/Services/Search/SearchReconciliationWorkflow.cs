@@ -76,26 +76,41 @@ public sealed class SearchReconciliationWorkflow(
         var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
         if (string.IsNullOrWhiteSpace(content.DocumentText) || await HasActiveIndexAsync(db, recipeId, fingerprint, ct)) return false;
 
-        var isSearchable = sidecar?.IndexStatus == "ready"
+        var wasSearchable = sidecar?.IndexStatus == "ready"
             && sidecar.SchemaVersion == content.SchemaVersion
             && sidecar.SourceFingerprint == fingerprint;
+        var isSearchable = wasSearchable
+            && string.Equals(sidecar!.SearchMetadata, content.SearchMetadata, StringComparison.Ordinal);
         var needsEmbedding = !demoMode.Enabled
             && aiCapability.IsActive
             && (force || sidecar is null || !indexing.HasReadyVector(sidecar, fingerprint))
             && !await HasOpenBatchItemAsync(recipeId, fingerprint, ct);
-        if (isSearchable && !force && !needsEmbedding) return false;
+        var needsFocusClassification = !demoMode.Enabled
+            && aiCapability.IsActive
+            && recipe.Focuses is null
+            && !await HasOpenFocusBatchItemAsync(recipeId, ct);
+        if (isSearchable && !force && !needsEmbedding && !needsFocusClassification) return false;
 
-        if (sidecar is null)
+        if (!isSearchable || force || needsEmbedding)
         {
-            sidecar = NewDocument(recipeId);
-            db.RecipeSearchDocuments.Add(sidecar);
-        }
-        await indexing.SaveLexicalDocumentAsync(sidecar, content, fingerprint, ct);
-        await transaction.CommitAsync(ct);
+            if (sidecar is null)
+            {
+                sidecar = NewDocument(recipeId);
+                db.RecipeSearchDocuments.Add(sidecar);
+            }
+            await indexing.SaveLexicalDocumentAsync(sidecar, content, fingerprint, ct);
+            await transaction.CommitAsync(ct);
 
-        if (!isSearchable) await indexing.PublishSearchableSafeAsync(recipe, ct);
-        if (needsEmbedding) await indexing.QueueEmbeddingAsync(recipeId, content, fingerprint, ct);
-        return needsEmbedding;
+            if (!wasSearchable) await indexing.PublishSearchableSafeAsync(recipe, ct);
+            if (needsEmbedding) await indexing.QueueEmbeddingAsync(recipeId, content, fingerprint, ct);
+        }
+        else
+        {
+            await transaction.CommitAsync(ct);
+        }
+
+        if (needsFocusClassification) await indexing.QueueFocusClassificationAsync(recipe, ct);
+        return needsEmbedding || needsFocusClassification;
     }
 
     public async Task<RecipeReindexStatus> ReindexRecipeAsync(Guid id, CancellationToken ct = default)
@@ -208,6 +223,10 @@ public sealed class SearchReconciliationWorkflow(
     private Task<bool> HasOpenBatchItemAsync(Guid recipeId, string fingerprint, CancellationToken ct) =>
         db.AiBatchJobItems.AnyAsync(x => x.RecipeId == recipeId && x.SourceFingerprint == fingerprint
             && x.BatchJob.JobKind == AiBatchJobKind.Embeddings && AiBatchItemStatus.Open.Contains(x.Status), ct);
+
+    private Task<bool> HasOpenFocusBatchItemAsync(Guid recipeId, CancellationToken ct) =>
+        db.AiBatchJobItems.AnyAsync(x => x.RecipeId == recipeId
+            && x.BatchJob.JobKind == AiBatchJobKind.FocusClassification && AiBatchItemStatus.Open.Contains(x.Status), ct);
 
     internal static async Task<bool> HasActiveIndexAsync(RecipeDbContext db, Guid recipeId, string fingerprint, CancellationToken ct)
     {

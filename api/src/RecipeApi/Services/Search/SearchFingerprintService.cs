@@ -12,7 +12,7 @@ public static class SearchFingerprintService
 
     public static string ComputeSourceFingerprint(Recipe recipe, RecipeSearchContent content)
     {
-        var bytes = Encoding.UTF8.GetBytes($"recipe-search-document\n{content.SchemaVersion}\n{content.DocumentText}\n{content.SearchMetadata}");
+        var bytes = Encoding.UTF8.GetBytes($"recipe-search-document\n{content.SchemaVersion}\n{content.DocumentText}\n{content.FingerprintMetadata ?? content.SearchMetadata}");
         return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     }
 }

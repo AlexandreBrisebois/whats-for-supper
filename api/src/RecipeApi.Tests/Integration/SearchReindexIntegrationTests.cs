@@ -284,4 +284,67 @@ public class SearchReindexIntegrationTests : IAsyncLifetime
         var response = await _client.PostAsync($"/api/recipes/{unreadyId}/reindex", null);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    [Fact]
+    public async Task ReconcileSearch_StaleSearchMetadataWithoutFocuses_UpdatesMetadataInPlaceAndPreservesReadyEmbedding()
+    {
+        var recipeId = Guid.NewGuid();
+        string fingerprint;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var recipe = new Recipe
+            {
+                Id = recipeId,
+                IsReady = true,
+                Name = "Saumon au four",
+                RawMetadata = """{"recipeIngredient":["saumon","citron"]}""",
+                Focuses = ["fish"],
+                CreatedAt = DateTimeOffset.UtcNow,
+                UpdatedAt = DateTimeOffset.UtcNow
+            };
+            var content = new RecipeApi.Services.RecipeSearchDocumentBuilder().Build(recipe);
+            fingerprint = RecipeApi.Services.SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
+            db.Recipes.Add(recipe);
+            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+            {
+                RecipeId = recipeId,
+                IndexStatus = "ready",
+                EmbeddingStatus = "ready",
+                EmbeddingModel = RecipeApi.Services.Ai.GeminiOptions.DefaultEmbeddingModelId,
+                EmbeddingFingerprint = fingerprint,
+                SourceFingerprint = fingerprint,
+                EmbeddingJson = DatabaseSeeds.EmbeddingJson(0.1f, 0.2f),
+                DocumentText = content.DocumentText,
+                SearchMetadata = """{"cuisineTypes":[],"ingredients":["citron","saumon"],"mealTypes":[],"tags":[],"totalTimeMinutes":null}""",
+                SchemaVersion = RecipeApi.Services.RecipeSearchDocumentBuilder.CurrentSchemaVersion,
+                LastIndexedAt = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var reconciler = scope.ServiceProvider.GetRequiredService<RecipeApi.Services.SearchReconciliationWorkflow>();
+            await reconciler.ExecuteAsync(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = Guid.NewGuid(),
+                TaskName = "reconcile_search",
+                ProcessorName = "ReconcileRecipeSearch",
+                Payload = "{}"
+            }, CancellationToken.None);
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var sidecar = await db.RecipeSearchDocuments.FindAsync(recipeId);
+            Assert.NotNull(sidecar);
+            Assert.Equal("ready", sidecar!.EmbeddingStatus);
+            Assert.Equal(fingerprint, sidecar.SourceFingerprint);
+            using var meta = JsonDocument.Parse(sidecar.SearchMetadata);
+            Assert.Equal(["fish"], meta.RootElement.GetProperty("focuses").EnumerateArray().Select(x => x.GetString()!).ToArray());
+        }
+    }
 }

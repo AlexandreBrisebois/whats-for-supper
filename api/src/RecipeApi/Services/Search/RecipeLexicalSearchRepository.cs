@@ -15,16 +15,45 @@ public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clo
         Guid? excludedRecipeId = null,
         CancellationToken ct = default,
         Guid[]? gotoRecipeIds = null,
-        bool prioritizeMultiTermMatches = true)
+        bool prioritizeMultiTermMatches = true,
+        string[]? focuses = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(query);
-        var trimmedQuery = query.Trim();
+        var trimmedQuery = query?.Trim() ?? string.Empty;
+        var hasFocuses = focuses is { Length: > 0 };
+        if (string.IsNullOrWhiteSpace(trimmedQuery) && !hasFocuses)
+        {
+            throw new ArgumentException("Value cannot be null or whitespace.", nameof(query));
+        }
+
         var parameters = new List<NpgsqlParameter>
         {
-            new("query", trimmedQuery),
             new("candidateLimit", candidateLimit),
             new("excludedRecipeId", (object?)excludedRecipeId ?? DBNull.Value)
         };
+        if (filters.GotoOnly == true && gotoRecipeIds is null)
+            gotoRecipeIds = await (goToService ?? new GoToService(clock, db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance)).GetConfiguredRecipeIdsAsync();
+        var hardFilters = RecipeSearchPredicate.BuildSql(filters, parameters, clock.UtcNow, gotoRecipeIds, focuses);
+
+        if (string.IsNullOrWhiteSpace(trimmedQuery))
+        {
+            var focusOnlySql = $"""
+                SELECT d.recipe_id AS "RecipeId", 0.0::double precision AS "Score"
+                FROM recipe_search_documents d
+                INNER JOIN recipes r ON r.id = d.recipe_id
+                WHERE r.deleted_at IS NULL
+                  AND r.is_ready = TRUE
+                  AND d.index_status = 'ready'
+                  AND d.document_text <> ''
+                  AND (@excludedRecipeId::uuid IS NULL OR d.recipe_id <> @excludedRecipeId){hardFilters}
+                ORDER BY r.created_at DESC, d.recipe_id
+                LIMIT @candidateLimit
+                """;
+
+            return await db.Database.SqlQueryRaw<RecipeLexicalCandidate>(focusOnlySql, parameters.Cast<object>().ToArray())
+                .ToListAsync(ct);
+        }
+
+        parameters.Add(new NpgsqlParameter("query", trimmedQuery));
         var matchPredicates = new List<string>();
         AddPattern("phrase", trimmedQuery);
 
@@ -81,9 +110,6 @@ public sealed class RecipeLexicalSearchRepository(RecipeDbContext db, IClock clo
         }
 
         var matchPredicate = $"({string.Join(" OR ", matchPredicates)})";
-        if (filters.GotoOnly == true && gotoRecipeIds is null)
-            gotoRecipeIds = await (goToService ?? new GoToService(clock, db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance)).GetConfiguredRecipeIdsAsync();
-        var hardFilters = RecipeSearchPredicate.BuildSql(filters, parameters, clock.UtcNow, gotoRecipeIds);
 
         var sql = $"""
             SELECT d.recipe_id AS "RecipeId", word_similarity(@query, d.document_text) AS "Score"

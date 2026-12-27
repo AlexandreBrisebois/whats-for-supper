@@ -107,21 +107,22 @@ public sealed class AiBatchSubmitter(
             return await client.CreateEmbeddingJobAsync(job.ModelId,
                 items.Select(x => new GeminiBatchRequest(x.ItemKey, ReadPayload(x).Text)).ToList(), displayName, ct);
 
-        var inputFileName = await client.UploadRequestsAsync(displayName, ReadContentRequestsAsync(items, ct), ct);
+        var inputFileName = await client.UploadRequestsAsync(displayName, ReadContentRequestsAsync(job.JobKind, items, ct), ct);
         await db.AiBatchJobs.Where(x => x.Id == job.Id)
             .ExecuteUpdateAsync(x => x.SetProperty(j => j.InputFileName, inputFileName), ct);
         return await client.CreateContentJobAsync(job.ModelId, inputFileName, displayName, ct);
     }
 
     private async IAsyncEnumerable<GeminiBatchRequest> ReadContentRequestsAsync(
-        List<AiBatchJobItem> items, [EnumeratorCancellation] CancellationToken ct)
+        string jobKind, List<AiBatchJobItem> items, [EnumeratorCancellation] CancellationToken ct)
     {
+        var includeImageConfig = jobKind == AiBatchJobKind.HeroImage;
         foreach (var item in items)
         {
             var payload = ReadPayload(item);
             if (payload.OriginalImageIndex is not { } index)
             {
-                yield return new(item.ItemKey, payload.Text);
+                yield return new(item.ItemKey, payload.Text, IncludeImageConfig: includeImageConfig);
                 continue;
             }
 
@@ -135,7 +136,7 @@ public sealed class AiBatchSubmitter(
             await using var source = image.Stream;
             using var buffer = new MemoryStream();
             await source.CopyToAsync(buffer, ct);
-            yield return new(item.ItemKey, payload.Text, buffer.ToArray(), image.ContentType);
+            yield return new(item.ItemKey, payload.Text, buffer.ToArray(), image.ContentType, includeImageConfig);
         }
     }
 

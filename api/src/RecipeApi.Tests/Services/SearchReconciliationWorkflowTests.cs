@@ -33,7 +33,7 @@ public class SearchReconciliationWorkflowTests : IAsyncLifetime
     [Fact]
     public async Task ExecuteAsync_PublishesMissingSidecarAndQueuesOneCurrentFingerprint()
     {
-        var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Reconcile me" };
+        var recipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Reconcile me", Focuses = [] };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();
 
@@ -82,7 +82,7 @@ public class SearchReconciliationWorkflowTests : IAsyncLifetime
     {
         var builder = new RecipeSearchDocumentBuilder();
 
-        var readyRecipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Ready recipe" };
+        var readyRecipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Ready recipe", Focuses = [] };
         var readyContent = builder.Build(readyRecipe);
         var readyFingerprint = SearchFingerprintService.ComputeSourceFingerprint(readyRecipe, readyContent);
         _db.Recipes.Add(readyRecipe);
@@ -97,7 +97,7 @@ public class SearchReconciliationWorkflowTests : IAsyncLifetime
             SchemaVersion = readyContent.SchemaVersion
         });
 
-        var activeRecipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Active job recipe" };
+        var activeRecipe = new Recipe { Id = Guid.NewGuid(), IsReady = true, Name = "Active job recipe", Focuses = [] };
         var activeContent = builder.Build(activeRecipe);
         var activeFingerprint = SearchFingerprintService.ComputeSourceFingerprint(activeRecipe, activeContent);
         _db.Recipes.Add(activeRecipe);

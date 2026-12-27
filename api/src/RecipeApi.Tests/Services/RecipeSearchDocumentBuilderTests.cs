@@ -82,6 +82,116 @@ public class RecipeSearchDocumentBuilderTests
         Assert.NotEqual(fingerprint, SearchFingerprintService.ComputeSourceFingerprint(recipe, content with { SchemaVersion = content.SchemaVersion + 1 }));
     }
 
+    [Fact]
+    public void Build_PersistedFocusesTakePrecedenceOverHeuristics()
+    {
+        var builder = new RecipeSearchDocumentBuilder();
+
+        var emptyOverride = Recipe("[\"salmon\"]");
+        emptyOverride.Name = "Baked Salmon";
+        emptyOverride.Focuses = [];
+        using var emptyMeta = JsonDocument.Parse(builder.Build(emptyOverride).SearchMetadata);
+        Assert.Empty(ReadFocuses(emptyMeta));
+
+        var explicitFish = Recipe("[\"saffron\", \"fennel\"]");
+        explicitFish.Name = "Bouillabaisse";
+        explicitFish.Focuses = ["fish"];
+        using var fishMeta = JsonDocument.Parse(builder.Build(explicitFish).SearchMetadata);
+        Assert.Equal(["fish"], ReadFocuses(fishMeta));
+    }
+
+    [Theory]
+    [InlineData("Baked Lemon Salmon", "[\"salmon\", \"lemon\"]", new[] { "fish" })]
+    [InlineData("Saumon au four", "[\"saumon\", \"citron\"]", new[] { "fish" })]
+    [InlineData("Pâtes au poisson", "[\"pâtes\", \"filet de poisson\"]", new[] { "fish", "pasta" })]
+    [InlineData("Beef Stew", "[\"beef chuck\", \"carrots\"]", new[] { "beef" })]
+    [InlineData("Bœuf bourguignon", "[\"bœuf\", \"vin rouge\"]", new[] { "beef" })]
+    [InlineData("Roast Chicken", "[\"whole chicken\", \"herbs\"]", new[] { "poultry" })]
+    [InlineData("Poulet rôti", "[\"poulet\", \"ail\"]", new[] { "poultry" })]
+    [InlineData("Dinde aux herbes", "[\"dinde\"]", new[] { "poultry" })]
+    [InlineData("Pork Chops", "[\"pork chops\", \"garlic\"]", new[] { "pork" })]
+    [InlineData("Côtelettes de porc", "[\"porc\"]", new[] { "pork" })]
+    [InlineData("Quiche Lorraine", "[\"lardons\", \"eggs\"]", new[] { "pork" })]
+    [InlineData("Spaghetti Carbonara", "[\"spaghetti\", \"eggs\"]", new[] { "pasta" })]
+    [InlineData("Pâtes au pesto", "[\"pâtes\", \"basilic\"]", new[] { "pasta" })]
+    [InlineData("Lasagne", "[\"tomate\", \"fromage\"]", new[] { "pasta" })]
+    public void Build_DeterministicFallbackClassifiesBilingualFocuses(string name, string ingredientsJson, string[] expected)
+    {
+        var recipe = Recipe(ingredientsJson);
+        recipe.Name = name;
+        recipe.Description = null;
+        recipe.Focuses = null;
+
+        var content = new RecipeSearchDocumentBuilder().Build(recipe);
+        using var metadata = JsonDocument.Parse(content.SearchMetadata);
+
+        Assert.Equal(expected, ReadFocuses(metadata));
+    }
+
+    [Theory]
+    [InlineData("fish sauce")]
+    [InlineData("sauce de poisson")]
+    [InlineData("worcestershire sauce")]
+    [InlineData("oyster sauce")]
+    public void Build_PoultryWithCondimentDoesNotTagFish(string condiment)
+    {
+        var recipe = Recipe(JsonSerializer.Serialize(new[] { "chicken breast", condiment }));
+        recipe.Name = "Glazed Chicken";
+        recipe.Description = $"Savory chicken with {condiment}";
+        recipe.Focuses = null;
+
+        var content = new RecipeSearchDocumentBuilder().Build(recipe);
+        using var metadata = JsonDocument.Parse(content.SearchMetadata);
+
+        Assert.Equal(["poultry"], ReadFocuses(metadata));
+    }
+
+    [Fact]
+    public void Build_VegetarianRecipeExcludesMeatAndFishButAllowsPasta()
+    {
+        var recipe = Recipe("[\"spaghetti\", \"fish sauce\", \"chicken broth\", \"salmon\"]");
+        recipe.Name = "Vegetarian Pasta with Beef Style Broth";
+        recipe.IsVegetarian = true;
+        recipe.Focuses = ["beef", "poultry", "pork", "fish", "pasta"];
+
+        var content = new RecipeSearchDocumentBuilder().Build(recipe);
+        using var metadata = JsonDocument.Parse(content.SearchMetadata);
+
+        Assert.Equal(["pasta"], ReadFocuses(metadata));
+
+        recipe.Focuses = null;
+        var fallbackContent = new RecipeSearchDocumentBuilder().Build(recipe);
+        using var fallbackMeta = JsonDocument.Parse(fallbackContent.SearchMetadata);
+
+        Assert.Equal(["pasta"], ReadFocuses(fallbackMeta));
+    }
+
+    [Fact]
+    public void Fingerprint_IsIdenticalRegardlessOfFocuses()
+    {
+        var builder = new RecipeSearchDocumentBuilder();
+        var recipe = Recipe("[\"salmon\", \"lemon\"]");
+        recipe.Name = "Baked Lemon Salmon";
+
+        recipe.Focuses = null;
+        var nullContent = builder.Build(recipe);
+        var nullFingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, nullContent);
+
+        recipe.Focuses = [];
+        var emptyContent = builder.Build(recipe);
+        var emptyFingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, emptyContent);
+
+        recipe.Focuses = ["fish"];
+        var fishContent = builder.Build(recipe);
+        var fishFingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, fishContent);
+
+        Assert.Equal(nullFingerprint, emptyFingerprint);
+        Assert.Equal(nullFingerprint, fishFingerprint);
+    }
+
+    private static string[] ReadFocuses(JsonDocument metadata) =>
+        metadata.RootElement.GetProperty("focuses").EnumerateArray().Select(x => x.GetString()!).ToArray();
+
     private static Recipe Recipe(string ingredients) => new()
     {
         Id = Guid.Parse("11111111-1111-1111-1111-111111111111"),

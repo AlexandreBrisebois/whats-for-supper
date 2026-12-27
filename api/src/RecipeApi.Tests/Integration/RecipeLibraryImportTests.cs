@@ -323,6 +323,136 @@ public class RecipeLibraryImportTests
         Assert.Equal("user", (await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == recipeId)).HeroSource);
     }
 
+    [Fact]
+    public async Task ImportRecipesProcessor_HydratesAiClassifiedFocusesAndRecomputesFallbackForLegacyExports()
+    {
+        await using var sourceFactory = await TestWebApplicationFactory.CreateAsync();
+        var aiRecipeId = Guid.NewGuid();
+        var legacyRecipeId = Guid.NewGuid();
+        var exportId = "focus-portability-export";
+
+        using var sourceScope = sourceFactory.Services.CreateScope();
+        var sourceDb = sourceScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var sourceDataRoot = sourceScope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+
+        var aiRecipe = new Recipe
+        {
+            Id = aiRecipeId,
+            Name = "Bouillabaisse",
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Bouillabaisse","recipeIngredient":["saffron","fennel"],"recipeInstructions":[{"@type":"HowToStep","text":"Simmer."}]}""",
+            Focuses = ["fish"],
+            IsReady = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        var legacyRecipe = new Recipe
+        {
+            Id = legacyRecipeId,
+            Name = "Saumon au four",
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Saumon au four","recipeIngredient":["saumon","citron"],"recipeInstructions":[{"@type":"HowToStep","text":"Bake."}]}""",
+            Focuses = null,
+            IsReady = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+        sourceDb.Recipes.AddRange(aiRecipe, legacyRecipe);
+
+        var builder = new RecipeSearchDocumentBuilder();
+        foreach (var r in new[] { aiRecipe, legacyRecipe })
+        {
+            var content = builder.Build(r);
+            var fp = SearchFingerprintService.ComputeSourceFingerprint(r, content);
+            sourceDb.RecipeSearchDocuments.Add(new RecipeSearchDocument
+            {
+                RecipeId = r.Id,
+                DocumentText = content.DocumentText,
+                SearchMetadata = content.SearchMetadata,
+                IndexStatus = "ready",
+                EmbeddingStatus = "ready",
+                EmbeddingModel = GeminiEmbeddingProvider.ResolveModelId(),
+                EmbeddingFingerprint = fp,
+                SourceFingerprint = fp,
+                EmbeddingJson = DatabaseSeeds.EmbeddingJson(0.1f, 0.2f),
+                SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion,
+                LastIndexedAt = DateTimeOffset.UtcNow
+            });
+        }
+        await sourceDb.SaveChangesAsync();
+
+        var exportProcessor = new ManagementProcessor(
+            sourceScope.ServiceProvider.GetRequiredService<ManagementService>(),
+            sourceDb,
+            "ExportRecipes");
+        await exportProcessor.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = Guid.NewGuid(),
+            TaskName = "export_recipes",
+            ProcessorName = "ExportRecipes",
+            Payload = JsonSerializer.Serialize(new { exportId, includeEmbeddings = "true", includeNotes = "false" })
+        }, CancellationToken.None);
+
+        var exportDir = Path.Combine(sourceDataRoot, "exports", exportId);
+        var legacySidecarPath = Path.Combine(exportDir, "recipes", legacyRecipeId.ToString(), "search.index.json");
+        if (File.Exists(legacySidecarPath))
+        {
+            File.Delete(legacySidecarPath);
+        }
+
+        await using var destFactory = await TestWebApplicationFactory.CreateAsync();
+        using var destScope = destFactory.Services.CreateScope();
+        var destDb = destScope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+        var destDataRoot = destScope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+        CopyDir(exportDir, Path.Combine(destDataRoot, "exports", exportId));
+
+        var importProcessor = new ManagementProcessor(
+            destScope.ServiceProvider.GetRequiredService<ManagementService>(),
+            destDb,
+            "ImportRecipes");
+
+        await importProcessor.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = Guid.NewGuid(),
+            TaskName = "import_recipes",
+            ProcessorName = "ImportRecipes",
+            Payload = JsonSerializer.Serialize(new { exportId, conflictPolicy = "skip", recomputeEmbeddings = "false" })
+        }, CancellationToken.None);
+
+        var importedAi = await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == aiRecipeId);
+        Assert.NotNull(importedAi.Focuses);
+        Assert.Equal(["fish"], importedAi.Focuses!);
+        var aiDoc = await destDb.RecipeSearchDocuments.AsNoTracking().SingleAsync(d => d.RecipeId == aiRecipeId);
+        Assert.Equal("ready", aiDoc.EmbeddingStatus);
+        using var aiMeta = JsonDocument.Parse(aiDoc.SearchMetadata);
+        Assert.Equal(["fish"], aiMeta.RootElement.GetProperty("focuses").EnumerateArray().Select(x => x.GetString()!).ToArray());
+
+        var importedLegacy = await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == legacyRecipeId);
+        Assert.Null(importedLegacy.Focuses);
+        var legacyDoc = await destDb.RecipeSearchDocuments.AsNoTracking().SingleAsync(d => d.RecipeId == legacyRecipeId);
+        Assert.Equal("ready", legacyDoc.IndexStatus);
+        using var legacyMeta = JsonDocument.Parse(legacyDoc.SearchMetadata);
+        Assert.Equal(["fish"], legacyMeta.RootElement.GetProperty("focuses").EnumerateArray().Select(x => x.GetString()!).ToArray());
+
+        var trackedAi = await destDb.Recipes.SingleAsync(r => r.Id == aiRecipeId);
+        trackedAi.Focuses = null;
+        await destDb.SaveChangesAsync();
+        destDb.ChangeTracker.Clear();
+
+        await importProcessor.ExecuteAsync(new WorkflowTask
+        {
+            TaskId = Guid.NewGuid(),
+            InstanceId = Guid.NewGuid(),
+            TaskName = "import_recipes",
+            ProcessorName = "ImportRecipes",
+            Payload = JsonSerializer.Serialize(new { exportId, conflictPolicy = "overwrite", recomputeEmbeddings = "false" })
+        }, CancellationToken.None);
+
+        var overwrittenAi = await destDb.Recipes.AsNoTracking().SingleAsync(r => r.Id == aiRecipeId);
+        Assert.NotNull(overwrittenAi.Focuses);
+        Assert.Equal(["fish"], overwrittenAi.Focuses!);
+    }
+
     private static void CopyDir(string source, string destination)
     {
         Directory.CreateDirectory(destination);

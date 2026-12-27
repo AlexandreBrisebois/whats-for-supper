@@ -333,7 +333,7 @@ internal static class RecipePhysicalLifecycle
         DateTimeOffset UpdatedAt, DateTimeOffset? LastCookedDate, int FinishedDishIndex, string? FoodMappingEvidence = null,
         string? Category = null, int ContentSchemaVersion = 2, string? InLanguage = null,
         string? PrepTime = null, string? CookTime = null, string? Ingredients = null,
-        string? HeroSource = null);
+        string? HeroSource = null, string[]? Focuses = null);
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record RetainedReport(Guid RecipeId, string[] Reasons, string? Note, RecipeImportReportStatus Status,
         Guid? ReportedBy, Guid? UpdatedBy, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
