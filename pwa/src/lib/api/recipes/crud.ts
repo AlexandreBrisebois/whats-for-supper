@@ -71,6 +71,7 @@ export async function updateRecipe(
     isVegetarian?: boolean | null;
     cuisineType?: string | null;
     mealTypes?: UpdateRecipeDto_mealTypes[] | null;
+    focuses?: UpdateRecipeDto['focuses'];
   }
 ): Promise<Recipe | void> {
   const result = await apiClient.api.recipes.byId(id as any).patch({
@@ -87,6 +88,7 @@ export async function updateRecipe(
     isVegetarian: updates.isVegetarian,
     cuisineType: updates.cuisineType,
     mealTypes: updates.mealTypes,
+    focuses: updates.focuses,
   });
   return result?.recipe ? mapToRecipe(result.recipe) : undefined;
 }

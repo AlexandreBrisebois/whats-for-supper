@@ -144,6 +144,7 @@
     "totalTimeLabel": "Time (minutes)",
     "totalTimeInvalid": "Enter a whole number of minutes from 1 to 10080.",
     "mealTypes": "Meal types",
+    "focusLabel": "Focus",
     "description": "Description",
     "ingredientAmount": "Amount",
     "ingredientUnit": "Unit",

@@ -144,6 +144,7 @@
     "totalTimeLabel": "Temps (minutes)",
     "totalTimeInvalid": "Saisissez un nombre entier de minutes de 1 à 10080.",
     "mealTypes": "Types de repas",
+    "focusLabel": "Vedette",
     "description": "Description",
     "ingredientAmount": "Quantité",
     "ingredientUnit": "Unité",

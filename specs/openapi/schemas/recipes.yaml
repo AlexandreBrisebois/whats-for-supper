@@ -299,6 +299,12 @@
           items:
             type: string
             enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
+        focuses:
+          type: [array, 'null']
+          description: Canonical built-in focus tags. Null means unclassified; empty array explicitly means no built-in focus.
+          items:
+            type: string
+            enum: [beef, poultry, pork, fish, pasta]
         images:
           type: array
           items: { type: integer }

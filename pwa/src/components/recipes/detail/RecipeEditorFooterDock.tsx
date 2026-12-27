@@ -17,6 +17,7 @@ function editorFieldLabel(field: EditorField, locale?: Locale) {
     totalTime: t('recipes.totalTimeLabel', 'Time (minutes)', locale),
     cuisineType: t('recipes.cuisineType', 'Cuisine', locale),
     mealTypes: t('recipes.mealTypes', 'Meal types', locale),
+    focuses: t('recipes.focusLabel', 'Focus', locale),
     ingredients: t('recipes.ingredients', 'Ingredients', locale),
     instructions: t('recipes.instructions', 'Instructions', locale),
   }[field];
@@ -30,6 +31,10 @@ function editorFieldText(fields: EditorFields, field: EditorField, locale?: Loca
         ...section.steps.map((row) => row.text),
       ])
       .join('\n');
+  if (field === 'focuses')
+    return (fields.focuses ?? [])
+      .map((focus) => t(`recipes.filterMain${focus}`, focus, locale))
+      .join(', ');
   if (field !== 'ingredients')
     return Array.isArray(fields[field]) ? fields[field].join(', ') : fields[field];
   return fields.ingredientDrafts

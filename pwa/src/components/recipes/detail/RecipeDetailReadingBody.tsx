@@ -104,7 +104,9 @@ export function RecipeDetailReadingBody({
                 : [...current, mealType]
             ),
           draftIsVegetarian: editor.draftIsVegetarian,
-          onToggleVegetarian: () => editor.setDraftIsVegetarian((prev) => !prev),
+          draftFocuses: editor.draftFocuses,
+          onToggleFocus: editor.toggleFocus,
+          onToggleVegetarian: editor.toggleVegetarian,
           draftDescription: editor.draftDescription,
           onDraftDescriptionChange: editor.setDraftDescription,
         }}

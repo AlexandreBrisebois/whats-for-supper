@@ -9,6 +9,9 @@ import { FIXED_E2E_TIMESTAMP } from '../../schedule/plans';
 import { structuredRecipePatchIsValid } from '../../recipes/structured-content-input';
 import { applyStructuredEditorPatch } from '../../recipes/structured-editor';
 
+const BUILT_IN_FOCUSES = ['beef', 'poultry', 'pork', 'fish', 'pasta'] as const;
+const MEAT_OR_FISH_FOCUSES = new Set(['beef', 'poultry', 'pork', 'fish']);
+
 export async function registerRecipeCrudRoutes(
   ctx: MockCommonContext,
   hosting: HostingHelpers
@@ -307,8 +310,37 @@ export async function registerRecipeCrudRoutes(
           status: 400,
           json: { message: 'Choose Supper in meal types before turning on Ask the Family.' },
         });
+      const existingRecipe = builders.recipe({ id, ...ctx.recipeUpdates.get(id) });
+      const effectiveIsVegetarian = changes.isVegetarian ?? existingRecipe.isVegetarian ?? false;
+      let nextFocusesUpdate: { focuses?: string[] | null } = {};
+      if (Object.hasOwn(changes, 'focuses') && changes.focuses !== null) {
+        if (
+          !Array.isArray(changes.focuses) ||
+          changes.focuses.some(
+            (item) => typeof item !== 'string' || !BUILT_IN_FOCUSES.includes(item as never)
+          )
+        ) {
+          return ctx.fulfill(route, {
+            status: 400,
+            json: { message: 'Invalid focus identifier.' },
+          });
+        }
+        const normalized = BUILT_IN_FOCUSES.filter(
+          (focus) =>
+            changes.focuses!.includes(focus as never) &&
+            (!effectiveIsVegetarian || !MEAT_OR_FISH_FOCUSES.has(focus))
+        );
+        nextFocusesUpdate = { focuses: normalized };
+      } else if (changes.focuses === null) {
+        nextFocusesUpdate = { focuses: existingRecipe.focuses ?? null };
+      } else if (changes.isVegetarian === true && Array.isArray(existingRecipe.focuses)) {
+        nextFocusesUpdate = {
+          focuses: existingRecipe.focuses.filter((focus) => !MEAT_OR_FISH_FOCUSES.has(focus)),
+        };
+      }
       const normalizedChanges = {
         ...changes,
+        ...nextFocusesUpdate,
         ...(Object.hasOwn(changes, 'totalTime')
           ? {
               totalTime:
@@ -318,7 +350,7 @@ export async function registerRecipeCrudRoutes(
             }
           : {}),
         ...(changes.isDiscoverable === true ? { inCooldown: false } : {}),
-      };
+      } as Partial<RecipeDto>;
       ctx.recipeUpdates.set(id, { ...ctx.recipeUpdates.get(id), ...normalizedChanges });
       await ctx.servingMock.recipeChanged(id, normalizedChanges);
       await ctx.fulfill(route, {

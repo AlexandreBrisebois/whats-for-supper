@@ -18,6 +18,7 @@ const suites = {
     'recipes', 'search-invalidation-recovery',
     'sharing-fidelity', 'unified-recipes-controls', 'unified-recipes-stack', 'unified-recipes-planning',
     'recipe-ingredient-preview',
+    'recipe-focus-editing',
   ],
   household: [
     'aisle-order-settings', 'auth-flow', 'welcome-access', 'welcome-beta', 'welcome-demo', 'capture-activity-recovery', 'capture-flow', 'capture-pace-and-batch', 'demo-mode',

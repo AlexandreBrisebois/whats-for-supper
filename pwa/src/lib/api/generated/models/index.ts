@@ -7268,6 +7268,9 @@ export function deserializeIntoRecipeDto(
     finishedDishIndex: (n) => {
       recipeDto.finishedDishIndex = n.getNumberValue() ?? -1;
     },
+    focuses: (n) => {
+      recipeDto.focuses = n.getCollectionOfEnumValues<RecipeDto_focuses>(RecipeDto_focusesObject);
+    },
     heroSource: (n) => {
       recipeDto.heroSource =
         n.getEnumValue<RecipeDto_heroSource>(RecipeDto_heroSourceObject) ??
@@ -9076,6 +9079,11 @@ export function deserializeIntoUpdateRecipeDto(
     },
     expectedContentRevision: (n) => {
       updateRecipeDto.expectedContentRevision = n.getStringValue();
+    },
+    focuses: (n) => {
+      updateRecipeDto.focuses = n.getCollectionOfEnumValues<UpdateRecipeDto_focuses>(
+        UpdateRecipeDto_focusesObject
+      );
     },
     ingredientLines: (n) => {
       updateRecipeDto.ingredientLines = n.getCollectionOfObjectValues<RecipeIngredientLineInput>(
@@ -11729,6 +11737,10 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    */
   finishedDishIndex?: number | null;
   /**
+   * Canonical built-in focus tags. Null means unclassified; empty array explicitly means no built-in focus.
+   */
+  focuses?: RecipeDto_focuses[] | null;
+  /**
    * Origin of the saved hero cover. User-uploaded covers are protected from automatic AI overwrite.
    */
   heroSource?: RecipeDto_heroSource | null;
@@ -11831,6 +11843,8 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
 }
 export type RecipeDto_embeddingStatus =
   (typeof RecipeDto_embeddingStatusObject)[keyof typeof RecipeDto_embeddingStatusObject];
+export type RecipeDto_focuses =
+  (typeof RecipeDto_focusesObject)[keyof typeof RecipeDto_focusesObject];
 export type RecipeDto_heroSource =
   (typeof RecipeDto_heroSourceObject)[keyof typeof RecipeDto_heroSourceObject];
 export type RecipeDto_indexStatus =
@@ -16310,6 +16324,8 @@ export function serializeRecipeDto(
   writer.writeStringValue('description', recipeDto.description);
   writer.writeEnumValue<RecipeDto_embeddingStatus>('embeddingStatus', recipeDto.embeddingStatus);
   writer.writeNumberValue('finishedDishIndex', recipeDto.finishedDishIndex ?? -1);
+  if (recipeDto.focuses)
+    writer.writeCollectionOfEnumValues<RecipeDto_focuses>('focuses', recipeDto.focuses);
   writer.writeEnumValue<RecipeDto_heroSource>(
     'heroSource',
     recipeDto.heroSource ?? RecipeDto_heroSourceObject.None
@@ -18024,6 +18040,8 @@ export function serializeUpdateRecipeDto(
   writer.writeStringValue('cuisineType', updateRecipeDto.cuisineType);
   writer.writeStringValue('description', updateRecipeDto.description);
   writer.writeStringValue('expectedContentRevision', updateRecipeDto.expectedContentRevision);
+  if (updateRecipeDto.focuses)
+    writer.writeCollectionOfEnumValues<UpdateRecipeDto_focuses>('focuses', updateRecipeDto.focuses);
   writer.writeCollectionOfObjectValues<RecipeIngredientLineInput>(
     'ingredientLines',
     updateRecipeDto.ingredientLines,
@@ -18712,6 +18730,10 @@ export interface UpdateRecipeDto extends AdditionalDataHolder, Parsable {
    */
   expectedContentRevision?: string | null;
   /**
+   * Optional canonical built-in focus tags. Omitted or null preserves stored focuses; empty array explicitly stores no built-in focuses. When vegetarian is true, meat and fish focuses are excluded while pasta remains allowed.
+   */
+  focuses?: UpdateRecipeDto_focuses[] | null;
+  /**
    * The ingredientLines property
    */
   ingredientLines?: RecipeIngredientLineInput[] | null;
@@ -18760,6 +18782,8 @@ export interface UpdateRecipeDto extends AdditionalDataHolder, Parsable {
    */
   totalTime?: string | null;
 }
+export type UpdateRecipeDto_focuses =
+  (typeof UpdateRecipeDto_focusesObject)[keyof typeof UpdateRecipeDto_focusesObject];
 export type UpdateRecipeDto_mealTypes =
   (typeof UpdateRecipeDto_mealTypesObject)[keyof typeof UpdateRecipeDto_mealTypesObject];
 export interface UpsertSupperDishDto extends AdditionalDataHolder, Parsable {
@@ -19465,6 +19489,13 @@ export const RecipeDto_embeddingStatusObject = {
   Ready: 'ready',
   Failed: 'failed',
 } as const;
+export const RecipeDto_focusesObject = {
+  Beef: 'beef',
+  Poultry: 'poultry',
+  Pork: 'pork',
+  Fish: 'fish',
+  Pasta: 'pasta',
+} as const;
 /**
  * Origin of the saved hero cover. User-uploaded covers are protected from automatic AI overwrite.
  */
@@ -19645,6 +19676,13 @@ export const SupperServings_defaultServingsSourceObject = {
 export const UpdateCapturePaceRequest_paceObject = {
   Fast: 'fast',
   Economy: 'economy',
+} as const;
+export const UpdateRecipeDto_focusesObject = {
+  Beef: 'beef',
+  Poultry: 'poultry',
+  Pork: 'pork',
+  Fish: 'fish',
+  Pasta: 'pasta',
 } as const;
 export const UpdateRecipeDto_mealTypesObject = {
   Breakfast: 'Breakfast',

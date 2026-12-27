@@ -510,6 +510,12 @@ components:
           items:
             type: string
             enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
+        focuses:
+          type: [array, 'null']
+          description: Canonical built-in focus tags. Null means unclassified; empty array explicitly means no built-in focus.
+          items:
+            type: string
+            enum: [beef, poultry, pork, fish, pasta]
         images:
           type: array
           items: { type: integer }
@@ -1295,6 +1301,12 @@ components:
           items:
             type: string
             enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
+        focuses:
+          type: [array, 'null']
+          description: Optional canonical built-in focus tags. Omitted or null preserves stored focuses; empty array explicitly stores no built-in focuses. When vegetarian is true, meat and fish focuses are excluded while pasta remains allowed.
+          items:
+            type: string
+            enum: [beef, poultry, pork, fish, pasta]
 
     DescribeRecipeDto:
       type: object

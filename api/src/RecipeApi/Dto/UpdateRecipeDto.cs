@@ -77,4 +77,7 @@ public class UpdateRecipeDto
 
     [JsonPropertyName("mealTypes")]
     public string[]? MealTypes { get; set; }
+
+    [JsonPropertyName("focuses")]
+    public string[]? Focuses { get; set; }
 }

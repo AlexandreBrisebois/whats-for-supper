@@ -65,6 +65,7 @@ public sealed class RecipeMutationService(
 
         if (dto.HasServings) recipe.Servings = dto.Servings;
         ApplyEditableDetailFields(recipe, dto, validation);
+        var focusesChanged = dto.Focuses is not null;
         var searchRelevantChanged = dto.Name is not null ||
             dto.Description is not null ||
             dto.Notes is not null ||
@@ -97,6 +98,15 @@ public sealed class RecipeMutationService(
                 sidecar.IndexStatus = "pending";
                 sidecar.EmbeddingStatus = "pending";
                 sidecar.EmbeddingFingerprint = null;
+            }
+        }
+        else if (focusesChanged)
+        {
+            var sidecar = await db.RecipeSearchDocuments.FindAsync(id);
+            if (sidecar is not null)
+            {
+                var content = new RecipeSearchDocumentBuilder().Build(recipe);
+                sidecar.SearchMetadata = content.SearchMetadata;
             }
         }
         await db.SaveChangesAsync();
@@ -171,6 +181,20 @@ public sealed class RecipeMutationService(
 
         if (dto.IsVegetarian.HasValue)
             recipe.IsVegetarian = dto.IsVegetarian.Value;
+
+        if (dto.Focuses is not null)
+        {
+            foreach (var focus in dto.Focuses)
+            {
+                if (!RecipeFocusClassifier.IsBuiltInFocus(focus))
+                    throw new ArgumentException($"Unknown focus identifier: '{focus}'.");
+            }
+            recipe.Focuses = RecipeFocusClassifier.NormalizeFocuses(dto.Focuses, recipe.IsVegetarian);
+        }
+        else if (dto.IsVegetarian == true && recipe.Focuses is not null)
+        {
+            recipe.Focuses = RecipeFocusClassifier.NormalizeFocuses(recipe.Focuses, isVegetarian: true);
+        }
     }
 
     private async Task SynchronizeDetailMetadata(Guid id, UpdateRecipeDto dto, Recipe recipe)
@@ -186,7 +210,7 @@ public sealed class RecipeMutationService(
             hasTotalTime: dto.HasTotalTime,
             totalTime: recipe.TotalTime);
 
-        if (dto.IsDiscoverable.HasValue || dto.MealTypes is not null || dto.CuisineType is not null || dto.IsVegetarian.HasValue)
+        if (dto.IsDiscoverable.HasValue || dto.MealTypes is not null || dto.CuisineType is not null || dto.IsVegetarian.HasValue || dto.Focuses is not null)
         {
             var info = await recipeStore.ReadInfoAsync(id) ?? new RecipeInfo { Id = id };
             info.IsDiscoverable = recipe.IsDiscoverable;
@@ -196,6 +220,7 @@ public sealed class RecipeMutationService(
             info.CookedSuppressed = recipe.CookedSuppressed;
             info.SupperSuitable = recipe.SupperSuitable;
             info.MealTypes = recipe.MealTypes;
+            info.Focuses = recipe.Focuses;
             info.CuisineType = recipe.CuisineType;
             info.IsVegetarian = recipe.IsVegetarian;
             await recipeStore.WriteInfoAsync(info);

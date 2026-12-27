@@ -99,6 +99,7 @@ export const recipeBuilders = {
           };
     return {
       servings: null,
+      focuses: null,
       contentSchemaVersion: null,
       contentRevision: null,
       ingredientLines: null,

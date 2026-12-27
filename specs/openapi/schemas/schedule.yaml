@@ -408,6 +408,12 @@
           items:
             type: string
             enum: [Breakfast, Brunch, Snack, Lunch, Supper, Sides, Dessert, Appetizer, Beverage, Celebration, Holiday, Tradition, Party]
+        focuses:
+          type: [array, 'null']
+          description: Optional canonical built-in focus tags. Omitted or null preserves stored focuses; empty array explicitly stores no built-in focuses. When vegetarian is true, meat and fish focuses are excluded while pasta remains allowed.
+          items:
+            type: string
+            enum: [beef, poultry, pork, fish, pasta]
 
     DescribeRecipeDto:
       type: object

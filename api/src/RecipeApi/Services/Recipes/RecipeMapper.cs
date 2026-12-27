@@ -29,6 +29,7 @@ public static class RecipeMapper
             Description = r.Description,
             CuisineType = r.CuisineType,
             MealTypes = r.MealTypes,
+            Focuses = r.Focuses,
             ImageUrl = $"/api/recipes/{r.Id}/hero",
             Images = Enumerable.Range(0, r.ImageCount).ToList(),
             Ingredients = GetUnscaledIngredientLines(r, content),

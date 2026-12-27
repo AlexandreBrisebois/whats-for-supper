@@ -121,6 +121,7 @@ export function mapToRecipe(dto: RecipeDto): Recipe {
     embeddingStatus: dto.embeddingStatus ?? null,
     cuisineType: dto.cuisineType ?? null,
     mealTypes: dto.mealTypes ?? null,
+    focuses: dto.focuses ?? null,
     importIssue: mapImportIssue(dto.importIssue),
   };
 }

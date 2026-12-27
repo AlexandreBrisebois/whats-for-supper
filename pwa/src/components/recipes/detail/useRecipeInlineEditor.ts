@@ -16,9 +16,38 @@ import {
   useRecipeDraftReconciliation,
   type ReconcileContext,
 } from './useRecipeDraftReconciliation';
-import type { UpdateRecipeDto_mealTypes } from '@/lib/api/generated/models/index';
+import type {
+  UpdateRecipeDto_focuses,
+  UpdateRecipeDto_mealTypes,
+} from '@/lib/api/generated/models/index';
 
 export { MEAL_TYPE_OPTIONS, resolveMealTypes, type ReconcileContext };
+
+export const FOCUS_OPTIONS: UpdateRecipeDto_focuses[] = [
+  'beef',
+  'poultry',
+  'pork',
+  'fish',
+  'pasta',
+];
+
+export const NON_VEGETARIAN_FOCUSES = new Set<UpdateRecipeDto_focuses>([
+  'beef',
+  'poultry',
+  'pork',
+  'fish',
+]);
+
+function normalizeFocusList(
+  values: readonly UpdateRecipeDto_focuses[] | null | undefined,
+  isVegetarian = false
+): UpdateRecipeDto_focuses[] {
+  if (!values) return [];
+  const selected = new Set(values);
+  return FOCUS_OPTIONS.filter(
+    (focus) => selected.has(focus) && (!isVegetarian || !NON_VEGETARIAN_FOCUSES.has(focus))
+  );
+}
 
 export interface UseRecipeInlineEditorOptions {
   recipeId: string;
@@ -48,6 +77,7 @@ export function useRecipeInlineEditor({
   const [draftCuisineType, setDraftCuisineType] = useState('');
   const [draftTotalTime, setDraftTotalTime] = useState('');
   const [draftMealTypes, setDraftMealTypes] = useState<UpdateRecipeDto_mealTypes[]>([]);
+  const [draftFocuses, setDraftFocuses] = useState<UpdateRecipeDto_focuses[]>([]);
   const [draftIsVegetarian, setDraftIsVegetarian] = useState(false);
 
   const [isSavingRecipe, setIsSavingRecipe] = useState(false);
@@ -60,6 +90,7 @@ export function useRecipeInlineEditor({
     totalTime: draftTotalTime,
     cuisineType: draftCuisineType,
     mealTypes: draftMealTypes,
+    focuses: draftFocuses,
     ingredientDrafts,
     instructions: draftInstructions,
   };
@@ -71,6 +102,7 @@ export function useRecipeInlineEditor({
     setDraftTotalTime(fields.totalTime ?? '');
     setDraftCuisineType(fields.cuisineType);
     setDraftMealTypes(fields.mealTypes);
+    setDraftFocuses(normalizeFocusList(fields.focuses));
     setIngredientDrafts(fields.ingredientDrafts);
     setDraftInstructions(fields.instructions);
   };
@@ -110,6 +142,7 @@ export function useRecipeInlineEditor({
     setDraftDescription(source.description ?? '');
     setDraftCuisineType(source.cuisineType ?? '');
     setDraftMealTypes(resolveMealTypes(source));
+    setDraftFocuses(normalizeFocusList(source.focuses, Boolean(source.isVegetarian)));
     setDraftIsVegetarian(Boolean(source.isVegetarian));
     setEditError(null);
   };
@@ -176,6 +209,11 @@ export function useRecipeInlineEditor({
     const nextCuisine = draftCuisineType.trim();
     const cuisineUpdate = nextCuisine === (recipe.cuisineType ?? '') ? undefined : nextCuisine;
 
+    const initialFocuses = normalizeFocusList(recipe.focuses);
+    const nextFocuses = normalizeFocusList(draftFocuses, draftIsVegetarian);
+    const focusesChanged = JSON.stringify(nextFocuses) !== JSON.stringify(initialFocuses);
+    const focusesUpdate = focusesChanged ? { focuses: nextFocuses } : {};
+
     const nextRecipe: Recipe = {
       ...recipe,
       ...servingsUpdate,
@@ -183,6 +221,7 @@ export function useRecipeInlineEditor({
       name: draftName.trim(),
       description: draftDescription.trim(),
       mealTypes: draftMealTypes,
+      ...(focusesChanged ? { focuses: nextFocuses } : {}),
       isVegetarian: draftIsVegetarian,
     };
 
@@ -205,6 +244,7 @@ export function useRecipeInlineEditor({
           : {}),
         ...(cuisineUpdate === undefined ? {} : { cuisineType: cuisineUpdate }),
         mealTypes: nextRecipe.mealTypes ?? [],
+        ...focusesUpdate,
         isVegetarian: draftIsVegetarian,
       });
       if (saveVisitRef.current !== savingVisit) return;
@@ -237,8 +277,28 @@ export function useRecipeInlineEditor({
     setDraftCuisineType,
     draftMealTypes,
     setDraftMealTypes,
+    draftFocuses,
+    setDraftFocuses,
+    toggleFocus: (focus: UpdateRecipeDto_focuses) => {
+      if (draftIsVegetarian && NON_VEGETARIAN_FOCUSES.has(focus)) return;
+      setDraftFocuses((current) =>
+        normalizeFocusList(
+          current.includes(focus) ? current.filter((item) => item !== focus) : [...current, focus],
+          draftIsVegetarian
+        )
+      );
+    },
     draftIsVegetarian,
     setDraftIsVegetarian,
+    toggleVegetarian: () => {
+      setDraftIsVegetarian((prev) => {
+        const next = !prev;
+        if (next) {
+          setDraftFocuses((current) => normalizeFocusList(current, true));
+        }
+        return next;
+      });
+    },
     ingredientDrafts,
     setIngredientDrafts,
     draftInstructions,

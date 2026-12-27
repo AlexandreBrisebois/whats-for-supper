@@ -43,6 +43,9 @@ public class RecipeDto
     [JsonPropertyName("mealTypes")]
     public string[]? MealTypes { get; set; }
 
+    [JsonPropertyName("focuses")]
+    public string[]? Focuses { get; set; }
+
     [JsonPropertyName("isVegetarian")]
     public bool? IsVegetarian { get; set; }
 

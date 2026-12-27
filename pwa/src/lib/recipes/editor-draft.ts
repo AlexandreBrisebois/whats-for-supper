@@ -1,5 +1,8 @@
 import type { Recipe } from '@/lib/api/recipes';
-import type { UpdateRecipeDto_mealTypes } from '@/lib/api/generated/models';
+import type {
+  UpdateRecipeDto_focuses,
+  UpdateRecipeDto_mealTypes,
+} from '@/lib/api/generated/models';
 import { normalizeGroceryQuantity } from '@/lib/api/grocery-quantities';
 import { parseRecipeTimeMinutes } from '@/lib/duration';
 import {
@@ -16,6 +19,7 @@ export interface EditorFields {
   totalTime?: string;
   cuisineType: string;
   mealTypes: UpdateRecipeDto_mealTypes[];
+  focuses?: UpdateRecipeDto_focuses[];
   ingredientDrafts: IngredientDraft[];
   instructions?: unknown[];
 }
@@ -36,6 +40,7 @@ export type EditorField =
   | 'totalTime'
   | 'cuisineType'
   | 'mealTypes'
+  | 'focuses'
   | 'ingredients'
   | 'instructions';
 export const editorFields: EditorField[] = [
@@ -45,6 +50,7 @@ export const editorFields: EditorField[] = [
   'totalTime',
   'cuisineType',
   'mealTypes',
+  'focuses',
   'ingredients',
   'instructions',
 ];
@@ -90,6 +96,7 @@ export function editorBaseline(
       totalTime: totalMinutes == null ? '' : String(totalMinutes),
       cuisineType: recipe.cuisineType ?? '',
       mealTypes,
+      focuses: [...(recipe.focuses ?? [])].sort(),
       instructions: originalInstructions(recipe),
       ingredientDrafts: (recipe.ingredientLines ?? []).map(ingredientDraft),
     },
@@ -98,6 +105,7 @@ export function editorBaseline(
 
 function value(fields: EditorFields, field: EditorField) {
   if (field === 'totalTime') return fields.totalTime ?? '';
+  if (field === 'focuses') return fields.focuses ?? [];
   return field === 'ingredients' ? fields.ingredientDrafts.map(comparisonDraft) : fields[field];
 }
 function set(target: EditorFields, source: EditorFields, field: EditorField) {
@@ -206,6 +214,7 @@ function validFields(value: unknown): value is EditorFields {
     ) &&
     (value.totalTime === undefined || typeof value.totalTime === 'string') &&
     strings(value.mealTypes) &&
+    (value.focuses === undefined || strings(value.focuses)) &&
     (value.instructions === undefined || Array.isArray(value.instructions)) &&
     Array.isArray(value.ingredientDrafts) &&
     value.ingredientDrafts.every(

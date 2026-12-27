@@ -173,6 +173,7 @@ export function useRecipeDraftReconciliation({
     editorValues.totalTime,
     editorValues.cuisineType,
     editorValues.mealTypes,
+    editorValues.focuses,
     editorValues.ingredientDrafts,
     editorValues.instructions,
   ]);

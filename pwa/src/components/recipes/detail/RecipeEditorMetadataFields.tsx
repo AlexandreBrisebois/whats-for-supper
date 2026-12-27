@@ -1,8 +1,11 @@
 import { formatRecipeTime, minutesToIsoDuration } from '@/lib/duration';
 import { t } from '@/locales';
 import { useLocale } from '@/components/common/LocaleProvider';
-import { MEAL_TYPE_OPTIONS } from './useRecipeInlineEditor';
-import type { UpdateRecipeDto_mealTypes } from '@/lib/api/generated/models/index';
+import { FOCUS_OPTIONS, MEAL_TYPE_OPTIONS, NON_VEGETARIAN_FOCUSES } from './useRecipeInlineEditor';
+import type {
+  UpdateRecipeDto_focuses,
+  UpdateRecipeDto_mealTypes,
+} from '@/lib/api/generated/models/index';
 
 export interface RecipeEditorMetadataFieldsProps {
   isSavingRecipe: boolean;
@@ -16,6 +19,8 @@ export interface RecipeEditorMetadataFieldsProps {
   parsedDraftTotalTimeMinutes: number | null;
   draftMealTypes: UpdateRecipeDto_mealTypes[];
   onToggleMealType: (mealType: UpdateRecipeDto_mealTypes) => void;
+  draftFocuses?: UpdateRecipeDto_focuses[];
+  onToggleFocus?: (focus: UpdateRecipeDto_focuses) => void;
   draftIsVegetarian?: boolean;
   onToggleVegetarian?: () => void;
   draftDescription: string;
@@ -34,6 +39,8 @@ export function RecipeEditorMetadataFields({
   parsedDraftTotalTimeMinutes,
   draftMealTypes,
   onToggleMealType,
+  draftFocuses = [],
+  onToggleFocus,
   draftIsVegetarian = false,
   onToggleVegetarian,
   draftDescription,
@@ -133,6 +140,36 @@ export function RecipeEditorMetadataFields({
             })}
           </div>
         </div>
+        {onToggleFocus && (
+          <div className="grid gap-2">
+            <span className="text-sm font-semibold text-ink-body">
+              {t('recipes.focusLabel', 'Focus', locale)}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {FOCUS_OPTIONS.map((focus) => {
+                const isSelected = draftFocuses.includes(focus);
+                const disabledByVegetarian = draftIsVegetarian && NON_VEGETARIAN_FOCUSES.has(focus);
+                return (
+                  <button
+                    key={focus}
+                    type="button"
+                    data-testid={`recipe-edit-focus-pill-${focus}`}
+                    disabled={isSavingRecipe || disabledByVegetarian}
+                    aria-pressed={isSelected}
+                    onClick={() => onToggleFocus(focus)}
+                    className={
+                      isSelected
+                        ? 'min-h-12 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 bg-garden-fill text-white shadow-md active:scale-95 disabled:opacity-50'
+                        : 'min-h-12 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-200 bg-white border border-chrome-line text-ink-muted hover:bg-cream-100 active:scale-95 disabled:opacity-50'
+                    }
+                  >
+                    {t(`recipes.filterMain${focus}`, focus, locale)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {onToggleVegetarian && (
           <div className="flex flex-wrap items-center gap-2">
             <button

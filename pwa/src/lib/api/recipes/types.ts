@@ -1,4 +1,5 @@
 import type {
+  RecipeDto_focuses,
   RecipeIngredientLine,
   RecipeInstructionSection,
   RecipeImportIssueReason,
@@ -38,6 +39,7 @@ export interface Recipe {
   embeddingStatus?: 'pending' | 'indexing' | 'ready' | 'failed' | null;
   cuisineType?: string | null;
   mealTypes?: UpdateRecipeDto_mealTypes[] | null;
+  focuses?: RecipeDto_focuses[] | null;
   importIssue?: RecipeImportIssue | null;
 }
 
