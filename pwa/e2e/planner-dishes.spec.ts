@@ -33,7 +33,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
           body: JSON.stringify({
             name: 'Caesar Salad',
             mealTypes: ['Sides'],
-            ingredients: ['1 head Romaine lettuce'],
           }),
         });
         await fetch(`/api/recipes/${ids.RECIPE_LIST_02}`, {
@@ -42,7 +41,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
           body: JSON.stringify({
             name: 'Tiramisu',
             mealTypes: ['Dessert'],
-            ingredients: ['250g Mascarpone'],
           }),
         });
         await fetch(`/api/recipes/${ids.RECIPE_CHICKEN}`, {
@@ -51,7 +49,6 @@ test.describe('Planner multi-dish inline management (Slice 1)', () => {
           body: JSON.stringify({
             name: 'Roast Chicken',
             mealTypes: ['Supper'],
-            ingredients: ['1 whole Chicken'],
           }),
         });
 

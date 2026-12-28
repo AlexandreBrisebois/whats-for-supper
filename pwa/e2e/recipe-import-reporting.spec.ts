@@ -434,14 +434,6 @@ test.describe('Recipe import issue reporting', () => {
       },
     });
     await openRecipeDetail(page);
-    await page.evaluate(async (recipe) => {
-      const result = await fetch(`/api/recipes/${recipe.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ingredients: recipe.ingredients }),
-      });
-      if (!result.ok) throw new Error('Could not seed coherent projection source');
-    }, state.recipe);
 
     await page.getByTestId('action-cooks-mode').click();
     await expect(page.getByTestId('cooks-mode-overlay')).toBeVisible();

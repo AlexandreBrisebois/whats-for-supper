@@ -18,7 +18,6 @@ async function seedDishesCatalog(page: Page, referenceMonday: string) {
         body: JSON.stringify({
           name: 'Lasagna',
           mealTypes: ['Supper'],
-          ingredients: ['500g Pasta sheets'],
         }),
       });
       await fetch(`/api/recipes/${ids.RECIPE_LIST_01}`, {
@@ -27,7 +26,6 @@ async function seedDishesCatalog(page: Page, referenceMonday: string) {
         body: JSON.stringify({
           name: 'Caesar Salad',
           mealTypes: ['Sides'],
-          ingredients: ['1 head Romaine lettuce'],
         }),
       });
       await fetch(`/api/recipes/${ids.RECIPE_LIST_02}`, {
@@ -36,7 +34,6 @@ async function seedDishesCatalog(page: Page, referenceMonday: string) {
         body: JSON.stringify({
           name: 'Tiramisu',
           mealTypes: ['Dessert'],
-          ingredients: ['250g Mascarpone'],
         }),
       });
       await fetch(`/api/recipes/${ids.RECIPE_CHICKEN}`, {
@@ -45,7 +42,6 @@ async function seedDishesCatalog(page: Page, referenceMonday: string) {
         body: JSON.stringify({
           name: 'Roast Chicken',
           mealTypes: ['Supper'],
-          ingredients: ['1 whole Chicken'],
         }),
       });
       await fetch(`/api/schedule/assign?referenceWeekStartDate=${referenceMonday}`, {
