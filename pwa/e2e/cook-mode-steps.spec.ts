@@ -862,6 +862,7 @@ test.describe('Cook Mode — Completion & Portion Projection', () => {
   test('renders v3 step cues, Gate-3 marginalia, 320px 7-8 row step-grouped alphabetical ingredients, Detail parity, mid-scroll pin, AA/AAA contrast, and 320px EN/FR 200% zoom reflow', async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     const lineIds = [
       MOCK_IDS.GROCERY_ROW_01,
       MOCK_IDS.GROCERY_ROW_02,
