@@ -35,7 +35,7 @@ public class WorkflowDefinitionValidationTests
             .OrderBy(static f => f, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.True(workflowFiles.Length >= 18, $"Expected at least 18 workflow YAML files, found {workflowFiles.Length}.");
+        Assert.True(workflowFiles.Length >= 16, $"Expected at least 16 workflow YAML files, found {workflowFiles.Length}.");
 
         using var db = TestDbContextFactory.Create();
         var storage = new InMemoryStorageProvider();
@@ -60,6 +60,10 @@ public class WorkflowDefinitionValidationTests
 
             ValidateWorkflowGraphAndProcessors(definition, registeredProcessors, workflowIds);
         }
+
+        Assert.DoesNotContain("classify-recipe-vegetarian", workflowIds);
+        Assert.DoesNotContain("ClassifyRecipeVegetarian", registeredProcessors);
+        Assert.DoesNotContain("VegetarianClassificationStatus", registeredProcessors);
     }
 
     [Fact]
@@ -104,7 +108,6 @@ public class WorkflowDefinitionValidationTests
                 "sync_recipe",
                 "categorize_ingredients",
                 "categorize_recipe",
-                "classify_vegetarian",
                 "recipe_ready",
                 "queue_search_index",
             ],

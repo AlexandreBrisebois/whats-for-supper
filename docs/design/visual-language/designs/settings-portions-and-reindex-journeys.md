@@ -52,7 +52,7 @@ flowchart LR
   Counts --> DemoMode{"status.demoMode?"}
   DemoMode -->|"Yes"| DemoSearch["Sunlight note: Demo Mode keeps keyword search active"]
   Counts --> Action{"actionableCount > 0?"}
-  Action -->|"Yes"| RefreshBtn["Refresh missing recipes (count) -> POST backfill-search"]
+  Action -->|"Yes"| RefreshBtn["Refresh missing recipes (count) -> POST /api/management/search/reindex"]
   RefreshBtn --> Poll["Poll every 5s while activeIndexingJobs > 0; keyword search stays live"]
   RefreshBtn -->|"Error"| TriggerErr["Inline alert: Could not start search refresh"]
 

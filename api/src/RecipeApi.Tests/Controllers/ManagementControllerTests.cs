@@ -132,7 +132,7 @@ public class ManagementControllerTests : IAsyncLifetime
         var accepted = new TaskCompletionSource<WorkflowInstance>(TaskCreationOptions.RunContinuationsAsynchronously);
         _factory.WorkflowOrchestratorMock.Setup(o => o.TriggerAsync("search-reconciliation", It.IsAny<Dictionary<string, string>>(), null))
             .Callback(() => { entered.TrySetResult(); }).Returns(accepted.Task);
-        var request = _client.PostAsync("/api/management/backfill-search", null);
+        var request = _client.PostAsync("/api/management/search/reindex", null);
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));

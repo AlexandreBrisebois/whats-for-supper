@@ -13,6 +13,7 @@ using RecipeApi.Services;
 using RecipeApi.Services.Ai;
 using RecipeApi.Services.Ai.Batch;
 using RecipeApi.Services.Categorization;
+using RecipeApi.Services.Management;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using RecipeApi.Tests.Services.Ai.Batch;
@@ -123,6 +124,85 @@ public sealed class FocusClassificationBatchTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CategorizeRecipeProcessor_RefreshesSearchMetadataInPlaceWithoutInvalidatingReadyEmbedding()
+    {
+        var recipe = await AddRecipeAsync("Bouillabaisse", """{"recipeIngredient":["saffron","fennel"]}""", focuses: null);
+        await WriteInfoAsync(recipe);
+
+        var builder = new RecipeSearchDocumentBuilder();
+        var content = builder.Build(recipe);
+        var fingerprint = SearchFingerprintService.ComputeSourceFingerprint(recipe, content);
+        var staleMetadata = """{"cuisineTypes":[],"ingredients":["fennel","saffron"],"mealTypes":[],"tags":[],"totalTimeMinutes":null}""";
+
+        await _host.QueryAsync(async db =>
+        {
+            db.RecipeSearchDocuments.Add(new RecipeSearchDocument
+            {
+                RecipeId = recipe.Id,
+                DocumentText = content.DocumentText,
+                SearchMetadata = staleMetadata,
+                IndexStatus = "ready",
+                EmbeddingStatus = "ready",
+                EmbeddingModel = GeminiOptions.DefaultEmbeddingModelId,
+                EmbeddingFingerprint = fingerprint,
+                SourceFingerprint = fingerprint,
+                EmbeddingJson = DatabaseSeeds.EmbeddingJson(0.1f, 0.2f),
+                SchemaVersion = RecipeSearchDocumentBuilder.CurrentSchemaVersion,
+                LastIndexedAt = _host.Clock.UtcNow
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        var chatClient = new Mock<IChatClient>();
+        chatClient.Setup(c => c.GetResponseAsync(
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<ChatOptions?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, """
+                {
+                  "cuisineType": "French",
+                  "mealTypes": ["Supper"],
+                  "primaryMealType": "Supper",
+                  "isVegetarian": false,
+                  "focuses": ["fish"]
+                }
+                """)));
+
+        await _host.InScopeAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<RecipeDbContext>();
+            var store = sp.GetRequiredService<IRecipeStore>();
+            var processor = new CategorizeRecipeProcessor(
+                new SystemClock(),
+                db,
+                chatClient.Object,
+                NullLogger<CategorizeRecipeProcessor>.Instance,
+                new VegetarianClassificationPolicy(Options.Create(new VegetarianClassificationOptions())),
+                new DemoModeOptions(new ConfigurationBuilder().Build()),
+                store,
+                sp.GetRequiredService<IScheduleEventPublisher>());
+
+            await processor.ExecuteAsync(new WorkflowTask
+            {
+                TaskId = Guid.NewGuid(),
+                InstanceId = Guid.NewGuid(),
+                TaskName = "categorize_recipe",
+                ProcessorName = "CategorizeRecipe",
+                Payload = JsonSerializer.Serialize(new { recipeId = recipe.Id })
+            }, CancellationToken.None);
+        });
+
+        var doc = await _host.QueryAsync(db => db.RecipeSearchDocuments.AsNoTracking().SingleAsync(d => d.RecipeId == recipe.Id));
+        Assert.Equal("ready", doc.IndexStatus);
+        Assert.Equal("ready", doc.EmbeddingStatus);
+        Assert.Equal(fingerprint, doc.SourceFingerprint);
+        using var meta = JsonDocument.Parse(doc.SearchMetadata);
+        Assert.Equal(["french"], meta.RootElement.GetProperty("cuisineTypes").EnumerateArray().Select(x => x.GetString()!).ToArray());
+        Assert.Equal(["supper"], meta.RootElement.GetProperty("mealTypes").EnumerateArray().Select(x => x.GetString()!).ToArray());
+        Assert.Equal(["fish"], meta.RootElement.GetProperty("focuses").EnumerateArray().Select(x => x.GetString()!).ToArray());
+    }
+
+    [Fact]
     public async Task Reconciliation_RefreshesStaleMetadataInPlaceAndEnqueuesOneFocusBatchItem()
     {
         var recipe = await AddRecipeAsync("Bouillabaisse", """{"recipeIngredient":["saffron","fennel"]}""", focuses: null);
@@ -163,7 +243,7 @@ public sealed class FocusClassificationBatchTests : IAsyncLifetime
             .Include(x => x.BatchJob)
             .Where(x => x.RecipeId == recipe.Id && x.BatchJob.JobKind == AiBatchJobKind.FocusClassification)
             .ToListAsync());
-        Assert.Single(focusItems);
+        Assert.Empty(focusItems);
         Assert.Empty(await _host.QueryAsync(db => db.AiBatchJobItems.AsNoTracking()
             .Include(x => x.BatchJob)
             .Where(x => x.RecipeId == recipe.Id && x.BatchJob.JobKind == AiBatchJobKind.Embeddings)
@@ -248,7 +328,8 @@ public sealed class FocusClassificationBatchTests : IAsyncLifetime
             return await db.SaveChangesAsync();
         });
 
-        await ReconcileAsync();
+        await _host.InScopeAsync(sp => sp.GetRequiredService<RecipeEnrichmentService>()
+            .EnrichAsync(new RecipeEnrichmentRequest(recipe.Id, ["focuses"], false), CancellationToken.None));
         await _host.FlushAsync();
         await _host.TickAsync();
 

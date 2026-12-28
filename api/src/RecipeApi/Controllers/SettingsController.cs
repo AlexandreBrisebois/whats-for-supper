@@ -4,6 +4,7 @@ using RecipeApi.Dto;
 using RecipeApi.Infrastructure;
 using RecipeApi.Services;
 using RecipeApi.Services.Ai;
+using RecipeApi.Services.Management;
 
 namespace RecipeApi.Controllers;
 
@@ -12,7 +13,7 @@ namespace RecipeApi.Controllers;
 public class SettingsController(
     SettingsService settingsService,
     IAiCapabilityService aiCapability,
-    SearchReconciliationWorkflow gapFillWorkflow) : ControllerBase
+    RecipeEnrichmentService enrichment) : ControllerBase
 {
     private readonly SettingsService _settingsService = settingsService;
 
@@ -32,8 +33,8 @@ public class SettingsController(
     [DemoAiAction]
     public async Task<IActionResult> FillUnfinishedRecipes(CancellationToken ct)
     {
-        var queuedCount = await gapFillWorkflow.QueueUnfinishedGapFillAsync(ct);
-        return Accepted(new { data = new AiUnfinishedFillResponseDto { QueuedCount = queuedCount } });
+        var result = await enrichment.EnrichAsync(new RecipeEnrichmentRequest(), ct);
+        return Accepted(new { data = new AiUnfinishedFillResponseDto { QueuedCount = result.QueuedCount } });
     }
 
     private AiCapabilityStatusDto ToDto() => new()

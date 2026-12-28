@@ -1880,6 +1880,39 @@ export function createManagementDiscoveryStatusResponseFromDiscriminatorValue(
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ManagementOpenBatchJobs}
+ */
+// @ts-ignore
+export function createManagementOpenBatchJobsFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoManagementOpenBatchJobs;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ManagementRecipeEnrichAcceptedResponse}
+ */
+// @ts-ignore
+export function createManagementRecipeEnrichAcceptedResponseFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoManagementRecipeEnrichAcceptedResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {ManagementRecipeEnrichRequest}
+ */
+// @ts-ignore
+export function createManagementRecipeEnrichRequestFromDiscriminatorValue(
+  parseNode: ParseNode | undefined
+): (instance?: Parsable) => Record<string, (node: ParseNode) => void> {
+  return deserializeIntoManagementRecipeEnrichRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
  * @returns {ManagementRecipesExportAcceptedResponse}
  */
 // @ts-ignore
@@ -6428,6 +6461,79 @@ export function deserializeIntoManagementDiscoveryStatusResponse(
 }
 /**
  * The deserialization information for the current model
+ * @param ManagementOpenBatchJobs The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoManagementOpenBatchJobs(
+  managementOpenBatchJobs: Partial<ManagementOpenBatchJobs> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    embeddings: (n) => {
+      managementOpenBatchJobs.embeddings = n.getNumberValue();
+    },
+    focusClassification: (n) => {
+      managementOpenBatchJobs.focusClassification = n.getNumberValue();
+    },
+    heroImage: (n) => {
+      managementOpenBatchJobs.heroImage = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param ManagementRecipeEnrichAcceptedResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoManagementRecipeEnrichAcceptedResponse(
+  managementRecipeEnrichAcceptedResponse:
+    Partial<ManagementRecipeEnrichAcceptedResponse> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    categorizeQueued: (n) => {
+      managementRecipeEnrichAcceptedResponse.categorizeQueued = n.getNumberValue();
+    },
+    focusesQueued: (n) => {
+      managementRecipeEnrichAcceptedResponse.focusesQueued = n.getNumberValue();
+    },
+    heroQueued: (n) => {
+      managementRecipeEnrichAcceptedResponse.heroQueued = n.getNumberValue();
+    },
+    message: (n) => {
+      managementRecipeEnrichAcceptedResponse.message = n.getStringValue();
+    },
+    queuedCount: (n) => {
+      managementRecipeEnrichAcceptedResponse.queuedCount = n.getNumberValue();
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
+ * @param ManagementRecipeEnrichRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoManagementRecipeEnrichRequest(
+  managementRecipeEnrichRequest: Partial<ManagementRecipeEnrichRequest> | undefined = {}
+): Record<string, (node: ParseNode) => void> {
+  return {
+    force: (n) => {
+      managementRecipeEnrichRequest.force = n.getBooleanValue() ?? false;
+    },
+    recipeId: (n) => {
+      managementRecipeEnrichRequest.recipeId = n.getGuidValue();
+    },
+    scopes: (n) => {
+      managementRecipeEnrichRequest.scopes =
+        n.getCollectionOfEnumValues<ManagementRecipeEnrichRequest_scopes>(
+          ManagementRecipeEnrichRequest_scopesObject
+        );
+    },
+  };
+}
+/**
+ * The deserialization information for the current model
  * @param ManagementRecipesExportAcceptedResponse The instance to deserialize into.
  * @returns {Record<string, (node: ParseNode) => void>}
  */
@@ -6514,6 +6620,14 @@ export function deserializeIntoManagementSearchStatusResponse(
     },
     enrichedRecipes: (n) => {
       managementSearchStatusResponse.enrichedRecipes = n.getNumberValue();
+    },
+    openBatchJobs: (n) => {
+      managementSearchStatusResponse.openBatchJobs = n.getObjectValue<ManagementOpenBatchJobs>(
+        createManagementOpenBatchJobsFromDiscriminatorValue
+      );
+    },
+    recipesMissingFocuses: (n) => {
+      managementSearchStatusResponse.recipesMissingFocuses = n.getNumberValue();
     },
     searchableRecipes: (n) => {
       managementSearchStatusResponse.searchableRecipes = n.getNumberValue();
@@ -11107,6 +11221,58 @@ export interface ManagementDiscoveryStatusResponse extends AdditionalDataHolder,
    */
   inDiscoveryCount?: number | null;
 }
+export interface ManagementOpenBatchJobs extends AdditionalDataHolder, Parsable {
+  /**
+   * The embeddings property
+   */
+  embeddings?: number | null;
+  /**
+   * The focusClassification property
+   */
+  focusClassification?: number | null;
+  /**
+   * The heroImage property
+   */
+  heroImage?: number | null;
+}
+export interface ManagementRecipeEnrichAcceptedResponse extends AdditionalDataHolder, Parsable {
+  /**
+   * The categorizeQueued property
+   */
+  categorizeQueued?: number | null;
+  /**
+   * The focusesQueued property
+   */
+  focusesQueued?: number | null;
+  /**
+   * The heroQueued property
+   */
+  heroQueued?: number | null;
+  /**
+   * The message property
+   */
+  message?: string | null;
+  /**
+   * The queuedCount property
+   */
+  queuedCount?: number | null;
+}
+export interface ManagementRecipeEnrichRequest extends AdditionalDataHolder, Parsable {
+  /**
+   * The force property
+   */
+  force?: boolean | null;
+  /**
+   * The recipeId property
+   */
+  recipeId?: Guid | null;
+  /**
+   * The scopes property
+   */
+  scopes?: ManagementRecipeEnrichRequest_scopes[] | null;
+}
+export type ManagementRecipeEnrichRequest_scopes =
+  (typeof ManagementRecipeEnrichRequest_scopesObject)[keyof typeof ManagementRecipeEnrichRequest_scopesObject];
 /**
  * Accepted response for a schemaVersion 2 Zero-PII / Zero-AI recipe library archive export.
  */
@@ -11177,6 +11343,14 @@ export interface ManagementSearchStatusResponse extends AdditionalDataHolder, Pa
    * The enrichedRecipes property
    */
   enrichedRecipes?: number | null;
+  /**
+   * The openBatchJobs property
+   */
+  openBatchJobs?: ManagementOpenBatchJobs | null;
+  /**
+   * The recipesMissingFocuses property
+   */
+  recipesMissingFocuses?: number | null;
   /**
    * The searchableRecipes property
    */
@@ -15537,6 +15711,76 @@ export function serializeManagementDiscoveryStatusResponse(
 /**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ManagementOpenBatchJobs The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeManagementOpenBatchJobs(
+  writer: SerializationWriter,
+  managementOpenBatchJobs: Partial<ManagementOpenBatchJobs> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!managementOpenBatchJobs || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue('embeddings', managementOpenBatchJobs.embeddings);
+  writer.writeNumberValue('focusClassification', managementOpenBatchJobs.focusClassification);
+  writer.writeNumberValue('heroImage', managementOpenBatchJobs.heroImage);
+  writer.writeAdditionalData(managementOpenBatchJobs.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ManagementRecipeEnrichAcceptedResponse The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeManagementRecipeEnrichAcceptedResponse(
+  writer: SerializationWriter,
+  managementRecipeEnrichAcceptedResponse:
+    Partial<ManagementRecipeEnrichAcceptedResponse> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!managementRecipeEnrichAcceptedResponse || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeNumberValue(
+    'categorizeQueued',
+    managementRecipeEnrichAcceptedResponse.categorizeQueued
+  );
+  writer.writeNumberValue('focusesQueued', managementRecipeEnrichAcceptedResponse.focusesQueued);
+  writer.writeNumberValue('heroQueued', managementRecipeEnrichAcceptedResponse.heroQueued);
+  writer.writeStringValue('message', managementRecipeEnrichAcceptedResponse.message);
+  writer.writeNumberValue('queuedCount', managementRecipeEnrichAcceptedResponse.queuedCount);
+  writer.writeAdditionalData(managementRecipeEnrichAcceptedResponse.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param ManagementRecipeEnrichRequest The instance to serialize from.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeManagementRecipeEnrichRequest(
+  writer: SerializationWriter,
+  managementRecipeEnrichRequest: Partial<ManagementRecipeEnrichRequest> | undefined | null = {},
+  isSerializingDerivedType: boolean = false
+): void {
+  if (!managementRecipeEnrichRequest || isSerializingDerivedType) {
+    return;
+  }
+  writer.writeBooleanValue('force', managementRecipeEnrichRequest.force ?? false);
+  writer.writeGuidValue('recipeId', managementRecipeEnrichRequest.recipeId);
+  if (managementRecipeEnrichRequest.scopes)
+    writer.writeCollectionOfEnumValues<ManagementRecipeEnrichRequest_scopes>(
+      'scopes',
+      managementRecipeEnrichRequest.scopes
+    );
+  writer.writeAdditionalData(managementRecipeEnrichRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param ManagementRecipesExportAcceptedResponse The instance to serialize from.
  * @param writer Serialization writer to use to serialize this model
  */
@@ -15624,6 +15868,15 @@ export function serializeManagementSearchStatusResponse(
   writer.writeNumberValue('activeIndexingJobs', managementSearchStatusResponse.activeIndexingJobs);
   writer.writeBooleanValue('demoMode', managementSearchStatusResponse.demoMode);
   writer.writeNumberValue('enrichedRecipes', managementSearchStatusResponse.enrichedRecipes);
+  writer.writeObjectValue<ManagementOpenBatchJobs>(
+    'openBatchJobs',
+    managementSearchStatusResponse.openBatchJobs,
+    serializeManagementOpenBatchJobs
+  );
+  writer.writeNumberValue(
+    'recipesMissingFocuses',
+    managementSearchStatusResponse.recipesMissingFocuses
+  );
   writer.writeNumberValue('searchableRecipes', managementSearchStatusResponse.searchableRecipes);
   writer.writeNumberValue('totalReadyRecipes', managementSearchStatusResponse.totalReadyRecipes);
   writer.writeAdditionalData(managementSearchStatusResponse.additionalData);
@@ -19392,6 +19645,11 @@ export const IngredientUseBinding_statusObject = {
 export const InstructionProjection_sections_steps_projectedSpans_kindObject = {
   Scaled: 'scaled',
   Unscaled: 'unscaled',
+} as const;
+export const ManagementRecipeEnrichRequest_scopesObject = {
+  Categorize: 'categorize',
+  Focuses: 'focuses',
+  Hero: 'hero',
 } as const;
 export const ManagementRecipesImportRequest_conflictPolicyObject = {
   Skip: 'skip',

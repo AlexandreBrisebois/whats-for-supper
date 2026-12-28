@@ -7,6 +7,7 @@ using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
+using RecipeApi.Services.Categorization;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
@@ -307,6 +308,86 @@ public sealed class CategorizeRecipeProcessorTests
         Assert.True(updated.IsVegetarian);
         Assert.False(updated.IsDiscoverable);
         Assert.Equal("Unknown", updated.RotationSource);
+    }
+
+    [Theory]
+    [InlineData("""{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":[]}""")]
+    [InlineData(null)]
+    public async Task EmptyUnscaledIngredients_ForceNullIsVegetarian_AndNormalizeFocusesAgainstNull(string? rawMetadata)
+    {
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Beef Pasta Bake",
+            Description = "Hearty family supper.",
+            RawMetadata = rawMetadata,
+            IsVegetarian = null,
+        };
+
+        var chatClient = StubChatClient("""
+            {
+              "cuisineType": "Italian",
+              "mealTypes": ["Supper"],
+              "primaryMealType": "Supper",
+              "isVegetarian": true,
+              "focuses": ["beef", "pasta"]
+            }
+            """);
+
+        var categorizer = new RecipeCategorizer(
+            chatClient.Object,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            new SystemClock(),
+            NullLogger<RecipeCategorizer>.Instance);
+
+        var result = await categorizer.CategorizeAsync(recipe, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal("Italian", result.CuisineType);
+        Assert.Equal(["Supper"], result.MealTypes);
+        Assert.Null(result.IsVegetarian);
+        Assert.Equal(["beef", "pasta"], result.Focuses!);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NonEmptyUnscaledIngredients_PreserveModelIsVegetarian_AndNormalizeFocuses(bool modelIsVegetarian)
+    {
+        var recipe = new Recipe
+        {
+            Id = Guid.NewGuid(),
+            Name = "Pasta Dish",
+            Description = "Weeknight dinner.",
+            RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["pasta","tomato sauce"]}""",
+            IsVegetarian = null,
+        };
+
+        var isVegJson = modelIsVegetarian ? "true" : "false";
+        var chatClient = StubChatClient($$"""
+            {
+              "cuisineType": "Italian",
+              "mealTypes": ["Supper"],
+              "primaryMealType": "Supper",
+              "isVegetarian": {{isVegJson}},
+              "focuses": ["beef", "pasta"]
+            }
+            """);
+
+        var categorizer = new RecipeCategorizer(
+            chatClient.Object,
+            new VegetarianClassificationPolicy(Microsoft.Extensions.Options.Options.Create(new VegetarianClassificationOptions())),
+            new DemoModeOptions(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            new SystemClock(),
+            NullLogger<RecipeCategorizer>.Instance);
+
+        var result = await categorizer.CategorizeAsync(recipe, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(modelIsVegetarian, result.IsVegetarian);
+        string[] expectedFocuses = modelIsVegetarian ? ["pasta"] : ["beef", "pasta"];
+        Assert.Equal(expectedFocuses, result.Focuses!);
     }
 
     private static Mock<IChatClient> StubChatClient(string jsonResponse)

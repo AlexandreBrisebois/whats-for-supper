@@ -1908,14 +1908,49 @@ components:
         queued:
           type: boolean
 
+    ManagementRecipeEnrichRequest:
+      type: object
+      properties:
+        recipeId:
+          type: [string, 'null']
+          format: uuid
+        scopes:
+          type: [array, 'null']
+          items:
+            type: string
+            enum: [categorize, focuses, hero]
+        force:
+          type: boolean
+          default: false
+
+    ManagementRecipeEnrichAcceptedResponse:
+      type: object
+      required: [message, queuedCount, categorizeQueued, focusesQueued, heroQueued]
+      properties:
+        message: { type: string }
+        queuedCount: { type: integer }
+        categorizeQueued: { type: integer }
+        focusesQueued: { type: integer }
+        heroQueued: { type: integer }
+
+    ManagementOpenBatchJobs:
+      type: object
+      required: [embeddings, focusClassification, heroImage]
+      properties:
+        embeddings: { type: integer }
+        focusClassification: { type: integer }
+        heroImage: { type: integer }
+
     ManagementSearchStatusResponse:
       type: object
-      required: [totalReadyRecipes, searchableRecipes, enrichedRecipes, activeIndexingJobs, demoMode]
+      required: [totalReadyRecipes, searchableRecipes, enrichedRecipes, activeIndexingJobs, recipesMissingFocuses, openBatchJobs, demoMode]
       properties:
         totalReadyRecipes: { type: integer }
         searchableRecipes: { type: integer }
         enrichedRecipes: { type: integer }
         activeIndexingJobs: { type: integer }
+        recipesMissingFocuses: { type: integer }
+        openBatchJobs: { $ref: '#/components/schemas/ManagementOpenBatchJobs' }
         demoMode: { type: boolean }
 
     ManagementDiscoveryStatusResponse:
@@ -6046,11 +6081,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementDiscoveryStatusResponse' }
 
-  /api/management/backfill-search:
+  /api/management/search/reindex:
     post:
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
-      summary: Trigger a search index backfill
+      summary: Trigger a search index reindex
       description: Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
       requestBody:
         required: false
@@ -6083,6 +6118,45 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementBackfillSearchAcceptedResponse' }
+
+  /api/management/recipes/enrich:
+    post:
+      summary: Queue unified AI domain enrichment for the corpus or a single recipe
+      operationId: enrichRecipes
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManagementRecipeEnrichRequest' }
+      responses:
+        '400':
+          description: Invalid enrichment request or unknown scope
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '404':
+          description: Target recipe not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementRecipeEnrichAcceptedResponse' }
 
 
   /api/management/demo-capture:

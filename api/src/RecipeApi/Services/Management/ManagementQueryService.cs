@@ -6,11 +6,18 @@ using RecipeApi.Models;
 
 namespace RecipeApi.Services.Management;
 
+public sealed record ManagementOpenBatchJobsResult(
+    int Embeddings,
+    int FocusClassification,
+    int HeroImage);
+
 public sealed record ManagementSearchStatusResult(
     int TotalReadyRecipes,
     int SearchableRecipes,
     int EnrichedRecipes,
-    int ActiveIndexingJobs);
+    int ActiveIndexingJobs,
+    int RecipesMissingFocuses,
+    ManagementOpenBatchJobsResult OpenBatchJobs);
 
 public sealed record ManagementDiscoveryStatusResult(
     int InDiscoveryCount,
@@ -52,15 +59,26 @@ public sealed class ManagementQueryService(RecipeDbContext db)
         var activeWorkflowJobs = await db.WorkflowInstances.AsNoTracking()
             .CountAsync(i => (i.WorkflowId == "index-recipe-search" || i.WorkflowId == "search-reconciliation")
                 && (i.Status == WorkflowStatus.Pending || i.Status == WorkflowStatus.Processing), ct);
-        var openEmbeddingBatchItems = await db.AiBatchJobItems.AsNoTracking()
-            .CountAsync(x => x.BatchJob.JobKind == AiBatchJobKind.Embeddings
-                && AiBatchItemStatus.Open.Contains(x.Status), ct);
+        var recipesMissingFocuses = await readyRecipes.CountAsync(r => r.Focuses == null, ct);
+        var openBatchCounts = await db.AiBatchJobItems.AsNoTracking()
+            .Where(x => AiBatchItemStatus.Open.Contains(x.Status))
+            .GroupBy(x => x.BatchJob.JobKind)
+            .Select(g => new { JobKind = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.JobKind, x => x.Count, ct);
+        var openEmbeddingBatchItems = openBatchCounts.GetValueOrDefault(AiBatchJobKind.Embeddings);
+        var openFocusBatchItems = openBatchCounts.GetValueOrDefault(AiBatchJobKind.FocusClassification);
+        var openHeroBatchItems = openBatchCounts.GetValueOrDefault(AiBatchJobKind.HeroImage);
 
         return new ManagementSearchStatusResult(
             totalReadyRecipes,
             searchableRecipes,
             enrichedRecipes,
-            activeWorkflowJobs + openEmbeddingBatchItems);
+            activeWorkflowJobs + openEmbeddingBatchItems,
+            recipesMissingFocuses,
+            new ManagementOpenBatchJobsResult(
+                openEmbeddingBatchItems,
+                openFocusBatchItems,
+                openHeroBatchItems));
     }
 
     public Task<bool> HasActiveSearchReconciliationAsync(CancellationToken ct) =>

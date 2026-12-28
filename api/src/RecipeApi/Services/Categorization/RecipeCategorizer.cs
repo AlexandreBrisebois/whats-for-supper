@@ -82,6 +82,7 @@ public sealed class RecipeCategorizer
 
         try
         {
+            var ingredients = RecipeMapper.GetUnscaledIngredientLines(recipe);
             var prompt = $$"""
                 You are a recipe facts categorization assistant. Given a recipe's name, description, and ingredients, identify its cuisine type, applicable meal types, and whether its available ingredients make the prepared recipe vegetarian.
 
@@ -113,7 +114,7 @@ public sealed class RecipeCategorizer
 
                 Recipe Name: {{recipe.Name}}
                 Recipe Description: {{recipe.Description}}
-                Recipe Ingredients: {{JsonSerializer.Serialize(RecipeMapper.GetUnscaledIngredientLines(recipe))}}
+                Recipe Ingredients: {{JsonSerializer.Serialize(ingredients)}}
                 """;
 
             var response = await _chatClient.GetResponseAsync(prompt, cancellationToken: ct);
@@ -137,7 +138,7 @@ public sealed class RecipeCategorizer
                 llmSucceeded = true;
                 cuisineType = result.CuisineType;
                 primaryMeal = result.PrimaryMealType;
-                isVegetarian = result.IsVegetarian;
+                isVegetarian = ingredients.Count == 0 ? null : result.IsVegetarian;
                 if (result.Focuses is not null)
                 {
                     focuses = RecipeFocusClassifier.NormalizeFocuses(result.Focuses, isVegetarian);

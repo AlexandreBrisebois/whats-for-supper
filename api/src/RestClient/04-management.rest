@@ -1,7 +1,7 @@
 # MANAGEMENT — backups, restores, recovery snapshots.
 # Several requests here OVERWRITE data. Check the environment before each one.
 # Demo-mode capture and restore → 08-demo-mode.rest.
-# Rebuilding search (formerly "backfill-search") → 07-workflow.rest, C1.
+# Reindexing search → 07-workflow.rest, C1 (POST /api/management/search/reindex).
 # See README.md for environments and labels.
 
 @snapshotId = 00000000-0000-0000-0000-000000000000

@@ -98,6 +98,7 @@ public static class ManagementServiceCollectionExtensions
 
         services.AddScoped<ManagementService>();
         services.AddScoped<RecipeCorpusRebuildService>();
+        services.AddScoped<RecipeEnrichmentService>();
         return services;
     }
 }

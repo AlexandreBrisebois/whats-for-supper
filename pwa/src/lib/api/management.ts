@@ -58,7 +58,7 @@ export async function getDiscoveryStatus(): Promise<DiscoveryStatus> {
 export async function triggerSearchBackfill(
   force = false
 ): Promise<{ message: string; queued: boolean }> {
-  const response = await apiClient.api.management.backfillSearch.post({ force });
+  const response = await apiClient.api.management.search.reindex.post({ force });
   return {
     message: response?.message ?? 'Search index backfill triggered in the background.',
     queued: response?.queued ?? true,

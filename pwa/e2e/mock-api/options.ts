@@ -23,6 +23,12 @@ export type SetupCommonRecoveryOptions = {
     searchableRecipes: number;
     enrichedRecipes: number;
     activeIndexingJobs: number;
+    recipesMissingFocuses?: number;
+    openBatchJobs?: {
+      embeddings?: number;
+      focusClassification?: number;
+      heroImage?: number;
+    };
     demoMode?: boolean;
   };
   discoveryStatus?: {

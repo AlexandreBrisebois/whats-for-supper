@@ -47,16 +47,10 @@ tasks:
           - categorize_ingredients
       payload:
           recipeId: "{{ recipeId }}"
-    - name: classify_vegetarian
-      processor: ClassifyRecipeVegetarian
-      depends_on:
-          - categorize_recipe
-      payload:
-          recipeId: "{{ recipeId }}"
     - name: recipe_ready
       processor: RecipeReady
       depends_on:
-          - classify_vegetarian
+          - categorize_recipe
       payload:
           recipeId: "{{ recipeId }}"
     - name: queue_search_index

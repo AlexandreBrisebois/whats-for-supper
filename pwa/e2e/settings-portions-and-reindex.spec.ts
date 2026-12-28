@@ -119,7 +119,7 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
     });
 
     await page.route(
-      '**/api/management/backfill-search',
+      '**/api/management/search/reindex',
       async (route) => route.fulfill({ status: 500, json: { message: 'Backfill failed' } }),
       { times: 1 }
     );
@@ -129,7 +129,7 @@ test.describe('Settings Portions & Search Reindex (Era 3)', () => {
 
     const missingReq = page.waitForRequest(
       (req) =>
-        req.method() === 'POST' && new URL(req.url()).pathname === '/api/management/backfill-search'
+        req.method() === 'POST' && new URL(req.url()).pathname === '/api/management/search/reindex'
     );
     await searchSection.getByTestId('search-index-missing-btn').click();
     expect((await missingReq).postDataJSON()).toMatchObject({ force: false });

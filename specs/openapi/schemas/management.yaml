@@ -86,14 +86,49 @@
         queued:
           type: boolean
 
+    ManagementRecipeEnrichRequest:
+      type: object
+      properties:
+        recipeId:
+          type: [string, 'null']
+          format: uuid
+        scopes:
+          type: [array, 'null']
+          items:
+            type: string
+            enum: [categorize, focuses, hero]
+        force:
+          type: boolean
+          default: false
+
+    ManagementRecipeEnrichAcceptedResponse:
+      type: object
+      required: [message, queuedCount, categorizeQueued, focusesQueued, heroQueued]
+      properties:
+        message: { type: string }
+        queuedCount: { type: integer }
+        categorizeQueued: { type: integer }
+        focusesQueued: { type: integer }
+        heroQueued: { type: integer }
+
+    ManagementOpenBatchJobs:
+      type: object
+      required: [embeddings, focusClassification, heroImage]
+      properties:
+        embeddings: { type: integer }
+        focusClassification: { type: integer }
+        heroImage: { type: integer }
+
     ManagementSearchStatusResponse:
       type: object
-      required: [totalReadyRecipes, searchableRecipes, enrichedRecipes, activeIndexingJobs, demoMode]
+      required: [totalReadyRecipes, searchableRecipes, enrichedRecipes, activeIndexingJobs, recipesMissingFocuses, openBatchJobs, demoMode]
       properties:
         totalReadyRecipes: { type: integer }
         searchableRecipes: { type: integer }
         enrichedRecipes: { type: integer }
         activeIndexingJobs: { type: integer }
+        recipesMissingFocuses: { type: integer }
+        openBatchJobs: { $ref: '#/components/schemas/ManagementOpenBatchJobs' }
         demoMode: { type: boolean }
 
     ManagementDiscoveryStatusResponse:

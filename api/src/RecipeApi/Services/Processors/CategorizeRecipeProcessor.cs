@@ -127,6 +127,15 @@ public class CategorizeRecipeProcessor(
         }
         tracked.UpdatedAt = categorization.CategorizedAt;
 
+        var document = db.Database.IsNpgsql()
+            ? await SearchIndexWorkflow.LockDocumentAsync(db, recipeId, ct)
+            : await db.RecipeSearchDocuments.SingleOrDefaultAsync(d => d.RecipeId == recipeId, ct);
+        if (document is not null)
+        {
+            var content = new RecipeSearchDocumentBuilder().Build(tracked);
+            document.SearchMetadata = content.SearchMetadata;
+        }
+
         await db.SaveChangesAsync(ct);
         if (transaction is not null) await transaction.CommitAsync(ct);
         await infoSync.SyncAsync(tracked, ct);

@@ -290,11 +290,11 @@
             application/json:
               schema: { $ref: '#/components/schemas/ManagementDiscoveryStatusResponse' }
 
-  /api/management/backfill-search:
+  /api/management/search/reindex:
     post:
       parameters:
         - $ref: '#/components/parameters/DemoGeneration'
-      summary: Trigger a search index backfill
+      summary: Trigger a search index reindex
       description: Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
       requestBody:
         required: false
@@ -327,6 +327,45 @@
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ManagementBackfillSearchAcceptedResponse' }
+
+  /api/management/recipes/enrich:
+    post:
+      summary: Queue unified AI domain enrichment for the corpus or a single recipe
+      operationId: enrichRecipes
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManagementRecipeEnrichRequest' }
+      responses:
+        '400':
+          description: Invalid enrichment request or unknown scope
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '404':
+          description: Target recipe not found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string }
+        '503':
+          description: Online recovery coordination is busy; retry after Retry-After seconds
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecoveryBusyError' }
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManagementRecipeEnrichAcceptedResponse' }
 
 
   /api/management/demo-capture:

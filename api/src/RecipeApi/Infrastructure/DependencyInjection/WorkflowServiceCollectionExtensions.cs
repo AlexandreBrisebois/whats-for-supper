@@ -78,10 +78,6 @@ public static class WorkflowServiceCollectionExtensions
             sp.GetRequiredService<RecipeInfoSyncService>(),
             sp.GetRequiredService<IScheduleEventPublisher>(),
             sp.GetRequiredService<ILogger<CategorizeRecipeProcessor>>()));
-        services.AddScoped<IWorkflowProcessor, ClassifyRecipeVegetarianProcessor>();
-        services.AddScoped<IWorkflowProcessor, BackfillVegetarianClassificationProcessor>();
-        services.AddScoped<IWorkflowProcessor, BackfillRecipeCategorizationProcessor>();
-        services.AddScoped<IWorkflowProcessor, VegetarianClassificationStatusProcessor>();
         services.AddScoped<IWorkflowProcessor, CorpusRebuildCoordinatorProcessor>();
         services.AddScoped<IWorkflowProcessor, RecipeReadyProcessor>();
         services.AddScoped<IWorkflowProcessor, FinalizeOverdueMealsProcessor>();

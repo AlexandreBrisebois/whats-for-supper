@@ -73,7 +73,7 @@ public sealed class EconomyCorpusRebuildTests : IAsyncLifetime
             services.AddScoped<IWorkflowProcessor, CorpusRebuildCoordinatorProcessor>();
             services.AddScoped<IWorkflowProcessor, RecipeHeroAgent>();
             foreach (var step in new[] { "ConvertPdf", "ExtractRecipe", "SynthesizeRecipe", "SyncRecipe", "CategorizeIngredients",
-                "CategorizeRecipe", "ClassifyRecipeVegetarian", "RecipeReady", "QueueRecipeSearchIndex" })
+                "CategorizeRecipe", "RecipeReady", "QueueRecipeSearchIndex" })
                 services.AddSingleton<IWorkflowProcessor>(new DelegatingProcessor(step)
                 {
                     Handler = _ =>

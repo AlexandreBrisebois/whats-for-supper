@@ -85,32 +85,19 @@ public sealed class SearchReconciliationWorkflow(
             && aiCapability.IsActive
             && (force || sidecar is null || !indexing.HasReadyVector(sidecar, fingerprint))
             && !await HasOpenBatchItemAsync(recipeId, fingerprint, ct);
-        var needsFocusClassification = !demoMode.Enabled
-            && aiCapability.IsActive
-            && recipe.Focuses is null
-            && !await HasOpenFocusBatchItemAsync(recipeId, ct);
-        if (isSearchable && !force && !needsEmbedding && !needsFocusClassification) return false;
+        if (isSearchable && !force && !needsEmbedding) return false;
 
-        if (!isSearchable || force || needsEmbedding)
+        if (sidecar is null)
         {
-            if (sidecar is null)
-            {
-                sidecar = NewDocument(recipeId);
-                db.RecipeSearchDocuments.Add(sidecar);
-            }
-            await indexing.SaveLexicalDocumentAsync(sidecar, content, fingerprint, ct);
-            await transaction.CommitAsync(ct);
-
-            if (!wasSearchable) await indexing.PublishSearchableSafeAsync(recipe, ct);
-            if (needsEmbedding) await indexing.QueueEmbeddingAsync(recipeId, content, fingerprint, ct);
+            sidecar = NewDocument(recipeId);
+            db.RecipeSearchDocuments.Add(sidecar);
         }
-        else
-        {
-            await transaction.CommitAsync(ct);
-        }
+        await indexing.SaveLexicalDocumentAsync(sidecar, content, fingerprint, ct);
+        await transaction.CommitAsync(ct);
 
-        if (needsFocusClassification) await indexing.QueueFocusClassificationAsync(recipe, ct);
-        return needsEmbedding || needsFocusClassification;
+        if (!wasSearchable) await indexing.PublishSearchableSafeAsync(recipe, ct);
+        if (needsEmbedding) await indexing.QueueEmbeddingAsync(recipeId, content, fingerprint, ct);
+        return needsEmbedding;
     }
 
     public async Task<RecipeReindexStatus> ReindexRecipeAsync(Guid id, CancellationToken ct = default)
@@ -152,64 +139,6 @@ public sealed class SearchReconciliationWorkflow(
         return RecipeReindexStatus.Queued;
     }
 
-    public async Task<int> QueueUnfinishedGapFillAsync(CancellationToken ct = default)
-    {
-        if (demoMode.Enabled || !aiCapability.IsActive)
-            return 0;
-
-        var unfinished = await ReadyRecipes()
-            .Where(r => r.HeroSource == "none"
-                || r.CuisineType == null
-                || r.MealTypes == null
-                || r.MealTypes.Length == 0
-                || r.IsVegetarian == null)
-            .Select(r => new
-            {
-                r.Id,
-                NeedsHero = r.HeroSource == "none",
-                NeedsCategorize = r.CuisineType == null || r.MealTypes == null || r.MealTypes.Length == 0,
-                NeedsVegetarian = r.IsVegetarian == null
-            })
-            .ToListAsync(ct);
-
-        var queuedCount = 0;
-        foreach (var recipe in unfinished)
-        {
-            var recipeKey = recipe.Id.ToString();
-            if (recipe.NeedsHero)
-            {
-                await orchestrator.TriggerAsync("recipe-hero-regeneration", new Dictionary<string, string>
-                {
-                    ["recipeId"] = recipeKey,
-                    [CapturePace.ExecutionTierParameter] = CapturePace.Economy
-                });
-            }
-
-            if (recipe.NeedsCategorize)
-            {
-                await orchestrator.TriggerAsync("categorize-recipe", new Dictionary<string, string>
-                {
-                    ["recipeId"] = recipeKey,
-                    [CapturePace.ExecutionTierParameter] = CapturePace.Economy
-                });
-            }
-
-            if (recipe.NeedsVegetarian)
-            {
-                await orchestrator.TriggerAsync("classify-recipe-vegetarian", new Dictionary<string, string>
-                {
-                    ["recipeId"] = recipeKey,
-                    [CapturePace.ExecutionTierParameter] = CapturePace.Economy
-                });
-            }
-
-            queuedCount++;
-        }
-
-        await orchestrator.TriggerAsync("search-reconciliation", new Dictionary<string, string>());
-        return queuedCount;
-    }
-
     private IQueryable<Recipe> ReadyRecipes() =>
         db.Recipes.IgnoreQueryFilters().AsNoTracking().Where(r => r.IsReady && r.DeletedAt == null);
 
@@ -223,10 +152,6 @@ public sealed class SearchReconciliationWorkflow(
     private Task<bool> HasOpenBatchItemAsync(Guid recipeId, string fingerprint, CancellationToken ct) =>
         db.AiBatchJobItems.AnyAsync(x => x.RecipeId == recipeId && x.SourceFingerprint == fingerprint
             && x.BatchJob.JobKind == AiBatchJobKind.Embeddings && AiBatchItemStatus.Open.Contains(x.Status), ct);
-
-    private Task<bool> HasOpenFocusBatchItemAsync(Guid recipeId, CancellationToken ct) =>
-        db.AiBatchJobItems.AnyAsync(x => x.RecipeId == recipeId
-            && x.BatchJob.JobKind == AiBatchJobKind.FocusClassification && AiBatchItemStatus.Open.Contains(x.Status), ct);
 
     internal static async Task<bool> HasActiveIndexAsync(RecipeDbContext db, Guid recipeId, string fingerprint, CancellationToken ct)
     {

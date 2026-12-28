@@ -32,12 +32,13 @@ artifact must be verified against the retained additive schema before release.
 
 ## Backfill and coverage
 
-Trigger `POST /api/management/backfill-search` only in an approved environment, and inspect `GET /api/management/search-status` for `totalReadyRecipes`, `searchableRecipes`, `enrichedRecipes`, and `activeIndexingJobs`.
+Trigger `POST /api/management/search/reindex` only in an approved environment, and inspect `GET /api/management/search-status` for `totalReadyRecipes`, `searchableRecipes`, `enrichedRecipes`, `activeIndexingJobs`, `recipesMissingFocuses`, and `openBatchJobs` (`embeddings`, `focusClassification`, `heroImage`).
 It dispatches the resumable reconciliation workflow; it is not a migration or
 recipe re-import.
 
-- **Incremental backfill (default):** `POST /api/management/backfill-search` (or `{ "force": false }`) indexes only missing or changed recipes.
-- **Full search index rebuild (expensive, operator-only):** `POST /api/management/backfill-search` with `{ "force": true }` re-indexes and re-embeds all saved recipes (including unchanged documents). Because of its cost, full rebuilds should be triggered via an HTTP/REST client rather than the in-app Settings UI.
+- **Incremental reindex (default):** `POST /api/management/search/reindex` (or `{ "force": false }`) indexes only missing or changed recipes.
+- **Full search index rebuild (expensive, operator-only):** `POST /api/management/search/reindex` with `{ "force": true }` re-indexes and re-embeds all saved recipes (including unchanged documents). Because of its cost, full rebuilds should be triggered via an HTTP/REST client rather than the in-app Settings UI.
+- **Domain enrichment (separate from search reindex):** `POST /api/management/recipes/enrich` accepts `{ recipeId?, scopes?: ["categorize", "focuses", "hero"], force?: false }` to enqueue missing categorization, `focus_classification` batch items, and hero regeneration.
 
 Track eligible recipes, ready search documents, and ready
 compatible embeddings from `recipe_search_completed` telemetry. Investigate stalled

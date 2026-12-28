@@ -17,7 +17,8 @@ public class ManagementController(
     DemoModeOptions demoModeOptions,
     RecoverySnapshotService recovery,
     CronScheduleCalculator scheduleCalculator,
-    RecipeCorpusRebuildService corpusRebuild) : ControllerBase
+    RecipeCorpusRebuildService corpusRebuild,
+    RecipeEnrichmentService enrichment) : ControllerBase
 {
     [HttpPost("sync/to-disk")]
     public async Task<IActionResult> SyncToDisk()
@@ -152,6 +153,13 @@ public class ManagementController(
             searchableRecipes = result.SearchableRecipes,
             enrichedRecipes = result.EnrichedRecipes,
             activeIndexingJobs = result.ActiveIndexingJobs,
+            recipesMissingFocuses = result.RecipesMissingFocuses,
+            openBatchJobs = new
+            {
+                embeddings = result.OpenBatchJobs.Embeddings,
+                focusClassification = result.OpenBatchJobs.FocusClassification,
+                heroImage = result.OpenBatchJobs.HeroImage,
+            },
             demoMode = demoModeOptions.Enabled,
         });
     }
@@ -168,7 +176,7 @@ public class ManagementController(
         });
     }
 
-    [HttpPost("backfill-search")]
+    [HttpPost("search/reindex")]
     public async Task<IActionResult> BackfillSearch()
     {
         var force = false;
@@ -202,6 +210,49 @@ public class ManagementController(
         await orchestrator.TriggerAsync("search-reconciliation", parameters);
         return Accepted(new { message = "Search index backfill triggered in the background.", queued = true });
     }
+
+    [HttpPost("recipes/enrich")]
+    public async Task<IActionResult> EnrichRecipes(CancellationToken ct)
+    {
+        EnrichRecipesRequest? body = null;
+        if (Request.HasJsonContentType())
+        {
+            using var reader = new StreamReader(Request.Body);
+            var raw = await reader.ReadToEndAsync(ct);
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                try
+                {
+                    body = JsonSerializer.Deserialize<EnrichRecipesRequest>(raw, JsonDefaults.CamelCase);
+                }
+                catch (JsonException)
+                {
+                    return BadRequest(new { message = "Invalid JSON payload." });
+                }
+            }
+        }
+
+        var outcome = await enrichment.EnrichAsync(
+            new RecipeEnrichmentRequest(body?.RecipeId, body?.Scopes, body?.Force == true),
+            ct);
+
+        return outcome.Status switch
+        {
+            RecipeEnrichmentStatus.InvalidScope => BadRequest(new { message = outcome.ErrorMessage }),
+            RecipeEnrichmentStatus.NotFound => NotFound(new { message = outcome.ErrorMessage }),
+            _ => Accepted(new
+            {
+                message = "Recipe enrichment queued.",
+                queuedCount = outcome.QueuedCount,
+                categorizeQueued = outcome.CategorizeQueued,
+                focusesQueued = outcome.FocusesQueued,
+                heroQueued = outcome.HeroQueued
+            })
+        };
+    }
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
+    private sealed record EnrichRecipesRequest(Guid? RecipeId = null, string[]? Scopes = null, bool Force = false);
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
     private sealed record BackfillSearchRequest(bool Force = false);

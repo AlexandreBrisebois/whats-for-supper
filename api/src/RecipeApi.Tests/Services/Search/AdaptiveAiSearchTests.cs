@@ -15,6 +15,7 @@ using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Ai;
 using RecipeApi.Services.Ai.Batch;
+using RecipeApi.Services.Management;
 using RecipeApi.Services.Captures;
 using Xunit;
 
@@ -176,17 +177,14 @@ public sealed class AdaptiveAiSearchTests
             null,
             Options.Create(new GeminiOptions()),
             capability);
-        var reconciliation = new SearchReconciliationWorkflow(
+        var enrichment = new RecipeEnrichmentService(
             db,
             orchestrator,
-            new RecipeSearchDocumentBuilder(),
             indexing,
             demoMode,
-            NullLogger<SearchReconciliationWorkflow>.Instance,
-            Options.Create(new GeminiOptions()),
             capability);
 
-        var controller = new SettingsController(settingsService, capability, reconciliation);
+        var controller = new SettingsController(settingsService, capability, enrichment);
 
         var getResult = Assert.IsType<OkObjectResult>(controller.GetAiStatus());
         Assert.NotNull(getResult.Value);

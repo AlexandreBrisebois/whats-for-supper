@@ -6,6 +6,12 @@ export interface MockManagementState {
     searchableRecipes: number;
     enrichedRecipes: number;
     activeIndexingJobs: number;
+    recipesMissingFocuses: number;
+    openBatchJobs: {
+      embeddings: number;
+      focusClassification: number;
+      heroImage: number;
+    };
     demoMode: boolean;
   };
   discoveryStatusState: {
@@ -21,6 +27,13 @@ export function createManagementState(ctx: MockCommonContext): MockManagementSta
       searchableRecipes: ctx.recoveryOptions.searchStatus?.searchableRecipes ?? 142,
       enrichedRecipes: ctx.recoveryOptions.searchStatus?.enrichedRecipes ?? 139,
       activeIndexingJobs: ctx.recoveryOptions.searchStatus?.activeIndexingJobs ?? 0,
+      recipesMissingFocuses: ctx.recoveryOptions.searchStatus?.recipesMissingFocuses ?? 0,
+      openBatchJobs: {
+        embeddings: ctx.recoveryOptions.searchStatus?.openBatchJobs?.embeddings ?? 0,
+        focusClassification:
+          ctx.recoveryOptions.searchStatus?.openBatchJobs?.focusClassification ?? 0,
+        heroImage: ctx.recoveryOptions.searchStatus?.openBatchJobs?.heroImage ?? 0,
+      },
       demoMode: ctx.recoveryOptions.searchStatus?.demoMode ?? Boolean(ctx.recoveryOptions.demoMode),
     },
 

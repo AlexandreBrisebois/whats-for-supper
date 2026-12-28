@@ -270,7 +270,7 @@ internal static class WorkflowProcessorHistoryFormatter
             "CompleteRecipeImportReport" => Processors.CompleteRecipeImportReportProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult, request.Task.InstanceId),
             "CategorizeIngredients" => Processors.CategorizeIngredientsProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult),
             "CategorizeRecipe" => Processors.CategorizeRecipeProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult),
-            "ClassifyRecipeVegetarian" => Processors.ClassifyRecipeVegetarianProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult),
+            "ClassifyRecipeVegetarian" => ValidateClassifyVegetarianHistory(request.Task.Payload, outcome.ReturnedResult),
             "SyncRecipe" => Processors.SyncRecipeProcessor.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult),
             "IndexRecipeSearch" => SearchIndexWorkflow.ValidateOriginalHistory(request.Task.Payload, outcome.ReturnedResult, request.Parameters),
             _ => null
@@ -281,6 +281,34 @@ internal static class WorkflowProcessorHistoryFormatter
 
         if (recipeId is { } id)
             ValidateRecipeAssociation(request, id);
+    }
+
+    private static Guid ValidateClassifyVegetarianHistory(string? payload, string? returned)
+    {
+        var payloadElement = ReadObservation<JsonElement>(payload ?? "null");
+        if (payloadElement.ValueKind != JsonValueKind.Object
+            || !payloadElement.TryGetProperty("recipeId", out var payloadRecipe)
+            || payloadRecipe.ValueKind != JsonValueKind.String
+            || !payloadRecipe.TryGetGuid(out var recipeId)
+            || recipeId == Guid.Empty)
+            throw new InvalidDataException("Original vegetarian classification invocation does not contain recipeId.");
+
+        var result = ReadObservation<JsonElement>(returned ?? "null");
+        if (result.ValueKind != JsonValueKind.Object
+            || !result.TryGetProperty("recipeId", out var recipe) || recipe.ValueKind != JsonValueKind.String
+            || !recipe.TryGetGuid(out var observedRecipe) || observedRecipe != recipeId
+            || !result.TryGetProperty("outcome", out var outcome) || outcome.ValueKind != JsonValueKind.String)
+            throw new InvalidDataException("Original vegetarian classification receipt differs from its invocation.");
+
+        var hasFact = result.TryGetProperty("isVegetarian", out var fact);
+        var valid = outcome.GetString() switch
+        {
+            "classified" => hasFact && fact.ValueKind is JsonValueKind.True or JsonValueKind.False,
+            "not-found" or "unknown-no-ingredients" or "unknown-insufficient-ingredients" => !hasFact,
+            _ => false
+        };
+        if (!valid) throw new InvalidDataException("Original vegetarian classification outcome is inconsistent.");
+        return recipeId;
     }
 
     private static void ValidatePortabilityReceipt(string? payload, string? returnedResult)

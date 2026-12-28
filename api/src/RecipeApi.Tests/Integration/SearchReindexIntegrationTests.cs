@@ -67,7 +67,7 @@ public class SearchReindexIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task BackfillSearch_WithForceTrue_ForwardsForceParameterAndOmitsTaskId()
     {
-        var response = await _client.PostAsJsonAsync("/api/management/backfill-search", new { force = true });
+        var response = await _client.PostAsJsonAsync("/api/management/search/reindex", new { force = true });
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -99,7 +99,7 @@ public class SearchReindexIntegrationTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        var response = await _client.PostAsJsonAsync("/api/management/backfill-search", new { force = false });
+        var response = await _client.PostAsJsonAsync("/api/management/search/reindex", new { force = false });
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

@@ -67,24 +67,9 @@ X-Hearth-Secret: {{hearthSecret}}
 # ═══════════════════════════════════════════════════════════════════════════
 
 ### B1. START + AI — Reindex search for one recipe (search text + embedding)
-# The empty fingerprint forces the job to run even if the content has not changed.
-# Completes without doing anything if the recipe is deleted, has no extracted
-# text, or has no search record yet. If it has no search record, run C1 instead.
-# In demo mode it rebuilds the search text but does not create an embedding.
-# @name reindexRecipe
-POST {{baseUrl}}/api/workflows/index-recipe-search/trigger
-Content-Type: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-{
-  "parameters": {
-    "recipeId": "{{recipeId}}",
-    "fingerprint": ""
-  }
-}
-
-### B1 check
-GET {{baseUrl}}/api/workflows/instances/{{reindexRecipe.response.body.$.data.instanceId}}
+# Uses the recipe endpoint, which deduplicates active index jobs.
+# Does not return an instance ID. Use A1 to watch the job.
+POST {{baseUrl}}/api/recipes/{{recipeId}}/reindex
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
@@ -95,23 +80,6 @@ POST {{baseUrl}}/api/recipes/{{recipeId}}/hero/regenerate
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### B5. START + AI — Classify vegetarian / non-vegetarian
-# @name classifyVegetarian
-POST {{baseUrl}}/api/workflows/classify-recipe-vegetarian/trigger
-Content-Type: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-{
-  "parameters": {
-    "recipeId": "{{recipeId}}"
-  }
-}
-
-### B5 check
-GET {{baseUrl}}/api/workflows/instances/{{classifyVegetarian.response.body.$.data.instanceId}}
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
 
 # ═══════════════════════════════════════════════════════════════════════════
 # C. ALL RECIPES (backfills — each batch queues the next batch)
@@ -119,11 +87,10 @@ X-Hearth-Secret: {{hearthSecret}}
 # the workflow remains.
 # ═══════════════════════════════════════════════════════════════════════════
 
-### C1. START + AI — Search backfill (deduplicated; updates focus metadata & queues missing embeddings/focus batches)
+### C1. START + AI — Search reindex (strictly lexical + embeddings; deduplicated)
 # Set "force": true to re-embed all ready recipes even if fingerprints match.
-# With "force": false, existing embeddings stay ready while missing focus_classification
-# batch items are queued (when AI is active) and search_metadata.focuses is refreshed.
-POST {{baseUrl}}/api/management/backfill-search
+# With "force": false, only missing, stale, pending, or failed search documents are refreshed.
+POST {{baseUrl}}/api/management/search/reindex
 Content-Type: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
@@ -131,63 +98,35 @@ X-Hearth-Secret: {{hearthSecret}}
   "force": false
 }
 
-### C1 status — READ ONLY — Search index health and active job count
+### C1 status — READ ONLY — Search index health, recipesMissingFocuses, and openBatchJobs
 GET {{baseUrl}}/api/management/search-status
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
-### C1b. START — Search reconciliation (raw workflow trigger)
-# Scans ready recipes in batches. Queues B1-style reindex jobs only for recipes
-# whose search is missing, stale, or failed. Those reindex jobs call AI.
-# There is no per-recipe option; use B1 for one recipe.
-# @name searchReconciliation
-POST {{baseUrl}}/api/workflows/search-reconciliation/trigger
+### C2. START + AI — Unified recipe domain enrichment (corpus)
+# Scopes default to ["categorize", "focuses", "hero"].
+# Recipes missing cuisineType, mealTypes, or isVegetarian run categorize-recipe once.
+# Recipes missing focuses enqueue focus_classification AI batch items.
+# Recipes with heroSource == "none" run recipe-hero-regeneration.
+POST {{baseUrl}}/api/management/recipes/enrich
 Content-Type: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
 {
-  "parameters": {}
+  "scopes": ["categorize", "focuses", "hero"],
+  "force": false
 }
 
-### C1b check — result: scanned, queued, cursor
-GET {{baseUrl}}/api/workflows/instances/{{searchReconciliation.response.body.$.data.instanceId}}
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-### C2. START + AI — Vegetarian classification backfill
-# Classifies recipes that are not classified yet and skips the others.
-# Queues one B5 job per recipe, 25 recipes per batch.
-# After A1 shows no backfill left, run C1.
-# @name vegetarianBackfill
-POST {{baseUrl}}/api/workflows/vegetarian-classification-backfill/trigger
+### C2b. START + AI — Unified recipe domain enrichment (single recipe)
+POST {{baseUrl}}/api/management/recipes/enrich
 Content-Type: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
 {
-  "parameters": {}
+  "recipeId": "{{recipeId}}",
+  "scopes": ["focuses"],
+  "force": false
 }
-
-### C2 check — result: total, classified, unknown, vegetarian, nonVegetarian, queued
-GET {{baseUrl}}/api/workflows/instances/{{vegetarianBackfill.response.body.$.data.instanceId}}
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-### C5. START + AI — Recipe categorization backfill
-# Classifies ready undeleted recipes missing mealTypes (25 recipes per batch).
-# Pass "force": true to recategorize already categorized recipes.
-# @name categorizationBackfill
-POST {{baseUrl}}/api/workflows/recipe-categorization-backfill/trigger
-Content-Type: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-{
-  "parameters": {}
-}
-
-### C5 check — result: totalReady, uncategorizedRemaining, queued, nextCursor
-GET {{baseUrl}}/api/workflows/instances/{{categorizationBackfill.response.body.$.data.instanceId}}
-Accept: application/json
-X-Hearth-Secret: {{hearthSecret}}
 
 ### C6. START + AI — Corpus v3 upgrade (in-place, preserves protected user edits and history)
 # @name corpusUpgrade

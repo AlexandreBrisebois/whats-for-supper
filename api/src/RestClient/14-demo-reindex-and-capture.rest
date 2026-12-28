@@ -29,9 +29,9 @@ X-Hearth-Secret: {{hearthSecret}}
 # 2. FINISH RECIPE REINDEX
 # ═══════════════════════════════════════════════════════════════════════════
 
-### 3. START + AI — Trigger search backfill for missing/stale recipes
+### 3. START + AI — Trigger search reindex for missing/stale recipes
 # Set "force": true to rebuild all ready recipes even if not stale.
-POST {{baseUrl}}/api/management/backfill-search
+POST {{baseUrl}}/api/management/search/reindex
 Content-Type: application/json
 X-Hearth-Secret: {{hearthSecret}}
 

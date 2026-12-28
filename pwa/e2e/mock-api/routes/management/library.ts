@@ -34,7 +34,7 @@ export async function registerLibraryMaintenanceRoutes(ctx: MockCommonContext): 
     });
   });
 
-  await page.route('**/api/management/backfill-search', async (route) => {
+  await page.route('**/api/management/search/reindex', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     let force = false;
     try {
@@ -69,6 +69,21 @@ export async function registerLibraryMaintenanceRoutes(ctx: MockCommonContext): 
       body: JSON.stringify({
         message: 'Search index backfill triggered in the background.',
         queued: true,
+      }),
+    });
+  });
+
+  await page.route('**/api/management/recipes/enrich', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    await ctx.fulfill(route, {
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        message: 'Recipe enrichment queued.',
+        queuedCount: 0,
+        categorizeQueued: 0,
+        focusesQueued: 0,
+        heroQueued: 0,
       }),
     });
   });

@@ -13,7 +13,7 @@ import {
   type ManagementBackfillSearchAcceptedResponse,
   type ManagementBackfillSearchRequest,
   type RecoveryBusyError,
-} from '../../../models/index';
+} from '../../../../models/index';
 // @ts-ignore
 import {
   type AdditionalDataHolder,
@@ -28,34 +28,6 @@ import {
   type SerializationWriter,
 } from '@microsoft/kiota-abstractions';
 
-/**
- * Builds and executes requests for operations under /api/management/backfill-search
- */
-export interface BackfillSearchRequestBuilder extends BaseRequestBuilder<BackfillSearchRequestBuilder> {
-  /**
-   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
-   * @param body The request body
-   * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
-   * @returns {Promise<ManagementBackfillSearchAcceptedResponse>}
-   * @throws {DemoResetRequiredError} error when the service returns a 412 status code
-   * @throws {ManagementBackfillSearchAcceptedResponse500Error} error when the service returns a 500 status code
-   * @throws {RecoveryBusyError} error when the service returns a 503 status code
-   */
-  post(
-    body: ManagementBackfillSearchRequest,
-    requestConfiguration?: RequestConfiguration<object> | undefined
-  ): Promise<ManagementBackfillSearchAcceptedResponse | undefined>;
-  /**
-   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
-   * @param body The request body
-   * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
-   * @returns {RequestInformation}
-   */
-  toPostRequestInformation(
-    body: ManagementBackfillSearchRequest,
-    requestConfiguration?: RequestConfiguration<object> | undefined
-  ): RequestInformation;
-}
 /**
  * Creates a new instance of the appropriate class based on discriminator value
  * @param parseNode The parse node to use to read the discriminator value and create the object
@@ -98,6 +70,34 @@ export interface ManagementBackfillSearchAcceptedResponse500Error
   status?: number | null;
 }
 /**
+ * Builds and executes requests for operations under /api/management/search/reindex
+ */
+export interface ReindexRequestBuilder extends BaseRequestBuilder<ReindexRequestBuilder> {
+  /**
+   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
+   * @param body The request body
+   * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
+   * @returns {Promise<ManagementBackfillSearchAcceptedResponse>}
+   * @throws {DemoResetRequiredError} error when the service returns a 412 status code
+   * @throws {ManagementBackfillSearchAcceptedResponse500Error} error when the service returns a 500 status code
+   * @throws {RecoveryBusyError} error when the service returns a 503 status code
+   */
+  post(
+    body: ManagementBackfillSearchRequest,
+    requestConfiguration?: RequestConfiguration<object> | undefined
+  ): Promise<ManagementBackfillSearchAcceptedResponse | undefined>;
+  /**
+   * Persist search-reconciliation acceptance before returning 202 so dispatch remains inside the request's reset boundary. Deduplicates concurrent runs when a search-reconciliation workflow is already Pending or Processing, returning 202 with queued=false.
+   * @param body The request body
+   * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
+   * @returns {RequestInformation}
+   */
+  toPostRequestInformation(
+    body: ManagementBackfillSearchRequest,
+    requestConfiguration?: RequestConfiguration<object> | undefined
+  ): RequestInformation;
+}
+/**
  * Serializes information the current object
  * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
  * @param ManagementBackfillSearchAcceptedResponse500Error The instance to serialize from.
@@ -123,13 +123,13 @@ export function serializeManagementBackfillSearchAcceptedResponse500Error(
 /**
  * Uri template for the request builder.
  */
-export const BackfillSearchRequestBuilderUriTemplate = '{+baseurl}/api/management/backfill-search';
+export const ReindexRequestBuilderUriTemplate = '{+baseurl}/api/management/search/reindex';
 /**
  * Metadata for all the requests in the request builder.
  */
-export const BackfillSearchRequestBuilderRequestsMetadata: RequestsMetadata = {
+export const ReindexRequestBuilderRequestsMetadata: RequestsMetadata = {
   post: {
-    uriTemplate: BackfillSearchRequestBuilderUriTemplate,
+    uriTemplate: ReindexRequestBuilderUriTemplate,
     responseBodyContentType: 'application/json',
     errorMappings: {
       412: createDemoResetRequiredErrorFromDiscriminatorValue as ParsableFactory<Parsable>,
