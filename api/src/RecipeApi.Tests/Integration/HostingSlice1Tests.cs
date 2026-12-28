@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -11,9 +13,6 @@ using RecipeApi.Middleware;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Tests.Infrastructure;
-using Serilog;
-using Serilog.Core;
-using Serilog.Events;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -28,17 +27,22 @@ public class HostingSlice1Tests
         public DateTimeOffset UtcNow { get; set; } = utcNow;
     }
 
-    private sealed class MemoryLogSink : ILogEventSink
+    private sealed class CapturingLoggerProvider : ILoggerProvider
     {
-        public List<string> RenderedMessages { get; } = [];
-        public List<LogEvent> Events { get; } = [];
+        public List<string> Messages { get; } = [];
+        public ILogger CreateLogger(string categoryName) => new ProviderLogger(Messages);
+        public void Dispose() { }
 
-        public void Emit(LogEvent logEvent)
+        private sealed class ProviderLogger(List<string> messages) : ILogger
         {
-            lock (RenderedMessages)
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             {
-                Events.Add(logEvent);
-                RenderedMessages.Add(logEvent.RenderMessage());
+                lock (messages)
+                {
+                    messages.Add(formatter(state, exception));
+                }
             }
         }
     }
@@ -502,39 +506,41 @@ public class HostingSlice1Tests
     }
 
     [Fact]
-    public async Task HostingPathMasker_MasksTokensInSerilogAndErrorHandlingMiddleware()
+    public async Task HostingPathMasker_MasksTokensInHttpLoggingAndApiExceptionHandler()
     {
         var token = "t_SuperSecretGuestTokenValue12345";
-        var sink = new MemoryLogSink();
-        var serilogLogger = new LoggerConfiguration()
-            .MinimumLevel.Information()
-            .WriteTo.Sink(sink)
-            .CreateLogger();
-
-        var errorLogger = new CapturingLogger<ErrorHandlingMiddleware>();
+        using var logProvider = new CapturingLoggerProvider();
+        var errorLogger = new CapturingLogger<ApiExceptionHandler>();
 
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(
             configureServices: services =>
             {
-                services.AddSingleton<Serilog.ILogger>(serilogLogger);
-                services.AddSingleton(new Serilog.Extensions.Hosting.DiagnosticContext(serilogLogger));
+                services.AddLogging(logging =>
+                {
+                    logging.AddProvider(logProvider);
+                    logging.AddFilter("Microsoft.AspNetCore.HttpLogging", LogLevel.Information);
+                });
+                services.AddHttpLogging(options =>
+                {
+                    options.CombineLogs = true;
+                    options.LoggingFields = HttpLoggingFields.Duration | HttpLoggingFields.ResponseStatusCode;
+                });
+                services.AddHttpLoggingInterceptor<HostingPathLoggingInterceptor>();
             },
             configureApplication: app =>
             {
-                app.UseSerilogRequestLogging(HostingPathMasker.ConfigureRequestLogging);
+                app.UseHttpLogging();
             });
 
         Assert.Equal("/hosting/[redacted]", HostingPathMasker.Mask(new PathString($"/hosting/{token}")));
         Assert.Equal("/api/hosting/guest/[redacted]/votes/123", HostingPathMasker.Mask(new PathString($"/api/hosting/guest/{token}/votes/123")));
 
-        var middleware = new ErrorHandlingMiddleware(
-            _ => throw new InvalidOperationException("Simulated error"),
-            errorLogger);
+        var handler = new ApiExceptionHandler(errorLogger);
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Method = "PUT";
         httpContext.Request.Path = $"/api/hosting/guest/{token}/votes/{Guid.NewGuid()}";
         httpContext.Response.Body = new MemoryStream();
-        await middleware.InvokeAsync(httpContext);
+        await handler.TryHandleAsync(httpContext, new InvalidOperationException("Simulated error"), CancellationToken.None);
 
         Assert.NotEmpty(errorLogger.Messages);
         Assert.All(errorLogger.Messages, msg => Assert.DoesNotContain(token, msg, StringComparison.Ordinal));
@@ -543,8 +549,7 @@ public class HostingSlice1Tests
         using var client = factory.CreateClient();
         var resp = await client.GetAsync($"/api/hosting/guest/{token}");
         Assert.True((int)resp.StatusCode < 500);
-        Assert.All(sink.RenderedMessages, msg => Assert.DoesNotContain(token, msg, StringComparison.Ordinal));
-        Assert.All(sink.Events, ev => Assert.DoesNotContain(token, ev.Properties.ToString(), StringComparison.Ordinal));
+        Assert.All(logProvider.Messages, msg => Assert.DoesNotContain(token, msg, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -22,7 +22,7 @@ import {
  */
 export interface StatusRequestBuilder extends BaseRequestBuilder<StatusRequestBuilder> {
   /**
-   * Get live recipe corpus rebuild and v3 upgrade progress
+   * Get live recipe corpus rebuild progress
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<CorpusRebuildStatusResponse>}
    */
@@ -30,7 +30,7 @@ export interface StatusRequestBuilder extends BaseRequestBuilder<StatusRequestBu
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<CorpusRebuildStatusResponse | undefined>;
   /**
-   * Get live recipe corpus rebuild and v3 upgrade progress
+   * Get live recipe corpus rebuild progress
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}
    */

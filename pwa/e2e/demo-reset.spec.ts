@@ -142,7 +142,7 @@ test('shared demo matches require explicit saving, then groceries and cooking cl
   await expect(page.getByTestId('ask-family-cta')).toBeVisible();
   await page.getByTestId('grocery-tab').click();
   const composer = page.getByTestId('grocery-extra-composer');
-  await composer.getByRole('combobox').fill('Picnic napkins');
+  await composer.getByRole('textbox', { name: 'Add an extra' }).fill('Picnic napkins');
   await composer.getByRole('button', { name: 'Add' }).click();
   await expect(page.getByTestId('grocery-extra-row')).toContainText('Picnic napkins');
   await page.getByRole('button', { name: 'Close grocery list' }).click();

@@ -155,11 +155,24 @@ test.describe('Grocery List — everyday extras', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 500 });
+    const suggestionRequests: string[] = [];
+    page.on('request', (request) => {
+      if (
+        request.method() === 'GET' &&
+        new URL(request.url()).pathname === '/api/grocery-extras/suggestions'
+      ) {
+        suggestionRequests.push(request.url());
+      }
+    });
     await setupGroceryPage(page);
     const composer = page.getByTestId('grocery-extra-composer');
     await expect(composer).toBeVisible();
-    const input = composer.getByRole('combobox');
+    await expect(composer.getByRole('combobox')).toHaveCount(0);
+    const input = composer.getByRole('textbox', { name: 'Add an extra' });
     await input.fill('Coffee');
+    await page.waitForTimeout(300);
+    expect(suggestionRequests).toEqual([]);
+    await expect(composer.getByRole('listbox')).toHaveCount(0);
     await composer.getByRole('button', { name: 'Add' }).click();
     const toast = page.getByTestId('toast');
     await expect(toast).toContainText('Saved to Grocery');
@@ -174,12 +187,60 @@ test.describe('Grocery List — everyday extras', () => {
     await expect(page.getByTestId('grocery-extra-row')).toContainText('Coffee');
   });
 
+  test('desktop keeps combobox semantics and suggestion tray behavior', async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.context().addCookies([
+      {
+        name: 'x-family-member-id',
+        value: MOCK_IDS.MEMBER_ALEX,
+        url: baseURL || 'http://127.0.0.1:3000',
+      },
+    ]);
+    const ctx = await setupCommonRoutes(page);
+    const schedule = builders.scheduleDays() as any;
+    schedule.groceryItems = builders.groceryItems(['Pasta']);
+    ctx.groceryRows.decorate(schedule);
+    await mockNonCookingSchedule(page, schedule);
+    await page.goto('/planner');
+    await expect(page.getByTestId('day-card-0')).toBeVisible({ timeout: 10_000 });
+    const composer = page.getByTestId('grocery-extra-composer');
+    await expect(composer).toBeVisible({ timeout: 10_000 });
+    const input = composer.getByRole('combobox', { name: 'Add an extra' });
+    await input.fill('Milk');
+    await composer.getByRole('button', { name: 'Add' }).click();
+    const row = page.getByTestId('grocery-extra-row');
+    await expect(row).toContainText('Milk');
+    await row.getByRole('checkbox').click();
+
+    await input.focus();
+    const suggestionReply = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === '/api/grocery-extras/suggestions' &&
+        response.status() === 200
+    );
+    await input.fill('mi');
+    await suggestionReply;
+    const listbox = composer.getByRole('listbox');
+    await expect(listbox).toBeVisible();
+    await expect(listbox.getByRole('option')).toHaveCount(1);
+    await expect(listbox.getByRole('option').first()).toContainText('Milk');
+    await input.press('ArrowDown');
+    await expect(input).toHaveAttribute('aria-activedescendant', 'grocery-extra-option-0');
+    await input.press('Enter');
+    await expect(input).toHaveValue('Milk');
+    await expect(listbox).toHaveCount(0);
+  });
+
   test('checks, renames, recategorizes, and deletes only the selected occurrence', async ({
     page,
   }) => {
     await setupGroceryPage(page);
     const composer = page.getByTestId('grocery-extra-composer');
-    await composer.getByRole('combobox').fill('Milk');
+    await composer.getByRole('textbox', { name: 'Add an extra' }).fill('Milk');
     await composer.getByRole('button', { name: 'Add' }).click();
     const row = page.getByTestId('grocery-extra-row');
     await row.getByRole('checkbox').click();
@@ -846,7 +907,7 @@ test.describe('Grocery List — two-shopper conflict reconciliation', () => {
     expect(scheduleReadsAfterTap).toBe(0);
 
     const composer = page.getByTestId('grocery-extra-composer');
-    await composer.getByRole('combobox').fill('Coffee');
+    await composer.getByRole('textbox', { name: 'Add an extra' }).fill('Coffee');
     await composer.getByRole('button', { name: 'Add' }).click();
     const extraRow = page.getByTestId('grocery-extra-row');
     await expect(extraRow).toContainText('Coffee');

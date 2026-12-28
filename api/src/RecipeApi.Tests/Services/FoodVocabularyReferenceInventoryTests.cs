@@ -23,54 +23,6 @@ public sealed class FoodVocabularyReferenceInventoryTests
     public Task PhysicalCurrentWriter_UsesExplicitEvidenceVersion() => CheckAbsentMembership("physical", expectedPhysicalVersion: 2);
 
     [Fact]
-    public async Task HistoricalPhysicalV1_AbsentLaterColumnStillAllowsGenuineFirstInstall()
-    {
-        var raw = await File.ReadAllBytesAsync(Path.Combine(Integration.DeploymentCalendarPostgresTests.RepositoryRoot(),
-            "api/src/RecipeApi.Tests/Fixtures/physical-retirement-old-v1.json"));
-        Assert.Equal("72aab55552cbbdd72c7d546d0eef5f779e67d4f6400fb18f494135f87debf062", Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(raw)));
-        using var fixture = JsonDocument.Parse(raw);
-        Assert.Equal("6a0850700507afb8e3be1184cc79ca33bbadb4f9", fixture.RootElement.GetProperty("generatorSource").GetString());
-        var original = fixture.RootElement.GetProperty("physical").Deserialize<RecipePhysicalDeletion>()!;
-        using var payload = JsonDocument.Parse(original.Payload);
-        Assert.Equal(1, payload.RootElement.GetProperty("version").GetInt32());
-        Assert.False(payload.RootElement.GetProperty("recipe").TryGetProperty("foodMappingEvidence", out _));
-        var options = new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options;
-        await using var db = new RecipeDbContext(options);
-        db.RecipePhysicalDeletions.Add(original);
-        await db.SaveChangesAsync();
-        var vocabulary = TestPublicationStore.Vocabulary(db, new InMemoryStorageProvider(), new SystemClock());
-        Assert.Empty(FoodVocabularyInventoryQualification.RequiredReferences(await Observe(vocabulary)));
-        Assert.Null(await vocabulary.CaptureActiveAsync());
-        var bytes = await File.ReadAllBytesAsync(Path.Combine(Integration.DeploymentCalendarPostgresTests.RepositoryRoot(),
-            "api/src/RecipeApi.Tests/Fixtures/food-vocabulary-three-anchor-v1.json"));
-        await vocabulary.PublishReviewedAsync(bytes, null, Guid.NewGuid(), "historical-physical-first-install");
-        var retained = await db.RecipePhysicalDeletions.AsNoTracking().SingleAsync();
-        Assert.Equal((original.Payload, original.PayloadHash, original.RecipeHash, original.CompletedAt),
-            (retained.Payload, retained.PayloadHash, retained.RecipeHash, retained.CompletedAt));
-    }
-
-    [Fact]
-    public async Task TransitionalPhysicalV1_PreservesExplicitMappedAuthorityAndRejectsReseeding()
-    {
-        var raw = await File.ReadAllBytesAsync(Path.Combine(Integration.DeploymentCalendarPostgresTests.RepositoryRoot(),
-            "api/src/RecipeApi.Tests/Fixtures/physical-retirement-core-v1.json"));
-        Assert.Equal("823bb2d7530d24640d4c234b6994505effee390f20cdb8a3c60a191ebc2cd54a", Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(raw)));
-        using var fixture = JsonDocument.Parse(raw);
-        var original = fixture.RootElement.GetProperty("physical").Deserialize<RecipePhysicalDeletion>()!;
-        using var payload = JsonDocument.Parse(original.Payload);
-        Assert.Equal(1, payload.RootElement.GetProperty("version").GetInt32());
-        Assert.Equal(JsonValueKind.String, payload.RootElement.GetProperty("recipe").GetProperty("foodMappingEvidence").ValueKind);
-        await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
-        db.RecipePhysicalDeletions.Add(original);
-        await db.SaveChangesAsync();
-        var vocabulary = TestPublicationStore.Vocabulary(db, new InMemoryStorageProvider(), new SystemClock());
-        var references = FoodVocabularyInventoryQualification.RequiredReferences(await Observe(vocabulary));
-        Assert.Contains(references, x => x.OwnerKind == "physical-retirement");
-        await Assert.ThrowsAsync<InvalidDataException>(() => vocabulary.CaptureActiveAsync());
-        DatabaseSeeds.AssertSameJson(original.Payload, (await db.RecipePhysicalDeletions.AsNoTracking().SingleAsync()).Payload);
-    }
-
-    [Fact]
     public async Task PhysicalV2_ExplicitNullEvidenceRemainsUnreferenced()
     {
         await using var db = new RecipeDbContext(new DbContextOptionsBuilder<RecipeDbContext>().UseTestDatabase(Guid.NewGuid().ToString()).Options);
@@ -126,7 +78,7 @@ public sealed class FoodVocabularyReferenceInventoryTests
         {
             Id = Guid.NewGuid(),
             SourceUrl = "https://example.invalid/reference-owner",
-            RawMetadata = "{\"recipeIngredient\":[\"10 g onion\"],\"recipeInstructions\":[{\"text\":\"Mix.\"}]}"
+            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Reference\",\"recipeIngredient\":[\"10 g onion\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[{\"@type\":\"HowToSection\",\"identifier\":\"section-01\",\"position\":1,\"itemListElement\":[{\"@type\":\"HowToStep\",\"identifier\":\"step-01-01\",\"position\":1,\"text\":\"Mix.\",\"itemListElement\":[{\"@type\":\"HowToDirection\",\"identifier\":\"dir-01-01-01\",\"position\":1,\"text\":\"Mix.\"}]}]}]}"
         };
         db.Recipes.Add(recipe);
         await db.SaveChangesAsync();

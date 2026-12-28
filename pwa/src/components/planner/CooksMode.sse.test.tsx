@@ -136,7 +136,7 @@ it.each(['focus', 'schedule', 'same-version', 'older-probe', 'changed-context'] 
     const detail = (revision: string, text: string) => ({
       id: recipe.id,
       contentRevision: revision,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       ingredients: ['200 g pasta'],
       recipeInstructions: [text],
       instructionSections: [

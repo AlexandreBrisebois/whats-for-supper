@@ -46,7 +46,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
                         [])).ToArray())
             }
             : existing?.InstructionSections ?? [];
-        var content = new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), "source", servings, [
+        var content = new StructuredRecipeContent(3, Guid.NewGuid().ToString("N"), "source", servings, [
             new RecipeIngredientLineDto
             {
                 Id = existingId,
@@ -73,7 +73,7 @@ public partial class PreparedSupperPostgresTests(ITestOutputHelper output)
         {
             Name = "Friday pasta",
             Servings = 2,
-            RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}",
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Friday pasta","inLanguage":"en","recipeIngredient":["200 g pasta"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-pasta","name":"pasta"}],"tool":[],"recipeInstructions":[]}""",
             StructuredContent = BuildStructuredContent(2, "200", "g", "pasta")
         };
         var other = new Recipe { Name = "Tuesday soup" };

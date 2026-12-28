@@ -177,14 +177,19 @@ public class ExtractRecipeProcessorTests : IDisposable
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Parmesan Pan-Fried Gnocchi",
               "recipeYield": "2 portions",
               "recipeIngredient": ["350 g Gnocchi", "56 g Baby Spinach"],
+              "supply": [],
+              "tool": [],
               "recipeInstructions": [
                 {
                   "@type": "HowToSection",
+                  "identifier": "section-01",
+                  "position": 1,
                   "name": "1. Prep veggies and sauce",
-                  "itemListElement": [{ "@type": "HowToStep", "text": "Chop spinach." }]
+                  "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Chop spinach.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Chop spinach." }] }]
                 }
               ]
             }
@@ -213,11 +218,15 @@ public class ExtractRecipeProcessorTests : IDisposable
               "recipeYield": "2 portions",
               "totalTime": "PT30M",
               "recipeIngredient": ["350 g Gnocchi", "56 g Baby Spinach"],
+              "supply": [],
+              "tool": [],
               "recipeInstructions": [
                 {
                   "@type": "HowToSection",
+                  "identifier": "section-01",
+                  "position": 1,
                   "name": "1. Prep veggies and sauce",
-                  "itemListElement": [{ "@type": "HowToStep", "text": "Chop spinach." }]
+                  "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Chop spinach.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Chop spinach." }] }]
                 }
               ],
               "comment": [
@@ -255,14 +264,19 @@ public class ExtractRecipeProcessorTests : IDisposable
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "One-Pan Chicken and Orzo",
               "recipeYield": "4 portions",
               "recipeIngredient": ["2 Chicken Breasts *", "270 g Chicken Thighs", "170 g Orzo"],
+              "supply": [],
+              "tool": [],
               "recipeInstructions": [
                 {
                   "@type": "HowToSection",
+                  "identifier": "section-01",
+                  "position": 1,
                   "name": "1. Prep and cook chicken",
-                  "itemListElement": [{ "@type": "HowToStep", "text": "Cook chicken in 1/2 tbsp oil." }]
+                  "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Cook chicken in 1/2 tbsp oil.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook chicken in 1/2 tbsp oil." }] }]
                 }
               ]
             }
@@ -332,86 +346,6 @@ public class ExtractRecipeProcessorTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_UpgradeV3RebuildMode_UpgradesToV3AndPreservesProtectedEditsAndNotesWithoutImportReport()
-    {
-        var info = new RecipeInfo { Id = _recipeId, ImageCount = 1, Notes = "Family favorite" };
-        await _storage.SaveAsync("recipes", $"{_recipeId}/recipe.info", System.Text.Json.JsonSerializer.Serialize(info, JsonDefaults.CamelCase));
-        await _storage.SaveAsync("recipes", $"{_recipeId}/original/0.jpg", "front image");
-
-        var initialSchemaOrg = """
-            {
-              "@context": "https://schema.org/",
-              "@type": "Recipe",
-              "name": "Weeknight Pasta",
-              "recipeYield": "4 portions",
-              "recipeIngredient": ["200 g pasta", "2 tbsp olive oil"],
-              "recipeInstructions": [
-                {
-                  "@type": "HowToSection",
-                  "name": "Cook",
-                  "itemListElement": [{ "@type": "HowToStep", "text": "Boil 200 g pasta." }]
-                }
-              ]
-            }
-            """;
-        var (v2Content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
-            _recipeId, initialSchemaOrg, null, null, Guid.NewGuid(), "source");
-        var protectedLine = v2Content.IngredientLines[0] with
-        {
-            Description = "250 g whole wheat pasta",
-            Provenance = v2Content.IngredientLines[0].Provenance with { Origin = "human", ProtectedFields = ["description"] }
-        };
-        var editedContent = v2Content with
-        {
-            ContentSchemaVersion = 2,
-            Servings = 6,
-            IngredientLines = [protectedLine, v2Content.IngredientLines[1]]
-        };
-
-        var existingRecipe = await _db.Recipes.SingleAsync(x => x.Id == _recipeId);
-        existingRecipe.Name = "Weeknight Pasta";
-        existingRecipe.Notes = "Family favorite";
-        existingRecipe.Rating = RecipeRating.Love;
-        existingRecipe.ContentSchemaVersion = 2;
-        existingRecipe.RawMetadata = initialSchemaOrg;
-        existingRecipe.StructuredContent = System.Text.Json.JsonSerializer.Serialize(editedContent, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
-        existingRecipe.FoodMappingEvidence = evidence;
-        existingRecipe.Servings = 6;
-        await _db.SaveChangesAsync();
-
-        var freshExtractionJson = """
-            {
-              "name": "Weeknight Pasta",
-              "recipeYield": "4 portions",
-              "recipeIngredient": ["200 g pasta", "2 tbsp olive oil"],
-              "recipeInstructions": [
-                {
-                  "@type": "HowToSection",
-                  "name": "Cook",
-                  "itemListElement": [{ "@type": "HowToStep", "text": "Boil 200 g pasta." }]
-                }
-              ]
-            }
-            """;
-        SetupTwoPassChat(freshExtractionJson);
-
-        await _agent.ExecuteAsync(new WorkflowTask
-        {
-            TaskId = Guid.NewGuid(),
-            Payload = $"{{\"recipeId\": \"{_recipeId}\", \"rebuildMode\": \"upgrade-v3\"}}"
-        }, CancellationToken.None);
-
-        var updated = await _db.Recipes.AsNoTracking().SingleAsync(x => x.Id == _recipeId);
-        Assert.Equal(3, updated.ContentSchemaVersion);
-        Assert.Equal("Family favorite", updated.Notes);
-        Assert.Equal(RecipeRating.Love, updated.Rating);
-        Assert.Equal(6, updated.Servings);
-        var updatedContent = StructuredRecipeContentStore.Read(updated)!;
-        Assert.Equal(3, updatedContent.ContentSchemaVersion);
-        Assert.Contains(updatedContent.IngredientLines, l => l.Description == "250 g whole wheat pasta");
-    }
-
-    [Fact]
     public async Task ExecuteAsync_ForceRebuildMode_PerformsCleanV3ExtractionWithoutImportReport()
     {
         var info = new RecipeInfo { Id = _recipeId, ImageCount = 1 };
@@ -422,20 +356,23 @@ public class ExtractRecipeProcessorTests : IDisposable
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Old Pasta",
               "recipeYield": "4 portions",
               "recipeIngredient": ["200 g pasta"],
-              "recipeInstructions": [{ "@type": "HowToSection", "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Boil pasta." }] }]
+              "supply": [],
+              "tool": [],
+              "recipeInstructions": [{ "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Boil pasta.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Boil pasta." }] }] }]
             }
             """;
         var (v2Content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
             _recipeId, initialSchemaOrg, null, null, Guid.NewGuid(), "source");
         var existingRecipe = await _db.Recipes.SingleAsync(x => x.Id == _recipeId);
         existingRecipe.Name = "Old Pasta";
-        existingRecipe.ContentSchemaVersion = 2;
+        existingRecipe.ContentSchemaVersion = 3;
         existingRecipe.Servings = 6;
         existingRecipe.RawMetadata = initialSchemaOrg;
-        existingRecipe.StructuredContent = System.Text.Json.JsonSerializer.Serialize(v2Content with { ContentSchemaVersion = 2 }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        existingRecipe.StructuredContent = System.Text.Json.JsonSerializer.Serialize(v2Content with { ContentSchemaVersion = 3 }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         existingRecipe.FoodMappingEvidence = evidence;
         await _db.SaveChangesAsync();
 
@@ -475,7 +412,7 @@ public class ExtractRecipeProcessorTests : IDisposable
         await _agent.ExecuteAsync(new WorkflowTask
         {
             TaskId = Guid.NewGuid(),
-            Payload = $"{{\"recipeId\": \"{_recipeId}\", \"rebuildMode\": \"upgrade-v3\"}}"
+            Payload = $"{{\"recipeId\": \"{_recipeId}\", \"rebuildMode\": \"force-rebuild\"}}"
         }, CancellationToken.None);
 
         _chatClientMock.Verify(

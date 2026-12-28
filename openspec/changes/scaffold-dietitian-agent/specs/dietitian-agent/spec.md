@@ -2,13 +2,22 @@
 
 ## Purpose
 
-Provide an isolated, runnable hello-world runtime harness for the What's For Supper Dietitian Agent—including validated configuration, a private local analytical store bootstrap, Streamable HTTP MCP client wiring, and opt-in container packaging—so future Dietitian capabilities build on a verified boundary without coupling to API or PWA internals.
+Provide the multi-agent `agents/` boundary convention and an isolated, runnable hello-world runtime harness for the Dietitian Agent—including validated configuration, a private local DuckDB bootstrap, Streamable HTTP `/mcp` client wiring, and opt-in container packaging—so follow-up Dietitian and peer household agents build on a verified boundary without coupling to API or PWA internals.
 
 ## ADDED Requirements
 
+### Requirement: Document the shared multi-agent MCP boundary without coupling peer agent stacks
+
+The repository SHALL provide top-level `agents/README.md` defining the external contract shared by all standalone household agents under `agents/<agent-name>/`—Streamable HTTP `/mcp` connectivity (`WFS_MCP_URL`), `X-Hearth-Secret` authentication, distinct `X-Agent-Id` ownership, `wfs-internal` container networking, and private per-agent storage—without requiring a shared language, library, or database across peer agents.
+
+#### Scenario: New peer agent follows top-level boundary guide
+
+- **WHEN** an author inspects `agents/README.md` to add a peer agent (such as a grocery-specials agent alongside `agents/dietitian/`)
+- **THEN** the guide specifies the `/mcp` headers, `boost`/`show`/`hide` overlay collaboration model, and private per-agent storage rule without coupling to `agents/dietitian/` internals or WFS PostgreSQL
+
 ### Requirement: Validate Dietitian Agent configuration at startup without leaking secrets
 
-At startup, the Dietitian Agent SHALL load and validate its runtime configuration from environment variables (`WFS_MCP_URL`, `HEARTH_SECRET`, `WFS_AGENT_ID` defaulting to `dietitian`, and `DIETITIAN_DB_PATH`). Invalid URLs, malformed agent identifiers outside 1–64 trimmed ASCII identifier characters, or missing required credentials for live MCP mode SHALL fail fast with an actionable non-zero exit without printing secret values to stdout or stderr.
+At startup, the Dietitian Agent SHALL load and validate its runtime configuration from environment variables (`WFS_MCP_URL`, `HEARTH_SECRET`, `WFS_AGENT_ID` defaulting to `dietitian`, and `DIETITIAN_DB_PATH`). Invalid URLs, malformed agent identifiers outside 1–64 ASCII identifier characters (`^[A-Za-z0-9._-]+$`), or missing required credentials for live MCP mode SHALL fail fast with a non-zero exit without printing secret values.
 
 #### Scenario: Valid configuration loads with defaults
 
@@ -17,12 +26,12 @@ At startup, the Dietitian Agent SHALL load and validate its runtime configuratio
 
 #### Scenario: Invalid configuration fails fast
 
-- **WHEN** the agent starts with a malformed `WFS_MCP_URL` or blank `WFS_AGENT_ID`
+- **WHEN** the agent starts with a malformed `WFS_MCP_URL` or invalid `WFS_AGENT_ID`
 - **THEN** startup exits non-zero with a clear validation message naming the invalid setting and echoing no credentials
 
 ### Requirement: Bootstrap and verify the agent's private analytical store
 
-On initialization, the Dietitian Agent SHALL create parent directories as needed, open its private local analytical database at `DIETITIAN_DB_PATH`, idempotently initialize a minimal agent metadata table, and confirm read/write health. Database state SHALL remain private to the Dietitian Agent and SHALL NOT connect to or mutate the WFS PostgreSQL database directly.
+On initialization, the Dietitian Agent SHALL create parent directories as needed, open its private local DuckDB database at `DIETITIAN_DB_PATH`, idempotently initialize a minimal agent metadata table, and confirm read/write health. Database state SHALL remain strictly private to `agents/dietitian/` and SHALL NOT connect to or mutate WFS PostgreSQL.
 
 #### Scenario: First-run store bootstrap
 
@@ -36,35 +45,35 @@ On initialization, the Dietitian Agent SHALL create parent directories as needed
 
 ### Requirement: Connect to WFS over Streamable HTTP MCP with household authentication
 
-When invoking WFS tools, the Dietitian Agent SHALL connect strictly over Streamable HTTP to `WFS_MCP_URL` and attach household authentication (`X-Hearth-Secret`) and `X-Agent-Id` headers on every request. The agent SHALL report unreachable endpoints or `401`/`400` rejections clearly without silently falling back to direct database access.
+When invoking WFS tools, the Dietitian Agent SHALL connect exclusively over Streamable HTTP to `WFS_MCP_URL` (`/mcp`) and attach `X-Hearth-Secret` and `X-Agent-Id` headers on every request. The agent SHALL report unreachable endpoints or `401`/`400` rejections clearly without falling back to direct database or non-MCP REST access.
 
-#### Scenario: Live MCP handshake discovers advertised tools
+#### Scenario: Live MCP handshake discovers advertised BFF tools
 
 - **WHEN** the agent runs its MCP connectivity check against a reachable authenticated `/mcp` endpoint
-- **THEN** it sends `X-Hearth-Secret` and `X-Agent-Id` headers and reports the list of discovered MCP tool names
+- **THEN** it sends `X-Hearth-Secret` and `X-Agent-Id` headers and reports the discovered `/mcp` tool names
 
-#### Scenario: Unreachable or unauthorized MCP server
+#### Scenario: Unreachable, unauthorized, or invalid-agent-id MCP response
 
-- **WHEN** `WFS_MCP_URL` refuses connection or returns `401`
-- **THEN** the connectivity check exits non-zero with an actionable error distinguishing connection failure from authentication rejection
+- **WHEN** `WFS_MCP_URL` refuses connection or returns `401` or `400`
+- **THEN** the connectivity check exits non-zero with an actionable error distinguishing connection failure, `401` credential rejection, and `400` `X-Agent-Id` rejection
 
 ### Requirement: Execute a hello-world harness invocation via CLI
 
-The Dietitian Agent SHALL provide a CLI entrypoint supporting a deterministic `hello` check that verifies configuration, private store bootstrap, and agent harness construction—running offline with an injected or local test boundary and supporting an opt-in `--check-mcp` flag for live `/mcp` tool discovery without mutating household suggestions.
+The Dietitian Agent SHALL provide a CLI entrypoint supporting a deterministic `hello` check that verifies configuration, private store bootstrap, and Strands agent harness construction—running offline with an injected or local test boundary and supporting an opt-in `--check-mcp` flag for live `/mcp` tool discovery without mutating household state.
 
 #### Scenario: Offline hello-world verification
 
-- **WHEN** an operator or test suite runs the CLI `hello` command without `--check-mcp`
-- **THEN** the process validates config, bootstraps and verifies the private store, instantiates the agent harness, outputs a structured hello status summary, and exits `0`
+- **WHEN** an operator or test suite runs `dietitian hello` without `--check-mcp`
+- **THEN** the process validates config, bootstraps and verifies the private DuckDB store, instantiates the Strands agent harness, outputs a structured hello status summary, and exits `0`
 
 #### Scenario: Live MCP smoke check performs no household writes
 
-- **WHEN** an operator runs the CLI `hello --check-mcp` command against a live `/mcp` server
-- **THEN** the command lists advertised MCP tools and exits `0` without calling any suggestion mutation tool
+- **WHEN** an operator runs `dietitian hello --check-mcp` against a live `/mcp` server
+- **THEN** the command lists advertised `/mcp` tools and exits `0` without calling `set_suggestions` or `remove_suggestions`
 
 ### Requirement: Package the Dietitian Agent as an opt-in container on the internal network
 
-The repository SHALL provide a standalone container definition for `agents/dietitian/` and an opt-in Compose configuration that attaches the service to the `wfs-internal` network targeting `http://api:9001/mcp` with a dedicated persistent volume for its private database. Enabling or omitting the agent Compose profile SHALL NOT alter `api` or `pwa` startup behavior.
+The repository SHALL provide a standalone container definition for `agents/dietitian/` and an opt-in Compose configuration (`profiles: [agents]`) that attaches `dietitian` to `wfs-internal` targeting `http://api:9001/mcp` with a dedicated `dietitian_data` volume, structured so future peer agent services can be added alongside it without altering `api` or `pwa` startup behavior.
 
 #### Scenario: Default stack startup unaffected
 

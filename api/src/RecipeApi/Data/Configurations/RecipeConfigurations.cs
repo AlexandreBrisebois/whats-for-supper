@@ -15,13 +15,13 @@ public sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         {
             t.HasCheckConstraint("CK_recipes_rating", "rating >= 0 AND rating <= 3");
             t.HasCheckConstraint("recipes_servings_check", "servings IS NULL OR servings > 0");
-            t.HasCheckConstraint("recipes_content_schema_version_check", "content_schema_version IN (2, 3)");
+            t.HasCheckConstraint("recipes_content_schema_version_check", "content_schema_version = 3");
             t.HasCheckConstraint("recipes_hero_source_check", "hero_source IN ('none', 'user', 'ai')");
         });
         builder.Property(e => e.HeroSource)
             .HasDefaultValue("none");
         builder.Property(e => e.ContentSchemaVersion)
-            .HasDefaultValue(2);
+            .HasDefaultValue(3);
         builder.Property(e => e.ImageCount)
             .HasDefaultValue(0);
         builder.Property(e => e.RawMetadata)

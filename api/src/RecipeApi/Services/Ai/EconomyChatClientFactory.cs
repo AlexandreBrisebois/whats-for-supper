@@ -16,7 +16,8 @@ public sealed class EconomyChatClientFactory(
     IServiceScopeFactory scopes,
     IClock clock,
     TimeProvider time,
-    ILogger<EconomyChatClientFactory> logger)
+    ILogger<EconomyChatClientFactory> logger,
+    ILoggerFactory loggerFactory)
 {
     private const string HttpClientName = "gemini-economy";
     private static readonly TimeSpan CallTimeout = TimeSpan.FromMinutes(15);
@@ -43,7 +44,10 @@ public sealed class EconomyChatClientFactory(
     private IChatClient CreateFlexClient() =>
         new OpenAIClient(new ApiKeyCredential(gemini.Value.ApiKeyOrNone), ClientOptions())
             .GetChatClient(gemini.Value.ModelId)
-            .AsIChatClient();
+            .AsIChatClient()
+            .AsBuilder()
+            .UseLogging(loggerFactory)
+            .Build();
 
     private async Task KeepAliveAsync(Guid taskId, CancellationToken ct)
     {

@@ -24,7 +24,7 @@ public sealed class StructuredPackageProjectionTests
             Shopping = new("tomatoes", null, null),
             Provenance = new("human", "retained-source", ["package"])
         };
-        var content = new StructuredRecipeContent(2, "content", "source", basis, [row], []);
+        var content = new StructuredRecipeContent(3, "content", "source", basis, [row], []);
         return (new Recipe
         {
             Servings = basis,
@@ -116,8 +116,8 @@ public sealed class StructuredPackageProjectionTests
             validatedContentRevision = content.ContentRevision,
             validatedTextRevision = "text",
             span = new { start = 8, end = 14, expectedText = "2 cans" },
-            role = "whole",
-            payload = new { },
+            role = "inline_quantity",
+            payload = new { numerator = 2, denominator = 1, proseUnit = "cans" },
             status = "validated"
         });
         content = content with { InstructionSections = [new(Guid.NewGuid(), null, [new(stepId, text, "text", [binding])])] };

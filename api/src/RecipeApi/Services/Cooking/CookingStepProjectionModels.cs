@@ -14,36 +14,9 @@ internal static class CookingStepProjectionModels
     internal sealed record Binding(Guid Id, Guid IngredientLineId, Guid StepId, string ValidatedContentRevision,
         string ValidatedTextRevision, Span Span, string Role, JsonElement Payload, string Status);
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Instantiated via JSON deserialization.")]
-    internal sealed record AllocationGroup(Guid Id, bool Exhaustive, Guid[] BindingIds);
-
     internal static Binding? ReadBinding(JsonElement raw)
     {
         try { return raw.Deserialize<Binding>(Json); }
-        catch (JsonException) { return null; }
-    }
-
-    internal static AllocationGroup? ReadGroup(Binding? binding)
-    {
-        try
-        {
-            return binding?.Payload.ValueKind == JsonValueKind.Object &&
-                binding.Payload.TryGetProperty("allocationGroup", out var group)
-                ? group.Deserialize<AllocationGroup>(Json)
-                : null;
-        }
-        catch (JsonException) { return null; }
-    }
-
-    internal static Span? ReadAnnotation(Binding binding)
-    {
-        try
-        {
-            return binding.Role == "fraction" && binding.Payload.ValueKind == JsonValueKind.Object &&
-                binding.Payload.TryGetProperty("annotationSpan", out var raw)
-                ? raw.Deserialize<Span>(Json)
-                : null;
-        }
         catch (JsonException) { return null; }
     }
 
@@ -75,12 +48,7 @@ internal static class CookingStepProjectionModels
             return false;
         }
 
-        var annotation = ReadAnnotation(binding);
-        var otherAnnotation = ReadAnnotation(other);
-        return SpanOverlap(binding.Span, span) ||
-            (annotation is not null && SpanOverlap(annotation, span)) ||
-            (otherAnnotation is not null && SpanOverlap(binding.Span, otherAnnotation)) ||
-            (annotation is not null && otherAnnotation is not null && SpanOverlap(annotation, otherAnnotation));
+        return SpanOverlap(binding.Span, span);
     }
 
     internal static bool SameRowDependencies(RecipeIngredientLineDto before, RecipeIngredientLineDto after) =>

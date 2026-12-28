@@ -31,71 +31,6 @@ public sealed class CorpusRebuildPostgresTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ExecuteBatchAsync_UpgradeMode_PaginatesSkipsV3AndPreservesHistory()
-    {
-        using var scope = _factory.Services.CreateScope();
-        var sp = scope.ServiceProvider;
-        var db = sp.GetRequiredService<RecipeDbContext>();
-        var orchestrator = sp.GetRequiredService<IWorkflowOrchestrator>();
-        var service = sp.GetRequiredService<RecipeCorpusRebuildService>();
-
-        var v2Id1 = Guid.Parse("11111111-1111-4111-8111-111111111111");
-        var v2Id2 = Guid.Parse("22222222-2222-4222-8222-222222222222");
-        var v3Id = Guid.Parse("33333333-3333-4333-8333-333333333333");
-        var synthId = Guid.Parse("44444444-4444-4444-8444-444444444444");
-
-        db.Recipes.AddRange(
-            new Recipe { Id = v2Id1, Name = "V2 One", ContentSchemaVersion = 2, IsReady = true },
-            new Recipe { Id = v2Id2, Name = "V2 Two", ContentSchemaVersion = 2, IsReady = true },
-            new Recipe { Id = v3Id, Name = "V3 Ready", ContentSchemaVersion = 3, IsReady = true },
-            new Recipe { Id = synthId, Name = "Synth V2", ContentSchemaVersion = 2, IsReady = true, IsSynthesized = true });
-        var eventDate = new DateOnly(2026, 12, 16);
-        var calEvent = new CalendarEvent
-        {
-            Id = Guid.NewGuid(),
-            Date = eventDate
-        };
-        db.CalendarEvents.Add(calEvent);
-        db.SupperDishes.Add(new SupperDish
-        {
-            OccurrenceId = calEvent.Id,
-            RecipeId = v2Id1,
-            Role = "main",
-            Position = 0
-        });
-        await db.SaveChangesAsync();
-
-        var batch1 = await service.ExecuteBatchAsync(
-            new CorpusRebuildBatchOptions(Mode: "upgrade", Force: false, RegenerateHero: false, IncludeSynthesized: false, SyncToDisk: true, Cursor: null, BatchSize: 1),
-            orchestrator,
-            CancellationToken.None);
-
-        Assert.Equal(1, batch1.Queued);
-        Assert.Equal(v2Id1, batch1.NextCursor);
-
-        var batch2 = await service.ExecuteBatchAsync(
-            new CorpusRebuildBatchOptions(Mode: "upgrade", Force: false, RegenerateHero: false, IncludeSynthesized: false, SyncToDisk: true, Cursor: batch1.NextCursor, BatchSize: 2),
-            orchestrator,
-            CancellationToken.None);
-
-        Assert.Equal(1, batch2.Queued);
-        Assert.Null(batch2.NextCursor);
-
-        var rebuildInstances = await db.WorkflowInstances.AsNoTracking()
-            .Where(x => x.WorkflowId == "recipe-rebuild")
-            .ToListAsync();
-        Assert.Equal(2, rebuildInstances.Count);
-        Assert.Contains(rebuildInstances, x => x.Parameters != null && x.Parameters.Contains(v2Id1.ToString(), StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(rebuildInstances, x => x.Parameters != null && x.Parameters.Contains(v2Id2.ToString(), StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(rebuildInstances, x => x.Parameters != null && x.Parameters.Contains(v3Id.ToString(), StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(rebuildInstances, x => x.Parameters != null && x.Parameters.Contains(synthId.ToString(), StringComparison.OrdinalIgnoreCase));
-
-        Assert.True(await db.WorkflowInstances.AnyAsync(x => x.WorkflowId == "recipe-corpus-rebuild"));
-        Assert.True(await db.WorkflowInstances.AnyAsync(x => x.WorkflowId == "sync-to-disk"));
-        Assert.True(await db.SupperDishes.AnyAsync(x => x.RecipeId == v2Id1 && x.OccurrenceId == calEvent.Id));
-    }
-
-    [Fact]
     public async Task ExecuteBatchAsync_RebuildMode_DiscoversDiskStubsFastPathsV3AndIgnoresNonGuidFolders()
     {
         using var scope = _factory.Services.CreateScope();
@@ -208,8 +143,8 @@ public sealed class CorpusRebuildPostgresTests : IAsyncLifetime
         var failedId = Guid.NewGuid();
         db.Recipes.AddRange(
             new Recipe { Id = v3Id, Name = "V3", ContentSchemaVersion = 3, IsReady = true },
-            new Recipe { Id = v2Id, Name = "V2", ContentSchemaVersion = 2, IsReady = true },
-            new Recipe { Id = failedId, Name = "Failed", ContentSchemaVersion = 2, IsReady = false });
+            new Recipe { Id = v2Id, Name = "V3 Two", ContentSchemaVersion = 3, IsReady = true },
+            new Recipe { Id = failedId, Name = "Failed", ContentSchemaVersion = 3, IsReady = false });
 
         var activeInstance = new WorkflowInstance
         {
@@ -243,8 +178,7 @@ public sealed class CorpusRebuildPostgresTests : IAsyncLifetime
 
         var status = await service.GetStatusAsync(CancellationToken.None);
         Assert.Equal(3, status.Total);
-        Assert.Equal(1, status.V3Count);
-        Assert.Equal(2, status.V2Remaining);
+        Assert.Equal(3, status.V3Count);
         Assert.Equal(1, status.InProgress);
         Assert.Equal(1, status.Failed);
         Assert.Single(status.FailedRecipeIds);
@@ -260,10 +194,13 @@ public sealed class CorpusRebuildPostgresTests : IAsyncLifetime
         var badMode = await client.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "invalid" });
         Assert.Equal(HttpStatusCode.BadRequest, badMode.StatusCode);
 
-        var badBatch = await client.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "upgrade", batchSize = 500 });
+        var retiredMode = await client.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "upgrade" });
+        Assert.Equal(HttpStatusCode.BadRequest, retiredMode.StatusCode);
+
+        var badBatch = await client.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "rebuild", batchSize = 500 });
         Assert.Equal(HttpStatusCode.BadRequest, badBatch.StatusCode);
 
-        var accepted = await client.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "upgrade", batchSize = 10 });
+        var accepted = await client.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "rebuild", batchSize = 10 });
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
         var acceptedJson = await accepted.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(Guid.TryParse(acceptedJson.GetProperty("taskId").GetString(), out _));
@@ -273,7 +210,7 @@ public sealed class CorpusRebuildPostgresTests : IAsyncLifetime
         var statusJson = await statusResp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(statusJson.TryGetProperty("total", out _));
         Assert.True(statusJson.TryGetProperty("v3Count", out _));
-        Assert.True(statusJson.TryGetProperty("v2Remaining", out _));
+        Assert.False(statusJson.TryGetProperty("v2Remaining", out _));
         Assert.True(statusJson.TryGetProperty("inProgress", out _));
         Assert.True(statusJson.TryGetProperty("failed", out _));
         Assert.True(statusJson.TryGetProperty("failedRecipeIds", out _));
@@ -283,7 +220,7 @@ public sealed class CorpusRebuildPostgresTests : IAsyncLifetime
             ["DEMO_MODE"] = "true"
         });
         using var demoClient = demoFactory.CreateAuthenticatedClient();
-        var demoResp = await demoClient.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "upgrade" });
+        var demoResp = await demoClient.PostAsJsonAsync("/api/management/recipes/rebuild", new { mode = "rebuild" });
         Assert.Equal(HttpStatusCode.Forbidden, demoResp.StatusCode);
 
         using var demoScope = demoFactory.Services.CreateScope();

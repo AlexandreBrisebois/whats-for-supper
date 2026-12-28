@@ -64,7 +64,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         });
         await _db.SaveChangesAsync();
         await _management.BackupAsync();
-        var path = Path.Combine(_scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "weekly-household-interest.json");
+        var path = Path.Combine(_scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "sync", "weekly-household-interest.jsonl");
         Assert.True(File.Exists(path));
         var snapshot = await File.ReadAllTextAsync(path);
         Assert.DoesNotContain("familyMember", snapshot, StringComparison.OrdinalIgnoreCase);
@@ -178,9 +178,14 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         _db.CalendarEvents.Add(entry);
         await _db.SaveChangesAsync();
         await _management.BackupAsync();
-        var path = Path.Combine(_scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "calendar-events.json");
+        var path = Path.Combine(_scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "sync", "household-state.json");
         if (kind == null)
-            await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(new[] { new { id = entry.Id, date = "2026-10-12", status = 3, recipeId = (Guid?)null } }));
+            await File.WriteAllTextAsync(path, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                schemaVersion = 1,
+                exportedAtUtc = DateTimeOffset.UtcNow,
+                calendarEvents = new[] { new { id = entry.Id, date = "2026-10-12", status = 3, recipeId = (Guid?)null, dishes = Array.Empty<object>() } }
+            }));
         _db.CalendarEvents.Remove(entry);
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -197,7 +202,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
     {
         var recipeId = Guid.NewGuid();
         var missingMemberId = Guid.NewGuid();
-        const string raw = """{"@context":"https://schema.org/","@type":"Recipe","name":"Backup Stew","recipeYield":"6 portions","recipeIngredient":["500 g beef","2 carrots"],"recipeInstructions":[{"@type":"HowToSection","itemListElement":[{"@type":"HowToStep","text":"Braise beef and carrots."}]}]}""";
+        const string raw = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Backup Stew","recipeYield":"6 portions","recipeIngredient":["500 g beef","2 carrots"],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Braise beef and carrots.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Braise beef and carrots."}]}]}]}""";
         var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(recipeId, raw, null, null, Guid.NewGuid(), "source");
         var webJson = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
 
@@ -259,7 +264,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         await store.WriteRecipeJsonAsync(v1Id, """{"backupContentVersion":1,"rawMetadata":"{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"1 cup rice\"]}","ingredients":"[\"1 cup rice\"]","servings":4}""");
 
         var v2Id = Guid.Parse("00000002-0000-0000-0000-000000000002");
-        const string v2Raw = """{"@context":"https://schema.org/","@type":"Recipe","name":"Retired V2","recipeYield":"4 portions","recipeIngredient":["400 g chicken"]}""";
+        const string v2Raw = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Retired V2","recipeYield":"4 portions","recipeIngredient":["400 g chicken"],"supply":[],"tool":[],"recipeInstructions":[]}""";
         var (v2Content, _) = StructuredRecipeContentStore.FromSchemaOrg(v2Id, v2Raw, null, null, Guid.NewGuid(), "source");
         await store.WriteInfoAsync(new RecipeInfo { Id = v2Id, Name = "Retired V2", IsReady = true });
         var v2Envelope = new System.Text.Json.Nodes.JsonObject
@@ -284,10 +289,16 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Valid Schema.org Soup",
               "recipeYield": "4 portions",
               "recipeIngredient": ["500 g carrots", "1 L broth"],
-              "recipeInstructions": [{ "@type": "HowToSection", "itemListElement": [{ "@type": "HowToStep", "text": "Simmer until tender." }] }]
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-carrots", "name": "carrots", "requiredQuantity": { "@type": "QuantitativeValue", "value": 500, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-broth", "name": "broth", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1, "unitText": "L" } }
+              ],
+              "tool": [],
+              "recipeInstructions": [{ "@type": "HowToSection", "identifier": "section-01", "position": 1, "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Simmer until tender.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Simmer until tender." }] }] }]
             }
             """);
 
@@ -325,7 +336,7 @@ public class ManagementBackupIntegrationTests : IAsyncLifetime
         var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
         var publisher = _scope.ServiceProvider.GetRequiredService<IScheduleEventPublisher>();
         var recipeId = Guid.NewGuid();
-        const string schemaOrg = """{"@context":"https://schema.org/","@type":"Recipe","name":"Roasted Chickpea Bowl","recipeYield":"4 portions","recipeIngredient":["400 g chickpeas","1 tbsp olive oil"]}""";
+        const string schemaOrg = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Roasted Chickpea Bowl","recipeYield":"4 portions","recipeIngredient":["400 g chickpeas","1 tbsp olive oil"],"supply":[],"tool":[],"recipeInstructions":[]}""";
 
         _db.Recipes.Add(new Recipe
         {

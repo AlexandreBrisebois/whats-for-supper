@@ -280,7 +280,9 @@ export async function registerRecipeCrudRoutes(
       }
       if (
         Object.hasOwn(changes, 'ingredientLines') ||
-        Object.hasOwn(changes, 'instructionSections')
+        Object.hasOwn(changes, 'instructionSections') ||
+        (Object.hasOwn(changes, 'ingredients') && changes.ingredients != null) ||
+        (Object.hasOwn(changes, 'recipeInstructions') && changes.recipeInstructions != null)
       )
         return ctx.fulfill(route, {
           status: 409,

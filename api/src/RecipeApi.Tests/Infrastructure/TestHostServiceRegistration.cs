@@ -14,6 +14,7 @@ using Moq;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Infrastructure.DependencyInjection;
+using RecipeApi.Middleware;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Ai;
@@ -40,7 +41,6 @@ internal static class TestHostServiceRegistration
 
         var configuration = new Dictionary<string, string?>
         {
-            ["Serilog:MinimumLevel:Default"] = "Warning",
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.AspNetCore"] = "Warning",
             ["DataRoot"] = options.DataRoot,
@@ -89,6 +89,7 @@ internal static class TestHostServiceRegistration
             });
 
         PdfCaptureOpenApi.AddServices(builder.Services);
+        builder.Services.AddExceptionHandler<ApiExceptionHandler>();
         builder.Services
             .AddRecoveryAndStorageServices()
             .AddRecipeServices(builder.Configuration)

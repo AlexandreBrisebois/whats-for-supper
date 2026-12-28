@@ -17,7 +17,7 @@ public partial class OnlineRecoveryPostgresTests
     public async Task PreparedSupper_ExactRecoveryRoundTripPreservesReceiptAndReplacesDestinationMembership()
     {
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Original pasta", Servings = 2, RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"200 g pasta\"]}", LastCookedDate = DateTimeOffset.Parse("2026-10-13T12:00:00Z") };
+        var recipe = new Recipe { Name = "Original pasta", Servings = 2, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Original pasta","inLanguage":"en","recipeIngredient":["200 g pasta"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-pasta","name":"pasta"}],"tool":[],"recipeInstructions":[]}""", LastCookedDate = DateTimeOffset.Parse("2026-10-13T12:00:00Z") };
         db.Recipes.Add(recipe); var entry = PreparedCalendarMergeTests.Entry(recipe.Id); db.CalendarEvents.Add(entry); await db.SaveChangesAsync();
         var service = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(); var snapshot = await service.CaptureAsync(CancellationToken.None);
         db.CalendarEvents.Remove(entry); db.CalendarEvents.Add(new CalendarEvent { Id = Guid.NewGuid(), Date = new(2026, 10, 18), Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }); recipe.Servings = 9; await db.SaveChangesAsync();

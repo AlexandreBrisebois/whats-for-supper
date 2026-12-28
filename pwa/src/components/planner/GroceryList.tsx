@@ -91,6 +91,7 @@ export function GroceryList({
 
   const {
     composerIsEligible,
+    suggestionsEnabled,
     extraName,
     setExtraName,
     suggestions,
@@ -242,6 +243,7 @@ export function GroceryList({
       {composerIsEligible && (
         <GroceryExtraComposer
           extraName={extraName}
+          suggestionsEnabled={suggestionsEnabled}
           suggestions={suggestions}
           suggestionsOpen={suggestionsOpen}
           activeSuggestion={activeSuggestion}
@@ -252,7 +254,9 @@ export function GroceryList({
           onFocusCapture={() => setComposerFocused(true)}
           onBlurCapture={handleComposerBlurCapture}
           onExtraNameChange={setExtraName}
-          onInputFocus={() => suggestions.length > 0 && setSuggestionsOpen(true)}
+          onInputFocus={() =>
+            suggestionsEnabled && suggestions.length > 0 && setSuggestionsOpen(true)
+          }
           onInputKeyDown={handleComposerKeyDown}
           onSelectSuggestion={handleSelectSuggestion}
           onSubmitExtra={() => void handleAddExtra()}

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
@@ -7,50 +8,74 @@ namespace RecipeApi.Services.Management;
 
 internal static class ManagementSharedHelpers
 {
+    private const int StreamBufferSize = 16384;
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    internal static readonly JsonSerializerOptions CompactCamelCase = new(JsonDefaults.CamelCase) { WriteIndented = false };
+
     internal static async Task WriteJsonAsync<T>(string path, T value, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var json = JsonSerializer.Serialize(value, JsonDefaults.CamelCase);
-        await File.WriteAllTextAsync(path, json, ct);
+        await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, StreamBufferSize, useAsync: true);
+        await JsonSerializer.SerializeAsync(stream, value, JsonDefaults.CamelCase, ct);
+        await stream.FlushAsync(ct);
     }
 
     internal static async Task<T?> ReadJsonAsync<T>(string path, CancellationToken ct)
     {
-        var json = await File.ReadAllTextAsync(path, ct);
-        return JsonSerializer.Deserialize<T>(json, JsonDefaults.CamelCase);
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, StreamBufferSize, useAsync: true);
+        return await JsonSerializer.DeserializeAsync<T>(stream, JsonDefaults.CamelCase, ct);
+    }
+
+    internal static async Task<bool> WriteIfChangedAtomicallyAsync(string path, string content, CancellationToken ct)
+    {
+        var bytes = Utf8NoBom.GetBytes(content);
+        if (File.Exists(path) && await FileEqualsBytesAsync(path, bytes, ct))
+            return false;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, StreamBufferSize, useAsync: true))
+            {
+                await stream.WriteAsync(bytes, ct);
+                await stream.FlushAsync(ct);
+            }
+            File.Move(temporary, path, overwrite: true);
+            return true;
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                File.Delete(temporary);
+        }
+    }
+
+    private static async Task<bool> FileEqualsBytesAsync(string path, byte[] expected, CancellationToken ct)
+    {
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, StreamBufferSize, useAsync: true);
+        if (stream.Length != expected.Length)
+            return false;
+
+        var buffer = new byte[Math.Min(expected.Length, StreamBufferSize)];
+        var offset = 0;
+        while (offset < expected.Length)
+        {
+            var read = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, expected.Length - offset)), ct);
+            if (read == 0)
+                return false;
+            if (!buffer.AsSpan(0, read).SequenceEqual(expected.AsSpan(offset, read)))
+                return false;
+            offset += read;
+        }
+        return true;
     }
 
     internal static string SerializeRecipeBackup(Recipe recipe) =>
         PortableRecipeEnvelopeBuilder.BuildStrictBoundary1RecipeJson(recipe);
 
-    internal static string EscapeCsvField(string value)
-    {
-        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
-            return $"\"{value.Replace("\"", "\"\"")}\"";
-        return value;
-    }
-
-    internal static async Task<List<string[]>> ReadCsvRecordsAsync(string path, CancellationToken ct)
-    {
-        var text = await File.ReadAllTextAsync(path, ct);
-        using var parser = new Microsoft.VisualBasic.FileIO.TextFieldParser(new StringReader(text))
-        {
-            HasFieldsEnclosedInQuotes = true,
-            TrimWhiteSpace = false
-        };
-        parser.SetDelimiters(",");
-        var records = new List<string[]>();
-        while (!parser.EndOfData)
-        {
-            ct.ThrowIfCancellationRequested();
-            try { records.Add(parser.ReadFields() ?? []); }
-            catch (Microsoft.VisualBasic.FileIO.MalformedLineException)
-            {
-                records.Add([parser.ErrorLine]);
-            }
-        }
-        return records;
-    }
+    internal static string EscapeCsvField(string value) =>
+        StreamingCsvCodec.EscapeField(value);
 
     internal static void FillMissingMemberTimestamps(IEnumerable<FamilyMember> members, DateTimeOffset now)
     {

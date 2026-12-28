@@ -70,6 +70,45 @@ vi.mock('@/store/weekStore', () => ({
 import { DateOnly } from '@microsoft/kiota-abstractions';
 import { useGroceryExtras } from './useGroceryExtras';
 
+const DESKTOP_SUGGESTIONS_MEDIA_QUERY =
+  '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
+
+function installMatchMediaMock(initialMatches: boolean) {
+  let matches = initialMatches;
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const mockMatchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query === DESKTOP_SUGGESTIONS_MEDIA_QUERY ? matches : false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: (_event: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.add(listener);
+    },
+    removeEventListener: (_event: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.delete(listener);
+    },
+    dispatchEvent: vi.fn(),
+  }));
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: mockMatchMedia,
+  });
+  return {
+    setMatches(next: boolean) {
+      matches = next;
+      const event = {
+        matches: next,
+        media: DESKTOP_SUGGESTIONS_MEDIA_QUERY,
+      } as MediaQueryListEvent;
+      for (const listener of listeners) {
+        listener(event);
+      }
+    },
+  };
+}
+
 function makeExtra(id: string, name = 'Milk'): GroceryExtraDto {
   return {
     id,
@@ -87,6 +126,7 @@ describe('useGroceryExtras', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    installMatchMediaMock(true);
     mocks.weekState.weekStartDate = '2026-12-07';
     mocks.weekState.pendingGroceryExtraIds = new Set<string>();
     mocks.weekState.groceryExtras = [];
@@ -288,6 +328,100 @@ describe('useGroceryExtras', () => {
     });
     expect(result.current.extraName).toBe('Almond milk');
     expect(result.current.suggestionsOpen).toBe(false);
+  });
+
+  it('skips suggestion lookups when desktop media query does not match', async () => {
+    vi.useFakeTimers();
+    installMatchMediaMock(false);
+    mocks.suggestGroceryExtraNames.mockResolvedValue(['Almond milk', 'Almond butter']);
+
+    const { result } = renderHook(() =>
+      useGroceryExtras({
+        weekStartDate: '2026-12-07',
+        currentWeekStartDate: '2026-12-07',
+        dismissPortionsSummary,
+        preserveCheckFocus,
+        setReclassifyOpen,
+      })
+    );
+
+    act(() => {
+      result.current.setComposerFocused(true);
+      result.current.setExtraName('al');
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+
+    expect(mocks.suggestGroceryExtraNames).not.toHaveBeenCalled();
+    expect(result.current.suggestions).toEqual([]);
+    expect(result.current.suggestionsOpen).toBe(false);
+    expect(result.current.suggestionError).toBe(false);
+    expect(result.current.extraName).toBe('al');
+  });
+
+  it('closes tray, invalidates in-flight lookup, and preserves text on desktop-to-mobile transition', async () => {
+    vi.useFakeTimers();
+    const media = installMatchMediaMock(true);
+    let resolveInFlight!: (names: string[]) => void;
+    mocks.suggestGroceryExtraNames
+      .mockResolvedValueOnce(['Milk', 'Milk bags'])
+      .mockImplementationOnce(
+        () =>
+          new Promise<string[]>((resolve) => {
+            resolveInFlight = resolve;
+          })
+      );
+
+    const { result } = renderHook(() =>
+      useGroceryExtras({
+        weekStartDate: '2026-12-07',
+        currentWeekStartDate: '2026-12-07',
+        dismissPortionsSummary,
+        preserveCheckFocus,
+        setReclassifyOpen,
+      })
+    );
+
+    act(() => {
+      result.current.setComposerFocused(true);
+      result.current.setExtraName('mi');
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+
+    expect(result.current.suggestionsOpen).toBe(true);
+    expect(result.current.suggestions).toEqual(['Milk', 'Milk bags']);
+
+    act(() => {
+      result.current.setExtraName('mil');
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+
+    expect(mocks.suggestGroceryExtraNames).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      media.setMatches(false);
+    });
+
+    expect(result.current.suggestionsOpen).toBe(false);
+    expect(result.current.suggestions).toEqual([]);
+    expect(result.current.extraName).toBe('mil');
+
+    await act(async () => {
+      resolveInFlight(['Milkshake']);
+      await Promise.resolve();
+    });
+
+    expect(result.current.suggestionsOpen).toBe(false);
+    expect(result.current.suggestions).toEqual([]);
+    expect(result.current.extraName).toBe('mil');
   });
 
   it('reconciles convergent and absent check conflicts without sync or error', async () => {

@@ -20,6 +20,11 @@ services:
       - "traefik.http.middlewares.cf-proto-https.headers.customrequestheaders.X-Forwarded-Proto=https"
     ports:
       - "${API_PORT_EXTERNAL:-9101}:9001"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   pwa:
     image: ${WFS_REGISTRY}/whats-for-supper-pwa:${TAG}
@@ -31,6 +36,11 @@ services:
       - "traefik.http.routers.pwa.middlewares=cf-proto-https"
     ports:
       - "${PWA_PORT_EXTERNAL:-9102}:3000"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   traefik:
     volumes:
@@ -38,6 +48,11 @@ services:
     ports:
       - "${TRAEFIK_HTTP_PORT:-9100}:80"
       - "${TRAEFIK_ADMIN_PORT:-9180}:8080"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # ──────────────────────────────────────────────────────────────────────────
   # Cloudflare Tunnel
@@ -49,5 +64,10 @@ services:
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
     command: tunnel --no-autoupdate run
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - proxy

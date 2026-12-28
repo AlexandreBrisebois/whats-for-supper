@@ -117,7 +117,7 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
 
             DefaultFamilyMemberId = await TestHostServiceRegistration.EnsureDatabaseSeededAsync(_app.Services);
 
-            _app.UseMiddleware<ErrorHandlingMiddleware>();
+            _app.UseExceptionHandler(_ => { });
             if (_enableAuth)
             {
                 _app.UseAuthentication();

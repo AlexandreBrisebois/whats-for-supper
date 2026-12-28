@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
@@ -242,23 +241,14 @@ internal sealed partial class RecipeLibraryExportService(
         }
     }
 
-    private static async Task WriteIngredientCategoriesCsvAsync(
+    private static Task WriteIngredientCategoriesCsvAsync(
         string pendingDir,
         List<IngredientCategory> categories,
-        CancellationToken ct)
-    {
-        var csvLines = new List<string>(categories.Count + 1)
-        {
-            "normalized_key,grocery_section,confidence,source,created_at"
-        };
-        foreach (var cat in categories)
-        {
-            var createdAt = cat.CreatedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
-            csvLines.Add(
-                $"{ManagementSharedHelpers.EscapeCsvField(cat.NormalizedKey)},{ManagementSharedHelpers.EscapeCsvField(cat.GrocerySection)},{cat.Confidence.ToString(CultureInfo.InvariantCulture)},{ManagementSharedHelpers.EscapeCsvField(cat.Source)},{createdAt}");
-        }
-        await File.WriteAllLinesAsync(Path.Combine(pendingDir, "ingredient-categories.csv"), csvLines, ct);
-    }
+        CancellationToken ct) =>
+        StreamingCsvCodec.WriteIngredientCategoriesAsync(
+            Path.Combine(pendingDir, "ingredient-categories.csv"),
+            categories,
+            ct);
 
     private static void CopyRecipeMedia(string sourceDir, string destDir) =>
         CopyDirectoryRecursive(sourceDir, destDir, excludeRootMetadata: true);

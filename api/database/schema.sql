@@ -63,13 +63,13 @@ CREATE TABLE recipes (
     delete_note text DEFAULT NULL,
     is_ready boolean DEFAULT false NOT NULL,
     servings integer,
-    content_schema_version integer DEFAULT 2 NOT NULL,
+    content_schema_version integer DEFAULT 3 NOT NULL,
     in_language text,
     prep_time text,
     cook_time text,
     CONSTRAINT recipes_servings_check CHECK (servings IS NULL OR servings > 0),
     CONSTRAINT recipes_rating_check CHECK (rating >= 0 AND rating <= 3),
-    CONSTRAINT recipes_content_schema_version_check CHECK (content_schema_version IN (2, 3)),
+    CONSTRAINT recipes_content_schema_version_check CHECK (content_schema_version = 3),
     CONSTRAINT recipes_hero_source_check CHECK (hero_source IN ('none', 'user', 'ai'))
 );
 

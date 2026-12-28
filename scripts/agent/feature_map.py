@@ -333,11 +333,18 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`release-template/`, `scripts/release/build-install-zip.sh`",
         ("household",),
     ),
+    "operator-structured-logging": (
+        "household-platform-and-recovery",
+        "Correlated Structured JSON Logging",
+        "—",
+        "`Program.cs`, `HostingPathMasker.cs`, `pwa/src/instrumentation.ts`",
+        ("household",),
+    ),
     "standard-telemetry-export": (
         "household-platform-and-recovery",
         "Telemetry Retirement & Standard Logging Boundary",
         "—",
-        "`Program.cs` (Serilog)",
+        "`Program.cs` (RedactingJsonConsoleFormatter)",
         ("household",),
     ),
     "visual-design-contract": (

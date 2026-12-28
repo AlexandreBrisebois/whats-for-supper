@@ -66,8 +66,6 @@ public class ImageService(IRecipeStore recipeStore, ILogger<ImageService> logger
     public async Task<HeroImage> ReplaceHeroImageAsync(Guid recipeId, byte[] generated, CancellationToken ct)
     {
         var hero = new HeroImage(NormalizeHeroBytes(generated), "image/webp");
-        using (var master = new MemoryStream(generated))
-            await recipeStore.SaveHeroMasterAsync(recipeId, Agents.RecipeAgentSupport.DetectImageMediaType(generated), master, ct);
         using var source = new MemoryStream(hero.Bytes);
         await recipeStore.SaveHeroImageAsync(recipeId, source, ct);
         return hero;

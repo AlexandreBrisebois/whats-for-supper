@@ -27,7 +27,7 @@ public sealed partial class StructuredRecipeReadTests
         Id = Guid.NewGuid(),
         Servings = basis,
         RawMetadata = """{"recipeIngredient":["77 tsp obsolete"],"supply":[{"name":"obsolete","quantity":77,"unitText":"tsp"}]}""",
-        StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(2, "saved-content", "saved-source", basis, rows,
+        StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(3, "saved-content", "saved-source", basis, rows,
             [new(Guid.NewGuid(), "Original steps", [new(Guid.NewGuid(), "Cook for 20 minutes at 180 °C in a 20 cm pan.", "saved-text", [])])]))
     };
 

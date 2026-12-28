@@ -63,6 +63,6 @@ public class WorkflowRootResolverTests : IDisposable
 
         var result = resolver.Root;
 
-        Assert.Equal("/data/workflows", result);
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "Workflows"), result);
     }
 }

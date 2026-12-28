@@ -44,12 +44,20 @@ public class PreparedCalendarMergeTests
             case "dishes": break;
             case "time": invalid["preparedAtUtc"] = "0001-01-01T00:00:00Z"; break;
         }
-        var rows = new JsonArray(valid, invalid);
         var root = scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
-        var dishes = rows.Where(row => malformed != "dishes" || row != invalid)
-            .Select(row => new { occurrenceId = row!["id"]!.GetValue<Guid>(), recipeId = recipe.Id, role = "main", position = 0 });
-        await File.WriteAllTextAsync(Path.Combine(root, "supper-dishes.json"), JsonSerializer.Serialize(dishes));
-        await File.WriteAllTextAsync(Path.Combine(root, "calendar-events.json"), rows.ToJsonString());
+        var syncDir = Path.Combine(root, "sync");
+        Directory.CreateDirectory(syncDir);
+        valid["dishes"] = new JsonArray(JsonSerializer.SerializeToNode(new { occurrenceId = valid["id"]!.GetValue<Guid>(), recipeId = recipe.Id, role = "main", position = 0 }));
+        invalid["dishes"] = malformed == "dishes"
+            ? new JsonArray()
+            : new JsonArray(JsonSerializer.SerializeToNode(new { occurrenceId = invalid["id"]!.GetValue<Guid>(), recipeId = recipe.Id, role = "main", position = 0 }));
+        var envelope = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["exportedAtUtc"] = DateTimeOffset.UtcNow,
+            ["calendarEvents"] = new JsonArray(valid, invalid)
+        };
+        await File.WriteAllTextAsync(Path.Combine(syncDir, "household-state.json"), envelope.ToJsonString());
         var result = await scope.ServiceProvider.GetRequiredService<ManagementService>().RestoreAsync();
         Assert.Equal(1, result.Errors); Assert.Equal(0, result.CalendarEventsRestored);
         db.ChangeTracker.Clear(); Assert.Equal(retained.Id, (await db.CalendarEvents.SingleAsync()).Id);
@@ -83,7 +91,9 @@ public class PreparedCalendarMergeTests
     {
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var retained = new CalendarEvent { Id = Guid.NewGuid(), Date = new(2026, 10, 15) }; db.CalendarEvents.Add(retained); await db.SaveChangesAsync();
-        await File.WriteAllTextAsync(Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "calendar-events.json"), "null");
+        var syncDir = Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "sync");
+        Directory.CreateDirectory(syncDir);
+        await File.WriteAllTextAsync(Path.Combine(syncDir, "household-state.json"), "{\"schemaVersion\":1,\"exportedAtUtc\":\"2026-10-15T12:00:00Z\",\"calendarEvents\":null}");
         var result = await scope.ServiceProvider.GetRequiredService<ManagementService>().RestoreAsync();
         Assert.Equal(0, result.Errors); Assert.Equal(retained.Id, (await db.CalendarEvents.SingleAsync()).Id);
     }
@@ -101,7 +111,7 @@ public class PreparedCalendarMergeTests
         var recipe = new Recipe { Name = "Prepared pasta", IsSynthesized = true, Servings = 2, StructuredContent = SupperServingsPostgresTests.BuildStructuredContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe);
         var entry = Entry(recipe.Id); recipe.LastCookedDate = entry.PreparedAtUtc; db.CalendarEvents.Add(entry); await db.SaveChangesAsync();
         var service = scope.ServiceProvider.GetRequiredService<ManagementService>(); await service.BackupAsync();
-        var path = Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "calendar-events.json");
+        var path = Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "sync", "household-state.json");
         var wire = await File.ReadAllTextAsync(path); Assert.Contains("\"preparedAtUtc\"", wire); Assert.DoesNotContain("\"PreparedAtUtc\"", wire);
         db.CalendarEvents.Remove(entry); await db.SaveChangesAsync();
         for (var i = 0; i < 2; i++)
@@ -111,8 +121,9 @@ public class PreparedCalendarMergeTests
             Assert.Equal(entry.PreparedAtUtc, (await db.Recipes.SingleAsync()).LastCookedDate);
             Assert.Equal(2, (await db.Recipes.SingleAsync()).Servings); Assert.Contains("200 g pasta", RecipeApi.Services.Recipes.RecipeMapper.GetUnscaledIngredientLines(await db.Recipes.SingleAsync()));
         }
-        var legacy = JsonNode.Parse(wire)!.AsArray();
-        foreach (var field in new[] { "preparedOn", "preparedAtUtc", "preparedServings", "preparedOriginalServings", "preparationPlanToken", "preparationServingVersion" }) legacy[0]!.AsObject().Remove(field);
+        var legacy = JsonNode.Parse(wire)!.AsObject();
+        var legacyEvent = legacy["calendarEvents"]!.AsArray()[0]!.AsObject();
+        foreach (var field in new[] { "preparedOn", "preparedAtUtc", "preparedServings", "preparedOriginalServings", "preparationPlanToken", "preparationServingVersion" }) legacyEvent.Remove(field);
         var canonicalBackup = Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "canonical-backup.json");
         if (File.Exists(canonicalBackup)) File.Delete(canonicalBackup);
         var recipeDir = Path.Combine(scope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Root, recipe.Id.ToString());

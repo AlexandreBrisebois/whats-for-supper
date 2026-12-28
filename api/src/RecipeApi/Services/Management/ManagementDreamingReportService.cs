@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
@@ -13,6 +14,9 @@ internal sealed class ManagementDreamingReportService(
     IClock clock,
     ILogger logger)
 {
+    private static readonly Regex RetiredDatedReportPattern =
+        new(@"^dreaming-\d{4}-\d{2}-\d{2}\.md$", RegexOptions.CultureInvariant);
+
     private string DataRoot => dataRoot.Root;
 
     public async Task<DreamingReportResult> GenerateDreamingReportAsync(
@@ -56,7 +60,7 @@ internal sealed class ManagementDreamingReportService(
 
         var reportsRoot = Path.Combine(DataRoot, "reports");
         Directory.CreateDirectory(reportsRoot);
-        var reportPath = Path.Combine(reportsRoot, $"dreaming-{now:yyyy-MM-dd}.md");
+        var reportPath = Path.Combine(reportsRoot, "dreaming-latest.md");
 
         var pendingMaintenanceCommands = await db.MaintenanceCommands
             .AsNoTracking()
@@ -76,7 +80,8 @@ internal sealed class ManagementDreamingReportService(
             latestBackup,
             recentFailures,
             stuckWorkflows);
-        await File.WriteAllTextAsync(reportPath, markdown, ct);
+        await WriteReportAtomicallyAsync(reportsRoot, reportPath, markdown, ct);
+        PruneRetiredDatedReports(reportsRoot);
 
         logger.LogInformation(
             "Generated Dreaming report at {Path}; failures={Failures}; stuck={Stuck}",
@@ -85,6 +90,46 @@ internal sealed class ManagementDreamingReportService(
             stuckWorkflows.Count);
 
         return new DreamingReportResult(reportPath, recentFailures.Count, stuckWorkflows.Count);
+    }
+
+    private static async Task WriteReportAtomicallyAsync(
+        string reportsRoot,
+        string reportPath,
+        string markdown,
+        CancellationToken ct)
+    {
+        var tempPath = Path.Combine(reportsRoot, $".dreaming-latest.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+            {
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(markdown), ct);
+                await stream.FlushAsync(ct);
+            }
+
+            File.Move(tempPath, reportPath, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+
+            throw;
+        }
+    }
+
+    private static void PruneRetiredDatedReports(string reportsRoot)
+    {
+        foreach (var path in Directory.EnumerateFiles(reportsRoot, "dreaming-????-??-??.md"))
+        {
+            var fileName = Path.GetFileName(path);
+            if (RetiredDatedReportPattern.IsMatch(fileName))
+            {
+                File.Delete(path);
+            }
+        }
     }
 
     private static string BuildDreamingReport(

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
@@ -19,6 +20,8 @@ internal sealed class ManagementRestoreService(
     ManagementArtifactRestoreService artifactRestoreService,
     ILogger logger)
 {
+    private const int StreamBufferSize = 16384;
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
     private string DataRoot => dataRoot.Root;
 
     public async Task<SeedResult> RestoreAsync(
@@ -29,6 +32,8 @@ internal sealed class ManagementRestoreService(
         CancellationToken ct = default)
     {
         demoMode.EnsureManagementAvailable();
+        _ = readCalendarEventsAsync;
+        SyncBundlePublisher.EnsurePublishedOrRecover(DataRoot);
         var result = new SeedResult();
         FoodVocabularyAuthority? vocabularyAuthority = null;
         if (vocabulary is not null)
@@ -43,10 +48,7 @@ internal sealed class ManagementRestoreService(
             logger.LogWarning("Skipping invalid supper-servings backup artifact: {Reason}", ex.Message);
         }
         GroceryExtraBackup? groceryExtraBackup = null;
-        try
-        {
-            groceryExtraBackup = await artifactRestoreService.ReadGroceryExtraBackupAsync(ct);
-        }
+        try { groceryExtraBackup = await artifactRestoreService.ReadGroceryExtraBackupAsync(ct); }
         catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
             result.Errors++;
@@ -54,31 +56,18 @@ internal sealed class ManagementRestoreService(
         }
 
         logger.LogInformation("Starting restore");
-
         await memberRecoveryService.RestoreFamilyMembersAsync(result, ct);
-
         var batch = await seedService.LoadRecipesFromStoreAsync(vocabularyAuthority, result, ct);
-
         await memberRecoveryService.CreatePlaceholderMembersAsync(batch.MissingMemberIds, result, ct);
-
         await seedService.SaveRestoredRecipesAsync(batch, result, ct);
-
         await artifactRestoreService.RestoreRecipeImportReportsAsync(ct);
-
-        await searchService.RestoreSidecarsAsync(batch.RecipesToRestore, ct);
-
+        await searchService.RestoreSidecarsAsync(batch.RecipesToRestore, ct, SyncBundlePublisher.SearchEmbeddingsPath(DataRoot));
         await RestoreWeeklyPlansAsync(result, ct);
-
-        await RestoreCalendarEventsAsync(result, readCalendarEventsAsync, ct);
-
-        await RestoreHostingOccasionsAsync(result, ct);
-
+        await RestoreCalendarEventsAndHostingAsync(result, ct);
         await InitializeMissingWeeklyPlansAsync(ct);
-
         await artifactRestoreService.RestoreIngredientCategoriesAsync(ct);
-
         result.FinishedDishIndicesBackfilled = await BackfillFinishedDishIndicesAsync(ct);
-        await restoreInterestAsync(Path.Combine(DataRoot, "weekly-household-interest.json"), false, ct);
+        await restoreInterestAsync(SyncBundlePublisher.WeeklyHouseholdInterestPath(DataRoot), false, ct);
         if (groceryExtraBackup is not null)
         {
             try { await artifactRestoreService.MergeGroceryExtraBackupAsync(groceryExtraBackup, ct); }
@@ -88,7 +77,6 @@ internal sealed class ManagementRestoreService(
                 logger.LogWarning("Skipping incompatible grocery-extras backup artifact: {Reason}", ex.Message);
             }
         }
-
         await restoreSupperServingsAsync(ct);
 
         logger.LogInformation(
@@ -105,16 +93,20 @@ internal sealed class ManagementRestoreService(
 
     private async Task RestoreWeeklyPlansAsync(SeedResult result, CancellationToken ct)
     {
-        var plansPath = Path.Combine(DataRoot, "weekly-plans.json");
+        var plansPath = SyncBundlePublisher.WeeklyPlansPath(DataRoot);
         if (!File.Exists(plansPath)) return;
 
-        var plansJson = await File.ReadAllTextAsync(plansPath, ct);
-        var plans = JsonSerializer.Deserialize<List<WeeklyPlan>>(plansJson, JsonDefaults.CamelCase) ?? [];
-        foreach (var plan in plans)
+        await using var stream = new FileStream(plansPath, FileMode.Open, FileAccess.Read, FileShare.Read, StreamBufferSize, useAsync: true);
+        using var reader = new StreamReader(stream, Utf8NoBom, detectEncodingFromByteOrderMarks: true, StreamBufferSize);
+        string? line;
+        while ((line = await reader.ReadLineAsync(ct)) is not null)
         {
             if (ct.IsCancellationRequested) break;
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var plan = JsonSerializer.Deserialize<WeeklyPlan>(line, JsonDefaults.CamelCase);
+            if (plan is null) continue;
             if (plan.CreatedAt == default) plan.CreatedAt = clock.UtcNow;
-            var existing = await db.WeeklyPlans.FindAsync(new object[] { plan.Id }, ct);
+            var existing = await db.WeeklyPlans.FindAsync([plan.Id], ct);
             if (existing == null) db.WeeklyPlans.Add(plan);
             else db.Entry(existing).CurrentValues.SetValues(plan);
             result.WeeklyPlansRestored++;
@@ -123,78 +115,50 @@ internal sealed class ManagementRestoreService(
         logger.LogInformation("Restored {Count} weekly plans.", result.WeeklyPlansRestored);
     }
 
-    private static readonly HashSet<string> ValidDishRoles = ["main", "side", "dessert", "appetizer", "beverage"];
-    private static readonly HashSet<string> ValidHostingStatuses = ["open", "chosen", "cancelled"];
-
-    private async Task RestoreCalendarEventsAsync(
-        SeedResult result,
-        Func<string, CancellationToken, Task<List<CalendarEvent>>> readCalendarEventsAsync,
-        CancellationToken ct)
+    private async Task RestoreCalendarEventsAndHostingAsync(SeedResult result, CancellationToken ct)
     {
-        var eventsPath = Path.Combine(DataRoot, "calendar-events.json");
-        if (File.Exists(eventsPath))
+        HouseholdStateDocument? stateDoc;
+        try { stateDoc = await SyncBundlePublisher.TryReadHouseholdStateAsync(DataRoot, ct); }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException)
         {
-            var (events, dishesByOccurrence) = await LoadCalendarEventsAndDishesAsync(
-                eventsPath, result, readCalendarEventsAsync, ct);
-
-            foreach (var @event in events)
-            {
-                if (ct.IsCancellationRequested) break;
-
-                if (dishesByOccurrence.TryGetValue(@event.Id, out var rawDishes) && rawDishes.Count > 0)
-                {
-                    if (await RestoreCalendarEventWithDishesAsync(@event, rawDishes, ct))
-                        result.CalendarEventsRestored++;
-                    continue;
-                }
-
-                await UpsertCalendarEventAsync(@event, ct);
-                await ReplaceOccurrenceDishesAsync(@event.Id, [], ct);
-                result.CalendarEventsRestored++;
-            }
-            await db.SaveChangesAsync(ct);
+            result.Errors++;
+            logger.LogWarning("Skipping invalid household-state.json: {Reason}", ex.Message);
+            return;
         }
+        if (stateDoc is null) return;
+        using var _ = stateDoc;
 
-        logger.LogInformation("Restored {Count} calendar events.", result.CalendarEventsRestored);
+        await RestoreCalendarEventsFromElementAsync(stateDoc.Root, result, ct);
+        await RestoreHostingOccasionsFromElementAsync(stateDoc.Root, result, ct);
     }
 
-    private async Task<(List<CalendarEvent> Events, Dictionary<Guid, List<SupperDishBackupDto>> DishesByOccurrence)> LoadCalendarEventsAndDishesAsync(
-        string eventsPath,
-        SeedResult result,
-        Func<string, CancellationToken, Task<List<CalendarEvent>>> readCalendarEventsAsync,
-        CancellationToken ct)
+    private async Task RestoreCalendarEventsFromElementAsync(JsonElement root, SeedResult result, CancellationToken ct)
     {
         List<CalendarEvent> events;
-        try { events = await readCalendarEventsAsync(eventsPath, ct); }
+        Dictionary<Guid, List<SupperDishBackupDto>> dishesByOccurrence;
+        try { (events, dishesByOccurrence) = ManagementCalendarBackupReader.ParseCalendarEventsAndDishes(root); }
         catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
         {
             result.Errors++;
-            logger.LogWarning("Skipping invalid calendar preparation artifact: {Reason}", ex.Message);
-            return ([], []);
+            logger.LogWarning("Skipping invalid calendarEvents section: {Reason}", ex.Message);
+            return;
         }
 
-        Dictionary<Guid, List<SupperDishBackupDto>> dishesByOccurrence = [];
-        var dishesPath = Path.Combine(DataRoot, "supper-dishes.json");
-        if (events.Count > 0)
+        foreach (var @event in events)
         {
-            try
+            if (ct.IsCancellationRequested) break;
+            if (dishesByOccurrence.TryGetValue(@event.Id, out var rawDishes) && rawDishes.Count > 0)
             {
-                var dishDtos = await ReadSupperDishesAsync(dishesPath, ct);
-                dishesByOccurrence = dishDtos
-                    .GroupBy(d => d.OccurrenceId)
-                    .ToDictionary(g => g.Key, g => g.ToList());
-                if (events.Any(e => e.PreparedOn is not null && !dishesByOccurrence.ContainsKey(e.Id)))
-                    throw new InvalidDataException("Prepared calendar event has no dishes in supper-dishes.json.");
+                if (await RestoreCalendarEventWithDishesAsync(@event, rawDishes, ct))
+                    result.CalendarEventsRestored++;
+                continue;
             }
-            catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
-            {
-                result.Errors++;
-                logger.LogWarning("Skipping invalid supper-dishes artifact: {Reason}", ex.Message);
-                return ([], []);
-            }
+            await UpsertCalendarEventAsync(@event, ct);
+            await ReplaceOccurrenceDishesAsync(@event.Id, [], ct);
+            result.CalendarEventsRestored++;
         }
-
-        return (events, dishesByOccurrence);
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Restored {Count} calendar events.", result.CalendarEventsRestored);
     }
 
     private async Task<bool> RestoreCalendarEventWithDishesAsync(
@@ -207,8 +171,7 @@ internal sealed class ManagementRestoreService(
         foreach (var dish in rawDishes.OrderBy(d => d.Position).ThenBy(d => d.RecipeId))
         {
             if (!seenRecipes.Add(dish.RecipeId)) continue;
-            var recipeExists = await db.Recipes.AnyAsync(r => r.Id == dish.RecipeId, ct);
-            if (!recipeExists)
+            if (!await db.Recipes.AnyAsync(r => r.Id == dish.RecipeId, ct))
             {
                 logger.LogWarning("Skipping supper dish for event {EventId} because recipe {RecipeId} is missing.", @event.Id, dish.RecipeId);
                 continue;
@@ -241,7 +204,7 @@ internal sealed class ManagementRestoreService(
 
     private async Task UpsertCalendarEventAsync(CalendarEvent @event, CancellationToken ct)
     {
-        var existing = await db.CalendarEvents.FindAsync(new object[] { @event.Id }, ct);
+        var existing = await db.CalendarEvents.FindAsync([@event.Id], ct);
         if (existing == null) db.CalendarEvents.Add(@event);
         else db.Entry(existing).CurrentValues.SetValues(@event);
     }
@@ -250,50 +213,21 @@ internal sealed class ManagementRestoreService(
     {
         var existing = await db.SupperDishes.Where(d => d.OccurrenceId == occurrenceId).ToListAsync(ct);
         if (existing.Count > 0) db.SupperDishes.RemoveRange(existing);
-        foreach (var dish in dishes)
-        {
-            db.SupperDishes.Add(dish);
-        }
+        db.SupperDishes.AddRange(dishes);
     }
 
-    private static async Task<List<SupperDishBackupDto>> ReadSupperDishesAsync(string path, CancellationToken ct)
+    private async Task RestoreHostingOccasionsFromElementAsync(JsonElement root, SeedResult result, CancellationToken ct)
     {
-        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, ct));
-        if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
-        if (document.RootElement.ValueKind != JsonValueKind.Array)
-            throw new InvalidDataException("supper-dishes.json must be a JSON array.");
-        var dishes = document.RootElement.Deserialize<List<SupperDishBackupDto>>(JsonDefaults.CamelCase) ?? [];
-        foreach (var dish in dishes)
-        {
-            if (dish.OccurrenceId == Guid.Empty
-                || dish.RecipeId == Guid.Empty
-                || string.IsNullOrWhiteSpace(dish.Role)
-                || !ValidDishRoles.Contains(dish.Role)
-                || dish.Position < 0
-                || (dish.PreparedOn is null) != (dish.PreparedAtUtc is null))
-            {
-                throw new InvalidDataException("supper-dishes.json contains an invalid dish entry.");
-            }
-        }
-        return dishes;
-    }
-
-    private async Task RestoreHostingOccasionsAsync(SeedResult result, CancellationToken ct)
-    {
-        var occasionsPath = Path.Combine(DataRoot, "hosting-occasions.json");
-        if (!File.Exists(occasionsPath)) return;
-
         List<HostingOccasionBackupDto> occasions;
-        try
-        {
-            occasions = await ReadHostingOccasionsAsync(occasionsPath, ct);
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException or IOException)
+        List<HostingGuestTokenBackupDto> tokens;
+        try { (occasions, tokens) = ManagementCalendarBackupReader.ParseHostingOccasionsAndTokens(root); }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
         {
             result.Errors++;
-            logger.LogWarning("Skipping invalid hosting-occasions artifact: {Reason}", ex.Message);
+            logger.LogWarning("Skipping invalid hostingOccasions section: {Reason}", ex.Message);
             return;
         }
+        if (occasions.Count == 0 && tokens.Count == 0) return;
 
         var calendarEventIds = await db.CalendarEvents.AsNoTracking().Select(e => e.Id).ToHashSetAsync(ct);
         var backupIds = occasions.Select(o => o.Id).ToHashSet();
@@ -341,29 +275,6 @@ internal sealed class ManagementRestoreService(
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Restored {Count} hosting occasions.", restoredOccasionIds.Count);
 
-        await RestoreHostingGuestTokensAsync(restoredOccasionIds, result, ct);
-    }
-
-    private async Task RestoreHostingGuestTokensAsync(
-        HashSet<Guid> restoredOccasionIds,
-        SeedResult result,
-        CancellationToken ct)
-    {
-        var tokensPath = Path.Combine(DataRoot, "hosting-guest-tokens.json");
-        if (!File.Exists(tokensPath)) return;
-
-        List<HostingGuestTokenBackupDto> tokens;
-        try
-        {
-            tokens = await ReadHostingGuestTokensAsync(tokensPath, ct);
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException or IOException)
-        {
-            result.Errors++;
-            logger.LogWarning("Skipping invalid hosting-guest-tokens artifact: {Reason}", ex.Message);
-            return;
-        }
-
         var knownOccasionIds = await db.HostingOccasions.AsNoTracking().Select(o => o.Id).ToHashSetAsync(ct);
         var validTokens = tokens
             .Where(t => knownOccasionIds.Contains(t.OccasionId))
@@ -398,64 +309,14 @@ internal sealed class ManagementRestoreService(
         logger.LogInformation("Restored {Count} hosting guest tokens.", validTokens.Count);
     }
 
-    private static async Task<List<HostingOccasionBackupDto>> ReadHostingOccasionsAsync(string path, CancellationToken ct)
-    {
-        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, ct));
-        if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
-        if (document.RootElement.ValueKind != JsonValueKind.Array)
-            throw new InvalidDataException("hosting-occasions.json must be a JSON array.");
-
-        var occasions = document.RootElement.Deserialize<List<HostingOccasionBackupDto>>(JsonDefaults.CamelCase) ?? [];
-        foreach (var occasion in occasions)
-        {
-            if (occasion.Id == Guid.Empty
-                || string.IsNullOrWhiteSpace(occasion.Status)
-                || !ValidHostingStatuses.Contains(occasion.Status)
-                || occasion.Version < 1
-                || string.IsNullOrWhiteSpace(occasion.Document))
-            {
-                throw new InvalidDataException("hosting-occasions.json contains an invalid occasion entry.");
-            }
-
-            using var parsedDoc = JsonDocument.Parse(occasion.Document);
-            if (parsedDoc.RootElement.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("hosting-occasions.json contains a non-object document.");
-        }
-
-        return occasions;
-    }
-
-    private static async Task<List<HostingGuestTokenBackupDto>> ReadHostingGuestTokensAsync(string path, CancellationToken ct)
-    {
-        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path, ct));
-        if (document.RootElement.ValueKind == JsonValueKind.Null) return [];
-        if (document.RootElement.ValueKind != JsonValueKind.Array)
-            throw new InvalidDataException("hosting-guest-tokens.json must be a JSON array.");
-
-        var tokens = document.RootElement.Deserialize<List<HostingGuestTokenBackupDto>>(JsonDefaults.CamelCase) ?? [];
-        foreach (var token in tokens)
-        {
-            if (string.IsNullOrWhiteSpace(token.TokenSha256)
-                || token.OccasionId == Guid.Empty
-                || token.ParticipantId == Guid.Empty)
-            {
-                throw new InvalidDataException("hosting-guest-tokens.json contains an invalid token entry.");
-            }
-        }
-
-        return tokens;
-    }
-
     private async Task InitializeMissingWeeklyPlansAsync(CancellationToken ct)
     {
         var allEvents = await db.CalendarEvents.AsNoTracking().ToListAsync(ct);
         var uniqueMondays = allEvents.Select(e => GetMonday(e.Date)).Distinct().ToList();
-
         int initializedPlans = 0;
         foreach (var monday in uniqueMondays)
         {
-            var exists = await db.WeeklyPlans.AnyAsync(p => p.WeekStartDate == monday, ct);
-            if (!exists)
+            if (!await db.WeeklyPlans.AnyAsync(p => p.WeekStartDate == monday, ct))
             {
                 db.WeeklyPlans.Add(new WeeklyPlan
                 {
@@ -490,10 +351,7 @@ internal sealed class ManagementRestoreService(
                     updated++;
                 }
             }
-            if (updated > 0)
-            {
-                await db.SaveChangesAsync(ct);
-            }
+            if (updated > 0) await db.SaveChangesAsync(ct);
             logger.LogInformation("Successfully backfilled finished_dish_index for {Count} recipes.", updated);
             return updated;
         }

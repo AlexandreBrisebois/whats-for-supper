@@ -11,50 +11,62 @@ internal sealed class ManagementMemberRecoveryService(
     IClock clock,
     ILogger logger)
 {
-    private string DataRoot => dataRoot.Root;
-
     public async Task RestoreFamilyMembersAsync(SeedResult result, CancellationToken ct)
     {
-        var membersPath = Path.Combine(DataRoot, "family-members.json");
-        logger.LogInformation("Looking for family members at: {Path}", membersPath);
-        if (File.Exists(membersPath))
+        var membersPath = SyncBundlePublisher.HouseholdStatePath(dataRoot.Root);
+        logger.LogInformation("Looking for family members in household state at: {Path}", membersPath);
+        try
         {
-            var json = await File.ReadAllTextAsync(membersPath, ct);
-            var members = JsonSerializer.Deserialize<List<FamilyMember>>(json, JsonDefaults.CamelCase) ?? [];
-            ManagementSharedHelpers.FillMissingMemberTimestamps(members, clock.UtcNow);
-            logger.LogInformation("Found {Count} family members to restore", members.Count);
-            foreach (var member in members)
+            using var document = await SyncBundlePublisher.TryReadHouseholdStateAsync(dataRoot.Root, ct);
+            if (document is null)
             {
-                if (ct.IsCancellationRequested) break;
-                var existing = await db.FamilyMembers.FindAsync(new object[] { member.Id }, ct);
-                if (existing == null)
-                {
-                    if (string.IsNullOrWhiteSpace(member.BrowseSortMode))
-                    {
-                        member.BrowseSortMode = FamilyService.BrowseSortModeAlphabetical;
-                    }
-                    db.FamilyMembers.Add(member);
-                    result.MembersAdded++;
-                }
-                else
-                {
-                    existing.Name = member.Name;
-                    existing.BrowseViewMode = member.BrowseViewMode;
-                    existing.BrowseSortMode = string.IsNullOrWhiteSpace(member.BrowseSortMode)
-                        ? FamilyService.BrowseSortModeAlphabetical
-                        : member.BrowseSortMode;
-                    existing.PreferredLanguage = member.PreferredLanguage;
-                    existing.UpdatedAt = clock.UtcNow;
-                    result.MembersUpdated++;
-                }
+                logger.LogWarning("Household state file not found at {Path}", membersPath);
+                return;
             }
-            await db.SaveChangesAsync(ct);
-            logger.LogInformation("Family members restore complete - Added: {Added}, Updated: {Updated}", result.MembersAdded, result.MembersUpdated);
+            if (!document.Root.TryGetProperty("members", out var membersProp) || membersProp.ValueKind == JsonValueKind.Null)
+                return;
+
+            var members = membersProp.Deserialize<List<FamilyMember>>(JsonDefaults.CamelCase) ?? [];
+            await RestoreFamilyMembersAsync(members, result, ct);
         }
-        else
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException)
         {
-            logger.LogWarning("Family members file not found at {Path}", membersPath);
+            result.Errors++;
+            logger.LogWarning("Skipping invalid members section in household-state.json: {Reason}", ex.Message);
         }
+    }
+
+    public async Task RestoreFamilyMembersAsync(List<FamilyMember> members, SeedResult result, CancellationToken ct)
+    {
+        ManagementSharedHelpers.FillMissingMemberTimestamps(members, clock.UtcNow);
+        logger.LogInformation("Found {Count} family members to restore", members.Count);
+        foreach (var member in members)
+        {
+            if (ct.IsCancellationRequested) break;
+            var existing = await db.FamilyMembers.FindAsync(new object[] { member.Id }, ct);
+            if (existing == null)
+            {
+                if (string.IsNullOrWhiteSpace(member.BrowseSortMode))
+                {
+                    member.BrowseSortMode = FamilyService.BrowseSortModeAlphabetical;
+                }
+                db.FamilyMembers.Add(member);
+                result.MembersAdded++;
+            }
+            else
+            {
+                existing.Name = member.Name;
+                existing.BrowseViewMode = member.BrowseViewMode;
+                existing.BrowseSortMode = string.IsNullOrWhiteSpace(member.BrowseSortMode)
+                    ? FamilyService.BrowseSortModeAlphabetical
+                    : member.BrowseSortMode;
+                existing.PreferredLanguage = member.PreferredLanguage;
+                existing.UpdatedAt = clock.UtcNow;
+                result.MembersUpdated++;
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Family members restore complete - Added: {Added}, Updated: {Updated}", result.MembersAdded, result.MembersUpdated);
     }
 
     public async Task CreatePlaceholderMembersAsync(HashSet<Guid> missingMemberIds, SeedResult result, CancellationToken ct)

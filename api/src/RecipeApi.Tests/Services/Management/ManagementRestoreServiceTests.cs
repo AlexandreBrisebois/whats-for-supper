@@ -5,7 +5,6 @@ using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using HostingGuestTokenBackupDto = global::RecipeApi.Services.Management.HostingGuestTokenBackupDto;
-using HostingOccasionBackupDto = global::RecipeApi.Services.Management.HostingOccasionBackupDto;
 using ManagementRestoreService = global::RecipeApi.Services.Management.ManagementRestoreService;
 using SupperDishBackupDto = global::RecipeApi.Services.Management.SupperDishBackupDto;
 using RecipeApi.Tests.Infrastructure;
@@ -21,6 +20,9 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
     private IRecipeStore _recipeStore = null!;
     private ManagementRestoreService _restoreService = null!;
     private string _dataRoot = null!;
+    private string SyncDir => Path.Combine(_dataRoot, "sync");
+    private string HouseholdStatePath => Path.Combine(SyncDir, "household-state.json");
+    private string WeeklyPlansPath => Path.Combine(SyncDir, "weekly-plans.jsonl");
 
     public async Task InitializeAsync()
     {
@@ -59,6 +61,12 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         return JsonSerializer.Deserialize<List<CalendarEvent>>(json, JsonDefaults.CamelCase) ?? [];
     }
 
+    private async Task WriteHouseholdStateAsync(object payload)
+    {
+        Directory.CreateDirectory(SyncDir);
+        await File.WriteAllTextAsync(HouseholdStatePath, JsonSerializer.Serialize(payload, JsonDefaults.CamelCase));
+    }
+
     [Fact]
     public async Task RestoreAsync_RestoresWeeklyPlans_CalendarEventsWithDishes_AndInitializesMissingWeeklyPlans()
     {
@@ -68,36 +76,50 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
 
         var planId = Guid.NewGuid();
         var planMonday = new DateOnly(2026, 11, 30);
+        Directory.CreateDirectory(SyncDir);
         await File.WriteAllTextAsync(
-            Path.Combine(_dataRoot, "weekly-plans.json"),
-            JsonSerializer.Serialize(new[]
-            {
-                new WeeklyPlan { Id = planId, WeekStartDate = planMonday, Status = WeeklyPlanStatus.VotingOpen }
-            }, JsonDefaults.CamelCase));
+            WeeklyPlansPath,
+            JsonSerializer.Serialize(
+                new WeeklyPlan
+                {
+                    Id = planId,
+                    WeekStartDate = planMonday,
+                    Status = WeeklyPlanStatus.VotingOpen,
+                    GroceryDemandEvidence = "{\"items\":[{\"key\":\"tacos\"}]}"
+                },
+                new JsonSerializerOptions(JsonDefaults.CamelCase) { WriteIndented = false }) + Environment.NewLine);
 
         var eventId = Guid.NewGuid();
         var eventDate = new DateOnly(2026, 12, 9);
-        var calendarEvent = new CalendarEvent { Id = eventId, Date = eventDate, MealSlot = 0 };
-        await File.WriteAllTextAsync(
-            Path.Combine(_dataRoot, "calendar-events.json"),
-            JsonSerializer.Serialize(new[]
+        await WriteHouseholdStateAsync(new
+        {
+            schemaVersion = 1,
+            exportedAtUtc = DateTimeOffset.UtcNow,
+            calendarEvents = new[]
             {
-                calendarEvent
-            }, JsonDefaults.CamelCase));
-
-        await File.WriteAllTextAsync(
-            Path.Combine(_dataRoot, "supper-dishes.json"),
-            JsonSerializer.Serialize(new[]
-            {
-                new SupperDishBackupDto(eventId, missingRecipeId, "main", 0, null, null),
-                new SupperDishBackupDto(eventId, recipeId, "side", 1, null, null),
-            }, JsonDefaults.CamelCase));
+                new
+                {
+                    id = eventId,
+                    date = eventDate,
+                    status = CalendarEventStatus.Planned,
+                    mealSlot = (short)0,
+                    dishes = new[]
+                    {
+                        new SupperDishBackupDto(eventId, missingRecipeId, "main", 0, null, null),
+                        new SupperDishBackupDto(eventId, recipeId, "side", 1, null, null),
+                    }
+                }
+            }
+        });
 
         var result = await RunRestoreAsync();
 
         Assert.Equal(0, result.Errors);
         Assert.Equal(1, result.WeeklyPlansRestored);
         Assert.Equal(1, result.CalendarEventsRestored);
+
+        var restoredPlan = await _db.WeeklyPlans.SingleAsync(p => p.Id == planId);
+        Assert.Equal("{\"items\":[{\"key\":\"tacos\"}]}", restoredPlan.GroceryDemandEvidence);
 
         var dishes = await _db.SupperDishes.Where(d => d.OccurrenceId == eventId).ToListAsync();
         var dish = Assert.Single(dishes);
@@ -114,23 +136,24 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
     public async Task RestoreAsync_InvalidSupperDishesForPreparedEvent_IncrementsErrorsAndSkipsEvents()
     {
         var eventId = Guid.NewGuid();
-        var preparedEvent = new CalendarEvent
+        await WriteHouseholdStateAsync(new
         {
-            Id = eventId,
-            Date = new DateOnly(2026, 12, 8),
-            MealSlot = 0,
-            PreparedOn = new DateOnly(2026, 12, 8),
-            PreparedAtUtc = DateTimeOffset.UtcNow,
-        };
-
-        await File.WriteAllTextAsync(
-            Path.Combine(_dataRoot, "calendar-events.json"),
-            JsonSerializer.Serialize(new[]
+            schemaVersion = 1,
+            exportedAtUtc = DateTimeOffset.UtcNow,
+            calendarEvents = new[]
             {
-                preparedEvent
-            }, JsonDefaults.CamelCase));
-
-        await File.WriteAllTextAsync(Path.Combine(_dataRoot, "supper-dishes.json"), "[]");
+                new
+                {
+                    id = eventId,
+                    date = new DateOnly(2026, 12, 8),
+                    status = CalendarEventStatus.Cooked,
+                    mealSlot = (short)0,
+                    preparedOn = new DateOnly(2026, 12, 8),
+                    preparedAtUtc = DateTimeOffset.UtcNow,
+                    dishes = Array.Empty<SupperDishBackupDto>()
+                }
+            }
+        });
 
         var result = await RunRestoreAsync();
 
@@ -156,28 +179,30 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
 
-        await File.WriteAllTextAsync(
-            Path.Combine(_dataRoot, "hosting-occasions.json"),
-            JsonSerializer.Serialize(new[]
+        await WriteHouseholdStateAsync(new
+        {
+            schemaVersion = 1,
+            exportedAtUtc = DateTimeOffset.UtcNow,
+            hostingOccasions = new[]
             {
-                new HostingOccasionBackupDto(
-                    occasionId,
-                    missingEntryId,
-                    new DateOnly(2026, 12, 10),
-                    "open",
-                    1,
-                    "{}",
-                    DateTimeOffset.UtcNow,
-                    DateTimeOffset.UtcNow)
-            }, JsonDefaults.CamelCase));
-
-        await File.WriteAllTextAsync(
-            Path.Combine(_dataRoot, "hosting-guest-tokens.json"),
-            JsonSerializer.Serialize(new[]
-            {
-                new HostingGuestTokenBackupDto("fresh-hash", occasionId, participantId),
-                new HostingGuestTokenBackupDto("orphan-hash", Guid.NewGuid(), participantId),
-            }, JsonDefaults.CamelCase));
+                new
+                {
+                    id = occasionId,
+                    scheduleEntryId = missingEntryId,
+                    supperDate = new DateOnly(2026, 12, 10),
+                    status = "open",
+                    version = 1,
+                    document = "{}",
+                    createdAt = DateTimeOffset.UtcNow,
+                    updatedAt = DateTimeOffset.UtcNow,
+                    guestTokens = new[]
+                    {
+                        new HostingGuestTokenBackupDto("fresh-hash", occasionId, participantId),
+                        new HostingGuestTokenBackupDto("orphan-hash", Guid.NewGuid(), participantId),
+                    }
+                }
+            }
+        });
 
         var result = await RunRestoreAsync();
 
@@ -194,20 +219,26 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
     [Fact]
     public async Task RestoreAsync_InvalidHostingOccasionDocument_IncrementsErrors()
     {
-        await File.WriteAllTextAsync(
-            Path.Combine(_dataRoot, "hosting-occasions.json"),
-            JsonSerializer.Serialize(new[]
+        await WriteHouseholdStateAsync(new
+        {
+            schemaVersion = 1,
+            exportedAtUtc = DateTimeOffset.UtcNow,
+            hostingOccasions = new[]
             {
-                new HostingOccasionBackupDto(
-                    Guid.NewGuid(),
-                    null,
-                    new DateOnly(2026, 12, 10),
-                    "open",
-                    1,
-                    "[]",
-                    DateTimeOffset.UtcNow,
-                    DateTimeOffset.UtcNow)
-            }, JsonDefaults.CamelCase));
+                new
+                {
+                    id = Guid.NewGuid(),
+                    scheduleEntryId = (Guid?)null,
+                    supperDate = new DateOnly(2026, 12, 10),
+                    status = "open",
+                    version = 1,
+                    document = "[]",
+                    createdAt = DateTimeOffset.UtcNow,
+                    updatedAt = DateTimeOffset.UtcNow,
+                    guestTokens = Array.Empty<HostingGuestTokenBackupDto>()
+                }
+            }
+        });
 
         var result = await RunRestoreAsync();
 
@@ -238,6 +269,38 @@ public class ManagementRestoreServiceTests : IAsyncLifetime
         var result = await RunRestoreAsync();
 
         Assert.Equal(0, result.Errors);
+        Assert.Equal(1, result.FinishedDishIndicesBackfilled);
+        _db.ChangeTracker.Clear();
+        var saved = await _db.Recipes.SingleAsync(r => r.Id == recipeId);
+        Assert.Equal(2, saved.FinishedDishIndex);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_PreservesFinishedDishIndex_WhenSeedSkipsUnfinishedRecipe()
+    {
+        var recipeId = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Unfinished Soup",
+            FinishedDishIndex = -1,
+            StructuredContent = null,
+        });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        await _recipeStore.WriteInfoAsync(new RecipeInfo
+        {
+            Id = recipeId,
+            Name = "",
+            IsReady = true,
+            FinishedDishImageIndex = 2,
+        });
+
+        var result = await RunRestoreAsync();
+
+        Assert.Equal(1, result.Errors);
+        Assert.Equal(0, result.RecipesUpdated);
         Assert.Equal(1, result.FinishedDishIndicesBackfilled);
         _db.ChangeTracker.Clear();
         var saved = await _db.Recipes.SingleAsync(r => r.Id == recipeId);

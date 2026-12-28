@@ -24,6 +24,11 @@ services:
       - "${API_PORT_EXTERNAL:-9101}:9001"
     volumes:
       - ${DATA_ROOT:-./data}:/data
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # ──────────────────────────────────────────────────────────────────────────
   # PWA Production Overrides
@@ -38,6 +43,11 @@ services:
       NEXT_PUBLIC_DEFAULT_LOCALE: ${NEXT_PUBLIC_DEFAULT_LOCALE:-en}
     ports:
       - "${PWA_PORT_EXTERNAL:-9102}:3000"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # ──────────────────────────────────────────────────────────────────────────
   # PostgreSQL Production Overrides
@@ -50,12 +60,22 @@ services:
       - ./postgres-data:/var/lib/postgresql/data
     ports:
       - "${POSTGRES_PORT_EXTERNAL:-9103}:5432"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # ──────────────────────────────────────────────────────────────────────────
   # DB Migration Production Overrides
   # ──────────────────────────────────────────────────────────────────────────
   migration:
     image: ${WFS_REGISTRY:-brisebois}/whats-for-supper-db-migration:${TAG:?TAG must be set to a published release version}
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # ──────────────────────────────────────────────────────────────────────────
   # Traefik Production Overrides
@@ -64,3 +84,8 @@ services:
     ports:
       - "${TRAEFIK_HTTP_PORT:-9100}:80"
       - "${TRAEFIK_ADMIN_PORT:-9180}:8080"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"

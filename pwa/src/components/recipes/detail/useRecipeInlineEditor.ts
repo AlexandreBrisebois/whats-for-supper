@@ -180,8 +180,7 @@ export function useRecipeInlineEditor({
   const parsedDraftTotalTimeMinutes =
     trimmedTotalTime !== '' && !totalTimeInvalid ? Number(trimmedTotalTime) : null;
 
-  const hasCurrentContent =
-    recipe?.contentSchemaVersion === 2 || recipe?.contentSchemaVersion === 3;
+  const hasCurrentContent = recipe?.contentSchemaVersion === 3;
 
   const handleSaveRecipeFields = async () => {
     if (

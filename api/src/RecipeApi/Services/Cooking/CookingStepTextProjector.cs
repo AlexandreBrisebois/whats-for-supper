@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using RecipeApi.Dto;
@@ -205,62 +203,17 @@ internal static class CookingStepTextProjector
     private static (bool IsValid, ValidBindingOutcome? Outcome) EvaluateBinding(
         StructuredRecipeContent content, RecipeInstructionStepDto step, Binding? binding, Binding?[] bindings, int? target)
     {
-        if (!CookingStepBindingValidator.Eligible(content, step, binding, bindings) ||
-            !CookingStepAllocationGroupResolver.GroupValid(content, binding!))
+        if (!CookingStepBindingValidator.Eligible(content, step, binding, bindings))
             return (false, null);
 
         var row = content.IngredientLines.Single(x => x.Id == binding!.IngredientLineId);
-        if (binding!.Role == "perItem")
-        {
-            var count = CookingStepBindingValidator.CountProof(content, binding)!.Value.Row.Amount;
-            var canScale = target is null || (content.Servings is > 0 &&
-                QuantityMath.Scale(count, target.Value, content.Servings.Value) is not null);
-            return canScale
-                ? (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, null, "unscaled", 0, binding.Span.End - binding.Span.Start))
-                : (false, null);
-        }
-
-        if (binding.Role is "fixed" or "mention")
+        if (binding!.Role is "fixed" or "mention")
             return (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, null, "unscaled", 0, binding.Span.End - binding.Span.Start));
 
         if (binding.Role is "inline_quantity" or "pantry_dose" or "dual_tier" or "equivalence")
             return EvaluateV3NumericBinding(content, step, row, binding, target);
 
-        var amount = binding.Role == "remainder"
-            ? CookingStepAllocationGroupResolver.ResolveGroup(content, binding)![binding.Id]
-            : CookingStepBindingValidator.OriginalUse(row, binding);
-        var scaled = target is null || row.Scaling == "fixed" ? amount
-            : content.Servings is > 0 ? QuantityMath.Scale(amount, target.Value, content.Servings.Value) : null;
-        if (scaled is null) return (false, null);
-
-        var isScaled = target is not null && target != content.Servings && row.Scaling != "fixed";
-        var kind = isScaled ? "scaled" : "unscaled";
-
-        if (binding.Role == "fraction")
-        {
-            if (ReadAnnotation(binding) is not { } annotation)
-                return (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, null, "unscaled", 0, binding.Span.End - binding.Span.Start));
-            var annotated = StructuredRecipeContentStore.Render(
-                row with { Amount = scaled, AmountText = AnnotationAmount(scaled), Description = "" }).TrimEnd();
-            return (true, new ValidBindingOutcome(annotation.Start, annotation.End, annotated, kind, 0, annotated.Length));
-        }
-
-        var rendered = StructuredRecipeContentStore.Render(
-            row with { Amount = scaled, AmountText = null, Description = "" }).TrimEnd();
-        if (binding.Role == "remainder")
-        {
-            var replacementText = $"{binding.Span.ExpectedText} ({rendered})";
-            return (true, new ValidBindingOutcome(
-                binding.Span.Start,
-                binding.Span.End,
-                replacementText,
-                kind,
-                binding.Span.ExpectedText.Length + 1,
-                rendered.Length + 2,
-                PrefixLength: binding.Span.ExpectedText.Length));
-        }
-
-        return (true, new ValidBindingOutcome(binding.Span.Start, binding.Span.End, rendered, kind, 0, rendered.Length));
+        return (false, null);
     }
 
     private static (bool IsValid, ValidBindingOutcome? Outcome) EvaluateV3NumericBinding(
@@ -396,24 +349,5 @@ internal static class CookingStepTextProjector
         return template.Contains("{qty}", StringComparison.Ordinal)
             ? template.Replace("{qty}", formattedQty, StringComparison.Ordinal)
             : formattedQty;
-    }
-
-    private static string? AnnotationAmount(GroceryQuantity quantity)
-    {
-        if (quantity is not { Kind: "scalar", Value: { } value }) return null;
-        var denominator = BigInteger.Parse(value.D);
-        var integer = BigInteger.DivRem(BigInteger.Parse(value.N), denominator, out var remainder);
-        if (remainder.IsZero) return integer.ToString(CultureInfo.InvariantCulture);
-
-        var digits = new StringBuilder();
-        while (!remainder.IsZero && digits.Length < 256)
-        {
-            var digit = BigInteger.DivRem(remainder * 10, denominator, out remainder);
-            digits.Append((char)('0' + (int)digit));
-        }
-
-        return remainder.IsZero
-            ? integer.ToString(CultureInfo.InvariantCulture) + "." + digits
-            : null;
     }
 }

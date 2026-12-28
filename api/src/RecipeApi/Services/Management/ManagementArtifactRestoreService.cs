@@ -13,33 +13,29 @@ internal sealed class ManagementArtifactRestoreService(
     IClock clock,
     ILogger logger)
 {
+    private const int CategoryBatchSize = 500;
     private string DataRoot => dataRoot.Root;
-    private string RecipeImportReportsBackupPath => Path.Combine(DataRoot, "recipe-import-reports.json");
-    private string GroceryExtrasBackupPath => Path.Combine(DataRoot, "grocery-extras.json");
+    private string HouseholdStatePath => SyncBundlePublisher.HouseholdStatePath(DataRoot);
 
     public async Task RestoreRecipeImportReportsAsync(CancellationToken ct)
     {
-        if (!File.Exists(RecipeImportReportsBackupPath))
-        {
-            logger.LogInformation(
-                "Recipe import report backup not found at {Path}; skipping",
-                RecipeImportReportsBackupPath);
-            return;
-        }
-
         List<RecipeImportReportBackup> reports;
         try
         {
-            reports = await ManagementSharedHelpers.ReadJsonAsync<List<RecipeImportReportBackup>>(
-                RecipeImportReportsBackupPath,
-                ct) ?? [];
+            using var document = await SyncBundlePublisher.TryReadHouseholdStateAsync(DataRoot, ct);
+            if (document is null)
+            {
+                logger.LogInformation("Household state backup not found at {Path}; skipping import reports", HouseholdStatePath);
+                return;
+            }
+            if (!document.Root.TryGetProperty("recipeImportReports", out var reportsProp) || reportsProp.ValueKind == JsonValueKind.Null)
+                return;
+
+            reports = reportsProp.Deserialize<List<RecipeImportReportBackup>>(JsonDefaults.CamelCase) ?? [];
         }
-        catch (Exception ex) when (ex is JsonException or IOException)
+        catch (Exception ex) when (ex is JsonException or IOException or InvalidDataException)
         {
-            logger.LogError(
-                ex,
-                "Failed to read recipe import report backup at {Path}; skipping",
-                RecipeImportReportsBackupPath);
+            logger.LogError(ex, "Failed to read recipe import reports from {Path}; skipping", HouseholdStatePath);
             return;
         }
 
@@ -57,9 +53,7 @@ internal sealed class ManagementArtifactRestoreService(
             if (ct.IsCancellationRequested) break;
             if (!recipeIds.Contains(backup.RecipeId))
             {
-                logger.LogWarning(
-                    "Skipping recipe import report for missing recipe {RecipeId}",
-                    backup.RecipeId);
+                logger.LogWarning("Skipping recipe import report for missing recipe {RecipeId}", backup.RecipeId);
                 continue;
             }
 
@@ -90,14 +84,14 @@ internal sealed class ManagementArtifactRestoreService(
         }
 
         await db.SaveChangesAsync(ct);
-        logger.LogInformation(
-            "Restored {Count} recipe import reports from {Path}",
-            restoredCount,
-            RecipeImportReportsBackupPath);
+        logger.LogInformation("Restored {Count} recipe import reports from {Path}", restoredCount, HouseholdStatePath);
     }
 
-    public Task RestoreIngredientCategoriesAsync(CancellationToken ct) =>
-        RestoreIngredientCategoriesFromPathAsync(Path.Combine(DataRoot, "ingredient-categories.csv"), ct);
+    public Task RestoreIngredientCategoriesAsync(CancellationToken ct)
+    {
+        SyncBundlePublisher.EnsurePublishedOrRecover(DataRoot);
+        return RestoreIngredientCategoriesFromPathAsync(SyncBundlePublisher.IngredientCategoriesPath(DataRoot), ct);
+    }
 
     public async Task<int> RestoreIngredientCategoriesFromPathAsync(string categoriesPath, CancellationToken ct)
     {
@@ -107,21 +101,25 @@ internal sealed class ManagementArtifactRestoreService(
             return 0;
         }
 
-        var lines = await ManagementSharedHelpers.ReadCsvRecordsAsync(categoriesPath, ct);
-        int categoriesUpserted = 0;
-        for (int i = 1; i < lines.Count; i++)
+        var categoriesUpserted = 0;
+        var batch = new List<(string NormalizedKey, string GrocerySection, double Confidence, string Source, DateTimeOffset CreatedAt)>(CategoryBatchSize);
+        var isFirstRecord = true;
+
+        await foreach (var (lineNumber, fields, rawRecord) in StreamingCsvCodec.ReadRecordsAsync(categoriesPath, ct))
         {
-            if (ct.IsCancellationRequested) break;
-            var fields = lines[i];
-            var line = string.Join(",", fields);
-            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (isFirstRecord)
+            {
+                isFirstRecord = false;
+                continue;
+            }
+            if (string.IsNullOrWhiteSpace(rawRecord)) continue;
 
             try
             {
                 if (fields.Length < 5)
                 {
                     logger.LogError("Malformed row at line {Line} in ingredient-categories.csv (expected 5 fields, got {Count}): {Row}",
-                        i + 1, fields.Length, line);
+                        lineNumber, fields.Length, rawRecord);
                     continue;
                 }
 
@@ -134,64 +132,94 @@ internal sealed class ManagementArtifactRestoreService(
                 if (string.IsNullOrWhiteSpace(normalizedKey) || string.IsNullOrWhiteSpace(grocerySection))
                 {
                     logger.LogError("Malformed row at line {Line} in ingredient-categories.csv (empty required field): {Row}",
-                        i + 1, line);
+                        lineNumber, rawRecord);
                     continue;
                 }
 
                 if (!double.TryParse(confidenceStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var confidence))
                 {
                     logger.LogError("Malformed row at line {Line} in ingredient-categories.csv (invalid confidence '{Confidence}'): {Row}",
-                        i + 1, confidenceStr, line);
+                        lineNumber, confidenceStr, rawRecord);
                     continue;
                 }
 
                 if (!DateTimeOffset.TryParse(createdAtStr, null, DateTimeStyles.RoundtripKind, out var createdAt))
                 {
                     logger.LogError("Malformed row at line {Line} in ingredient-categories.csv (invalid created_at '{CreatedAt}'): {Row}",
-                        i + 1, createdAtStr, line);
+                        lineNumber, createdAtStr, rawRecord);
                     continue;
                 }
 
-                var existing = await db.IngredientCategories.FindAsync(new object[] { normalizedKey }, ct);
-                if (existing == null)
+                batch.Add((normalizedKey, grocerySection, confidence, source, createdAt));
+                if (batch.Count >= CategoryBatchSize)
                 {
-                    db.IngredientCategories.Add(new IngredientCategory
-                    {
-                        NormalizedKey = normalizedKey,
-                        GrocerySection = grocerySection,
-                        Confidence = confidence,
-                        Source = source,
-                        CreatedAt = createdAt,
-                        UpdatedAt = clock.UtcNow
-                    });
+                    categoriesUpserted += await UpsertCategoryBatchAsync(batch, ct);
+                    batch.Clear();
                 }
-                else
-                {
-                    existing.GrocerySection = grocerySection;
-                    existing.Confidence = confidence;
-                    existing.Source = source;
-                    existing.UpdatedAt = clock.UtcNow;
-                }
-                categoriesUpserted++;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Error processing row at line {Line} in ingredient-categories.csv: {Row}", i + 1, line);
+                logger.LogError(ex, "Error processing row at line {Line} in ingredient-categories.csv: {Row}", lineNumber, rawRecord);
             }
         }
-        await db.SaveChangesAsync(ct);
+
+        if (batch.Count > 0)
+            categoriesUpserted += await UpsertCategoryBatchAsync(batch, ct);
+
         logger.LogInformation("Restored {Count} ingredient categories from {Path}", categoriesUpserted, categoriesPath);
         return categoriesUpserted;
     }
 
+    private async Task<int> UpsertCategoryBatchAsync(
+        List<(string NormalizedKey, string GrocerySection, double Confidence, string Source, DateTimeOffset CreatedAt)> batch,
+        CancellationToken ct)
+    {
+        var keys = batch.Select(row => row.NormalizedKey).Distinct(StringComparer.Ordinal).ToArray();
+        var existingByKey = await db.IngredientCategories
+            .Where(category => keys.Contains(category.NormalizedKey))
+            .ToDictionaryAsync(category => category.NormalizedKey, StringComparer.Ordinal, ct);
+
+        var now = clock.UtcNow;
+        foreach (var row in batch)
+        {
+            if (existingByKey.TryGetValue(row.NormalizedKey, out var existing))
+            {
+                existing.GrocerySection = row.GrocerySection;
+                existing.Confidence = row.Confidence;
+                existing.Source = row.Source;
+                existing.UpdatedAt = now;
+            }
+            else
+            {
+                var entity = new IngredientCategory
+                {
+                    NormalizedKey = row.NormalizedKey,
+                    GrocerySection = row.GrocerySection,
+                    Confidence = row.Confidence,
+                    Source = row.Source,
+                    CreatedAt = row.CreatedAt,
+                    UpdatedAt = now
+                };
+                db.IngredientCategories.Add(entity);
+                existingByKey[row.NormalizedKey] = entity;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        return batch.Count;
+    }
+
     public async Task<GroceryExtraBackup?> ReadGroceryExtraBackupAsync(CancellationToken ct)
     {
-        if (!File.Exists(GroceryExtrasBackupPath)) return null;
-        var backup = JsonSerializer.Deserialize<GroceryExtraBackup>(
-            await File.ReadAllTextAsync(GroceryExtrasBackupPath, ct), JsonDefaults.CamelCase)
-            ?? throw new InvalidDataException("grocery-extras.json is invalid.");
+        using var document = await SyncBundlePublisher.TryReadHouseholdStateAsync(DataRoot, ct);
+        if (document is null) return null;
+        if (!document.Root.TryGetProperty("groceryExtras", out var section) || section.ValueKind == JsonValueKind.Null)
+            return null;
+
+        var backup = section.Deserialize<GroceryExtraBackup>(JsonDefaults.CamelCase)
+            ?? throw new InvalidDataException("groceryExtras section in household-state.json is invalid.");
         if (backup.Version != 1 || backup.Occurrences is null)
-            throw new InvalidDataException("grocery-extras.json has an unsupported or incomplete envelope.");
+            throw new InvalidDataException("groceryExtras section has an unsupported or incomplete envelope.");
 
         ValidateGroceryExtraHistory(backup.Occurrences);
         return backup;

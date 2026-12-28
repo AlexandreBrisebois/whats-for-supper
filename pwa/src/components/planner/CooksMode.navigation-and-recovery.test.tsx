@@ -271,7 +271,7 @@ describe('CooksMode', () => {
         ],
       },
     ];
-    getRecipeMock.mockResolvedValue({ id, contentSchemaVersion: 2, recipeInstructions });
+    getRecipeMock.mockResolvedValue({ id, contentSchemaVersion: 3, recipeInstructions });
     setCookingView('all-steps');
     render(<CooksMode recipe={{ id, name: 'Crêpes', image: '' }} onClose={vi.fn()} />);
     fireEvent.click(await screen.findByTestId('cooks-mode-step-next'));
@@ -310,7 +310,7 @@ describe('CooksMode', () => {
       id: 'recipe-1',
       name: 'Pasta Night',
       ingredients: ['Pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       ...structuredSteps('Boil water', 'Cook pasta'),
     });
@@ -343,7 +343,7 @@ describe('CooksMode', () => {
     const id = '11111111-1111-4111-8111-111111111111';
     getRecipeMock.mockResolvedValue({
       id,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: [
         { name: 'Step 1', text: 'Boil water' },
         { name: 'Simmer gently', text: 'Cook pasta' },
@@ -542,7 +542,7 @@ describe('CooksMode', () => {
       name: 'Pasta Night',
       canReimport: true,
       ingredients: ['Pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: [{ name: 'Boil Water', text: 'Boil the water.' }],
       importIssue: {
         reasons: ['ingredients'],
@@ -783,7 +783,7 @@ describe('CooksMode', () => {
       getRecipeMock.mockResolvedValue({
         id: 'recipe-1',
         name: 'Pasta',
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions: ['First instruction', 'Second instruction'],
       });
       render(
@@ -816,14 +816,14 @@ describe('CooksMode', () => {
     getRecipeMock.mockResolvedValue({
       id: 'recipe-1',
       name: 'Pasta Night',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       ...structuredSteps('Original Step 1', 'Original Step 2'),
     });
 
     updateRecipeMock.mockResolvedValue({
       id: 'recipe-1',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r2',
       ...structuredSteps('Updated Step 1', 'Original Step 2'),
     });
@@ -859,7 +859,7 @@ describe('CooksMode', () => {
     getRecipeMock.mockResolvedValue({
       id: 'recipe-1',
       name: 'Pasta Night',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Original Step 1'],
     });
 
@@ -1132,7 +1132,7 @@ describe('Cook’s Mode pull-forward & Era 3 recovery surfaces', () => {
       id,
       name: 'Pasta',
       ingredients: ['200 g pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Boil water.'],
     });
     getIngredientProjectionMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({

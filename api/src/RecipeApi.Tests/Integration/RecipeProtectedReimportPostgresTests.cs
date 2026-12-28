@@ -45,10 +45,16 @@ public sealed class RecipeProtectedReimportPostgresTests(ITestOutputHelper outpu
                   "@context": "https://schema.org/",
                   "@type": "Recipe",
                   "name": "Tomato Soup",
+                  "inLanguage": "en",
                   "recipeYield": "4 portions",
                   "recipeIngredient": ["500 g tomatoes", "1 onion"],
+                  "supply": [
+                    { "@type": "HowToSupply", "identifier": "supply-01-tomatoes", "name": "tomatoes", "requiredQuantity": { "@type": "QuantitativeValue", "value": 500, "unitText": "g" } },
+                    { "@type": "HowToSupply", "identifier": "supply-02-onion", "name": "onion", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1 } }
+                  ],
+                  "tool": [],
                   "recipeInstructions": [
-                    { "@type": "HowToSection", "itemListElement": [{ "@type": "HowToStep", "text": "Simmer 20 minutes." }] }
+                    { "@type": "HowToSection", "identifier": "section-01", "name": null, "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "text": "Simmer 20 minutes.", "itemListElement": [] }] }
                   ]
                 }
                 """;
@@ -105,10 +111,16 @@ public sealed class RecipeProtectedReimportPostgresTests(ITestOutputHelper outpu
                       "@context": "https://schema.org/",
                       "@type": "Recipe",
                       "name": "Tomato Soup",
+                      "inLanguage": "en",
                       "recipeYield": "4 portions",
                       "recipeIngredient": ["500 g tomatoes", "2 onion"],
+                      "supply": [
+                        { "@type": "HowToSupply", "identifier": "supply-01-tomatoes", "name": "tomatoes", "requiredQuantity": { "@type": "QuantitativeValue", "value": 500, "unitText": "g" } },
+                        { "@type": "HowToSupply", "identifier": "supply-02-onion", "name": "onion", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } }
+                      ],
+                      "tool": [],
                       "recipeInstructions": [
-                        { "@type": "HowToSection", "itemListElement": [{ "@type": "HowToStep", "text": "Simmer 20 minutes." }] }
+                        { "@type": "HowToSection", "identifier": "section-01", "name": null, "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "text": "Simmer 20 minutes.", "itemListElement": [] }] }
                       ]
                     }
                     """)));

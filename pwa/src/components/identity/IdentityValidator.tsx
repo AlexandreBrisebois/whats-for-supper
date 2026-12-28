@@ -58,11 +58,6 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
 
         if (isLanding) {
           const target = currentMemberId ? ROUTES.HOME : ROUTES.ONBOARDING;
-          if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'test') {
-            console.log(
-              `[IdentityValidator] Landing redirect: ${target} (memberId: ${currentMemberId})`
-            );
-          }
           router.replace(target);
           return;
         }
@@ -87,12 +82,6 @@ export function IdentityValidator({ children, initialMemberId = null }: Identity
 
             if (useFamilyStore.getState().selectedFamilyMemberId) {
               return;
-            }
-
-            if (process.env.NEXT_PUBLIC_ENVIRONMENT === 'test') {
-              console.log(
-                `[IdentityValidator] Identity missing at ${pathname}, redirecting to /onboarding`
-              );
             }
 
             router.replace(ROUTES.ONBOARDING);

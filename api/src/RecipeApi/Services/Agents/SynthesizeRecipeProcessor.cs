@@ -32,9 +32,9 @@ public sealed class SynthesizeRecipeProcessor(
         using (doc)
         {
             var rebuildMode = RecipeAgentSupport.GetOptionalString(doc, "rebuildMode");
-            if (rebuildMode is "upgrade-v3" or "force-rebuild")
+            if (rebuildMode == "force-rebuild")
             {
-                telemetry = await UpgradeExistingToV3Async(recipeId, rebuildMode, operation, ct);
+                telemetry = await RebuildExistingToV3Async(recipeId, operation, ct);
             }
             else
             {
@@ -68,7 +68,8 @@ public sealed class SynthesizeRecipeProcessor(
             requestedName = (await RecipeAgentSupport.ReadInfoOrDefaultAsync(recipeStore, recipeRepository, recipeId, ct))?.Name;
         }
 
-        logger.LogInformation("Synthesizing recipe {RecipeId} from description: {Description}", recipeId, description);
+        logger.LogInformation("Synthesizing recipe {RecipeId}", recipeId);
+        logger.LogDebug("Synthesizing recipe {RecipeId} from description: {Description}", recipeId, description);
 
         var instructions = promptRepository.GetPrompt(PromptType.RecipeSynthesis);
         var translationInstruction = RecipeAgentSupport.GetTranslationInstruction(configuration);
@@ -210,19 +211,14 @@ public sealed class SynthesizeRecipeProcessor(
         return twoPass.Telemetry;
     }
 
-    private async Task<TwoPassTelemetryReceipt?> UpgradeExistingToV3Async(
+    private async Task<TwoPassTelemetryReceipt?> RebuildExistingToV3Async(
         Guid recipeId,
-        string rebuildMode,
         Guid? operationId,
         CancellationToken ct)
     {
         var existing = db is not null
             ? await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct)
             : null;
-        if (rebuildMode == "upgrade-v3" && existing is { ContentSchemaVersion: >= 3, StructuredContent: not null })
-        {
-            return null;
-        }
 
         var info = await RecipeAgentSupport.ReadInfoOrDefaultAsync(recipeStore, recipeRepository, recipeId, ct);
         var isSynthesized = existing?.IsSynthesized ?? info?.IsSynthesized ?? false;
@@ -270,35 +266,8 @@ public sealed class SynthesizeRecipeProcessor(
         var operation = operationId ?? Guid.NewGuid();
         var effectiveClock = clock ?? new SystemClock();
 
-        StructuredRecipeContent finalContent;
-        string? finalEvidence;
-        if (rebuildMode == "upgrade-v3" && existing is { StructuredContent: not null })
-        {
-            var observed = StructuredRecipeContentStore.Observe(existing);
-            var current = StructuredRecipeContentStore.Read(existing)
-                ?? throw new InvalidDataException("Upgrade requires existing structured content.");
-            var hasHumanEdits = db is not null && await db.StructuredRecipeOperations.AsNoTracking()
-                .AnyAsync(x => x.RecipeId == recipeId && x.OriginalRequest != null && x.OriginalRequest.Contains("\"kind\":\"edit\""), ct);
-            var prepared = StructuredRecipeContentStore.PrepareContentRepair(
-                observed, normalizedJson, ["ingredients", "steps"], hasHumanEdits ? null : current, Guid.NewGuid().ToString("N"));
-            if (authority is not null)
-            {
-                var mapped = FoodMappingQualification.PrepareCapturedPhotoRepair(
-                    prepared, authority, operation, current, existing.FoodMappingEvidence, existing.SourceUrl);
-                finalContent = mapped.Export.Content;
-                finalEvidence = mapped.Evidence;
-            }
-            else
-            {
-                finalContent = prepared.Content;
-                finalEvidence = existing.FoodMappingEvidence;
-            }
-        }
-        else
-        {
-            (finalContent, finalEvidence) = StructuredRecipeContentStore.FromSchemaOrg(
-                recipeId, normalizedJson, existing?.SourceUrl ?? info?.SourceUrl, authority: authority, operationId: operation, origin: "source");
-        }
+        var (finalContent, finalEvidence) = StructuredRecipeContentStore.FromSchemaOrg(
+            recipeId, normalizedJson, existing?.SourceUrl ?? info?.SourceUrl, authority: authority, operationId: operation, origin: "source");
 
         var recipeName = existing?.Name ?? twoPass.Document.Name;
         var recipeDescription = existing?.Description ?? info?.Description ?? twoPass.Document.Description;
@@ -386,7 +355,8 @@ public sealed class SynthesizeRecipeProcessor(
         }
         catch (JsonException ex)
         {
-            logger.LogError(ex, "Failed to deserialize synthesis response for {RecipeId}. JSON (first 500): {Sample}",
+            logger.LogError(ex, "Failed to deserialize synthesis response for {RecipeId}", recipeId);
+            logger.LogDebug("Synthesis response JSON sample for {RecipeId} (first 500): {Sample}",
                 recipeId, sanitized.Length > 500 ? sanitized[..500] : sanitized);
             return null;
         }

@@ -24,7 +24,7 @@ public partial class OnlineRecoveryPostgresTests
             Id = Guid.NewGuid(),
             Name = "Exact original",
             Servings = null,
-            RawMetadata = """{"recipeIngredient":["⅓ cup flour"],"supply":[{"name":"flour","unitText":"cup","quantity":0.33}]}"""
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Exact original","inLanguage":"en","recipeIngredient":["⅓ cup flour"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-flour","name":"flour","requiredQuantity":{"@type":"QuantitativeValue","value":1,"unitText":"cup","additionalProperty":[{"@type":"PropertyValue","name":"numerator","value":1},{"@type":"PropertyValue","name":"denominator","value":3}]}}],"tool":[],"recipeInstructions":[]}"""
         };
         var (initialContent, _) = StructuredRecipeContentStore.FromSchemaOrg(
             recipe.Id, recipe.RawMetadata, recipe.SourceUrl, authority: null, origin: "unknown",
@@ -63,7 +63,7 @@ public partial class OnlineRecoveryPostgresTests
         var recipeId = Guid.NewGuid();
         var (content, _) = StructuredRecipeContentStore.FromSchemaOrg(
             recipeId,
-            """{"recipeIngredient":["200 g pasta"],"supply":[{"name":"pasta","unitText":"g","quantity":200}]}""",
+            """{"@context":"https://schema.org/","@type":"Recipe","name":"Structured Pasta","inLanguage":"en","recipeIngredient":["200 g pasta"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-pasta","name":"pasta","requiredQuantity":{"@type":"QuantitativeValue","value":200,"unitText":"g"}}],"tool":[],"recipeInstructions":[]}""",
             sourceUrl: null,
             authority: null,
             origin: "unknown",

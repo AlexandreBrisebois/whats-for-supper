@@ -446,12 +446,10 @@ public sealed class HeroImageBatchTests : IAsyncLifetime
 
     private static WorkflowRepository BundledWorkflows()
     {
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!Directory.Exists(Path.Combine(root.FullName, "src", "RecipeApi", "Workflows")))
-            root = root.Parent ?? throw new DirectoryNotFoundException("The bundled workflows were not found above the test output.");
+        var workflowsRoot = Path.Combine(AppContext.BaseDirectory, "Workflows");
         var storage = new InMemoryStorageProvider();
         foreach (var name in new[] { "recipe-import.yaml", "recipe-hero-regeneration.yaml", "recipe-rebuild.yaml" })
-            storage.SaveAsync("workflows", name, File.ReadAllText(Path.Combine(root.FullName, "src", "RecipeApi", "Workflows", name))).GetAwaiter().GetResult();
+            storage.SaveAsync("workflows", name, File.ReadAllText(Path.Combine(workflowsRoot, name))).GetAwaiter().GetResult();
         return new(storage);
     }
 

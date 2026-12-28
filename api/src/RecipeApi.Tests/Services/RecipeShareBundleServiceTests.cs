@@ -124,10 +124,29 @@ public sealed class RecipeShareBundleServiceTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Grandma Soup",
-              "sourceName": "Family Cookbook",
+              "publisher": { "@type": "Organization", "name": "Family Cookbook" },
               "recipeIngredient": ["1 cup broth"],
-              "recipeInstructions": ["Simmer gently."]
+              "supply": [{ "@type": "HowToSupply", "identifier": "supply-01-broth", "name": "broth" }],
+              "tool": [],
+              "recipeInstructions": [
+                {
+                  "@type": "HowToSection",
+                  "identifier": "section-01",
+                  "position": 1,
+                  "name": "Instructions",
+                  "itemListElement": [
+                    {
+                      "@type": "HowToStep",
+                      "identifier": "step-01-01",
+                      "position": 1,
+                      "text": "Simmer gently.",
+                      "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Simmer gently." }]
+                    }
+                  ]
+                }
+              ]
             }
             """;
         var (content, _) = StructuredRecipeContentStore.FromSchemaOrg(

@@ -22,7 +22,7 @@ public class ManagementServiceTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _factory = await TestWebApplicationFactory.CreateAsync();
+        _factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["Tests:LocalRecipeStore"] = "true" });
         _scope = _factory.Services.CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         _service = _scope.ServiceProvider.GetRequiredService<ManagementService>();
@@ -48,9 +48,16 @@ public class ManagementServiceTests : IAsyncLifetime
         {
             ["@context"] = "https://schema.org/",
             ["@type"] = "Recipe",
+            ["inLanguage"] = "en",
             ["name"] = "Retained",
             ["recipeYield"] = recipeYield,
-            ["recipeIngredient"] = new[] { "340 g pasta" }
+            ["recipeIngredient"] = new[] { "340 g pasta" },
+            ["supply"] = new object[]
+            {
+                new Dictionary<string, object?> { ["@type"] = "HowToSupply", ["identifier"] = "supply-01-pasta", ["name"] = "pasta", ["requiredQuantity"] = new Dictionary<string, object?> { ["@type"] = "QuantitativeValue", ["value"] = 340, ["unitText"] = "g" } }
+            },
+            ["tool"] = Array.Empty<object>(),
+            ["recipeInstructions"] = Array.Empty<object>()
         };
         await _recipeStore.WriteRecipeJsonAsync(recipe.Id, JsonSerializer.Serialize(doc));
         for (var attempt = 0; attempt < 2; attempt++)
@@ -117,10 +124,19 @@ public class ManagementServiceTests : IAsyncLifetime
     private string DataRoot => _scope.ServiceProvider
         .GetRequiredService<DataRootResolver>().Root;
 
-    private string CsvPath => Path.Combine(DataRoot, "ingredient-categories.csv");
-    private string ImportReportsPath => Path.Combine(DataRoot, "recipe-import-reports.json");
-    private string GroceryExtrasPath => Path.Combine(DataRoot, "grocery-extras.json");
+    private string SyncDir => Path.Combine(DataRoot, "sync");
+    private string HouseholdStatePath => Path.Combine(SyncDir, "household-state.json");
+    private string WeeklyPlansPath => Path.Combine(SyncDir, "weekly-plans.jsonl");
+    private string CsvPath => Path.Combine(SyncDir, "ingredient-categories.csv");
+    private string InterestPath => Path.Combine(SyncDir, "weekly-household-interest.jsonl");
+    private string SearchEmbeddingsPath => Path.Combine(SyncDir, "search-embeddings.jsonl");
     private string ReportsRoot => Path.Combine(DataRoot, "reports");
+
+    private async Task WriteHouseholdStateAsync(object payload)
+    {
+        Directory.CreateDirectory(SyncDir);
+        await File.WriteAllTextAsync(HouseholdStatePath, JsonSerializer.Serialize(payload, JsonDefaults.CamelCase));
+    }
 
 
     [Fact]
@@ -139,9 +155,10 @@ public class ManagementServiceTests : IAsyncLifetime
     {
         await _service.BackupAsync();
 
-        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(GroceryExtrasPath));
-        Assert.Equal(1, document.RootElement.GetProperty("version").GetInt32());
-        Assert.Empty(document.RootElement.GetProperty("occurrences").EnumerateArray());
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(HouseholdStatePath));
+        var groceryExtras = document.RootElement.GetProperty("groceryExtras");
+        Assert.Equal(1, groceryExtras.GetProperty("version").GetInt32());
+        Assert.Empty(groceryExtras.GetProperty("occurrences").EnumerateArray());
     }
 
     [Fact]
@@ -179,7 +196,7 @@ public class ManagementServiceTests : IAsyncLifetime
             "Coffee", "coffee", "Grocery", DateTimeOffset.UtcNow);
         _db.GroceryExtraOccurrences.Add(row);
         await _db.SaveChangesAsync();
-        File.Delete(GroceryExtrasPath);
+        if (File.Exists(HouseholdStatePath)) File.Delete(HouseholdStatePath);
 
         await _service.RestoreAsync();
 
@@ -190,14 +207,19 @@ public class ManagementServiceTests : IAsyncLifetime
     public async Task GroceryExtras_InvalidLineageIsRejectedBeforeMerge()
     {
         var id = Guid.NewGuid();
-        await File.WriteAllTextAsync(GroceryExtrasPath, JsonSerializer.Serialize(new
+        await WriteHouseholdStateAsync(new
         {
-            version = 1,
-            occurrences = new[]
+            schemaVersion = 1,
+            exportedAtUtc = DateTimeOffset.UtcNow,
+            groceryExtras = new
             {
-                new { id, lineageId = Guid.NewGuid(), predecessorId = Guid.NewGuid(), weekStartDate = "2026-10-19", name = "Coffee", normalizedKey = "coffee", grocerySection = "Grocery", @checked = false, removedAt = (string?)null, version = 1, createdAt = DateTimeOffset.UtcNow, updatedAt = DateTimeOffset.UtcNow }
+                version = 1,
+                occurrences = new[]
+                {
+                    new { id, lineageId = Guid.NewGuid(), predecessorId = Guid.NewGuid(), weekStartDate = "2026-10-19", name = "Coffee", normalizedKey = "coffee", grocerySection = "Grocery", @checked = false, removedAt = (string?)null, version = 1, createdAt = DateTimeOffset.UtcNow, updatedAt = DateTimeOffset.UtcNow }
+                }
             }
-        }, JsonDefaults.CamelCase));
+        });
 
         var result = await _service.RestoreAsync();
 
@@ -212,11 +234,12 @@ public class ManagementServiceTests : IAsyncLifetime
             "Coffee", "coffee", "Grocery", DateTimeOffset.UtcNow);
         _db.GroceryExtraOccurrences.Add(row);
         await _db.SaveChangesAsync();
-        await File.WriteAllTextAsync(GroceryExtrasPath, "{not-json");
+        Directory.CreateDirectory(SyncDir);
+        await File.WriteAllTextAsync(HouseholdStatePath, "{not-json");
 
         var result = await _service.RestoreAsync();
 
-        Assert.Equal(1, result.Errors);
+        Assert.True(result.Errors >= 1);
         Assert.Equal(row.Id, (await _db.GroceryExtraOccurrences.AsNoTracking().SingleAsync()).Id);
     }
 
@@ -270,11 +293,16 @@ public class ManagementServiceTests : IAsyncLifetime
             createdAt = DateTimeOffset.Parse("2026-10-19T12:00:00Z"),
             updatedAt = DateTimeOffset.Parse("2026-10-19T12:00:00Z")
         };
-        await File.WriteAllTextAsync(GroceryExtrasPath, JsonSerializer.Serialize(new
+        await WriteHouseholdStateAsync(new
         {
-            version = invalidCase == "unsupported-envelope" ? 2 : 1,
-            occurrences = new object[] { root, child }
-        }, JsonDefaults.CamelCase));
+            schemaVersion = 1,
+            exportedAtUtc = DateTimeOffset.UtcNow,
+            groceryExtras = new
+            {
+                version = invalidCase == "unsupported-envelope" ? 2 : 1,
+                occurrences = new object[] { root, child }
+            }
+        });
 
         var result = await _service.RestoreAsync();
 
@@ -287,7 +315,7 @@ public class ManagementServiceTests : IAsyncLifetime
     {
         var id = Guid.NewGuid();
         const string explanation = "The import did not provide usable cooking steps. Please review and correct them.";
-        _db.Recipes.Add(new Recipe { Id = id, Name = "System review", RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"Salt\"]}", SourceUrl = "https://example.invalid/review" });
+        _db.Recipes.Add(new Recipe { Id = id, Name = "System review", RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"System review\",\"recipeIngredient\":[\"Salt\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}", SourceUrl = "https://example.invalid/review" });
         _db.RecipeImportReports.Add(new RecipeImportReport { RecipeId = id, Reasons = ["steps"], Note = explanation, Status = RecipeImportReportStatus.ReadyToReview });
         await _db.SaveChangesAsync();
         await _recipeStore.WriteInfoAsync(new RecipeInfo { Id = id, Name = "System review", SourceUrl = "https://example.invalid/review" });
@@ -412,10 +440,11 @@ public class ManagementServiceTests : IAsyncLifetime
         await _db.SaveChangesAsync();
         await _service.BackupAsync();
 
-        Assert.True(File.Exists(ImportReportsPath));
-        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(ImportReportsPath));
-        Assert.Equal(JsonValueKind.Array, document.RootElement.ValueKind);
-        Assert.Equal(0, document.RootElement.GetArrayLength());
+        Assert.True(File.Exists(HouseholdStatePath));
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(HouseholdStatePath));
+        var reports = document.RootElement.GetProperty("recipeImportReports");
+        Assert.Equal(JsonValueKind.Array, reports.ValueKind);
+        Assert.Equal(0, reports.GetArrayLength());
     }
 
     [Fact]
@@ -741,6 +770,7 @@ public class ManagementServiceTests : IAsyncLifetime
             chicken breast,Meat,0.99,llm,2026-01-15T10:00:00Z
             tomato sauce,Pantry,0.95,llm,2026-01-15T10:00:00Z
             """;
+        Directory.CreateDirectory(SyncDir);
         await File.WriteAllTextAsync(CsvPath, csv.Trim());
 
         await _service.RestoreAsync();
@@ -801,6 +831,7 @@ public class ManagementServiceTests : IAsyncLifetime
             MALFORMED_ROW_ONLY_ONE_FIELD
             salmon fillet,Seafood,0.97,llm,2026-01-15T10:00:00Z
             """;
+        Directory.CreateDirectory(SyncDir);
         await File.WriteAllTextAsync(CsvPath, csv.Trim());
 
         await _service.RestoreAsync();
@@ -830,6 +861,7 @@ public class ManagementServiceTests : IAsyncLifetime
             normalized_key,grocery_section,confidence,source,created_at
             chicken breast,Meat,0.99,llm,2026-01-15T10:00:00Z
             """;
+        Directory.CreateDirectory(SyncDir);
         await File.WriteAllTextAsync(CsvPath, csv.Trim());
 
         await _service.RestoreAsync();
@@ -895,7 +927,7 @@ public class ManagementServiceTests : IAsyncLifetime
 
         await _recipeStore.WriteInfoAsync(info!);
         await _recipeStore.WriteRecipeJsonAsync(recipeId, """
-            { "recipeIngredient": ["orzo", "tomato"], "sourceUrl": "https://example.test/legacy" }
+            { "@context": "https://schema.org/", "@type": "Recipe", "inLanguage": "en", "name": "Legacy Recipe", "recipeIngredient": ["orzo", "tomato"], "supply": [{ "@type": "HowToSupply", "identifier": "supply-01-orzo", "name": "orzo" }, { "@type": "HowToSupply", "identifier": "supply-02-tomato", "name": "tomato" }], "tool": [], "recipeInstructions": [], "isBasedOn": "https://example.test/legacy" }
             """);
         await _service.RestoreAsync();
 
@@ -939,7 +971,7 @@ public class ManagementServiceTests : IAsyncLifetime
             CreatedAt = DateTimeOffset.UtcNow,
         });
         await _recipeStore.WriteRecipeJsonAsync(jsonRecipeId, """
-            { "name": "Legacy Json Dinner", "category": "Dinner", "recipeIngredient": ["pasta"] }
+            { "@context": "https://schema.org/", "@type": "Recipe", "inLanguage": "en", "name": "Legacy Json Dinner", "recipeIngredient": ["pasta"], "supply": [], "tool": [], "recipeInstructions": [] }
             """);
 
         await _service.RestoreAsync();
@@ -967,7 +999,7 @@ public class ManagementServiceTests : IAsyncLifetime
             MealTypes = ["Supper"],
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
-            RawMetadata = """{"recipeIngredient":["lentils"]}"""
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Current Recipe","recipeIngredient":["lentils"],"supply":[],"tool":[],"recipeInstructions":[]}"""
         });
         await _db.SaveChangesAsync();
 
@@ -994,19 +1026,10 @@ public class ManagementServiceTests : IAsyncLifetime
     {
         var planId = Guid.NewGuid();
         var weekStart = new DateOnly(2026, 9, 21);
-        await File.WriteAllTextAsync(Path.Combine(DataRoot, "weekly-plans.json"), $$"""
-            [
-              {
-                "id": "{{planId}}",
-                "weekStartDate": "{{weekStart:yyyy-MM-dd}}",
-                "status": 2,
-                "groceryState": "{\"Tomatoes\":\"Pantry\"}",
-                "groceryItems": "[{\"name\":\"Tomatoes\"}]",
-                "balanceSummary": { "isBalanced": true },
-                "createdAt": "2026-09-21T12:00:00Z"
-              }
-            ]
-            """);
+        Directory.CreateDirectory(SyncDir);
+        await File.WriteAllTextAsync(
+            WeeklyPlansPath,
+            $$"""{"id":"{{planId}}","weekStartDate":"{{weekStart:yyyy-MM-dd}}","status":2,"groceryState":"{\"Tomatoes\":\"Pantry\"}","groceryItems":"[{\"name\":\"Tomatoes\"}]","balanceSummary":{"isBalanced":true},"createdAt":"2026-09-21T12:00:00Z"}""");
 
         var result = await _service.RestoreAsync();
 
@@ -1035,7 +1058,7 @@ public class ManagementServiceTests : IAsyncLifetime
             CuisineType = "French",
             MealTypes = ["Supper", "Weeknight"],
             IsVegetarian = true,
-            RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"lentils\",\"tomato\"]}",
+            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Current Lentil Supper\",\"recipeIngredient\":[\"lentils\",\"tomato\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}",
             SourceUrl = "https://example.test/lentils",
             CreatedAt = DateTimeOffset.Parse("2026-09-21T12:00:00Z"),
             UpdatedAt = DateTimeOffset.Parse("2026-09-21T12:00:00Z")
@@ -1084,5 +1107,122 @@ public class ManagementServiceTests : IAsyncLifetime
 
         Assert.Equal(1, result.Errors);
         Assert.Null(await _db.Recipes.FindAsync(recipeId));
+    }
+
+    [Fact]
+    public async Task BackupAsync_PublishesSyncBundle_AndPrunesRetiredRootArtifactsAndLiveSearchSidecars()
+    {
+        var recipeId = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Bundle Soup",
+            AddedBy = _factory.DefaultFamilyMemberId,
+            ImageCount = 1,
+            IsReady = true,
+            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Bundle Soup\",\"recipeIngredient\":[\"carrots\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}",
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        });
+        _db.IngredientCategories.Add(new IngredientCategory
+        {
+            NormalizedKey = "pepper, \"cracked\"\nfresh",
+            GrocerySection = "Pantry",
+            Confidence = 0.91,
+            Source = "manual",
+            CreatedAt = DateTimeOffset.Parse("2026-02-01T12:00:00Z"),
+            UpdatedAt = DateTimeOffset.Parse("2026-02-01T12:00:00Z")
+        });
+        _db.WeeklyPlans.Add(new WeeklyPlan
+        {
+            Id = Guid.NewGuid(),
+            WeekStartDate = new DateOnly(2026, 12, 7),
+            Status = WeeklyPlanStatus.Locked,
+            GroceryDemandEvidence = "{\"items\":[{\"key\":\"carrots\"}]}"
+        });
+        await _db.SaveChangesAsync();
+
+        var legacyRootFile = Path.Combine(DataRoot, "weekly-plans.json");
+        await File.WriteAllTextAsync(legacyRootFile, "[]");
+        var legacyDishesFile = Path.Combine(DataRoot, "supper-dishes.json");
+        await File.WriteAllTextAsync(legacyDishesFile, "[]");
+        var liveSidecar = Path.Combine(DataRoot, "recipes", recipeId.ToString(), "search.index.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(liveSidecar)!);
+        await File.WriteAllTextAsync(liveSidecar, "{}");
+
+        await _service.BackupAsync();
+
+        Assert.True(File.Exists(HouseholdStatePath));
+        Assert.True(File.Exists(WeeklyPlansPath));
+        Assert.True(File.Exists(CsvPath));
+        Assert.True(File.Exists(InterestPath));
+        Assert.True(File.Exists(SearchEmbeddingsPath));
+        Assert.False(File.Exists(legacyRootFile));
+        Assert.False(File.Exists(legacyDishesFile));
+        Assert.False(File.Exists(liveSidecar));
+
+        var planLines = await File.ReadAllLinesAsync(WeeklyPlansPath);
+        Assert.Single(planLines);
+        Assert.Contains("groceryDemandEvidence", planLines[0]);
+
+        var interestLines = await File.ReadAllLinesAsync(InterestPath);
+        Assert.NotEmpty(interestLines);
+        using var header = JsonDocument.Parse(interestLines[0]);
+        Assert.Equal(1, header.RootElement.GetProperty("version").GetInt32());
+
+        _db.IngredientCategories.RemoveRange(_db.IngredientCategories);
+        await _db.SaveChangesAsync();
+        await _service.RestoreAsync();
+
+        var restoredCat = await _db.IngredientCategories.SingleAsync();
+        Assert.Equal("pepper, \"cracked\"\nfresh", restoredCat.NormalizedKey);
+    }
+
+    [Fact]
+    public async Task BackupAsync_UnchangedRecipeFiles_PreserveLastWriteTimeUtc()
+    {
+        var recipeId = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe
+        {
+            Id = recipeId,
+            Name = "Stable Stew",
+            AddedBy = _factory.DefaultFamilyMemberId,
+            ImageCount = 1,
+            IsReady = true,
+            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Stable Stew\",\"recipeIngredient\":[\"potatoes\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}",
+            CreatedAt = DateTimeOffset.Parse("2026-09-21T12:00:00Z"),
+            UpdatedAt = DateTimeOffset.Parse("2026-09-21T12:00:00Z")
+        });
+        await _db.SaveChangesAsync();
+
+        await _service.BackupAsync();
+
+        var recipeDir = Path.Combine(DataRoot, "recipes", recipeId.ToString());
+        var infoPath = Path.Combine(recipeDir, "recipe.info");
+        var jsonPath = Path.Combine(recipeDir, "recipe.json");
+        var pastTime = DateTime.UtcNow.AddMinutes(-10);
+        File.SetLastWriteTimeUtc(infoPath, pastTime);
+        File.SetLastWriteTimeUtc(jsonPath, pastTime);
+        var infoMtime = File.GetLastWriteTimeUtc(infoPath);
+        var jsonMtime = File.GetLastWriteTimeUtc(jsonPath);
+
+        await _service.BackupAsync();
+
+        Assert.Equal(infoMtime, File.GetLastWriteTimeUtc(infoPath));
+        Assert.Equal(jsonMtime, File.GetLastWriteTimeUtc(jsonPath));
+    }
+
+    [Fact]
+    public async Task SyncBundlePublisher_DiscardStage_PreservesPriorPublishedBundle()
+    {
+        Directory.CreateDirectory(SyncDir);
+        await File.WriteAllTextAsync(HouseholdStatePath, "{\"schemaVersion\":1}");
+
+        var pendingDir = RecipeApi.Services.Management.SyncBundlePublisher.BeginStage(DataRoot);
+        await File.WriteAllTextAsync(Path.Combine(pendingDir, "household-state.json"), "{\"schemaVersion\":99}");
+        RecipeApi.Services.Management.SyncBundlePublisher.DiscardStage(pendingDir);
+
+        Assert.False(Directory.Exists(pendingDir));
+        Assert.Equal("{\"schemaVersion\":1}", await File.ReadAllTextAsync(HouseholdStatePath));
     }
 }

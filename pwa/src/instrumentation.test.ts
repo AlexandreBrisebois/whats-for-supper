@@ -15,24 +15,56 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
-it('has no application startup or error-reporting hook under legacy enabled configuration', async () => {
+it('emits structured single-line JSON from onRequestError without OTel hooks or browser instrumentation', async () => {
   vi.stubEnv('NEXT_RUNTIME', 'nodejs');
   vi.stubEnv('WFS_TELEMETRY_ENABLED', 'true');
   vi.stubEnv('SENTRAME_OTLP_BASE', 'http://127.0.0.1:4318');
   vi.stubEnv('SENTRAME_BROWSER_TOKEN', 'synthetic-browser');
   vi.stubEnv('SENTRAME_SERVER_TOKEN', 'synthetic-server');
-  for (const load of Object.values(serverEntries)) {
-    const hooks = (await load()) as {
-      register?: () => Promise<void>;
-      onRequestError?: (...args: unknown[]) => Promise<void>;
-    };
-    await hooks.register?.();
-    await hooks.onRequestError?.(new Error('synthetic failure'), {}, { routeType: 'render' });
-  }
-  for (const load of Object.values(browserEntries)) await load();
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  expect(Object.keys(serverEntries)).toEqual(['./instrumentation.ts']);
+  expect(Object.keys(browserEntries)).toEqual([]);
+
+  const load = serverEntries['./instrumentation.ts'];
+  if (!load) throw new Error('missing ./instrumentation.ts');
+  const hooks = (await load()) as {
+    register?: () => Promise<void>;
+    onRequestError?: (...args: unknown[]) => Promise<void> | void;
+  };
+  expect(hooks.register).toBeUndefined();
+  expect(typeof hooks.onRequestError).toBe('function');
+
+  const error = Object.assign(new Error('synthetic failure'), { digest: 'DIGEST_123' });
+  await hooks.onRequestError?.(
+    error,
+    { path: '/recipes/123', method: 'GET', headers: {} },
+    {
+      routerKind: 'App Router',
+      routePath: '/recipes/[id]',
+      routeType: 'render',
+      revalidateReason: undefined,
+    }
+  );
+
+  for (const loadBrowser of Object.values(browserEntries)) await loadBrowser();
+
   expect(retired.initialize).not.toHaveBeenCalled();
   expect(retired.report).not.toHaveBeenCalled();
   expect(retired.listen).not.toHaveBeenCalled();
-  expect(Object.keys(serverEntries)).toEqual([]);
-  expect(Object.keys(browserEntries)).toEqual([]);
+
+  expect(errorSpy).toHaveBeenCalledOnce();
+  const raw = errorSpy.mock.calls[0]?.[0];
+  expect(typeof raw).toBe('string');
+  expect(raw).not.toContain('\n');
+  const parsed = JSON.parse(raw as string) as Record<string, unknown>;
+  expect(parsed).toMatchObject({
+    level: 'error',
+    message: 'synthetic failure',
+    routeType: 'render',
+    path: '/recipes/123',
+    digest: 'DIGEST_123',
+  });
+  expect(typeof parsed.timestamp).toBe('string');
+  errorSpy.mockRestore();
 });

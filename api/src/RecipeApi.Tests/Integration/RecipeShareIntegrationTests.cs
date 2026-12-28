@@ -45,7 +45,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                 Id = recipeId,
                 Name = "Shareable Pasta",
                 Description = "Tomato pasta for weeknights.",
-                RawMetadata = """{"recipeInstructions":["Boil pasta","Finish in sauce"]}""",
+                RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Shareable Pasta","recipeIngredient":[],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"name":"Instructions","itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Boil pasta","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Boil pasta"}]},{"@type":"HowToStep","identifier":"step-01-02","position":2,"text":"Finish in sauce","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-02-01","position":1,"text":"Finish in sauce"}]}]}]}""",
                 SourceUrl = "https://example.com/shareable-pasta",
                 MealTypes = ["Supper"],
                 Servings = 4,
@@ -125,21 +125,32 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                 AddedBy = _factory.DefaultFamilyMemberId,
                 RawMetadata = """
                 {
+                    "@context": "https://schema.org/",
+                    "@type": "Recipe",
+                    "inLanguage": "en",
+                    "name": "High Fidelity Pasta",
+                    "recipeIngredient": [],
+                    "supply": [],
+                    "tool": [],
                     "recipeInstructions": [
                         {
                             "@type": "HowToSection",
+                            "identifier": "section-01",
+                            "position": 1,
                             "name": "The Sauce",
                             "itemListElement": [
-                                { "@type": "HowToStep", "text": "Sauté garlic" },
-                                { "@type": "HowToStep", "text": "Add tomatoes" }
+                                { "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Sauté garlic", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Sauté garlic" }] },
+                                { "@type": "HowToStep", "identifier": "step-01-02", "position": 2, "text": "Add tomatoes", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-02-01", "position": 1, "text": "Add tomatoes" }] }
                             ]
                         },
                         {
                             "@type": "HowToSection",
+                            "identifier": "section-02",
+                            "position": 2,
                             "name": "The Pasta",
                             "itemListElement": [
-                                { "@type": "HowToStep", "text": "Boil water" },
-                                { "@type": "HowToStep", "text": "Cook pasta" }
+                                { "@type": "HowToStep", "identifier": "step-02-01", "position": 1, "text": "Boil water", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-02-01-01", "position": 1, "text": "Boil water" }] },
+                                { "@type": "HowToStep", "identifier": "step-02-02", "position": 2, "text": "Cook pasta", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-02-02-01", "position": 1, "text": "Cook pasta" }] }
                             ]
                         }
                     ]
@@ -188,7 +199,7 @@ public class RecipeShareIntegrationTests : IAsyncLifetime
                 Id = recipeId,
                 Name = "Flat Instruction Recipe",
                 AddedBy = _factory.DefaultFamilyMemberId,
-                RawMetadata = """{"recipeInstructions":["Step 1","Step 2"]}""",
+                RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Flat Instruction Recipe","recipeIngredient":[],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"name":"Instructions","itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Step 1","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Step 1"}]},{"@type":"HowToStep","identifier":"step-01-02","position":2,"text":"Step 2","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-02-01","position":1,"text":"Step 2"}]}]}]}""",
                 IsReady = true,
                 CreatedAt = now,
                 UpdatedAt = now

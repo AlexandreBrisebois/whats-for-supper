@@ -190,4 +190,37 @@ describe('IdentityValidator', () => {
     expect(mocks.getFamilyMembers).not.toHaveBeenCalled();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
+
+  it('emits no console.log during normal validation and redirects', async () => {
+    vi.stubEnv('NEXT_PUBLIC_ENVIRONMENT', 'test');
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    mocks.pathname = '/';
+    const { unmount } = render(
+      <IdentityValidator initialMemberId={alex.id}>
+        <div>Landing</div>
+      </IdentityValidator>
+    );
+    await waitFor(() => {
+      expect(mocks.replace).toHaveBeenCalledWith('/home');
+    });
+    unmount();
+
+    mocks.replace.mockClear();
+    mocks.pathname = '/home';
+    useFamilyStore.setState({ selectedFamilyMemberId: null, hasLoaded: false });
+    mocks.getCurrentFamilyMember.mockResolvedValueOnce(null);
+
+    render(
+      <IdentityValidator initialMemberId={null}>
+        <div>Home</div>
+      </IdentityValidator>
+    );
+    await waitFor(() => {
+      expect(mocks.replace).toHaveBeenCalledWith('/onboarding');
+    });
+
+    expect(logSpy).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
 });

@@ -83,7 +83,7 @@ describe('dated ingredient projection', () => {
       name: 'Pasta',
       servings: 2,
       ingredients: ['200 g pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
     });
     mockGetIngredientProjection.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
@@ -136,7 +136,7 @@ describe('dated ingredient projection', () => {
       id: '550e8400-e29b-41d4-a716-446655440111',
       name: 'Pasta',
       ingredients: ['200 g pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       servings: 2,
       recipeInstructions: ['Add 200 g pasta.'],
@@ -188,7 +188,7 @@ describe('dated ingredient projection', () => {
       id: '550e8400-e29b-41d4-a716-446655440111',
       name: 'Incomplete',
       ingredients: [],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       servings: null,
       recipeInstructions: [],
@@ -223,7 +223,7 @@ describe('dated ingredient projection', () => {
       name: 'Pasta',
       servings: 2,
       ingredients: ['200 g pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       recipeInstructions: ['Add 200 g pasta.'],
       mealTypes: ['Supper'],
@@ -355,7 +355,7 @@ describe('dated ingredient projection', () => {
       name: 'Weeknight Tomato Pasta',
       servings: 2,
       ingredients: ['200 g pasta', '1 can (400 g) tomatoes', 'Salt to taste'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       recipeInstructions: [
         {
@@ -575,7 +575,7 @@ describe('dated ingredient projection', () => {
       servings: 4,
       isReady: true,
       ingredients: ['1 cup flour', '1 cup milk'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       recipeInstructions: [{ text: 'Whisk 1 cup flour with 1 cup milk.' }],
     });
@@ -750,7 +750,7 @@ describe('dated ingredient projection', () => {
       mealTypes: ['Supper', 'Lunch'],
       servings: 4,
       ingredients: ['200 g pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       recipeInstructions: ['Boil 200 g pasta.'],
     };

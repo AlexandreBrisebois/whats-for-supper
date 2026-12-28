@@ -117,7 +117,7 @@ public sealed partial class GroceryCheckConcurrencyPostgresTests(ITestOutputHelp
             Provenance = new("human", "source", [])
         }).ToList();
         return JsonSerializer.Serialize(new StructuredRecipeContent(
-            2, Guid.NewGuid().ToString("N"), "source", basis, mapped, []), CanonicalJson);
+            3, Guid.NewGuid().ToString("N"), "source", basis, mapped, []), CanonicalJson);
     }
 
     private sealed class WeeklyPlanReadBarrier : DbCommandInterceptor

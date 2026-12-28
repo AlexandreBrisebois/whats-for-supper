@@ -2,7 +2,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using RecipeApi.Dto;
-using RecipeApi.Models;
 
 namespace RecipeApi.Services;
 
@@ -46,7 +45,7 @@ public static partial class SchemaOrgRecipeMapper
 
         try
         {
-            if (content.ContentSchemaVersion is not (2 or 3) || string.IsNullOrWhiteSpace(content.ContentRevision)
+            if ((retainedHistory ? content.ContentSchemaVersion is not (2 or 3) : content.ContentSchemaVersion != 3) || string.IsNullOrWhiteSpace(content.ContentRevision)
                 || string.IsNullOrWhiteSpace(content.SourceRevision) || content.Servings is <= 0
                 || content.IngredientLines is null || content.InstructionSections is null) throw Invalid();
 
@@ -141,7 +140,7 @@ public static partial class SchemaOrgRecipeMapper
                 ValidateBindingSpan(binding.GetProperty("span"), step.Text, textRevision!, inert, collectiveGroup, spans, invalid);
 
                 if (binding.GetProperty("role").GetString() is not (
-                        "mention" or "whole" or "absolute" or "fraction" or "remainder" or "fixed" or "perItem"
+                        "mention" or "fraction" or "remainder" or "fixed"
                         or "inline_quantity" or "dual_tier" or "equivalence" or "omitted_amount" or "pantry_dose")
                     || string.IsNullOrWhiteSpace(binding.GetProperty("status").GetString()))
                     throw invalid();
@@ -180,56 +179,9 @@ public static partial class SchemaOrgRecipeMapper
         Guid? operationId = null,
         string origin = "source",
         int? explicitServings = null,
-        IReadOnlyList<string>? overrideIngredientTexts = null)
-    {
-        using (var doc = JsonDocument.Parse(schemaOrgJson))
-        {
-            if (Recipes.SchemaOrgRecipeDocumentReader.IsV3Document(doc.RootElement))
-            {
-                return Recipes.SchemaOrgRecipeDocumentReader.ReadV3(
-                    recipeId, schemaOrgJson, sourceUrl, authority, operationId, origin, explicitServings, overrideIngredientTexts);
-            }
-        }
-
-        var source = new Recipe
-        {
-            Id = recipeId,
-            SourceUrl = sourceUrl,
-            RawMetadata = schemaOrgJson
-        };
-        var sourceRevision = StructuredRecipeContentStore.InspectSourceRevision(source);
-        var servings = explicitServings is > 0 ? explicitServings : RecipeServings.FromMetadata(schemaOrgJson);
-
-        var (ingredientTexts, supplyNames) = ReadIngredientsAndSupplyNames(schemaOrgJson, overrideIngredientTexts);
-        var protectedFields = origin == "source" ? Array.Empty<string>() : StructuredRecipeContentStore.ProtectedFacts;
-        var sourceRef = origin == "source" ? sourceRevision : null;
-
-        var lines = new List<RecipeIngredientLineDto>(ingredientTexts.Count);
-        for (var i = 0; i < ingredientTexts.Count; i++)
-        {
-            var rawText = ingredientTexts[i];
-            if (string.IsNullOrWhiteSpace(rawText)) continue;
-            var supplyName = i < supplyNames.Count ? supplyNames[i] : null;
-            lines.Add(ParseTolerantIngredientLine(rawText, sourceRef, origin, protectedFields, supplyName, Guid.NewGuid));
-        }
-
-        var sections = StructuredRecipeContentStore.ConvertInstructions(schemaOrgJson, Guid.NewGuid, Guid.NewGuid, StructuredRecipeContentStore.NewRevision);
-        var content = new StructuredRecipeContent(2, StructuredRecipeContentStore.NewRevision(), sourceRevision, servings, lines.ToArray(), sections);
-
-        string? evidence = null;
-        if (authority is not null)
-        {
-            var prepared = FoodMappingQualification.Prepare(
-                new StructuredRecipeExport(recipeId, content, schemaOrgJson),
-                authority,
-                operationId ?? Guid.NewGuid());
-            content = prepared.Export.Content;
-            evidence = prepared.Evidence;
-        }
-
-        ValidateContent(content);
-        return (content, evidence);
-    }
+        IReadOnlyList<string>? overrideIngredientTexts = null) =>
+        Recipes.SchemaOrgRecipeDocumentReader.ReadV3(
+            recipeId, schemaOrgJson, sourceUrl, authority, operationId, origin, explicitServings, overrideIngredientTexts);
 
     public static string ToSchemaOrgJson(
         StructuredRecipeContent content,
@@ -312,78 +264,5 @@ public static partial class SchemaOrgRecipeMapper
             "tasse(s)" => new("tasse", null),
             _ => new(rawUnit.Trim(), null)
         };
-    }
-
-    private static (List<string> Ingredients, List<string?> SupplyNames) ReadIngredientsAndSupplyNames(
-        string? rawMetadata,
-        IReadOnlyList<string>? overrideIngredientTexts)
-    {
-        var ingredients = overrideIngredientTexts is not null
-            ? overrideIngredientTexts.ToList()
-            : new List<string>();
-        var supplyNames = new List<string?>();
-
-        using var doc = StructuredRecipeContentStore.Metadata(rawMetadata);
-        if (doc?.RootElement is not { ValueKind: JsonValueKind.Object } root)
-        {
-            for (var i = 0; i < ingredients.Count; i++) supplyNames.Add(null);
-            return (ingredients, supplyNames);
-        }
-
-        if (overrideIngredientTexts is null)
-            ingredients = ReadIngredientTextsFromMetadata(root);
-
-        var supply = root.TryGetProperty("supply", out var supplies) && supplies.ValueKind == JsonValueKind.Array
-            ? supplies
-            : default;
-
-        if (ingredients.Count == 0 && supply.ValueKind == JsonValueKind.Array)
-        {
-            ingredients = supply.EnumerateArray()
-                .Select(x => StructuredRecipeContentStore.Text(x, "name"))
-                .Where(x => !string.IsNullOrWhiteSpace(x))
-                .Select(x => x!)
-                .ToList();
-        }
-
-        supplyNames.AddRange(ResolveSupplyNames(supply, ingredients));
-        return (ingredients, supplyNames);
-    }
-
-    private static List<string> ReadIngredientTextsFromMetadata(JsonElement root)
-    {
-        if ((root.TryGetProperty("recipeIngredient", out var raw) || root.TryGetProperty("ingredients", out raw))
-            && raw.ValueKind == JsonValueKind.Array)
-        {
-            return raw.EnumerateArray()
-                .Where(x => x.ValueKind == JsonValueKind.String)
-                .Select(x => x.GetString() ?? string.Empty)
-                .Where(x => !string.IsNullOrWhiteSpace(x))
-                .ToList();
-        }
-
-        return [];
-    }
-
-    private static List<string?> ResolveSupplyNames(JsonElement supply, List<string> ingredients)
-    {
-        var supplyNames = new List<string?>(ingredients.Count);
-        if (supply.ValueKind != JsonValueKind.Array)
-        {
-            for (var i = 0; i < ingredients.Count; i++) supplyNames.Add(null);
-            return supplyNames;
-        }
-
-        if (supply.GetArrayLength() == ingredients.Count)
-        {
-            foreach (var entry in supply.EnumerateArray())
-                supplyNames.Add(StructuredRecipeContentStore.Text(entry, "name"));
-            return supplyNames;
-        }
-
-        var bindings = StructuredRecipeContentStore.BindSupplies(ingredients, supply);
-        for (var i = 0; i < ingredients.Count; i++)
-            supplyNames.Add(bindings.TryGetValue(i, out var item) ? StructuredRecipeContentStore.Text(item, "name") : null);
-        return supplyNames;
     }
 }

@@ -544,7 +544,7 @@ components:
           type: [integer, 'null']
           minimum: 1
           description: Number of servings made by the stored ingredient quantities; null when unknown.
-        contentSchemaVersion: { type: [integer, 'null'], minimum: 2, maximum: 3, description: 'Null for legacy ownership; GET never initializes saved identities.' }
+        contentSchemaVersion: { type: [integer, 'null'], minimum: 3, maximum: 3, description: 'Schema.org Recipe v3 version; null while capture is unready.' }
         contentRevision: { type: [string, 'null'], description: 'Opaque original-content guard. Clients never order tokens lexically.' }
         ingredientLines:
           type: [array, 'null']
@@ -1972,8 +1972,8 @@ components:
       properties:
         mode:
           type: string
-          enum: [upgrade, rebuild]
-          default: upgrade
+          enum: [rebuild]
+          default: rebuild
         force:
           type: boolean
           default: false
@@ -2013,11 +2013,10 @@ components:
 
     CorpusRebuildStatusResponse:
       type: object
-      required: [total, v3Count, v2Remaining, inProgress, failed, failedRecipeIds]
+      required: [total, v3Count, inProgress, failed, failedRecipeIds]
       properties:
         total: { type: integer }
         v3Count: { type: integer }
-        v2Remaining: { type: integer }
         inProgress: { type: integer }
         failed: { type: integer }
         failedRecipeIds:
@@ -6222,7 +6221,7 @@ paths:
 
   /api/management/recipes/rebuild:
     post:
-      summary: Trigger an in-place v3 corpus upgrade or bare-metal disaster-recovery rebuild
+      summary: Trigger a bare-metal disaster-recovery corpus rebuild
       operationId: rebuildRecipeCorpus
       requestBody:
         required: false
@@ -6252,7 +6251,7 @@ paths:
 
   /api/management/recipes/rebuild/status:
     get:
-      summary: Get live recipe corpus rebuild and v3 upgrade progress
+      summary: Get live recipe corpus rebuild progress
       operationId: getRecipeCorpusRebuildStatus
       responses:
         '200':

@@ -12,7 +12,7 @@ public sealed partial class StructuredRecipeReadTests
     [Fact]
     public void CompatibleInstructions_RenderStructuredStepsWithSchemaOrgKeys()
     {
-        var content = new StructuredRecipeContent(2, "saved-content", "saved-source", null, [],
+        var content = new StructuredRecipeContent(3, "saved-content", "saved-source", null, [],
             [new(Guid.NewGuid(), "Sauce", [new(Guid.NewGuid(), "Current step", "text-revision", [])])]);
         var recipe = new Recipe { StructuredContent = JsonSerializer.Serialize(content), RawMetadata = """{"recipeInstructions":["Stale source step"]}""" };
         var dto = JsonSerializer.SerializeToElement(RecipeMapper.MapToDto(recipe));
@@ -39,7 +39,7 @@ public sealed partial class StructuredRecipeReadTests
             Shopping = new(description, null, null),
             Provenance = new("human", null, ["amount"])
         };
-        var content = new StructuredRecipeContent(2, "saved-content", "saved-source", 3,
+        var content = new StructuredRecipeContent(3, "saved-content", "saved-source", 3,
             [Line("flour", "⅓"), Line("oil", "2–3"), Line("herbs", null), Line("fixed", "1", "fixed")], []);
         var recipe = new Recipe
         {

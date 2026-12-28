@@ -17,10 +17,10 @@ public sealed class CurrentRecipeExportTests
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly Guid RecipeId = Guid.Parse("10000000-0000-0000-0000-000000000001");
 
-    public static StructuredRecipeExport Example() => new(RecipeId, new(2, "revision-opaque", "source-opaque", null,
+    public static StructuredRecipeExport Example() => new(RecipeId, new(3, "revision-opaque", "source-opaque", null,
         [Line("flour", "⅓", "cup"), Line("garlic", "2–3", "cloves"), Line("salt", null, null), Line("salt", "0", "tsp")],
         [new(Guid.NewGuid(), null, [new(Guid.NewGuid(), "Mix 🥣, puis cuire.", "text-opaque", [])])]),
-        """{ "@context": "https://schema.org/", "@type": "Recipe", "recipeYield": "4 portions", "recipeIngredient": ["stale source"], "privateEvidence": "retain exactly" }""");
+        """{ "@context": "https://schema.org/", "@type": "Recipe", "inLanguage": "en", "name": "Example", "recipeYield": "4 portions", "recipeIngredient": ["stale source"], "supply": [], "tool": [], "recipeInstructions": [], "privateEvidence": "retain exactly" }""");
 
     private static RecipeIngredientLineDto Line(string description, string? amount, string? unit) => new()
     {
@@ -76,10 +76,16 @@ public sealed class CurrentRecipeExportTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Herb Pasta",
               "recipeYield": "4 portions",
               "recipeIngredient": ["340 g pasta", "2 tbsp olive oil"],
-              "recipeInstructions": [{ "@type": "HowToSection", "itemListElement": [{ "@type": "HowToStep", "text": "Boil pasta." }] }]
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-pasta", "name": "pasta", "requiredQuantity": { "@type": "QuantitativeValue", "value": 340, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-oil", "name": "olive oil", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2, "unitText": "tbsp" } }
+              ],
+              "tool": [],
+              "recipeInstructions": [{ "@type": "HowToSection", "identifier": "section-01", "position": 1, "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Boil pasta.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Boil pasta." }] }] }]
             }
             """;
 
@@ -274,10 +280,16 @@ public sealed class CurrentRecipeExportTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Pure Schema.org",
               "recipeYield": "4 portions",
               "recipeIngredient": ["500 g beef", "2 carrots"],
-              "recipeInstructions": [{ "@type": "HowToSection", "itemListElement": [{ "@type": "HowToStep", "text": "Simmer gently." }] }]
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-beef", "name": "beef", "requiredQuantity": { "@type": "QuantitativeValue", "value": 500, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-carrots", "name": "carrots", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } }
+              ],
+              "tool": [],
+              "recipeInstructions": [{ "@type": "HowToSection", "identifier": "section-01", "position": 1, "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Simmer gently.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Simmer gently." }] }] }]
             }
             """, default);
 

@@ -15,7 +15,7 @@ public partial class DemoShowcaseLoopPostgresTests
     public async Task PreparedSupper_DemoDeclaredPolicyClearsCapturedAndVisitorPreparationRestoresDefaultAndRecipeBasis()
     {
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Prepared pasta", Servings = 2, RawMetadata = "{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"recipeIngredient\":[\"200 g pasta\"]}", LastCookedDate = DateTimeOffset.Parse("2026-10-13T12:00:00Z") }; db.Recipes.Add(recipe);
+        var recipe = new Recipe { Name = "Prepared pasta", Servings = 2, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Prepared pasta","inLanguage":"en","recipeIngredient":["200 g pasta"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-pasta","name":"pasta"}],"tool":[],"recipeInstructions":[]}""", LastCookedDate = DateTimeOffset.Parse("2026-10-13T12:00:00Z") }; db.Recipes.Add(recipe);
         db.CalendarEvents.Add(PreparedCalendarMergeTests.Entry(recipe.Id)); db.FamilySettings.Add(new FamilySetting { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 4 }) }); await db.SaveChangesAsync();
         var management = scope.ServiceProvider.GetRequiredService<ManagementService>(); await management.CaptureDemoStateAsync(); var baseline = SelectedBaseline(scope);
         using (var disposition = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(baseline, "dispositions.json")))) Assert.Equal("clear", disposition.RootElement.GetProperty("calendar_events").GetString());

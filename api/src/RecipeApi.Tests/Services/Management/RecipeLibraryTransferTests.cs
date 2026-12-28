@@ -75,7 +75,7 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
             RotationSource = "Human",
             CookedSuppressed = true,
             LastCookedDate = new DateTimeOffset(2026, 11, 15, 0, 0, 0, TimeSpan.Zero),
-            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"name\":\"Grandma Chili\",\"recipeIngredient\":[\"1 lb beef\",\"1 can beans\"]}",
+            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Grandma Chili\",\"recipeIngredient\":[\"1 lb beef\",\"1 can beans\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}",
         };
         _db.Recipes.Add(recipe);
         _db.IngredientCategories.Add(new IngredientCategory
@@ -158,7 +158,7 @@ public class RecipeLibraryTransferTests : IAsyncLifetime
             IsReady = true,
             IsDiscoverable = true,
             RotationSource = "AI",
-            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"name\":\"Exported Soup\",\"recipeIngredient\":[\"2 carrots\"]}",
+            RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Exported Soup\",\"recipeIngredient\":[\"2 carrots\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}",
         };
         _db.Recipes.Add(recipe);
         await _db.SaveChangesAsync();

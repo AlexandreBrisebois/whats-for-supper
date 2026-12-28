@@ -128,21 +128,6 @@ X-Hearth-Secret: {{hearthSecret}}
   "force": false
 }
 
-### C6. START + AI — Corpus v3 upgrade (in-place, preserves protected user edits and history)
-# @name corpusUpgrade
-POST {{baseUrl}}/api/management/recipes/rebuild
-Content-Type: application/json
-X-Hearth-Secret: {{hearthSecret}}
-
-{
-  "mode": "upgrade",
-  "force": false,
-  "regenerateHero": false,
-  "includeSynthesized": true,
-  "syncToDisk": true,
-  "batchSize": 15
-}
-
 ### C6b. START + AI — Bare-metal disaster-recovery rebuild from disk
 POST {{baseUrl}}/api/management/recipes/rebuild
 Content-Type: application/json

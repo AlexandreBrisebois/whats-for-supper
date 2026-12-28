@@ -107,7 +107,7 @@ With positive recipe basis B and target T, each proportional exact scalar or ran
 
 ### Requirement: Report incomplete scaling without invented quantities
 
-Authoritative projections SHALL read structured recipe ingredient lines exclusively, keeping missing basis and unreliable amounts truthful without invented quantities or complete partial totals, and failing closed when populated recipes lack structured v2 ingredient content. Recipe detail SHALL retain original text and missing-basis correction without generic review warnings. Intentional unquantified directions remain normal text; reads SHALL NOT call AI.
+Authoritative projections SHALL read Schema.org Recipe v3 (`contentSchemaVersion: 3`) structured ingredient lines exclusively, keeping missing basis and unreliable amounts truthful without invented quantities, and failing closed when populated recipes lack structured v3 content. Recipe detail SHALL retain original text without generic review warnings; reads SHALL NOT call AI.
 
 #### Scenario: Salt to taste is normal recipe content
 
@@ -126,7 +126,7 @@ Authoritative projections SHALL read structured recipe ingredient lines exclusiv
 
 #### Scenario: Populated recipe without structured canonical content fails closed
 
-- **WHEN** a projection or weekly grocery derivation reads an unready empty capture placeholder with no structured or legacy ingredient content, or reads a populated recipe lacking structured v2 content
+- **WHEN** a projection or weekly grocery derivation reads an unready empty capture placeholder with no structured or legacy ingredient content, or reads a populated recipe lacking structured v3 (`contentSchemaVersion: 3`) content
 - **THEN** the empty capture placeholder projects zero lines without error, whereas the populated unstructured recipe fails closed instead of scraping legacy `ingredients` strings, binding `rawMetadata.supply`, or silently returning an empty list
 
 #### Scenario: Remove generic detail review without changing completeness

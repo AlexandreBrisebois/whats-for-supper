@@ -120,7 +120,7 @@ describe('CooksMode', () => {
       name: 'Pasta',
       servings: 2,
       ingredients: ['200 g pasta', 'Salt to taste'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Add 200 g pasta.'],
     });
     const context = {
@@ -183,7 +183,7 @@ describe('CooksMode', () => {
         contentRevision: 'before',
         canReimport: true,
         ingredients: ['200 g pasta'],
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions: ['Add 200 g pasta.'],
         importIssue: { reasons: ['steps'], note: 'Saved feedback', status: 'reported' },
       };
@@ -227,7 +227,7 @@ describe('CooksMode', () => {
         ...recipe,
         contentRevision: 'after',
         ingredients: ['250 g pasta'],
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions: ['Add 250 g pasta.'],
         importIssue: action === 'resolve' ? null : { ...recipe.importIssue, note: 'New feedback' },
       };
@@ -317,7 +317,7 @@ describe('CooksMode', () => {
         contentRevision: 'before',
         canReimport: true,
         ingredients: ['200 g pasta', 'Salt to taste'],
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions: ['Add 200 g pasta.'],
         importIssue: { reasons: ['steps'], note: 'Saved feedback', status: 'reported' },
       };
@@ -326,7 +326,7 @@ describe('CooksMode', () => {
         contentRevision: action === 'same-revision' ? 'before' : 'after',
         ingredients:
           action === 'same-revision' ? recipe.ingredients : ['250 g pasta', 'Salt to taste'],
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions:
           action === 'same-revision' ? recipe.recipeInstructions : ['Add 250 g pasta.'],
         importIssue: action === 'resolve' ? null : { ...recipe.importIssue, note: 'New feedback' },
@@ -420,7 +420,7 @@ describe('CooksMode', () => {
         contentRevision: 'before',
         canReimport: true,
         ingredients: ['200 g pasta'],
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions: ['Add 200 g pasta.'],
       };
       const projected = (revision: string, quantity: number) => ({
@@ -527,7 +527,7 @@ describe('CooksMode', () => {
         contentRevision: 'before',
         canReimport: true,
         ingredients: ['200 g pasta'],
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions: ['Add 200 g pasta.'],
       };
       const projected = (revision: string, quantity: number) => ({
@@ -629,7 +629,7 @@ describe('CooksMode', () => {
       id,
       name: 'Pasta',
       ingredients: ['200 g pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Add 200 g pasta.', 'Serve.'],
     });
     const projected = (count: number, version: string) => ({
@@ -727,7 +727,7 @@ describe('CooksMode', () => {
       imageCount: 3,
       finishedDishIndex: 1,
       ingredients: ['Pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Boil water.', 'Cook pasta.'],
     });
     const onClose = vi.fn();
@@ -780,7 +780,7 @@ describe('CooksMode', () => {
       sourceType: 'photos',
       imageCount: 1,
       finishedDishIndex: -1,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Cook pasta.'],
     });
     render(
@@ -808,7 +808,7 @@ describe('CooksMode', () => {
       sourceType,
       sourceUrl,
       imageCount,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Cook.'],
     });
     render(<CooksMode recipe={{ id: 'recipe-1', name: 'Pasta', image: '' }} onClose={vi.fn()} />);
@@ -823,7 +823,7 @@ describe('CooksMode', () => {
       sourceType: 'url',
       sourceUrl: 'https://example.test/soup',
       imageCount: 0,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: [],
     });
     const { rerender } = render(
@@ -838,7 +838,7 @@ describe('CooksMode', () => {
       sourceUrl: null,
       imageCount: 2,
       finishedDishIndex: -1,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: [],
     });
     rerender(<CooksMode recipe={{ id: 'recipe-2', name: 'Soup', image: '' }} onClose={vi.fn()} />);
@@ -864,7 +864,7 @@ describe('CooksMode', () => {
       sourceType: 'photos',
       imageCount: 1,
       finishedDishIndex: -1,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
       recipeInstructions: [{ name: null, itemListElement: [{ text: 'Cook.' }] }],
       instructionSections: [{ id: 'section', name: null, steps: [{ id: 'step', text: 'Cook.' }] }],
@@ -902,7 +902,7 @@ describe('CooksMode', () => {
       sourceType: 'photos',
       imageCount: 1,
       finishedDishIndex: -1,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: [],
     });
     render(<CooksMode recipe={{ id: 'recipe-1', name: 'Pasta', image: '' }} onClose={vi.fn()} />);
@@ -929,7 +929,7 @@ describe('CooksMode', () => {
       imageCount: 1,
       finishedDishIndex: -1,
       ingredients: ['Pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Cook.'],
     };
     let finish!: (value: unknown) => void;
@@ -965,7 +965,7 @@ describe('CooksMode', () => {
       finish({
         id: 'recipe-1',
         ingredients: ['Returned pasta', 'Returned sauce'],
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions: ['Returned first step', 'Returned second step'],
       })
     );
@@ -984,7 +984,7 @@ describe('CooksMode', () => {
     getRecipeMock.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
       id: 'recipe-1',
       ingredients: [],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Actual instruction'],
     });
     render(<CooksMode recipe={{ id: 'recipe-1', name: 'Pasta', image: '' }} onClose={vi.fn()} />);
@@ -1007,7 +1007,7 @@ describe('CooksMode', () => {
       getRecipeMock.mockResolvedValue({
         id: 'recipe-1',
         canReimport: false,
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         recipeInstructions,
       });
       render(<CooksMode recipe={{ id: 'recipe-1', name: 'Pasta', image: '' }} onClose={vi.fn()} />);
@@ -1025,7 +1025,7 @@ describe('CooksMode', () => {
       id: 'recipe-1',
       canReimport: true,
       ingredients: [],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: [],
     };
     getRecipeMock.mockResolvedValue(recipe);
@@ -1057,7 +1057,7 @@ describe('CooksMode', () => {
     expect(screen.getByTestId('cooks-mode-content-retry')).toBeEnabled();
     getRecipeMock.mockResolvedValueOnce({
       ...recipe,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Recovered instruction'],
     });
     fireEvent.click(screen.getByTestId('cooks-mode-content-retry'));
@@ -1112,7 +1112,7 @@ describe('CooksMode', () => {
       sourceType: 'url',
       sourceUrl: 'https://example.com/pasta',
       ingredients: ['200 g pasta'],
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       recipeInstructions: ['Cook pasta.'],
     });
     render(

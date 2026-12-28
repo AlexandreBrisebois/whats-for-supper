@@ -39,7 +39,7 @@ public partial class DemoShowcaseLoopPostgresTests
         {
             var authority = await services.GetRequiredService<FoodVocabularyStore>().CaptureAuthorityAsync(null);
             var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
-                recipe.Id, """{"recipeIngredient":["salt"]}""", null, authority, Guid.NewGuid(), "unknown");
+                recipe.Id, """{"@context":"https://schema.org/","@type":"Recipe","name":"Legacy boundary","inLanguage":"en","recipeIngredient":["salt"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-salt","name":"salt"}],"tool":[],"recipeInstructions":[]}""", null, authority, Guid.NewGuid(), "unknown");
             recipe.StructuredContent = System.Text.Json.JsonSerializer.Serialize(content, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
             recipe.FoodMappingEvidence = evidence;
             await db.SaveChangesAsync();

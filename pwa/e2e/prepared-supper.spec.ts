@@ -31,19 +31,26 @@ async function fixture(
       url: process.env.BASE_URL || 'http://127.0.0.1:3000',
     },
   ]);
-  await page.goto('/planner');
-  await page.evaluate(async (id) => {
-    await fetch(`/api/recipes/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Pasta for Friday',
-        servings: 2,
-        ingredients: ['200 g pasta'],
-        recipeInstructions: ['Serve.'],
-      }),
+  if (!options.structuredEditor) {
+    await page.route(`**/api/recipes/${recipe}`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          recipe: builders.recipe({
+            id: recipe,
+            name: 'Pasta for Friday',
+            servings: 2,
+            ingredients: ['200 g pasta'],
+            recipeInstructions: ['Serve.'] as any,
+          }),
+          updatedAt: '2026-05-05T12:00:00Z',
+        }),
+      });
     });
-  }, recipe);
+  }
+  await page.goto('/planner');
   await page.evaluate(
     async ({ recipe, reference }) => {
       for (const [dayIndex, recipeId] of [

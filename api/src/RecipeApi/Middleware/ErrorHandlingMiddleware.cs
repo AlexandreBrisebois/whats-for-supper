@@ -1,39 +1,29 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Diagnostics;
 using RecipeApi.Infrastructure;
 
 namespace RecipeApi.Middleware;
 
-public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandlingMiddleware> logger)
+public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public async Task InvokeAsync(HttpContext context)
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        try
+        var sanitizedMethod = HostingPathMasker.SanitizeForLog(httpContext.Request.Method);
+        var maskedPath = HostingPathMasker.Mask(httpContext.Request.Path);
+        if (exception is KeyNotFoundException or ArgumentException or UnauthorizedAccessException)
         {
-            await next(context);
+            logger.LogWarning("Request error for {Method} {Path}: {Message}", sanitizedMethod, maskedPath, exception.Message);
         }
-        catch (Exception ex)
+        else
         {
-            var sanitizedMethod = (context.Request.Method ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
-            var maskedPath = HostingPathMasker.Mask(context.Request.Path);
-            if (ex is KeyNotFoundException or ArgumentException or UnauthorizedAccessException)
-            {
-                logger.LogWarning("Request error for {Method} {Path}: {Message}", sanitizedMethod, maskedPath, ex.Message);
-            }
-            else
-            {
-                logger.LogError(ex, "Unhandled exception for {Method} {Path}", sanitizedMethod, maskedPath);
-            }
-            await HandleExceptionAsync(context, ex);
+            logger.LogError(exception, "Unhandled exception for {Method} {Path}", sanitizedMethod, maskedPath);
         }
-    }
 
-    private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
-    {
-        context.Response.ContentType = "application/json";
-        context.Response.StatusCode = exception switch
+        var statusCode = exception switch
         {
             KeyNotFoundException => (int)HttpStatusCode.NotFound,
             ArgumentException => (int)HttpStatusCode.BadRequest,
@@ -41,14 +31,26 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
             _ => (int)HttpStatusCode.InternalServerError
         };
 
+        var traceId = Activity.Current is { } activity && activity.TraceId != default
+            ? activity.TraceId.ToString()
+            : httpContext.TraceIdentifier;
+        if (!string.IsNullOrEmpty(traceId))
+        {
+            httpContext.Response.Headers["X-Trace-Id"] = traceId;
+        }
+
+        httpContext.Response.ContentType = "application/json";
+        httpContext.Response.StatusCode = statusCode;
+
         var response = new
         {
-            status = context.Response.StatusCode,
-            message = context.Response.StatusCode == (int)HttpStatusCode.InternalServerError
+            status = statusCode,
+            message = statusCode == (int)HttpStatusCode.InternalServerError
                 ? "An unexpected error occurred."
                 : exception.Message
         };
 
-        await context.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));
+        await httpContext.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions), cancellationToken);
+        return true;
     }
 }

@@ -19,25 +19,53 @@ internal sealed class ManagementSupperServingsBackupService(
     IClock clock,
     DeploymentCalendar calendar)
 {
-    private string SupperServingsBackupPath => Path.Combine(dataRoot.Root, "supper-servings.json");
-
-    public async Task ExportSupperServingsAsync(CancellationToken ct)
+    public async Task<SupperServingsBackup> BuildSnapshotAsync(CancellationToken ct)
     {
         var setting = await db.FamilySettings.AsNoTracking().SingleOrDefaultAsync(x => x.Key == SupperServingsService.DefaultKey, ct);
         var usual = setting is null ? null : SupperServingsService.ValidateDefaultSetting(setting.Value);
         Guid? version = setting?.Value.TryGetProperty("version", out var stored) == true ? stored.GetGuid() : null;
         var rows = await db.SupperServings.AsNoTracking().OrderBy(x => x.Date).ToListAsync(ct);
-        var snapshot = new SupperServingsBackup(1, JsonSerializer.SerializeToElement(usual), version, setting?.UpdatedAt, rows);
-        var temporary = SupperServingsBackupPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { await ManagementSharedHelpers.WriteJsonAsync(temporary, snapshot, ct); File.Move(temporary, SupperServingsBackupPath, true); }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        return new SupperServingsBackup(1, JsonSerializer.SerializeToElement(usual), version, setting?.UpdatedAt, rows);
+    }
+
+    public async Task ExportSupperServingsAsync(CancellationToken ct)
+    {
+        var snapshot = await BuildSnapshotAsync(ct);
+        if (SyncBundlePublisher.CurrentStageDirectory is not null)
+        {
+            var stagePath = Path.Combine(SyncBundlePublisher.CurrentStageDirectory, ".supper-servings.stage.json");
+            await ManagementSharedHelpers.WriteJsonAsync(stagePath, snapshot, ct);
+            return;
+        }
+
+        var statePath = SyncBundlePublisher.HouseholdStatePath(dataRoot.Root);
+        if (File.Exists(statePath))
+        {
+            using var doc = await SyncBundlePublisher.TryReadHouseholdStateAsync(dataRoot.Root, ct);
+            if (doc is not null)
+            {
+                var updated = JsonSerializer.Deserialize<HouseholdStateEnvelope>(doc.Root.GetRawText(), JsonDefaults.CamelCase);
+                if (updated is not null)
+                {
+                    await ManagementSharedHelpers.WriteJsonAsync(statePath, updated with { SupperServings = snapshot }, ct);
+                    return;
+                }
+            }
+        }
     }
 
     public async Task<SupperServingsBackup?> ReadSupperServingsAsync(CancellationToken ct)
     {
-        if (!File.Exists(SupperServingsBackupPath)) return null;
-        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(SupperServingsBackupPath, ct));
-        var root = document.RootElement;
+        using var document = await SyncBundlePublisher.TryReadHouseholdStateAsync(dataRoot.Root, ct);
+        if (document is null) return null;
+        if (!document.Root.TryGetProperty("supperServings", out var section) || section.ValueKind == JsonValueKind.Null)
+            return null;
+
+        return ParseSupperServingsElement(section);
+    }
+
+    internal static SupperServingsBackup ParseSupperServingsElement(JsonElement root)
+    {
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("defaultServings", out var usual)
             || (usual.ValueKind != JsonValueKind.Null && (usual.ValueKind != JsonValueKind.Number || !usual.TryGetInt32(out var count) || count < 1)))
             throw new InvalidDataException("Serving artifact requires an explicit valid default or null.");

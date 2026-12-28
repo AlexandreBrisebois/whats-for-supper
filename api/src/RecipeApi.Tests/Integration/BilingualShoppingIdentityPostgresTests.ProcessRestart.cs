@@ -62,7 +62,6 @@ public sealed partial class BilingualShoppingIdentityPostgresTests
                 start.Environment["POSTGRES_CONNECTION_STRING"] = connectionString;
                 start.Environment["DataRoot"] = dataRoot;
                 start.Environment["RecipesRoot"] = recipeRoot;
-                start.Environment["WorkflowsRoot"] = Path.Combine(dataRoot, "workflows");
                 start.Environment["Recovery__BackupRoot"] = backupRoot;
                 start.Environment["Calendar__TimeZone"] = "America/Toronto";
                 start.Environment["HEARTH_SECRET"] = TestWebApplicationFactory.TestSecret;

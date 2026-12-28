@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
@@ -10,6 +12,9 @@ internal sealed class ManagementInterestBackupService(
     IClock clock,
     IScheduleEventPublisher publisher)
 {
+    private const int StreamBufferSize = 16384;
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private sealed record InterestHeader(int Version, Guid Generation);
     private sealed record InterestSnapshot(int Version, Guid Generation, List<WeeklyHouseholdInterest> Rows);
 
     public async Task ExportInterestAsync(string path, CancellationToken ct, bool boundaryHeld = false)
@@ -23,13 +28,30 @@ internal sealed class ManagementInterestBackupService(
             await db.SaveChangesAsync(ct);
             if (transaction is not null) await transaction.CommitAsync(ct);
         }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await ManagementSharedHelpers.WriteJsonAsync(temporary, snapshot, ct);
+            await using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, StreamBufferSize, useAsync: true))
+            await using (var writer = new StreamWriter(stream, Utf8NoBom, StreamBufferSize))
+            {
+                var headerLine = JsonSerializer.Serialize(new InterestHeader(snapshot.Version, snapshot.Generation), ManagementSharedHelpers.CompactCamelCase);
+                await writer.WriteLineAsync(headerLine.AsMemory(), ct);
+                foreach (var row in snapshot.Rows)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var line = JsonSerializer.Serialize(row, ManagementSharedHelpers.CompactCamelCase);
+                    await writer.WriteLineAsync(line.AsMemory(), ct);
+                }
+                await writer.FlushAsync(ct);
+            }
             File.Move(temporary, path, true);
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
     }
 
     public async Task RestoreInterestAsync(string path, bool absentMeansEmpty, CancellationToken ct)
@@ -50,13 +72,34 @@ internal sealed class ManagementInterestBackupService(
     private static async Task<InterestSnapshot?> ReadInterestAsync(string path, bool absentMeansEmpty, CancellationToken ct)
     {
         if (!File.Exists(path)) return absentMeansEmpty ? new(1, Guid.NewGuid(), []) : null;
-        var snapshot = await ManagementSharedHelpers.ReadJsonAsync<InterestSnapshot>(path, ct)
-            ?? throw new InvalidDataException("Aggregate history artifact is empty or invalid.");
-        if (snapshot.Version != 1 || snapshot.Rows is null ||
-            snapshot.Rows.Any(x => x.PositiveCount <= 0 || x.WeekStartDate.DayOfWeek != DayOfWeek.Monday || x.RecipeId == Guid.Empty) ||
-            snapshot.Rows.Select(x => (x.WeekStartDate, x.RecipeId)).Distinct().Count() != snapshot.Rows.Count)
-            throw new InvalidDataException("Unsupported or malformed aggregate history artifact; history was not replaced.");
-        return snapshot;
+
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, StreamBufferSize, useAsync: true);
+        using var reader = new StreamReader(stream, Utf8NoBom, detectEncodingFromByteOrderMarks: true, StreamBufferSize);
+
+        var headerLine = await reader.ReadLineAsync(ct);
+        if (string.IsNullOrWhiteSpace(headerLine))
+            throw new InvalidDataException("Aggregate history artifact is empty or invalid.");
+
+        var header = JsonSerializer.Deserialize<InterestHeader>(headerLine, JsonDefaults.CamelCase)
+            ?? throw new InvalidDataException("Aggregate history artifact header is invalid.");
+        if (header.Version != 1)
+            throw new InvalidDataException("Unsupported aggregate history artifact version; history was not replaced.");
+
+        var rows = new List<WeeklyHouseholdInterest>();
+        var seen = new HashSet<(DateOnly, Guid)>();
+        string? line;
+        while ((line = await reader.ReadLineAsync(ct)) is not null)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var row = JsonSerializer.Deserialize<WeeklyHouseholdInterest>(line, JsonDefaults.CamelCase)
+                ?? throw new InvalidDataException("Aggregate history artifact contains an invalid row.");
+            if (row.PositiveCount <= 0 || row.WeekStartDate.DayOfWeek != DayOfWeek.Monday || row.RecipeId == Guid.Empty
+                || !seen.Add((row.WeekStartDate, row.RecipeId)))
+                throw new InvalidDataException("Unsupported or malformed aggregate history artifact; history was not replaced.");
+            rows.Add(row);
+        }
+
+        return new InterestSnapshot(header.Version, header.Generation, rows);
     }
 
     private async Task ReplaceInterestAsync(InterestSnapshot snapshot, CancellationToken ct)

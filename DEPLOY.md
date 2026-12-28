@@ -140,8 +140,8 @@ For full, verified household snapshots and exact restore (including `Recovery__B
 
 **Operational disk sync (recipe/file merge, not a full restore):**
 
-- `POST /api/management/sync/to-disk` — queues an in-place operational disk sync from the database to `DATA_ROOT`.
-- `POST /api/management/sync/from-disk` — merges supported files from `DATA_ROOT` into the database; it is not an independent disaster-recovery restore and keeps unrelated destination rows.
+- `POST /api/management/sync/to-disk` — queues an in-place operational disk sync that atomically publishes `DATA_ROOT/sync/` (and dirty-checks per-recipe `recipe.info`/`recipe.json`).
+- `POST /api/management/sync/from-disk` — merges supported files from `DATA_ROOT/sync/` and per-recipe metadata into the database; it is not an independent disaster-recovery restore and keeps unrelated destination rows.
 
 See [Recovery exports](docs/operations/recovery-exports.md) for current sync coverage, compatibility requirements, and limitations.
 
@@ -193,7 +193,7 @@ Hydrates recipes and ingredient categories with zero LLM extraction or hero-imag
 
 ### Dreaming maintenance cycle
 
-The API seeds a recurring `dreaming` workflow on startup. Each run prunes completed/failed workflow history older than 7 days, starts the operational `sync-to-disk` workflow, writes a Markdown report under `DATA_ROOT/reports/`, and schedules the next `dreaming` run.
+The API seeds a recurring `dreaming` workflow on startup. Each run prunes completed/failed workflow history older than 7 days, starts the operational `sync-to-disk` workflow, atomically replaces `DATA_ROOT/reports/dreaming-latest.md` (pruning retired `dreaming-YYYY-MM-DD.md` files), and schedules the next `dreaming` run.
 
 | Variable            | Default     | What it does                                  |
 | ------------------- | ----------- | --------------------------------------------- |
@@ -257,7 +257,7 @@ When `EMBEDDING_MODEL_ID` is set and an embedding provider is registered, the se
 
 ### Search index backup and restore
 
-The operational sync-to-disk endpoint (`POST /api/management/sync/to-disk`) writes a `search.index.json` sidecar alongside each recipe directory. On sync-from-disk (`POST /api/management/sync/from-disk`), the sidecar is read and the `recipe_search_documents` row is upserted — no re-embedding call is needed for compatible artifacts.
+The operational sync-to-disk endpoint (`POST /api/management/sync/to-disk`) writes ready search embeddings to `DATA_ROOT/sync/search-embeddings.jsonl` (and prunes retired live `recipes/{id}/search.index.json` sidecars). On sync-from-disk (`POST /api/management/sync/from-disk`), the streamed embedding records are read and compatible `recipe_search_documents` rows are upserted — no re-embedding call is needed for compatible artifacts.
 
 Compatibility check: `schemaVersion` must be `1` AND `embeddingModel` must match the current `EMBEDDING_MODEL_ID`. A mismatch marks the recipe as `index_status = pending` and schedules a background reindex. Lexical search remains available immediately.
 
@@ -291,6 +291,54 @@ Schema changes are applied by the `psqldef` migration sidecar running `migrate.s
 
 ---
 
+## 12. Structured logging and diagnostics
+
+All containers emit single-line JSON to stdout/stderr with bounded Docker `local` rotation (`max-size: "10m"`, `max-file: "3"` per service; no container-local `logs/` files or external telemetry export):
+
+- **API**: `.NET` JSON console logs carrying `TraceId`, `SpanId`, and workflow scopes (`WorkflowInstanceId`, `TaskId`, `ProcessorName`, `RecipeId`). Unhandled HTTP errors return the `X-Trace-Id` response header. Healthy `200` `/api/health` polls are suppressed.
+- **PWA**: Emits single-line JSON via Next.js `onRequestError` on uncaught server request errors; production browser console stays quiet during normal flows.
+- **Traefik**: Engine logs at `WARN` in JSON; access logs emit JSON only for `400-599` responses or requests taking at least `1s`. `Authorization`, `Cookie`, `X-Hearth-Secret`, and `X-Elevated-Pin` are redacted while `traceparent`, `tracestate`, and `X-Trace-Id` are preserved.
+- **PostgreSQL 18**: Emits `jsonlog` to stderr for errors, lock waits (`log_lock_waits=on`), and statements taking at least `250ms` (`log_min_duration_statement=250`).
+
+Common diagnosis commands:
+
+```bash
+# Correlate an API error using the X-Trace-Id response header
+docker compose logs api | grep <traceId>
+
+# Follow a background workflow task across retries and AI calls
+docker compose logs api | grep <recipeId-or-taskId>
+
+# Inspect slow queries or lock waits
+docker compose logs postgres | grep '"error_severity"'
+```
+
+To temporarily inspect raw AI prompts or completions, set `Logging__LogLevel__Microsoft.Extensions.AI=Trace` and `Logging__LogLevel__RecipeApi.Services.Agents=Debug` on the `api` container, recreate it, and remove both overrides once debugging finishes. At default `Information` level, guest/hosting tokens (`/hosting/[redacted]`, `/api/hosting/guest/[redacted]`), user recipe descriptions, raw prompts/completions, and AI failure bodies over 2,048 characters are excluded or truncated.
+
+### Optional lightweight log viewer (Dozzle)
+
+If you want a browser UI for live container logs (~15 MB RAM), run a read-only local `Dozzle` container:
+
+```yaml
+services:
+  dozzle:
+    image: amir20/dozzle:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:8888:8080"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
+```
+
+Keep port `8888` bound to `127.0.0.1` and access it over SSH tunneling or an authenticated admin network rather than exposing the Docker socket UI publicly.
+
+---
+
 ## Environment variable reference
 
 See [`docker/.env.example`](docker/.env.example) and [`release-template/synology/.env.example`](release-template/synology/.env.example) for annotated templates. A Google Gemini API key is required (there is no model-free version). Recreate containers (`docker compose up -d`) after editing runtime `.env` values.
@@ -304,6 +352,6 @@ See [`docker/.env.example`](docker/.env.example) and [`release-template/synology
 | **Exact recovery**                | `Recovery__BackupRoot` (optional absolute path outside `DATA_ROOT` / `RECIPES_ROOT`), `Recovery__WaitSeconds` (`5`, 1–60), `Recovery__MaxFreezeSeconds` (`30`, 1–3600)                                                                                                                                                |
 | **Demo mode**                     | `DEMO_MODE` (`false`), `DEMO_RESTORE_CRON_UTC` (`0 3 * * *`)                                                                                                                                                                                                                                                          |
 | **Workflow tuning**               | `WorkflowThrottle__Default` (`20`), `WorkflowThrottle__BackupDatabase` (`1`), `WorkflowThrottle__RestoreDatabase` (`1`), `WorkflowThrottle__DisasterRecovery` (`1`), `WorkflowRetry__MaxRetries` (`10`), `WorkflowRetry__QuietWindowStartHour` (`1`), `WorkflowRetry__QuietWindowEndHour` (`5`)                       |
-| **Storage & database**            | `DATA_ROOT` (`/data` in containers), `RECIPES_ROOT`, `WORKFLOWS_ROOT`, `POSTGRES_USER` (`recipe_app`), `POSTGRES_DB` (`recipe_app_db`), `POSTGRES_PORT` (`5432`), `POSTGRES_CONNECTION_STRING`, `WFS_POSTGRES_DEBUG_PORT` (`5432`)                                                                                    |
+| **Storage & database**            | `DATA_ROOT` (`/data` in containers), `RECIPES_ROOT`, `WORKFLOWS_ROOT` (defaults to packaged `AppContext.BaseDirectory/Workflows`, no `DATA_ROOT/workflows/` copy), `POSTGRES_USER` (`recipe_app`), `POSTGRES_DB` (`recipe_app_db`), `POSTGRES_PORT` (`5432`), `POSTGRES_CONNECTION_STRING`, `WFS_POSTGRES_DEBUG_PORT` (`5432`)                                                                                                                                      |
 | **PWA**                           | Runtime: `API_INTERNAL_URL` (`http://api:9001`), `HEARTH_SECRET`, `DEMO_MODE`, `WFS_VERSION`. Build-time (`NEXT_PUBLIC_*`, baked into prebuilt Docker images): `NEXT_PUBLIC_API_BASE_URL` (empty behind Traefik), `NEXT_PUBLIC_COOKIE_DOMAIN`, `NEXT_PUBLIC_ENVIRONMENT`, `NEXT_PUBLIC_DEFAULT_LOCALE` (`en` \| `fr`) |
 | **Infrastructure & tunnel**       | `WFS_VERSION`, `COMPOSE_FILE`, `CLOUDFLARE_TUNNEL_TOKEN`, `WFS_PROXY_NETWORK` (`cloudflare-proxy`), `WFS_PROXY_ALIAS`, `WFS_HTTP_PORT` (`9100`), `DOMAIN_NAME` (`pwa.wfs.localhost`), `TRAEFIK_HTTP_PORT`, `TRAEFIK_ADMIN_PORT`, `DOCKER_ENDPOINT`, `WFS_REGISTRY`, `TAG`                                             |

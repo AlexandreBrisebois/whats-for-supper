@@ -8,7 +8,7 @@ using RecipeApi.Services.Recipes;
 namespace RecipeApi.Services.Management;
 
 public sealed record CorpusRebuildBatchOptions(
-    string Mode = "upgrade",
+    string Mode = "rebuild",
     bool Force = false,
     bool RegenerateHero = false,
     bool IncludeSynthesized = true,
@@ -30,7 +30,6 @@ public sealed record CorpusRebuildFailureItem(Guid RecipeId, string? Error);
 public sealed record CorpusRebuildStatusDto(
     int Total,
     int V3Count,
-    int V2Remaining,
     int InProgress,
     int Failed,
     IReadOnlyList<CorpusRebuildFailureItem> FailedRecipeIds);
@@ -56,11 +55,7 @@ public sealed class RecipeCorpusRebuildService(
         CancellationToken ct)
     {
         var batchSize = Math.Clamp(options.BatchSize, 1, 100);
-        var mode = string.Equals(options.Mode, "rebuild", StringComparison.OrdinalIgnoreCase) ? "rebuild" : "upgrade";
-
-        return mode == "rebuild"
-            ? await ExecuteRebuildBatchAsync(options with { Mode = "rebuild", BatchSize = batchSize }, orchestrator, ct)
-            : await ExecuteUpgradeBatchAsync(options with { Mode = "upgrade", BatchSize = batchSize }, orchestrator, ct);
+        return await ExecuteRebuildBatchAsync(options with { Mode = "rebuild", BatchSize = batchSize }, orchestrator, ct);
     }
 
     public async Task<CorpusRebuildStatusDto> GetStatusAsync(CancellationToken ct)
@@ -72,7 +67,6 @@ public sealed class RecipeCorpusRebuildService(
 
         var total = recipes.Count;
         var v3Count = recipes.Count(r => r.ContentSchemaVersion >= 3);
-        var v2Remaining = total - v3Count;
 
         var rebuildInstances = await db.WorkflowInstances.AsNoTracking()
             .Where(w => w.WorkflowId == "recipe-rebuild")
@@ -115,61 +109,9 @@ public sealed class RecipeCorpusRebuildService(
         return new CorpusRebuildStatusDto(
             total,
             v3Count,
-            v2Remaining,
             inProgress,
             failures.Length,
             failures);
-    }
-
-    private async Task<CorpusRebuildBatchResult> ExecuteUpgradeBatchAsync(
-        CorpusRebuildBatchOptions options,
-        IWorkflowOrchestrator orchestrator,
-        CancellationToken ct)
-    {
-        var query = db.Recipes.IgnoreQueryFilters().AsNoTracking()
-            .Where(r => r.DeletedAt == null);
-
-        if (options.Cursor.HasValue)
-        {
-            query = query.Where(r => r.Id.CompareTo(options.Cursor.Value) > 0);
-        }
-        if (!options.Force)
-        {
-            query = query.Where(r => r.ContentSchemaVersion < 3 || !r.IsReady);
-        }
-        if (!options.IncludeSynthesized)
-        {
-            query = query.Where(r => !r.IsSynthesized);
-        }
-
-        var batchIds = await query
-            .OrderBy(r => r.Id)
-            .Take(options.BatchSize)
-            .Select(r => r.Id)
-            .ToListAsync(ct);
-
-        foreach (var recipeId in batchIds)
-        {
-            ct.ThrowIfCancellationRequested();
-            await orchestrator.TriggerAsync("recipe-rebuild", new Dictionary<string, string>
-            {
-                ["recipeId"] = recipeId.ToString(),
-                ["rebuildMode"] = "upgrade-v3",
-                ["regenerateHero"] = options.RegenerateHero ? "true" : "false",
-                [CapturePace.ExecutionTierParameter] = options.ExecutionTier
-            });
-        }
-
-        Guid? nextCursor = batchIds.Count == options.BatchSize ? batchIds[^1] : null;
-        var syncTriggered = await ChainNextOrSyncAsync(options, nextCursor, orchestrator);
-
-        return new CorpusRebuildBatchResult(
-            "upgrade",
-            batchIds.Count,
-            0,
-            batchIds.Count,
-            nextCursor,
-            syncTriggered);
     }
 
     private async Task<CorpusRebuildBatchResult> ExecuteRebuildBatchAsync(
@@ -303,10 +245,6 @@ public sealed class RecipeCorpusRebuildService(
         try
         {
             using var doc = JsonDocument.Parse(rawJson);
-            if (!SchemaOrgRecipeDocumentReader.IsV3Document(doc.RootElement))
-            {
-                return false;
-            }
 
             var operationId = RecipeDeterministicIdentity.DeriveId(
                 recipeId,

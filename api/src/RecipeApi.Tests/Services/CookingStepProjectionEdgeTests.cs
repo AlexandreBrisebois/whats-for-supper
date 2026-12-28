@@ -25,7 +25,7 @@ public sealed class CookingStepProjectionEdgeTests
         };
 
     [Fact]
-    public void RevalidateDoesNotCarryProofAcrossSourceRevisionOrTextRevisionChange()
+    public void RevalidateDoesNotCarryProofAcrossTextRevisionChange()
     {
         var binding = JsonSerializer.SerializeToElement(new
         {
@@ -35,20 +35,12 @@ public sealed class CookingStepProjectionEdgeTests
             validatedContentRevision = "before",
             validatedTextRevision = "text-1",
             span = new { start = 4, end = 9, expectedText = "100 g" },
-            role = "whole",
-            payload = new { },
+            role = "inline_quantity",
+            payload = new { numerator = 100, denominator = 1, proseUnit = "g" },
             status = "validated"
         });
-        var before = new StructuredRecipeContent(2, "before", "source-1", 4, [Row("100")],
+        var before = new StructuredRecipeContent(3, "before", "source-1", 4, [Row("100")],
             [new(Guid.NewGuid(), "Prep", [new(StepId, "Add 100 g flour.", "text-1", [binding])])]);
-
-        var sourceChanged = CookingStepProjection.Revalidate(before, before with
-        {
-            ContentRevision = "after",
-            SourceRevision = "source-2",
-            IngredientLines = [Row("200")]
-        });
-        Assert.Equal("before", sourceChanged.InstructionSections[0].Steps[0].Bindings[0].GetProperty("validatedContentRevision").GetString());
 
         var textRevisionChanged = CookingStepProjection.Revalidate(before, before with
         {
@@ -59,34 +51,37 @@ public sealed class CookingStepProjectionEdgeTests
                 Steps = [before.InstructionSections[0].Steps[0] with { TextRevision = "text-2" }]
             }]
         });
-        Assert.Equal("before", textRevisionChanged.InstructionSections[0].Steps[0].Bindings[0].GetProperty("validatedContentRevision").GetString());
+        Assert.Empty(textRevisionChanged.InstructionSections[0].Steps[0].Bindings);
     }
 
-    [Fact]
-    public void NonTerminatingFractionAnnotationFallsBackWithoutRounding()
+    [Theory]
+    [InlineData("whole")]
+    [InlineData("absolute")]
+    [InlineData("perItem")]
+    public void ValidateContentRejectsRetiredV2StepBindingRoles(string role)
     {
-        var fraction = JsonSerializer.SerializeToElement(new
+        var binding = JsonSerializer.SerializeToElement(new
         {
             id = Guid.NewGuid(),
             ingredientLineId = RowId,
             stepId = StepId,
             validatedContentRevision = "content",
             validatedTextRevision = "text",
-            span = new { start = 4, end = 8, expectedText = "half" },
-            role = "fraction",
-            payload = new
-            {
-                fraction = new { n = "1", d = "2" },
-                annotationSpan = new { start = 20, end = 25, expectedText = "100 g" }
-            },
+            span = new { start = 4, end = 9, expectedText = "100 g" },
+            role,
+            payload = new { },
             status = "validated"
         });
-        var content = new StructuredRecipeContent(2, "content", "source", 3, [Row("200")],
-            [new(Guid.NewGuid(), "Prep", [new(StepId, "Use half the flour (100 g).", "text", [fraction])])]);
+        var content = new StructuredRecipeContent(3, "content", "source", 4, [Row("100")],
+            [new(Guid.NewGuid(), "Prep", [new(StepId, "Add 100 g flour.", "text", [binding])])]);
 
-        var projected = CookingStepProjection.Read(content, 2);
-        Assert.Equal(1, projected.ValidatedUses);
-        Assert.Equal(0, projected.UncertainUses);
-        Assert.NotEqual("Use half the flour (100 g).", projected.Sections[0].Steps[0].Text);
+        Assert.Throws<InvalidDataException>(() => SchemaOrgRecipeMapper.ValidateContent(content));
+    }
+
+    [Fact]
+    public void ValidateContentRejectsVersion2Content()
+    {
+        var content = new StructuredRecipeContent(2, "content", "source", 4, [Row("100")], []);
+        Assert.Throws<InvalidDataException>(() => SchemaOrgRecipeMapper.ValidateContent(content));
     }
 }

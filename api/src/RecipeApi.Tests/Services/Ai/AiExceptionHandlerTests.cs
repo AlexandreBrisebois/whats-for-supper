@@ -131,4 +131,41 @@ public class AiExceptionHandlerTests
 
         Assert.False(result);
     }
+
+    [Fact]
+    public void MapException_ShouldTruncateOversizedResponseBody_WhilePreservingErrorCodeAndMessage()
+    {
+        var padding = new string('x', 3000);
+        var json = "{\"error\":{\"code\":\"rate_limit_exceeded\",\"message\":\"Quota exceeded\",\"details\":\"" + padding + "\"}}";
+        var mockResponse = new Mock<PipelineResponse>();
+        mockResponse.SetupGet(r => r.Status).Returns(429);
+        mockResponse.SetupGet(r => r.Content).Returns(BinaryData.FromString(json));
+        var ex = new ClientResultException(mockResponse.Object);
+
+        var detail = _handler.MapException(ex, "gemini-test");
+
+        Assert.Equal(429, detail.StatusCode);
+        Assert.Equal("rate_limit_exceeded", detail.ErrorCode);
+        Assert.Equal("Quota exceeded", detail.Message);
+        Assert.NotNull(detail.ResponseBody);
+        Assert.Equal(AiExceptionHandler.MaxResponseBodyLength, detail.ResponseBody.Length);
+        Assert.EndsWith("...[truncated]", detail.ResponseBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MapException_ShouldLeaveShortResponseBodyUntruncated()
+    {
+        var json = """{"error":{"code":"bad_request","message":"Invalid input"}}""";
+        var mockResponse = new Mock<PipelineResponse>();
+        mockResponse.SetupGet(r => r.Status).Returns(400);
+        mockResponse.SetupGet(r => r.Content).Returns(BinaryData.FromString(json));
+        var ex = new ClientResultException(mockResponse.Object);
+
+        var detail = _handler.MapException(ex, "gemini-test");
+
+        Assert.Equal(400, detail.StatusCode);
+        Assert.Equal("bad_request", detail.ErrorCode);
+        Assert.Equal("Invalid input", detail.Message);
+        Assert.Equal(json, detail.ResponseBody);
+    }
 }

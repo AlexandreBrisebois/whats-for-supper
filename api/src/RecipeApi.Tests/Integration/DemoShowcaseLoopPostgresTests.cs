@@ -24,6 +24,7 @@ namespace RecipeApi.Tests.Integration;
 public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
 {
     private readonly string database = "wfs_recovery_test_" + Guid.NewGuid().ToString("N");
+    private readonly string dataRoot = Path.Combine(Path.GetTempPath(), "wfs-demo-data-" + Guid.NewGuid().ToString("N"));
     private NpgsqlConnection admin = null!;
     private string connection = null!;
     private TestWebApplicationFactory app = null!;
@@ -46,7 +47,9 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
                 ["Tests:PostgresConnectionString"] = connection,
                 ["Tests:LocalRecipeStore"] = "true",
                 ["Tests:RealWorkflowOrchestrator"] = "true",
-                ["Recovery:WaitSeconds"] = "1"
+                ["Recovery:WaitSeconds"] = "1",
+                ["DataRoot"] = dataRoot,
+                ["WorkflowsRoot"] = Path.Combine(dataRoot, "workflows")
             }, configureServices: RegisterManagement);
         }
         catch
@@ -65,6 +68,7 @@ public partial class DemoShowcaseLoopPostgresTests : IAsyncLifetime, IDisposable
             await admin.DisposeAsync();
             admin = null!;
         }
+        if (Directory.Exists(dataRoot)) Directory.Delete(dataRoot, true);
     }
 
     public void Dispose()

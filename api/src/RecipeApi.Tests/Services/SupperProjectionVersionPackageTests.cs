@@ -35,7 +35,7 @@ public sealed class SupperProjectionVersionPackageTests
             Shopping = new("tomatoes", null, null),
             Provenance = new("human", "source", [])
         };
-        recipe.StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(2, "content", "source", 4, [row], []), Json);
+        recipe.StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(3, "content", "source", 4, [row], []), Json);
         return recipe;
     }
     private static RecipePackageDto Package() => new(new("cans", "saved-count-definition"),

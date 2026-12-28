@@ -143,7 +143,7 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var management = scope.ServiceProvider.GetRequiredService<ManagementService>();
         var dataRoot = scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
-        var artifact = Path.Combine(dataRoot, "grocery-extras.json");
+        var artifact = Path.Combine(dataRoot, "sync", "household-state.json");
         var lineage = Guid.NewGuid();
         var first = GroceryExtraOccurrence.Create(Guid.NewGuid(), lineage, new(2026, 10, 12),
             "Milk", "milk", "Dairy & Eggs", DateTimeOffset.Parse("2026-10-12T12:00:00Z"));
@@ -170,7 +170,7 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         Assert.True(restored[1].Checked);
         Assert.Equal(4, restored[1].Version);
 
-        await File.WriteAllTextAsync(artifact, "{\"version\":1,\"occurrences\":[]}");
+        await File.WriteAllTextAsync(artifact, "{\"schemaVersion\":1,\"exportedAtUtc\":\"2026-10-19T12:00:00Z\",\"groceryExtras\":{\"version\":1,\"occurrences\":[]}}");
         await management.RestoreAsync();
         Assert.Equal(2, await db.GroceryExtraOccurrences.CountAsync());
         File.Delete(artifact);
@@ -185,7 +185,7 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var management = scope.ServiceProvider.GetRequiredService<ManagementService>();
         var artifact = Path.Combine(scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root,
-            "grocery-extras.json");
+            "sync", "household-state.json");
         Directory.CreateDirectory(Path.GetDirectoryName(artifact)!);
         var destination = GroceryExtraOccurrence.Create(Guid.NewGuid(), Guid.NewGuid(), new(2026, 10, 19),
             "Destination", "destination", "Grocery", DateTimeOffset.UtcNow);
@@ -194,11 +194,16 @@ public sealed class GroceryExtraRecoveryPostgresTests : IAsyncLifetime, IDisposa
         var lineage = Guid.NewGuid();
         await File.WriteAllTextAsync(artifact, JsonSerializer.Serialize(new
         {
-            version = 1,
-            occurrences = new object[]
+            schemaVersion = 1,
+            exportedAtUtc = DateTimeOffset.UtcNow,
+            groceryExtras = new
             {
-                new { id = Guid.NewGuid(), lineageId = lineage, predecessorId = (Guid?)null, weekStartDate = "2026-10-12", name = "Root", normalizedKey = "root", grocerySection = "Grocery", @checked = true, removedAt = (string?)null, version = 1, createdAt = DateTimeOffset.UtcNow, updatedAt = DateTimeOffset.UtcNow },
-                new { id = Guid.NewGuid(), lineageId = lineage, predecessorId = (Guid?)null, weekStartDate = "2026-10-19", name = "Phantom", normalizedKey = "phantom", grocerySection = "Garage", @checked = false, removedAt = (string?)null, version = 1, createdAt = DateTimeOffset.UtcNow, updatedAt = DateTimeOffset.UtcNow }
+                version = 1,
+                occurrences = new object[]
+                {
+                    new { id = Guid.NewGuid(), lineageId = lineage, predecessorId = (Guid?)null, weekStartDate = "2026-10-12", name = "Root", normalizedKey = "root", grocerySection = "Grocery", @checked = true, removedAt = (string?)null, version = 1, createdAt = DateTimeOffset.UtcNow, updatedAt = DateTimeOffset.UtcNow },
+                    new { id = Guid.NewGuid(), lineageId = lineage, predecessorId = (Guid?)null, weekStartDate = "2026-10-19", name = "Phantom", normalizedKey = "phantom", grocerySection = "Garage", @checked = false, removedAt = (string?)null, version = 1, createdAt = DateTimeOffset.UtcNow, updatedAt = DateTimeOffset.UtcNow }
+                }
             }
         }, JsonDefaults.CamelCase));
 

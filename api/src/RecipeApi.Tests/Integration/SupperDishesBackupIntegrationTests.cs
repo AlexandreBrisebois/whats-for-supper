@@ -70,10 +70,10 @@ public class SupperDishesBackupIntegrationTests : IAsyncLifetime
 
         await _management.BackupAsync();
 
-        var dishesPath = Path.Combine(_scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "supper-dishes.json");
-        Assert.True(File.Exists(dishesPath), "BackupAsync should write supper-dishes.json");
-        var wire = await File.ReadAllTextAsync(dishesPath);
-        Assert.Contains("\"occurrenceId\"", wire);
+        var statePath = Path.Combine(_scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root, "sync", "household-state.json");
+        Assert.True(File.Exists(statePath), "BackupAsync should write sync/household-state.json");
+        var wire = await File.ReadAllTextAsync(statePath);
+        Assert.Contains("\"dishes\"", wire);
         Assert.Contains("\"recipeId\"", wire);
         Assert.Contains("\"preparedOn\"", wire);
         Assert.Contains("\"preparedAtUtc\"", wire);
@@ -127,20 +127,26 @@ public class SupperDishesBackupIntegrationTests : IAsyncLifetime
         _db.Recipes.Add(pasta);
         await _db.SaveChangesAsync();
 
-        var rows = new JsonArray(new JsonObject
+        var eventObj = new JsonObject
         {
             ["id"] = Guid.NewGuid(),
             ["recipeId"] = pasta.Id,
             ["date"] = "2026-10-17",
             ["status"] = "planned",
             ["mealSlot"] = 0
-        });
+        };
+        if (hasDishesFile) eventObj["dishes"] = new JsonArray();
 
         var dataRoot = _scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
-        var dishesPath = Path.Combine(dataRoot, "supper-dishes.json");
-        if (hasDishesFile) await File.WriteAllTextAsync(dishesPath, "[]");
-        else if (File.Exists(dishesPath)) File.Delete(dishesPath);
-        await File.WriteAllTextAsync(Path.Combine(dataRoot, "calendar-events.json"), rows.ToJsonString());
+        var syncDir = Path.Combine(dataRoot, "sync");
+        Directory.CreateDirectory(syncDir);
+        var envelope = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["exportedAtUtc"] = DateTimeOffset.UtcNow,
+            ["calendarEvents"] = new JsonArray(eventObj)
+        };
+        await File.WriteAllTextAsync(Path.Combine(syncDir, "household-state.json"), envelope.ToJsonString());
 
         var result = await _management.RestoreAsync();
 
@@ -167,42 +173,49 @@ public class SupperDishesBackupIntegrationTests : IAsyncLifetime
                 ["id"] = partialEventId,
                 ["date"] = "2026-10-17",
                 ["status"] = "planned",
-                ["mealSlot"] = 0
+                ["mealSlot"] = 0,
+                ["dishes"] = new JsonArray(
+                    new JsonObject
+                    {
+                        ["occurrenceId"] = partialEventId,
+                        ["recipeId"] = missingRecipeId,
+                        ["role"] = "main",
+                        ["position"] = 0
+                    },
+                    new JsonObject
+                    {
+                        ["occurrenceId"] = partialEventId,
+                        ["recipeId"] = salad.Id,
+                        ["role"] = "side",
+                        ["position"] = 1
+                    })
             },
             new JsonObject
             {
                 ["id"] = allMissingEventId,
                 ["date"] = "2026-10-18",
                 ["status"] = "planned",
-                ["mealSlot"] = 0
-            });
-
-        var dishesJson = new JsonArray(
-            new JsonObject
-            {
-                ["occurrenceId"] = partialEventId,
-                ["recipeId"] = missingRecipeId,
-                ["role"] = "main",
-                ["position"] = 0
-            },
-            new JsonObject
-            {
-                ["occurrenceId"] = partialEventId,
-                ["recipeId"] = salad.Id,
-                ["role"] = "side",
-                ["position"] = 1
-            },
-            new JsonObject
-            {
-                ["occurrenceId"] = allMissingEventId,
-                ["recipeId"] = missingRecipeId,
-                ["role"] = "main",
-                ["position"] = 0
+                ["mealSlot"] = 0,
+                ["dishes"] = new JsonArray(
+                    new JsonObject
+                    {
+                        ["occurrenceId"] = allMissingEventId,
+                        ["recipeId"] = missingRecipeId,
+                        ["role"] = "main",
+                        ["position"] = 0
+                    })
             });
 
         var dataRoot = _scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
-        await File.WriteAllTextAsync(Path.Combine(dataRoot, "calendar-events.json"), eventsJson.ToJsonString());
-        await File.WriteAllTextAsync(Path.Combine(dataRoot, "supper-dishes.json"), dishesJson.ToJsonString());
+        var syncDir = Path.Combine(dataRoot, "sync");
+        Directory.CreateDirectory(syncDir);
+        var envelope = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["exportedAtUtc"] = DateTimeOffset.UtcNow,
+            ["calendarEvents"] = eventsJson
+        };
+        await File.WriteAllTextAsync(Path.Combine(syncDir, "household-state.json"), envelope.ToJsonString());
 
         var result = await _management.RestoreAsync();
         Assert.Equal(0, result.Errors);

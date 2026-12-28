@@ -194,9 +194,7 @@ export function CooksMode({
   const currentStepData = projectionState.steps[navigation.activeRecipeStepIndex];
   const currentStepSectionHeading =
     stepSectionHeadings[navigation.activeRecipeStepIndex]?.heading ?? null;
-  const canEditSteps =
-    projectionState.recipeDetails?.contentSchemaVersion === 2 ||
-    projectionState.recipeDetails?.contentSchemaVersion === 3;
+  const canEditSteps = projectionState.recipeDetails?.contentSchemaVersion === 3;
   const focusedEdit = canEditSteps &&
     navigation.hasInstructions &&
     !isEditing &&

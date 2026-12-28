@@ -36,7 +36,7 @@ public sealed class StructuredIngredientDuplicateInputTests
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         var recipeId = Guid.NewGuid();
-        const string rawMetadata = """{"recipeIngredient":["200 g tomatoes"],"supply":[{"name":"tomatoes","quantity":200,"unitText":"g"}]}""";
+        const string rawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Original","recipeIngredient":["200 g tomatoes"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-tomatoes","name":"tomatoes","requiredQuantity":{"@type":"QuantitativeValue","value":200,"unitText":"g"}}],"tool":[],"recipeInstructions":[]}""";
         var (convertedContent, _) = StructuredRecipeContentStore.FromSchemaOrg(
             recipeId, rawMetadata, null, null, origin: "unknown", explicitServings: 4, overrideIngredientTexts: ["200 g tomatoes"]);
         var recipe = new Recipe

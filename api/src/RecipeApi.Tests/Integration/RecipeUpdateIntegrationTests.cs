@@ -90,7 +90,7 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
         {
             Id = recipeId,
             Name = "Instruction Test Recipe",
-            RawMetadata = JsonSerializer.Serialize(new { recipeInstructions = initialInstructions }),
+            RawMetadata = JsonSerializer.Serialize(new Dictionary<string, object?> { ["@context"] = "https://schema.org/", ["@type"] = "Recipe", ["inLanguage"] = "en", ["name"] = "Instruction Test Recipe", ["recipeIngredient"] = Array.Empty<string>(), ["supply"] = Array.Empty<object>(), ["tool"] = Array.Empty<object>(), ["recipeInstructions"] = initialInstructions.Select((s, i) => new Dictionary<string, object?> { ["@type"] = "HowToSection", ["identifier"] = $"section-{i + 1:00}", ["position"] = i + 1, ["itemListElement"] = new[] { new Dictionary<string, object?> { ["@type"] = "HowToStep", ["identifier"] = $"step-{i + 1:00}-01", ["position"] = 1, ["text"] = s, ["itemListElement"] = new[] { new Dictionary<string, object?> { ["@type"] = "HowToDirection", ["identifier"] = $"dir-{i + 1:00}-01-01", ["position"] = 1, ["text"] = s } } } } }).ToArray() }),
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow
@@ -124,14 +124,19 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Pasta Bake",
               "recipeYield": "4 portions",
               "recipeIngredient": ["200 g pasta", "salt"],
-              "recipeInstructions": [
-                { "@type": "HowToSection", "name": "Prep", "itemListElement": [{ "@type": "HowToStep", "text": "Boil pasta." }] }
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-pasta", "name": "pasta", "requiredQuantity": { "@type": "QuantitativeValue", "value": 200, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-salt", "name": "salt" }
               ],
-              "nutrition": { "@type": "NutritionInformation", "calories": "420 calories" },
-              "suggestedPairing": "Crisp green salad"
+              "tool": [],
+              "recipeInstructions": [
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "Prep", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Boil pasta.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Boil pasta." }] }] }
+              ],
+              "nutrition": { "@type": "NutritionInformation", "calories": "420 calories" }
             }
             """;
         var (content, evidence) = RecipeApi.Services.StructuredRecipeContentStore.FromSchemaOrg(
@@ -216,11 +221,14 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Quick Tacos",
               "totalTime": "PT20M",
               "recipeIngredient": ["200 g beef"],
+              "supply": [],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Brown beef." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Brown beef.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Brown beef." }] }] }
               ]
             }
             """;
@@ -322,11 +330,16 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Weeknight Stir Fry",
               "recipeYield": "4 portions",
               "recipeIngredient": ["200 g tofu"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-tofu", "name": "tofu", "requiredQuantity": { "@type": "QuantitativeValue", "value": 200, "unitText": "g" } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Sear tofu." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Sear tofu.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Sear tofu." }] }] }
               ]
             }
             """;
@@ -425,11 +438,16 @@ public class RecipeUpdateIntegrationTests : IAsyncLifetime
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Structured Pasta",
               "recipeYield": "4 portions",
               "recipeIngredient": ["200 g pasta"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-pasta", "name": "pasta", "requiredQuantity": { "@type": "QuantitativeValue", "value": 200, "unitText": "g" } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Boil pasta." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Boil pasta.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Boil pasta." }] }] }
               ]
             }
             """;

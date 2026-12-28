@@ -46,7 +46,7 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
         }).ToList();
         var sections = instructionSections ?? existing?.InstructionSections ?? [];
         var content = new StructuredRecipeContent(
-            2, Guid.NewGuid().ToString("N"), "source", basis, mapped, sections);
+            3, Guid.NewGuid().ToString("N"), "source", basis, mapped, sections);
         return JsonSerializer.Serialize(
             existing is not null && sections.Count > 0 ? CookingStepProjection.Revalidate(existing, content) : content,
             CanonicalJson);
@@ -67,10 +67,10 @@ public partial class SupperServingsPostgresTests(ITestOutputHelper output)
             {
                 using var scope = factory.Services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var recipe = new Recipe { Name = "Pasta", Servings = 2, RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) };
+                var recipe = new Recipe { Name = "Pasta", Servings = 2, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Pasta","inLanguage":"en","recipeIngredient":["200 g pasta"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-pasta","name":"pasta"}],"tool":[],"recipeInstructions":[]}""", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) };
                 recipeId = recipe.Id;
                 db.Recipes.Add(recipe);
-                var unrelated = new Recipe { Name = "Unrelated lunch", RawMetadata = "{\"recipeIngredient\":[\"1 g salt\"],\"supply\":[{\"name\":\"salt\",\"quantity\":1,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("salt", "1", "g")], null) };
+                var unrelated = new Recipe { Name = "Unrelated lunch", RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Unrelated lunch","inLanguage":"en","recipeIngredient":["1 g salt"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-salt","name":"salt"}],"tool":[],"recipeInstructions":[]}""", StructuredContent = BuildStructuredContent([("salt", "1", "g")], null) };
                 db.Recipes.Add(unrelated); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, MealSlot = 1, Dishes = SupperDishTestHelpers.SingleDish(unrelated.Id) });
                 db.FamilySettings.Add(new() { Key = SupperServingsService.DefaultKey, Value = JsonSerializer.SerializeToElement(new { servings = 2 }) });
                 db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id), Status = CalendarEventStatus.Planned, VoteCount = 7 });

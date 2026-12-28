@@ -2,47 +2,61 @@
 
 ## ADDED Requirements
 
-### Requirement: Exclude planned agent suggestions from Discovery
+### Requirement: Apply TTL-bounded agent show and hide overlays to Discovery eligibility
 
-In addition to current-week and voting-open exclusions, Discovery SHALL exclude any recipe carrying an active non-expired agent suggestion while that recipe is assigned on deployment-local today or later with status Planned or Locked (or Cooked in the current week). Once the planned assignment is removed or completed, normal Discovery eligibility and cooked cooldown rules SHALL govern.
+Discovery queue reads SHALL include ready, undeleted, supper-suitable recipes without `RotationHumanOff` that carry an active non-expired agent `boost` or `show` directive even while `CookedSuppressed` is true, and SHALL omit recipes carrying an active agent `hide` directive (unless overridden by a peer agent's active `boost` or `show`). Expiring a directive SHALL restore ordinary persisted Discovery eligibility.
 
-#### Scenario: Suggested recipe scheduled on an upcoming date
+#### Scenario: Active boost or show temporarily lifts cooked cooldown in Discovery
 
-- **WHEN** an active agent-suggested recipe is assigned to a Planned or Locked supper on deployment-local today or a future date
+- **WHEN** a supper-suitable fish recipe has `CookedSuppressed = true`, `RotationHumanOff = false`, and an active non-expired agent `boost` or `show`
+- **THEN** the recipe appears in the Discovery queue while the directive remains active, without mutating `recipes.is_discoverable` or `recipes.cooked_suppressed`
+
+#### Scenario: Active hide snoozes excess dish from Discovery only
+
+- **WHEN** a discoverable pasta recipe carries an active agent `hide` with no competing `boost` or `show`
+- **THEN** the recipe is omitted from Discovery queue reads until `expiresAt` passes (or a human toggles Discovery ON), while remaining visible in Library and explicit Search
+
+### Requirement: Exclude planned agent boosts from Discovery
+
+In addition to current-week and voting-open exclusions, Discovery SHALL exclude any recipe carrying an active non-expired agent `boost` or `show` while that recipe is assigned on deployment-local today or later with status Planned or Locked (or Cooked in the current week). Once the planned assignment is removed or completed, normal Discovery eligibility and cooldown rules SHALL govern.
+
+#### Scenario: Boosted recipe scheduled on an upcoming date
+
+- **WHEN** an active agent-boosted recipe is assigned to a Planned or Locked supper on deployment-local today or a future date
 - **THEN** that recipe is excluded from Discovery queue reads even if the target future week is not `VotingOpen`
 
 #### Scenario: Planned assignment removed before cooking
 
-- **WHEN** the upcoming Planned assignment for an active agent-suggested recipe is removed and the member has not voted on it
+- **WHEN** the upcoming Planned assignment for an active agent-boosted recipe is removed and the member has not voted on it
 - **THEN** the recipe becomes eligible in Discovery again
 
 ## MODIFIED Requirements
 
 ### Requirement: Order discovery by likes and cooking recency
 
-Queue reads SHALL order eligible active agent suggestions first by best active priority ascending and earliest suggestion creation ascending, then order remaining candidates by descending like count, last-cooked date ascending (never-cooked first), H descending from weekly-household-interest, and stable recipe identity. Agent suggestions and historical signals SHALL not change live like counts, consensus, or the response schema.
+Queue reads SHALL order eligible candidates by descending like count first, then eligible active agent `boost` directives (by best active priority ascending, distinct boosting-agent count descending, and earliest directive creation ascending), then last-cooked date ascending (never-cooked first), H descending from weekly-household-interest, and stable recipe identity, preserving live consensus and response schema.
 
-#### Scenario: Active agent suggestion precedes higher-liked non-suggested recipe
+#### Scenario: Live human votes stay ahead for quick convergence while boosts lead unvoted cards
 
-- **WHEN** unvoted recipe A has an active non-expired agent suggestion with zero likes and unvoted non-suggested recipe B has two likes
-- **THEN** A precedes B in the Discovery queue while A still reports `voteCount` zero and unchanged `RecipeDto` fields
+- **WHEN** Member 1 has already liked unvoted-by-Member-2 recipe B (`voteCount = 1`) while unvoted recipe A (`voteCount = 0`) carries a priority-`1` agent `boost`
+- **THEN** Member 2 sees B ahead of A so voting converges quickly, whereas at round start (`voteCount = 0` on all cards) A leads the deck ahead of non-boosted recipes
 
-#### Scenario: Multiple active agent suggestions follow priority order
+#### Scenario: Boosted dish breaks equal-vote ties and follows priority order
 
-- **WHEN** eligible unvoted recipes A (priority 2) and B (priority 1) both carry active agent suggestions
-- **THEN** B precedes A ahead of non-suggested Discovery candidates
+- **WHEN** eligible recipes A (agent `boost` priority 2) and C (agent `boost` priority 1) share the same `voteCount` ahead of non-boosted recipe D with that same `voteCount`
+- **THEN** C precedes A and A precedes D while reporting unchanged `voteCount` and `RecipeDto` fields
 
-#### Scenario: Expired agent suggestion reverts to normal order
+#### Scenario: Active show or expired boost uses normal recency order
 
-- **WHEN** an agent suggestion's `expiresAt` has passed
-- **THEN** the recipe orders strictly by descending like count, cooking recency, H descending, and recipe identity
+- **WHEN** a recipe carries an active `show` (no boost) or an expired `boost` (`expiresAt <= now`)
+- **THEN** it orders strictly by descending like count, cooking recency, H descending, and recipe identity
 
 #### Scenario: Higher interest
 
-- **WHEN** non-suggested recipes differ in like count
+- **WHEN** non-boosted recipes differ in like count
 - **THEN** the higher-count recipe comes first regardless of cooking date
 
 #### Scenario: Equal interest
 
-- **WHEN** equal-count non-suggested recipes include never-cooked, older-cooked and newer-cooked recipes
+- **WHEN** equal-count non-boosted recipes include never-cooked, older-cooked and newer-cooked recipes
 - **THEN** they appear in that sequence

@@ -61,6 +61,11 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # ──────────────────────────────────────────────────────────────────────────
   # Next.js 15 PWA
@@ -99,6 +104,11 @@ services:
       timeout: 5s
       retries: 6
       start_period: 30s
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   proxy:

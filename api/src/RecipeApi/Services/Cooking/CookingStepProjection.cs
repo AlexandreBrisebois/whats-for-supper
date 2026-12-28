@@ -71,18 +71,14 @@ public static class CookingStepProjection
                 Steps = section.Steps.Select(step =>
                 {
                     var prior = before.InstructionSections.SelectMany(x => x.Steps).SingleOrDefault(x => x.Id == step.Id);
-                    if (prior is null || prior.Text != step.Text || prior.TextRevision != step.TextRevision ||
-                        (after.ContentSchemaVersion < 3 && before.SourceRevision != after.SourceRevision))
-                    {
-                        return after.ContentSchemaVersion >= 3 ? step with { Bindings = [] } : step;
-                    }
+                    if (prior is null || prior.Text != step.Text || prior.TextRevision != step.TextRevision)
+                        return step with { Bindings = [] };
 
                     var priorBindings = prior.Bindings.Select(ReadBinding).ToArray();
                     var stepRevalidated = step.Bindings
                         .Select(raw => RevalidateBinding(before, after, prior, priorBindings, raw))
                         .Where(raw =>
                         {
-                            if (after.ContentSchemaVersion < 3) return true;
                             var b = ReadBinding(raw);
                             return b is not null && b.ValidatedContentRevision == after.ContentRevision;
                         })
@@ -92,9 +88,6 @@ public static class CookingStepProjection
             }).ToArray()
         };
 
-        if (revalidated.ContentSchemaVersion < 3)
-            return revalidated;
-
         return revalidated with
         {
             InstructionSections = revalidated.InstructionSections.Select(section => section with
@@ -103,12 +96,7 @@ public static class CookingStepProjection
                 {
                     var stepBindings = step.Bindings.Select(ReadBinding).ToArray();
                     var eligible = step.Bindings
-                        .Where(raw =>
-                        {
-                            var b = ReadBinding(raw);
-                            return CookingStepBindingValidator.Eligible(revalidated, step, b, stepBindings)
-                                && CookingStepAllocationGroupResolver.GroupValid(revalidated, b!);
-                        })
+                        .Where(raw => CookingStepBindingValidator.Eligible(revalidated, step, ReadBinding(raw), stepBindings))
                         .ToArray();
                     return step with { Bindings = eligible };
                 }).ToArray()
@@ -120,14 +108,12 @@ public static class CookingStepProjection
         RecipeInstructionStepDto prior, Binding?[] priorBindings, JsonElement raw)
     {
         var binding = ReadBinding(raw);
-        if (!CookingStepBindingValidator.Eligible(before, prior, binding, priorBindings) ||
-            !CookingStepAllocationGroupResolver.GroupValid(before, binding!))
+        if (!CookingStepBindingValidator.Eligible(before, prior, binding, priorBindings))
             return raw;
 
         var oldRow = before.IngredientLines.Single(x => x.Id == binding!.IngredientLineId);
         var newRow = after.IngredientLines.SingleOrDefault(x => x.Id == oldRow.Id);
-        if (newRow is null || !SameRowDependencies(oldRow, newRow) ||
-            !CookingStepBindingValidator.CountCanCarry(before, after, binding!))
+        if (newRow is null || !SameRowDependencies(oldRow, newRow))
             return raw;
 
         var node = JsonNode.Parse(raw.GetRawText())!;

@@ -90,34 +90,12 @@ internal static class StructuredRecipeOperationHistory
                 && StructuredRecipeFormatting.InspectSourceRevision(recipe) == request.ExpectedSourceRevision);
             var result = ReadOriginal<StructuredRecipeWriteResult>(operation.Result);
             RequireOriginal(result.Content is not null && result.CreatedIds is not null);
-            SchemaOrgRecipeMapper.ValidateContent(result.Content);
+            SchemaOrgRecipeMapper.ValidateContent(result.Content, retainedHistory: true);
             var current = recipe.StructuredContent is null ? null : ReadOriginal<StructuredRecipeContent>(recipe.StructuredContent);
-            if (current is not null) SchemaOrgRecipeMapper.ValidateContent(current);
+            if (current is not null) SchemaOrgRecipeMapper.ValidateContent(current, retainedHistory: true);
             StructuredRecipeWriteResult expected;
             string inputHash;
-            if (request.Kind == "convert")
-            {
-                RequireOriginal(request.Input is null && !request.HasServings);
-                var expectedContentRevision = request.ExpectedContentRevision;
-                var expectedSourceRevision = request.ExpectedSourceRevision;
-                inputHash = StructuredRecipeFormatting.Hash(new { Kind = "convert", expectedContentRevision, expectedSourceRevision });
-                if (current is not null) expected = new(current, new Dictionary<string, Guid>());
-                else
-                {
-                    var lineIds = new Queue<Guid>(result.Content.IngredientLines.Select(x => x.Id));
-                    var sectionIds = new Queue<Guid>(result.Content.InstructionSections.Select(x => x.Id));
-                    var steps = result.Content.InstructionSections.SelectMany(x => x.Steps).ToArray();
-                    var stepIds = new Queue<Guid>(steps.Select(x => x.Id));
-                    var revisions = new Queue<string>(steps.Select(x => x.TextRevision));
-                    expected = new(new(2, result.Content.ContentRevision, expectedSourceRevision, recipe.Servings,
-                        StructuredRecipeSourceConversion.ConvertLines(recipe, () => lineIds.Dequeue(), request.Baseline.Ingredients),
-                        StructuredRecipeSourceConversion.ConvertInstructions(recipe.RawMetadata, () => sectionIds.Dequeue(), () => stepIds.Dequeue(), () => revisions.Dequeue())),
-                        new Dictionary<string, Guid>());
-                    RequireOriginal(lineIds.Count == 0 && sectionIds.Count == 0 && stepIds.Count == 0 && revisions.Count == 0);
-                    RequireOriginal(result.Content.ContentRevision != request.ExpectedContentRevision);
-                }
-            }
-            else if (request.Kind == "edit")
+            if (request.Kind == "edit")
             {
                 RequireOriginal(request.Input is not null && current is not null);
                 var raw = ReadOriginal<JsonElement>(request.Input!);

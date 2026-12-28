@@ -23,8 +23,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
           body: JSON.stringify({
             name: 'Homemade Lasagna',
             mealTypes: ['Supper'],
-            ingredients: ['400g lasagna sheets', '500ml marinara sauce'],
-            recipeInstructions: ['Boil lasagna sheets', 'Layer with sauce and bake'],
           }),
         });
         await fetch(`/api/recipes/${ids.RECIPE_LIST_01}`, {
@@ -33,8 +31,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
           body: JSON.stringify({
             name: 'Caesar Salad',
             mealTypes: ['Sides'],
-            ingredients: ['1 head Romaine lettuce'],
-            recipeInstructions: ['Wash and chop romaine', 'Toss with dressing'],
           }),
         });
         await fetch(`/api/recipes/${ids.RECIPE_LIST_02}`, {
@@ -43,8 +39,6 @@ test.describe('Tonight multi-dish rows and parallel Cook Mode (Slice 4)', () => 
           body: JSON.stringify({
             name: 'Tiramisu',
             mealTypes: ['Dessert'],
-            ingredients: ['250g Mascarpone'],
-            recipeInstructions: ['Whip mascarpone', 'Layer ladyfingers and chill'],
           }),
         });
 

@@ -102,7 +102,7 @@ For a failed-capture residue command, maintenance SHALL retain a recipe that is 
 
 ### Requirement: Write a dated local maintenance report
 
-Reporting SHALL write `reports/dreaming-YYYY-MM-DD.md` under the data root with prune and maintenance summaries, latest `sync-to-disk` status by update time, failures updated in the last 24 hours, and Pending/Processing workflows older than one hour, or 24 hours for dreaming. It SHALL return path and failure/stuck counts.
+Reporting SHALL atomically write `reports/dreaming-latest.md` under the data root with the generation timestamp, prune and maintenance summaries, latest `sync-to-disk` status by update time, failures updated in the last 24 hours, and Pending/Processing workflows older than one hour (or 24 hours for dreaming), and SHALL delete any retired `reports/dreaming-YYYY-MM-DD.md` files. It SHALL return path and failure/stuck counts.
 
 #### Scenario: Stuck thresholds
 
@@ -116,8 +116,8 @@ Reporting SHALL write `reports/dreaming-YYYY-MM-DD.md` under the data root with 
 
 #### Scenario: Daily replacement
 
-- **WHEN** another report is generated for the same clock date
-- **THEN** it overwrites that day’s local report path
+- **WHEN** a report is generated on the same or a subsequent clock date and older `reports/dreaming-YYYY-MM-DD.md` files exist
+- **THEN** `reports/dreaming-latest.md` is atomically replaced and the retired dated report files are removed
 
 ### Requirement: Schedule recipe rotation reconciliation in Dreaming
 

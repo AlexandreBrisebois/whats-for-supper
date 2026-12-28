@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, within, waitFor } from '@testing-library/react';
 import {
   GroceryList,
+  installMatchMediaMock,
   makeItem,
   mockAddToast,
   mockCreateExtra,
@@ -63,11 +64,12 @@ describe('GroceryList — everyday extras', () => {
     vi.useRealTimers();
   });
 
-  it('uses mobile-keyboard replacement text for the household-history lookup', async () => {
+  it('accepts mobile-keyboard replacement text as a plain textbox without triggering suggestion lookups', async () => {
     vi.useFakeTimers();
+    installMatchMediaMock(false);
     mockSuggestExtras.mockResolvedValue(['Coffee beans']);
     render(<GroceryList weekOffset={0} items={[]} extras={[]} />);
-    const input = screen.getByRole('combobox', { name: 'Add an extra' });
+    const input = screen.getByRole('textbox', { name: 'Add an extra' });
     fireEvent.focus(input);
     fireEvent.input(input, {
       target: { value: 'coffee' },
@@ -77,8 +79,9 @@ describe('GroceryList — everyday extras', () => {
 
     await act(async () => vi.advanceTimersByTimeAsync(200));
 
-    expect(mockSuggestExtras).toHaveBeenCalledWith('coffee');
-    expect(screen.getByRole('option')).toHaveTextContent('Coffee beans');
+    expect(mockSuggestExtras).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(input).toHaveValue('coffee');
     vi.useRealTimers();
   });
 

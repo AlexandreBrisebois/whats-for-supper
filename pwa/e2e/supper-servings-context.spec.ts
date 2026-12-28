@@ -60,7 +60,7 @@ async function contextFixture(page: import('@playwright/test').Page) {
               name: 'Pasta for two',
               imageUrl: null,
               servings: 2,
-              contentSchemaVersion: 2,
+              contentSchemaVersion: 3,
               contentRevision: 'current',
               notes: 'Family note: keep the sauce for serving.',
               sourceType: 'url',

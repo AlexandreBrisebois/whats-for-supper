@@ -274,8 +274,6 @@ public class RecipeImportLifecycleTests
     {
         var path = Path.Combine(
             AppContext.BaseDirectory,
-            "src",
-            "RecipeApi",
             "Workflows",
             $"{workflowId}.yaml");
         var yaml = File.ReadAllText(path);

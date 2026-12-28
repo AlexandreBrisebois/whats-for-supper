@@ -249,12 +249,11 @@ internal sealed class ManagementSeedService(
             recipe.Name = nameProp.GetString();
         if (string.IsNullOrEmpty(recipe.TotalTime) && rootElement.TryGetProperty("totalTime", out var timeProp))
             recipe.TotalTime = timeProp.GetString();
-        if (string.IsNullOrEmpty(recipe.SourceUrl))
+        if (string.IsNullOrEmpty(recipe.SourceUrl)
+            && rootElement.TryGetProperty("isBasedOn", out var basedOnProp)
+            && basedOnProp.ValueKind == JsonValueKind.String)
         {
-            if (rootElement.TryGetProperty("isBasedOn", out var basedOnProp) && basedOnProp.ValueKind == JsonValueKind.String)
-                recipe.SourceUrl = basedOnProp.GetString();
-            else if (rootElement.TryGetProperty("sourceUrl", out var sourceUrlProp) && sourceUrlProp.ValueKind == JsonValueKind.String)
-                recipe.SourceUrl = sourceUrlProp.GetString();
+            recipe.SourceUrl = basedOnProp.GetString();
         }
         if (string.IsNullOrWhiteSpace(recipe.CuisineType)
             && rootElement.TryGetProperty("recipeCuisine", out var cuisineProp)
@@ -267,8 +266,6 @@ internal sealed class ManagementSeedService(
             && dietProp.EnumerateArray().Any(d => d.ValueKind == JsonValueKind.String
                 && d.GetString() is "https://schema.org/VegetarianDiet" or "https://schema.org/VeganDiet"))
             recipe.IsVegetarian = true;
-        if (recipe.ImageCount == 0 && rootElement.TryGetProperty("image_count", out var imgProp))
-            recipe.ImageCount = imgProp.GetInt32();
 
         return recipe;
     }

@@ -30,7 +30,7 @@ public sealed class CorpusRebuildCoordinatorProcessor(
         using var doc = JsonDocument.Parse(payload);
         var root = doc.RootElement;
 
-        var mode = ReadString(root, "mode") ?? "upgrade";
+        var mode = ReadString(root, "mode") ?? "rebuild";
         var force = ReadBool(root, "force", defaultValue: false);
         var regenerateHero = ReadBool(root, "regenerateHero", defaultValue: false);
         var includeSynthesized = ReadBool(root, "includeSynthesized", defaultValue: true);

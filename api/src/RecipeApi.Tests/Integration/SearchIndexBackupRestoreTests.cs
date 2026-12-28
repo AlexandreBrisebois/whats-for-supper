@@ -19,7 +19,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _factory = await TestWebApplicationFactory.CreateAsync();
+        _factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?> { ["Tests:LocalRecipeStore"] = "true" });
         _scope = _factory.Services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         _db = _scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
         _management = _scope.ServiceProvider.GetRequiredService<ManagementService>();
@@ -39,7 +39,7 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Name = name,
         Description = "Fast dinner",
         Notes = "Kids love it",
-        RawMetadata = """{"@context":"https://schema.org","@type":"Recipe","recipeIngredient":["chicken","broccoli"]}""",
+        RawMetadata = $$$"""{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":{{{JsonSerializer.Serialize(name)}}},"recipeIngredient":["chicken","broccoli"],"supply":[],"tool":[],"recipeInstructions":[]}""",
         Rating = RecipeRating.Like,
         IsDiscoverable = true,
         MealTypes = ["Supper"],
@@ -81,8 +81,8 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
 
         await _management.BackupAsync();
 
-        var sidecarPath = GetSidecarPath(recipe.Id);
-        Assert.True(File.Exists(sidecarPath), $"search.index.json should exist at {sidecarPath}");
+        Assert.False(File.Exists(GetSidecarPath(recipe.Id)));
+        Assert.NotNull(await ReadSyncRecordAsync(recipe.Id));
     }
 
     [Fact]
@@ -139,17 +139,16 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
 
         await _management.BackupAsync();
 
-        var sidecarPath = GetSidecarPath(recipe.Id);
-        var json = await File.ReadAllTextAsync(sidecarPath);
+        Assert.False(File.Exists(GetSidecarPath(recipe.Id)));
+        var json = await ReadSyncRecordAsync(recipe.Id);
+        Assert.NotNull(json);
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
 
         Assert.Equal(RecipeSearchDocumentBuilder.CurrentSchemaVersion, root.GetProperty("schemaVersion").GetInt32());
         Assert.Equal(recipe.Id.ToString(), root.GetProperty("recipeId").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("documentText").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("embeddingModel").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("sourceFingerprint").GetString()));
-        Assert.False(string.IsNullOrWhiteSpace(root.GetProperty("exportedAt").GetString()));
     }
 
 
@@ -181,11 +180,11 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await SeedReadyDocumentAsync(recipe);
         await _management.BackupAsync();
 
-        var sidecarPath = GetSidecarPath(recipe.Id);
-        var legacySidecar = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(await File.ReadAllTextAsync(sidecarPath))!;
-        legacySidecar["documentText"] = JsonDocument.Parse("\"Chicken Stir Fry. FOP high sodium. Dietary profile: legacy.\"").RootElement;
-        legacySidecar["searchMetadata"] = JsonDocument.Parse("{\"dietaryProfile\":{\"legacy\":true}}").RootElement;
-        await File.WriteAllTextAsync(sidecarPath, JsonSerializer.Serialize(legacySidecar));
+        await RewriteSyncRecordAsync(recipe.Id, obj =>
+        {
+            obj["documentText"] = JsonDocument.Parse("\"Chicken Stir Fry. FOP high sodium. Dietary profile: legacy.\"").RootElement;
+            obj["searchMetadata"] = JsonDocument.Parse("{\"dietaryProfile\":{\"legacy\":true}}").RootElement;
+        });
 
         _db.RecipeSearchDocuments.Remove((await _db.RecipeSearchDocuments.FindAsync(recipe.Id))!);
         await _db.SaveChangesAsync();
@@ -226,12 +225,10 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await SeedReadyDocumentAsync(recipe);
         await _management.BackupAsync();
 
-        var sidecarPath = GetSidecarPath(recipe.Id);
-        var json = await File.ReadAllTextAsync(sidecarPath);
-        using var doc = JsonDocument.Parse(json);
-        var obj = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
-        obj["schemaVersion"] = JsonDocument.Parse("99").RootElement;
-        await File.WriteAllTextAsync(sidecarPath, JsonSerializer.Serialize(obj));
+        await RewriteSyncRecordAsync(recipe.Id, obj =>
+        {
+            obj["schemaVersion"] = JsonDocument.Parse("99").RootElement;
+        });
 
         var existingDoc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         _db.RecipeSearchDocuments.Remove(existingDoc!);
@@ -251,11 +248,10 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         await SeedReadyDocumentAsync(recipe);
         await _management.BackupAsync();
 
-        var sidecarPath = GetSidecarPath(recipe.Id);
-        var json = await File.ReadAllTextAsync(sidecarPath);
-        var obj = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
-        obj["embeddingModel"] = JsonDocument.Parse(@"""completely-different-model-xyz""").RootElement;
-        await File.WriteAllTextAsync(sidecarPath, JsonSerializer.Serialize(obj));
+        await RewriteSyncRecordAsync(recipe.Id, obj =>
+        {
+            obj["embeddingModel"] = JsonDocument.Parse(@"""completely-different-model-xyz""").RootElement;
+        });
 
         var existingDoc = await _db.RecipeSearchDocuments.FindAsync(recipe.Id);
         _db.RecipeSearchDocuments.Remove(existingDoc!);
@@ -298,6 +294,39 @@ public class SearchIndexBackupRestoreTests : IAsyncLifetime
         Assert.Equal("ready", afterStaleJob!.IndexStatus);
     }
 
+
+    private string GetSyncEmbeddingsPath()
+    {
+        var dataRoot = _scope.ServiceProvider.GetRequiredService<DataRootResolver>().Root;
+        return Path.Combine(dataRoot, "sync", "search-embeddings.jsonl");
+    }
+
+    private async Task<string?> ReadSyncRecordAsync(Guid recipeId)
+    {
+        var path = GetSyncEmbeddingsPath();
+        if (!File.Exists(path)) return null;
+        foreach (var line in await File.ReadAllLinesAsync(path))
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            using var doc = JsonDocument.Parse(line);
+            if (doc.RootElement.GetProperty("recipeId").GetGuid() == recipeId) return line;
+        }
+        return null;
+    }
+
+    private async Task RewriteSyncRecordAsync(Guid recipeId, Action<Dictionary<string, JsonElement>> mutate)
+    {
+        var path = GetSyncEmbeddingsPath();
+        var updated = new List<string>();
+        foreach (var line in await File.ReadAllLinesAsync(path))
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var obj = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(line)!;
+            if (obj["recipeId"].GetGuid() == recipeId) mutate(obj);
+            updated.Add(JsonSerializer.Serialize(obj));
+        }
+        await File.WriteAllLinesAsync(path, updated);
+    }
 
     private string GetSidecarPath(Guid recipeId)
     {

@@ -136,7 +136,7 @@ beforeEach(() => {
 describe('structured original ingredient editing — sections and save recovery', () => {
   const structured = {
     ...recipe,
-    contentSchemaVersion: 2,
+    contentSchemaVersion: 3,
     contentRevision: 'original-revision',
     servings: 4,
     ingredients: ['200 g pasta', '100 ml sauce'],

@@ -643,4 +643,32 @@ test.describe('RecipeDetailSheet — Swipe-Back & History Dismissal', () => {
     await page.waitForTimeout(300);
     await expect(page).toHaveURL(/\/planner/);
   });
+
+  test('PATCH with retired ingredients or recipeInstructions returns 409 upgradeRequired', async ({
+    page,
+  }) => {
+    await setupRecipesBase(page);
+    await page.goto('/recipes');
+    for (const payload of [
+      { ingredients: ['1 cup flour'] },
+      { recipeInstructions: ['Mix well.'] },
+    ]) {
+      const result = await page.evaluate(
+        async ({ id, body }) => {
+          const response = await fetch(`/api/recipes/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          return { status: response.status, json: await response.json() };
+        },
+        { id: MOCK_IDS.RECIPE_LASAGNA, body: payload }
+      );
+      expect(result.status).toBe(409);
+      expect(result.json).toMatchObject({
+        code: 'recipe_content_conflict',
+        upgradeRequired: true,
+      });
+    }
+  });
 });

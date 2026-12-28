@@ -98,7 +98,7 @@ describe('CooksMode instruction edit', () => {
   it('uses one dated projection for ingredients and step wording while editing original text', async () => {
     getRecipeMock.mockResolvedValue({
       id: 'bound-pasta',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       ingredients: ['250 g pasta'],
       recipeInstructions: ['Add 200 g pasta.'],
     });
@@ -170,7 +170,7 @@ describe('CooksMode instruction edit', () => {
         id: 'original-structured',
         canReimport: true,
         importIssue: { reasons: ['steps'], status: 'reported' },
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         contentRevision: 'captured',
         ingredients: ['200 g pasta', 'Salt to taste'],
         recipeInstructions: [
@@ -311,7 +311,7 @@ describe('CooksMode instruction edit', () => {
       ];
       const detail = (revision: string, text: string) => ({
         id: 'lost-reply',
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         contentRevision: revision,
         ingredients: ['200 g pasta', 'Salt to taste'],
         instructionSections: sections(text),
@@ -441,7 +441,7 @@ describe('CooksMode instruction edit', () => {
       const detail = (revision: string, text: string) => ({
         id: 'typing-reply',
         contentRevision: revision,
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         ingredients: ['200 g pasta'],
         recipeInstructions: [{ name: null, itemListElement: [{ text }] }],
         instructionSections: [
@@ -531,7 +531,7 @@ describe('CooksMode instruction edit', () => {
   it('retains a dated structured draft while its coherent projection is still pending', async () => {
     getRecipeMock.mockResolvedValue({
       id: 'pending-structured',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'original',
       ingredients: ['200 g pasta'],
       recipeInstructions: [{ name: null, itemListElement: [{ text: 'Add 200 g pasta.' }] }],
@@ -603,7 +603,7 @@ describe('CooksMode instruction edit', () => {
     setCookingView('all-steps');
     getRecipeMock.mockImplementation(async (id: string) => ({
       id,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       ingredients: [],
       recipeInstructions: [`Step for ${id}`],
     }));
@@ -626,7 +626,7 @@ describe('CooksMode instruction edit', () => {
   it('treats an unchanged step edit as a no-op without calling updateRecipe', async () => {
     getRecipeMock.mockResolvedValue({
       id: 'noop-legacy',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       ingredients: [],
       recipeInstructions: ['Boil water.'],
     });

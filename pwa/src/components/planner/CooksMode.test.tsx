@@ -526,7 +526,7 @@ describe('CooksMode', () => {
     getRecipeMock.mockResolvedValue({
       id: 'mobile-peek-recipe',
       name: 'Pasta',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       ingredients: ['200 g pasta', '1 tbsp oil'],
       instructionSections: [
         {
@@ -603,7 +603,7 @@ describe('CooksMode', () => {
     getRecipeMock.mockResolvedValue({
       id: 'mobile-portion-dedupe',
       name: 'Pasta',
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       ingredients: ['200 g pasta'],
       recipeInstructions: ['Boil water.'],
     });

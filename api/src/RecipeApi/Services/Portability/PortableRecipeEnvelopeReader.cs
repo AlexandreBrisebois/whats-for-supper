@@ -63,8 +63,7 @@ public static class PortableRecipeEnvelopeReader
         string rawJson,
         FoodVocabularyAuthority? authority,
         int? explicitServings,
-        JsonSerializerOptions webJson,
-        bool requireStrictBoundary1)
+        JsonSerializerOptions webJson)
     {
         using var rawDoc = JsonDocument.Parse(rawJson);
         StructuredRecipeContentStore.RejectRetiredRecipeWrapper(rawDoc.RootElement);
@@ -73,81 +72,65 @@ public static class PortableRecipeEnvelopeReader
             target.Id,
             $"portable-op:{StructuredRecipeContentStore.NormalizeJson(rawJson)}");
 
-        if (requireStrictBoundary1 || SchemaOrgRecipeDocumentReader.IsV3Document(rawDoc.RootElement))
+        var doc = SchemaOrgRecipeDocumentReader.ParseStrict(rawJson);
+        target.Name ??= doc.Name;
+        target.Description ??= doc.Description;
+        target.SourceUrl ??= doc.IsBasedOn;
+        target.InLanguage ??= doc.InLanguage;
+        target.PrepTime ??= doc.PrepTime;
+        target.CookTime ??= doc.CookTime;
+        target.TotalTime ??= doc.TotalTime;
+        target.CuisineType ??= doc.RecipeCuisine;
+        if (target.IsVegetarian is null && doc.SuitableForDiet is { Count: > 0 })
         {
-            var doc = SchemaOrgRecipeDocumentReader.ParseStrict(rawJson);
-            target.Name ??= doc.Name;
-            target.Description ??= doc.Description;
-            target.SourceUrl ??= doc.IsBasedOn;
-            target.InLanguage ??= doc.InLanguage;
-            target.PrepTime ??= doc.PrepTime;
-            target.CookTime ??= doc.CookTime;
-            target.TotalTime ??= doc.TotalTime;
-            target.CuisineType ??= doc.RecipeCuisine;
-            if (target.IsVegetarian is null && doc.SuitableForDiet is { Count: > 0 })
-            {
-                target.IsVegetarian = doc.SuitableForDiet.Any(d =>
-                    d.Contains("VegetarianDiet", StringComparison.OrdinalIgnoreCase));
-            }
-
-            var (initialContent, _) = SchemaOrgRecipeDocumentReader.ReadV3(
-                target.Id,
-                rawJson,
-                target.SourceUrl ?? doc.IsBasedOn,
-                authority: null,
-                operationId,
-                "source",
-                explicitServings,
-                overrideIngredientTexts: null);
-
-            if (explicitServings is > 0 && initialContent.Servings != explicitServings)
-                initialContent = initialContent with { Servings = explicitServings };
-
-            var finalV3Json = SchemaOrgRecipeDocumentWriter.Write(
-                initialContent,
-                rawJson,
-                target.Name,
-                target.Description,
-                sourceName: doc.Publisher?.Name,
-                syncTotalTime: !string.IsNullOrWhiteSpace(target.TotalTime),
-                totalTime: target.TotalTime,
-                recipeId: target.Id,
-                inLanguage: target.InLanguage,
-                prepTime: target.PrepTime,
-                cookTime: target.CookTime,
-                isBasedOn: target.SourceUrl,
-                recipeCuisine: target.CuisineType,
-                isVegetarian: target.IsVegetarian);
-
-            var (finalContent, finalEvidence) = SchemaOrgRecipeDocumentReader.ReadV3(
-                target.Id,
-                finalV3Json,
-                target.SourceUrl ?? doc.IsBasedOn,
-                authority,
-                operationId,
-                "source",
-                explicitServings,
-                overrideIngredientTexts: null);
-
-            target.ContentSchemaVersion = finalContent.ContentSchemaVersion;
-            target.RawMetadata = finalV3Json;
-            target.StructuredContent = JsonSerializer.Serialize(finalContent, webJson);
-            target.FoodMappingEvidence = finalEvidence;
-            target.Servings = finalContent.Servings;
-            return;
+            target.IsVegetarian = doc.SuitableForDiet.Any(d =>
+                d.Contains("VegetarianDiet", StringComparison.OrdinalIgnoreCase));
         }
 
-        target.RawMetadata = rawJson;
-        target.Servings = RecipeServings.FromMetadata(target.RawMetadata);
+        var (initialContent, _) = SchemaOrgRecipeDocumentReader.ReadV3(
+            target.Id,
+            rawJson,
+            target.SourceUrl ?? doc.IsBasedOn,
+            authority: null,
+            operationId,
+            "source",
+            explicitServings,
+            overrideIngredientTexts: null);
 
-        var (derived, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
-            target.Id, target.RawMetadata, target.SourceUrl, authority, operationId, "source");
-        if (explicitServings is > 0 && derived.Servings is null)
-            derived = derived with { Servings = explicitServings };
-        target.ContentSchemaVersion = derived.ContentSchemaVersion;
-        target.StructuredContent = JsonSerializer.Serialize(derived, webJson);
-        target.FoodMappingEvidence = evidence;
-        target.Servings = derived.Servings;
+        if (explicitServings is > 0 && initialContent.Servings != explicitServings)
+            initialContent = initialContent with { Servings = explicitServings };
+
+        var finalV3Json = SchemaOrgRecipeDocumentWriter.Write(
+            initialContent,
+            rawJson,
+            target.Name,
+            target.Description,
+            sourceName: doc.Publisher?.Name,
+            syncTotalTime: !string.IsNullOrWhiteSpace(target.TotalTime),
+            totalTime: target.TotalTime,
+            recipeId: target.Id,
+            inLanguage: target.InLanguage,
+            prepTime: target.PrepTime,
+            cookTime: target.CookTime,
+            isBasedOn: target.SourceUrl,
+            recipeCuisine: target.CuisineType,
+            isVegetarian: target.IsVegetarian);
+
+        var (finalContent, finalEvidence) = SchemaOrgRecipeDocumentReader.ReadV3(
+            target.Id,
+            finalV3Json,
+            target.SourceUrl ?? doc.IsBasedOn,
+            authority,
+            operationId,
+            "source",
+            explicitServings,
+            overrideIngredientTexts: null);
+
+        target.ContentSchemaVersion = finalContent.ContentSchemaVersion;
+        target.RawMetadata = finalV3Json;
+        target.StructuredContent = JsonSerializer.Serialize(finalContent, webJson);
+        target.FoodMappingEvidence = finalEvidence;
+        target.Servings = finalContent.Servings;
     }
 
     public static PortableSearchSidecarDto? ParseSearchSidecarJson(string json)

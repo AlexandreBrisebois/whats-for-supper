@@ -192,13 +192,7 @@ public static class SchemaOrgRecipeDocumentWriter
             return null;
         try
         {
-            using var raw = JsonDocument.Parse(existingRawMetadata);
-            if (SchemaOrgRecipeDocumentReader.IsV3Document(raw.RootElement))
-                return SchemaOrgRecipeDocumentReader.ParseStrict(existingRawMetadata);
-
-            var legacy = RecipeExtractionParser.ParseAndNormalize(existingRawMetadata).Recipe;
-            if (legacy is null) return null;
-            return SchemaOrgStepDirectionAssembler.AssembleDocument(legacy, null, Guid.Empty).Document;
+            return SchemaOrgRecipeDocumentReader.ParseStrict(existingRawMetadata);
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException)
         {

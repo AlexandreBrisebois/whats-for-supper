@@ -120,15 +120,21 @@ public class ApplicationClockTests
         var missing = Guid.NewGuid();
         var explicitId = Guid.NewGuid();
         var imported = clock.UtcNow.AddYears(-1);
-        Directory.CreateDirectory(root);
-        await File.WriteAllTextAsync(Path.Combine(root, "family-members.json"), JsonSerializer.Serialize(new object[]
+        var syncDir = Path.Combine(root, "sync");
+        Directory.CreateDirectory(syncDir);
+        await File.WriteAllTextAsync(Path.Combine(syncDir, "household-state.json"), JsonSerializer.Serialize(new
         {
-            new { id = missing, name = "Missing clock date" },
-            new { id = explicitId, name = "Imported clock date", createdAt = imported, updatedAt = imported }
+            schemaVersion = 1,
+            exportedAtUtc = clock.UtcNow,
+            members = new object[]
+            {
+                new { id = missing, name = "Missing clock date" },
+                new { id = explicitId, name = "Imported clock date", createdAt = imported, updatedAt = imported }
+            }
         }));
         var plan = Guid.NewGuid();
-        await File.WriteAllTextAsync(Path.Combine(root, "weekly-plans.json"),
-            JsonSerializer.Serialize(new[] { new { id = plan, weekStartDate = "2001-02-05" } }));
+        await File.WriteAllTextAsync(Path.Combine(syncDir, "weekly-plans.jsonl"),
+            JsonSerializer.Serialize(new { id = plan, weekStartDate = "2001-02-05" }));
         await services.GetRequiredService<ManagementService>().RestoreAsync();
         var missingMember = await db.FamilyMembers.SingleAsync(x => x.Id == missing);
         var importedMember = await db.FamilyMembers.SingleAsync(x => x.Id == explicitId);
@@ -150,12 +156,19 @@ public class ApplicationClockTests
         var db = services.GetRequiredService<RecipeDbContext>();
         var root = services.GetRequiredService<DataRootResolver>().Root;
         var memberId = Guid.NewGuid();
-        var members = JsonSerializer.Serialize(new[] { new { id = memberId, name = "Legacy clock member" } });
-        await File.WriteAllTextAsync(Path.Combine(root, "family-members.json"), members);
+        var syncDir = Path.Combine(root, "sync");
+        Directory.CreateDirectory(syncDir);
+        var statePath = Path.Combine(syncDir, "household-state.json");
+        await File.WriteAllTextAsync(statePath, JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            exportedAtUtc = clock.UtcNow,
+            members = new[] { new { id = memberId, name = "Legacy clock member" } }
+        }));
         await management.RestoreAsync();
         await management.BackupAsync();
-        using var output = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, "family-members.json")));
-        var member = output.RootElement.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == memberId);
+        using var output = JsonDocument.Parse(await File.ReadAllTextAsync(statePath));
+        var member = output.RootElement.GetProperty("members").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == memberId);
         Assert.Equal(clock.UtcNow, member.GetProperty("createdAt").GetDateTimeOffset());
         Assert.Equal(clock.UtcNow, member.GetProperty("updatedAt").GetDateTimeOffset());
     }

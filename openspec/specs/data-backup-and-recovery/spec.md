@@ -94,12 +94,12 @@ Management acceptance SHALL use the background-processing persisted lifecycle an
 
 ### Requirement: Append missing member identities to the member export
 
-Operational disk sync (`sync-to-disk`) SHALL replace `family-members.json` with current members and their current supported preferences, including an empty array when there are no members.
+Operational disk sync (`sync-to-disk`) SHALL replace the `members` collection in `sync/household-state.json` with current members and their current supported preferences, including an empty array when there are no members.
 
 #### Scenario: New member identity
 
-- **WHEN** the database contains a member ID absent from the previous member file
-- **THEN** `sync-to-disk` includes that current member
+- **WHEN** the database contains a member ID absent from the previous sync bundle
+- **THEN** `sync-to-disk` includes that current member in `sync/household-state.json`
 
 #### Scenario: Repeated identity
 
@@ -132,12 +132,17 @@ For non-deleted recipes, export SHALL write metadata when a retained source PDF 
 
 ### Requirement: Refresh metadata while retaining existing recipe content
 
-For an included recipe, export SHALL refresh `recipe.info` and write `recipe.json` as strict `https://schema.org/Recipe` v3 JSON-LD (`@context: "https://schema.org/"`, `@type: "Recipe"`) from current supported database content, omitting retired health, dietary, balance, and legacy fields. Actual `original/*`, PDF/page, and hero media SHALL remain untouched.
+For an included recipe, export SHALL ensure `recipe.info` and strict `https://schema.org/Recipe` v3 JSON-LD `recipe.json` (`@context: "https://schema.org/"`, `@type: "Recipe"`) reflect current supported database content, omitting retired health, dietary, balance, and legacy fields while skipping disk rewrites when existing file bytes already match. Actual `original/*`, PDF/page, and `hero.webp` media SHALL remain untouched.
 
 #### Scenario: Existing recipe content
 
-- **WHEN** an included recipe already has `recipe.json`
-- **THEN** export replaces stale content with a current strict `https://schema.org/Recipe` v3 document
+- **WHEN** an included recipe already has `recipe.json` whose bytes differ from current database content
+- **THEN** export atomically replaces stale content with a current strict `https://schema.org/Recipe` v3 document
+
+#### Scenario: Unchanged recipe metadata and content
+
+- **WHEN** an included recipe's existing `recipe.info` and `recipe.json` bytes already match the serialized current projection
+- **THEN** `sync-to-disk` skips rewriting those files and preserves their existing filesystem modification timestamps
 
 #### Scenario: New recipe content
 
@@ -161,26 +166,26 @@ For an included recipe, export SHALL refresh `recipe.info` and write `recipe.jso
 
 ### Requirement: Write nonempty plan and calendar exports
 
-Export SHALL replace weekly-plans.json and calendar-events.json with current projections including explicit empty arrays, preserving represented grocery state and recipe-free calendar fields.
+Operational `sync-to-disk` SHALL write `sync/weekly-plans.jsonl` (one weekly plan record per line, preserving represented grocery state, items, checked baselines, and demand evidence) and replace `calendarEvents` (with nested `dishes`) and `hostingOccasions` (with nested `guestTokens`) in `sync/household-state.json`, writing explicit empty collections when tables are empty.
 
 #### Scenario: Nonempty planning state
 
-- **WHEN** weekly plans and recipe-free calendar events exist
-- **THEN** export writes their JSON projections including grocery and non-cooking fields
+- **WHEN** weekly plans, multi-dish or non-cooking calendar events, and hosting occasions with guest tokens exist
+- **THEN** export writes `sync/weekly-plans.jsonl` and nested `calendarEvents` and `hostingOccasions` in `sync/household-state.json` preserving grocery, dish, non-cooking, and guest-token fields
 
 #### Scenario: Cleared planning state
 
-- **WHEN** a table is empty after a previous nonempty export
-- **THEN** its export becomes an empty array
+- **WHEN** a planning or hosting table is empty after a previous nonempty export
+- **THEN** `sync/weekly-plans.jsonl` becomes zero lines (when no plans exist) and the corresponding array in `sync/household-state.json` becomes empty
 
 ### Requirement: Replace the ingredient category export
 
-Export SHALL overwrite ingredient-categories.csv with the header normalized_key,grocery_section,confidence,source,created_at and one row per category. Fields containing commas, quotes or line breaks SHALL be quoted with doubled internal quotes. Numeric values SHALL use invariant culture.
+Operational `sync-to-disk` SHALL write `sync/ingredient-categories.csv` with the header `normalized_key,grocery_section,confidence,source,created_at` and one row per category. Fields containing commas, quotes or line breaks SHALL be quoted with doubled internal quotes, and numeric values SHALL use invariant culture.
 
 #### Scenario: Empty categories
 
 - **WHEN** there are no ingredient categories
-- **THEN** export replaces the artifact with a header-only file
+- **THEN** export writes `sync/ingredient-categories.csv` as a header-only file
 
 #### Scenario: Comma in category key
 
@@ -199,11 +204,11 @@ Export SHALL overwrite ingredient-categories.csv with the header normalized_key,
 
 ### Requirement: Merge members by exported identity
 
-Restore SHALL add member IDs absent from the database and update existing members’ name, browse view mode and preferred language from family-members.json. It SHALL create placeholder members for missing AddedBy identities referenced by successfully loaded recipes.
+Restore SHALL add member IDs absent from the database and update existing members' name, browse view mode, browse sort mode, and preferred language from the `members` collection in `sync/household-state.json`. It SHALL create placeholder members for missing `AddedBy` identities referenced by successfully loaded recipes.
 
 #### Scenario: Existing member
 
-- **WHEN** a readable member file contains an existing database member ID
+- **WHEN** a readable `sync/household-state.json` contains an existing database member ID
 - **THEN** restore updates its represented preferences and name
 
 #### Scenario: Missing attribution member
@@ -289,21 +294,21 @@ A recipe-load exception SHALL increment the restore Errors count and skip that r
 
 ### Requirement: Merge planning files and initialize missing event weeks
 
-Restore SHALL upsert readable weekly plans and calendar events by ID, retain recipe-free events, and skip recipe-linked events whose recipe is unavailable. For calendar weeks lacking a weekly plan, it SHALL create a Locked plan for that week’s Monday.
+Restore SHALL stream `sync/weekly-plans.jsonl` and upsert readable weekly plans, calendar events (with nested `dishes`), and hosting occasions (with nested `guestTokens`) from `sync/household-state.json` by ID, retain recipe-free events, and skip meal events whose dish recipes are all unavailable. For calendar weeks lacking a weekly plan, it SHALL create a Locked plan for that week's Monday.
 
 #### Scenario: Grocery plan state
 
-- **WHEN** a readable weekly plan contains groceryState and groceryItems
+- **WHEN** a readable weekly plan record in `sync/weekly-plans.jsonl` contains `groceryState`, `groceryItems`, `groceryCheckedDemandBaselines`, and `groceryDemandEvidence`
 - **THEN** restore preserves those represented values
 
 #### Scenario: Recipe-free legacy event
 
-- **WHEN** a readable calendar event has no recipeId and lacks non-cooking kind/label
-- **THEN** restore retains its status and null legacy fields
+- **WHEN** a readable calendar event has empty `dishes` and non-cooking fields (or null legacy non-cooking fields) and is not marked prepared
+- **THEN** restore retains its status and non-cooking fields
 
 #### Scenario: Missing linked recipe
 
-- **WHEN** a calendar event refers to an unavailable recipe
+- **WHEN** all nested `dishes` on a calendar event refer to unavailable recipes
 - **THEN** restore skips the event
 
 #### Scenario: Missing event week
@@ -313,7 +318,7 @@ Restore SHALL upsert readable weekly plans and calendar events by ID, retain rec
 
 ### Requirement: Merge category rows and skip invalid rows
 
-Restore SHALL skip an absent category CSV. For present files it SHALL parse logical CSV records including quoted multiline fields and upsert rows by normalized key when at least five fields, nonblank key/section, parseable confidence and timestamp are present; malformed rows SHALL be logged and skipped.
+Restore SHALL skip an absent `sync/ingredient-categories.csv`. For present files it SHALL stream logical CSV records including quoted multiline fields and upsert rows by normalized key when at least five fields, nonblank key/section, parseable confidence and timestamp are present; malformed rows SHALL be logged and skipped.
 
 #### Scenario: Valid category update
 
@@ -327,7 +332,7 @@ Restore SHALL skip an absent category CSV. For present files it SHALL parse logi
 
 #### Scenario: Absent CSV
 
-- **WHEN** ingredient-categories.csv is absent
+- **WHEN** `sync/ingredient-categories.csv` is absent
 - **THEN** restore continues without category import
 
 #### Scenario: Multiline field
@@ -351,17 +356,17 @@ After category recovery, restore SHALL update finished-dish indices from readabl
 
 ### Requirement: Replace the active report export even when empty
 
-Export SHALL replace recipe-import-reports.json with current report projections, including reasons, note, status, attribution, timestamps and attempt diagnostics, and SHALL write an empty array when no reports remain.
+Operational `sync-to-disk` SHALL replace `recipeImportReports` in `sync/household-state.json` with current report projections, including reasons, note, status, attribution, timestamps and attempt diagnostics, and SHALL write an empty array when no reports remain.
 
 #### Scenario: Reported content
 
 - **WHEN** active reports include duplicate and content reasons
-- **THEN** export retains their reasons and note in the report artifact
+- **THEN** export retains their reasons and note in `sync/household-state.json`
 
 #### Scenario: Resolved reports
 
 - **WHEN** reports were removed before a later export
-- **THEN** the later report artifact contains an empty array
+- **THEN** the later `recipeImportReports` array in `sync/household-state.json` is empty
 
 ### Requirement: Restore report dependencies and normalize interrupted work
 
@@ -384,92 +389,92 @@ Restore SHALL skip reports for missing recipes and upsert other reports by recip
 
 ### Requirement: Tolerate absent or unreadable report artifacts
 
-Restore SHALL skip a missing report artifact for legacy compatibility and SHALL log and skip report artifact JSON or I/O read failures.
+Restore SHALL skip an omitted `recipeImportReports` collection in `sync/household-state.json` and SHALL log and count `sync/household-state.json` parse or I/O read failures without throwing unhandled exceptions.
 
 #### Scenario: Legacy export
 
-- **WHEN** recipe-import-reports.json does not exist
+- **WHEN** `sync/household-state.json` omits `recipeImportReports`
 - **THEN** restore continues without report import
 
 #### Scenario: Invalid report JSON
 
-- **WHEN** the report file cannot be parsed as the report list
-- **THEN** restore logs the failure and continues without importing that list
+- **WHEN** `sync/household-state.json` cannot be parsed as valid JSON
+- **THEN** restore logs and counts the failure without importing malformed report records
 
 ### Requirement: Export ready search documents as sidecars
 
-Export SHALL write search.index.json for ready search documents joined to non-deleted recipes, rebuilding lexical content and source fingerprint from current recipe facts. Reusable embedding status SHALL require ready embedding status and matching stored source and embedding fingerprints.
+Operational `sync-to-disk` SHALL stream ready search documents joined to non-deleted recipes into `sync/search-embeddings.jsonl` (one JSON record per recipe without writing live `recipes/{id}/search.index.json` files), rebuilding source fingerprints from current recipe facts. Reusable embedding status SHALL require ready embedding status and matching stored source and embedding fingerprints.
 
 #### Scenario: Ready search document
 
 - **WHEN** a visible recipe has an index-ready search document
-- **THEN** export writes schema, identity, rebuilt text/metadata, model, fingerprints and export time in its sidecar
+- **THEN** `sync-to-disk` writes schema version, recipe identity, model, version, embedding status, fingerprints, and vector in `sync/search-embeddings.jsonl`
 
 #### Scenario: Non-ready document
 
-- **WHEN** a recipe has only a pending or failed search document and no prior sidecar
-- **THEN** export does not create a sidecar for it
+- **WHEN** a recipe has only a pending or failed search document
+- **THEN** `sync-to-disk` omits that recipe from `sync/search-embeddings.jsonl`
 
 #### Scenario: Changed source
 
 - **WHEN** the stored embedding fingerprint differs from current recipe facts
-- **THEN** the exported embedding is marked pending
+- **THEN** the exported record in `sync/search-embeddings.jsonl` is marked pending
 
 ### Requirement: Rebuild lexical search content during compatible restore
 
-For a sidecar with the current schema version, restore SHALL rebuild lexical text, metadata and source fingerprint from restored recipe facts and upsert the search document with ready lexical index status. It SHALL not rehydrate the sidecar’s lexical text or metadata.
+For a `sync/search-embeddings.jsonl` record with the current schema version, restore SHALL rebuild lexical text, metadata and source fingerprint from restored recipe facts and upsert the search document with ready lexical index status. It SHALL not rehydrate stored lexical text or metadata from the sync record.
 
 #### Scenario: Compatible sidecar
 
-- **WHEN** a readable sidecar has the current schema
+- **WHEN** a readable record in `sync/search-embeddings.jsonl` has the current schema
 - **THEN** restore writes ready lexical content built from the restored recipe
 
 #### Scenario: Legacy terms
 
-- **WHEN** a current-schema sidecar contains obsolete dietary text or metadata
-- **THEN** restore replaces that content with the current recipe-derived projection
+- **WHEN** a restored recipe's current facts differ from obsolete search metadata conventions
+- **THEN** restore builds lexical text and metadata strictly from the current recipe-derived projection
 
 ### Requirement: Qualify embedding reuse separately from lexical readiness
 
-Restore SHALL mark a compatible sidecar’s embedding ready only when its model equals the configured EMBEDDING_MODEL_ID, its embedding fingerprint matches restored source facts and its embedding status is ready. The default model SHALL be gemini-embedding-2 when the environment variable is absent.
+Restore SHALL mark a compatible `sync/search-embeddings.jsonl` record's embedding ready only when its model equals the configured `EMBEDDING_MODEL_ID`, its embedding fingerprint matches restored source facts and its embedding status is ready. The default model SHALL be `gemini-embedding-2` when the environment variable is absent.
 
 #### Scenario: Incompatible model
 
-- **WHEN** a current-schema sidecar names another embedding model
+- **WHEN** a current-schema record in `sync/search-embeddings.jsonl` names another embedding model
 - **THEN** restore retains ready lexical content while marking embedding pending
 
 #### Scenario: Matching embedding
 
-- **WHEN** a current-schema sidecar has the configured model, matching fingerprint and ready embedding status
+- **WHEN** a current-schema record has the configured model, matching fingerprint and ready embedding status
 - **THEN** restore marks the embedding ready under those compatibility checks
 
 ### Requirement: Mark missing or obsolete sidecars pending
 
-When a restored recipe has no search sidecar or its sidecar schema differs from the current schema, restore SHALL upsert pending lexical and embedding status for that recipe.
+When a restored recipe has no entry in `sync/search-embeddings.jsonl` (or `sync/search-embeddings.jsonl` is absent) or its record schema differs from the current schema, restore SHALL upsert pending lexical and embedding status for that recipe.
 
 #### Scenario: Missing sidecar
 
-- **WHEN** a recipe was reconstructed without search.index.json
+- **WHEN** a recipe was reconstructed without a matching record in `sync/search-embeddings.jsonl`
 - **THEN** restore marks its search document pending
 
 #### Scenario: Obsolete schema
 
-- **WHEN** a readable sidecar has an incompatible schema version
+- **WHEN** a readable record in `sync/search-embeddings.jsonl` has an incompatible schema version
 - **THEN** restore marks its search document pending
 
 ### Requirement: Export complete aggregate history without voter data
 
-The existing backup workflow SHALL write a versioned, complete aggregate-history artifact, including an explicit empty dataset. Export SHALL use a consistent history generation and preserve recipe/week keys, counts and selection snapshots without historical voter fields.
+Operational `sync-to-disk` SHALL write `sync/weekly-household-interest.jsonl` as a versioned, complete aggregate-history stream (header line with version and history generation followed by one JSON row per record, or header-only when empty), preserving recipe/week keys, counts and selection snapshots without historical voter fields.
 
 #### Scenario: Export after touched zero
 
 - **WHEN** a row was removed by a zero-like revote before export
-- **THEN** the complete artifact omits it and cannot leave an older nonempty artifact masquerading as current
+- **THEN** `sync/weekly-household-interest.jsonl` omits it and cannot leave an older nonempty artifact masquerading as current
 
 #### Scenario: Concurrent export and close
 
 - **WHEN** history changes while export runs
-- **THEN** the artifact represents one committed generation, never a partially applied close
+- **THEN** `sync/weekly-household-interest.jsonl` represents one committed generation, never a partially applied close
 
 ### Requirement: Restore authoritative history snapshots idempotently
 
@@ -555,25 +560,25 @@ The system SHALL provide explicit exact snapshot and restore operations distinct
 
 ### Requirement: Export complete grocery-extra history
 
-Application export SHALL replace `grocery-extras.json` with every retained extra occurrence and its stable identity, lineage, absolute week, snapshotted name, section, checked state, removal state, version, and timestamps. An empty source SHALL replace any older artifact with an explicit empty array.
+Operational `sync-to-disk` SHALL replace `groceryExtras` in `sync/household-state.json` with every retained extra occurrence and its stable identity, lineage, absolute week, snapshotted name, creation name, section, checked state, removal state, version, and timestamps. An empty source SHALL write an explicit empty occurrences array.
 
 #### Scenario: Extra history exists
 
 - **WHEN** extras span several weekly snapshots with different names, categories, and checked states
-- **THEN** export writes each retained occurrence and its lineage without collapsing rows by name
+- **THEN** export writes each retained occurrence and its lineage in `sync/household-state.json` without collapsing rows by name
 
 #### Scenario: Extras were cleared
 
 - **WHEN** no retained extra occurrences remain after a previous nonempty export
-- **THEN** the next export writes an empty grocery-extras collection
+- **THEN** the next export writes an empty `groceryExtras.occurrences` collection
 
 ### Requirement: Merge grocery-extra history by stable occurrence identity
 
-Ordinary restore SHALL accept a supported `grocery-extras.json` artifact and upsert occurrences by stable identity while preserving represented lineage and weekly snapshot state. It SHALL reject invalid lineage, week, section, or version records without creating partial phantom history.
+Ordinary restore SHALL accept a supported `groceryExtras` section in `sync/household-state.json` and upsert occurrences by stable identity while preserving represented lineage and weekly snapshot state. It SHALL reject invalid lineage, week, section, or version records without creating partial phantom history.
 
 #### Scenario: Restore existing and missing occurrences
 
-- **WHEN** a valid artifact contains one existing occurrence and one absent occurrence
+- **WHEN** a valid `groceryExtras` section contains one existing occurrence and one absent occurrence
 - **THEN** restore updates the represented fields of the existing identity and adds the absent identity without name-based merging
 
 #### Scenario: Invalid lineage reference
@@ -583,26 +588,26 @@ Ordinary restore SHALL accept a supported `grocery-extras.json` artifact and ups
 
 #### Scenario: Repeat restore
 
-- **WHEN** the same valid artifact is restored twice
+- **WHEN** the same valid sync bundle is restored twice
 - **THEN** occurrence membership and lineage remain identical rather than duplicating weekly snapshots
 
 ### Requirement: Tolerate absent legacy grocery-extra artifacts
 
-Ordinary merge restore SHALL treat an absent `grocery-extras.json` as a legacy export and preserve existing destination extras. An unreadable or unsupported present artifact SHALL be reported and skipped without treating it as an explicit empty collection.
+Ordinary merge restore SHALL treat an omitted `groceryExtras` section in `sync/household-state.json` as absent and preserve existing destination extras. An invalid or unsupported present `groceryExtras` section SHALL be reported and skipped without treating it as an explicit empty collection.
 
 #### Scenario: Legacy export omits extras
 
-- **WHEN** an ordinary restore has no grocery-extras artifact
+- **WHEN** an ordinary restore has no `groceryExtras` section in `sync/household-state.json`
 - **THEN** existing destination extra history remains unchanged
 
 #### Scenario: Explicit empty artifact
 
-- **WHEN** a supported grocery-extras artifact contains an explicit empty collection
+- **WHEN** a supported `groceryExtras` section contains an explicit empty occurrences array
 - **THEN** ordinary merge adds or updates no occurrences and does not infer deletion of destination-only history
 
 #### Scenario: Unreadable artifact
 
-- **WHEN** the grocery-extras artifact cannot be parsed or has an unsupported version
+- **WHEN** the `groceryExtras` section has an unsupported version or invalid fields
 - **THEN** restore reports the artifact failure without replacing destination extras
 
 ### Requirement: Include grocery extras in independent exact recovery
@@ -679,12 +684,12 @@ Compatible exact snapshots SHALL include the serving column as an authoritative 
 
 ### Requirement: Export serving intent independently of recipe quantities
 
-Ordinary export SHALL replace a versioned supper-servings.json containing the explicitly configured household default or null and all retained date overrides, inherited snapshots, concurrency versions and timestamps. An empty collection SHALL replace older exported dates. Recipe exports SHALL retain their original basis and ingredient quantities rather than a planned projection.
+Operational `sync-to-disk` SHALL replace `supperServings` in `sync/household-state.json` with a versioned section containing the explicitly configured household default or null and all retained date overrides, inherited snapshots, concurrency versions and timestamps. An empty days collection SHALL replace older exported dates, and recipe exports SHALL retain their original basis and ingredient quantities.
 
 #### Scenario: Export six on an empty date
 
 - **WHEN** a future empty Saturday has override six and the household default is four
-- **THEN** export retains both facts independently of calendar recipe entries and recipe amounts
+- **THEN** `sync/household-state.json` retains both facts independently of calendar recipe entries and recipe amounts
 
 ### Requirement: Merge serving exports without inventing portions
 
@@ -730,12 +735,12 @@ Calendar exports and supported restore modes SHALL retain occurrence identity, a
 
 ### Requirement: Accept corpus rebuild requests and project live status
 
-The system SHALL accept authenticated corpus rebuild requests with optional `executionTier` (`"economy"` or `"live"`, defaulting to `"economy"`) and expose live progress separately from acceptance. Economy rebuilds SHALL use economy text execution and batched hero generation while preserving Zero-AI `TryFastPathV3Async` when `force` is `false`.
+The system SHALL accept authenticated disaster-recovery corpus rebuild requests (`mode: "rebuild"`) with optional `executionTier` (`"economy"` or `"live"`, defaulting to `"economy"`) and expose live progress separately from acceptance. Economy rebuilds SHALL use economy text execution and batched hero generation while preserving Zero-AI `TryFastPathV3Async` when `force` is `false`.
 
 #### Scenario: Enqueue corpus rebuild with default upgrade options
 
-- **WHEN** an authenticated operator sends `POST /api/management/recipes/rebuild` with `{ "mode": "upgrade" }` and omits `executionTier`
-- **THEN** the system persists a `recipe-corpus-rebuild` workflow instance with `executionTier = "economy"` and returns `202 Accepted` with the `taskId` without blocking on per-recipe processing
+- **WHEN** an authenticated operator sends `POST /api/management/recipes/rebuild` with `{ "mode": "rebuild" }` (or omits `mode`) and omits `executionTier`
+- **THEN** the system persists a `recipe-corpus-rebuild` workflow instance with `mode = "rebuild"` and `executionTier = "economy"` and returns `202 Accepted` with the `taskId` without blocking on per-recipe processing
 
 #### Scenario: Operator overrides corpus rebuild to live execution tier
 
@@ -745,26 +750,7 @@ The system SHALL accept authenticated corpus rebuild requests with optional `exe
 #### Scenario: Inspect corpus rebuild progress
 
 - **WHEN** an authenticated operator sends `GET /api/management/recipes/rebuild/status`
-- **THEN** the system returns `200 OK` with `total`, `v3Count`, `v2Remaining`, `inProgress`, `failed`, and `failedRecipeIds`
-
-### Requirement: Upgrade active v2 recipes in place while preserving edits and history
-
-When `mode` is `"upgrade"`, the system SHALL upgrade active recipes with `content_schema_version < 3` (or all active recipes when `force` is `true`) to Schema.org Recipe v3 without mutating `recipes.id`, household history, `original/*` assets, or protected manual edits.
-
-#### Scenario: Preserve protected user edits and relational history during upgrade
-
-- **WHEN** an active v2 recipe has protected ingredient edits, a manually set `servings` count, or manually edited steps and is upgraded with `mode: "upgrade"`
-- **THEN** the upgraded v3 recipe preserves `recipes.id`, household metadata and relational history (`notes`, `rating`, `added_by`, `last_cooked_date`, `finished_dish_index`, `rotation_*`, `calendar_events`, `supper_dishes`, `recipe_votes`, `weekly_household_interest`), protected ingredient lines, manual `servings`, and edited step text
-
-#### Scenario: Retain existing hero artwork unless regeneration is requested
-
-- **WHEN** an active v2 recipe already has `hero.webp` on disk and is upgraded with `regenerateHero: false`
-- **THEN** the existing `hero.webp` file is preserved and hero generation is skipped
-
-#### Scenario: Resume idempotently after partial failure
-
-- **WHEN** a prior `mode: "upgrade"` run leaves some recipes at `content_schema_version = 2` and the operator re-triggers `mode: "upgrade"` with `force: false`
-- **THEN** already-upgraded `content_schema_version = 3` recipes are skipped and only remaining `v2` or unready recipes are enqueued
+- **THEN** the system returns `200 OK` with `total`, `v3Count`, `inProgress`, `failed`, and `failedRecipeIds` (without `v2Remaining`)
 
 ### Requirement: Rebuild database state from raw disk artifacts for disaster recovery
 
@@ -812,3 +798,17 @@ Exact online recovery and Demo Mode inventory checks SHALL recognize `capture_pa
 
 - **WHEN** an exact restore or automatic Demo Mode reset completes
 - **THEN** `ai_batch_jobs` and `ai_batch_job_items` are cleared so the poller does not resume external provider handles from a prior state
+
+### Requirement: Publish operational sync bundle atomically and prune retired root artifacts
+
+Operational `sync-to-disk` SHALL stage `sync/household-state.json`, `sync/weekly-plans.jsonl`, `sync/ingredient-categories.csv`, `sync/weekly-household-interest.jsonl`, and `sync/search-embeddings.jsonl` together and publish `sync/` atomically before removing retired loose root files, live per-recipe `search.index.json` sidecars, and default `workflows/*.yaml` copies. `sync-from-disk` SHALL read `sync/` exclusively without reading retired root files.
+
+#### Scenario: Atomic sync bundle publication cleans up retired artifacts
+
+- **WHEN** `sync-to-disk` completes in a `DATA_ROOT` containing legacy root JSON/CSV sync files, live `recipes/{id}/search.index.json` sidecars, or default `workflows/*.yaml` copies
+- **THEN** `DATA_ROOT/sync/` contains the five current sync artifacts from one consistent snapshot and the retired root files, live recipe search sidecars, and default workflow copies are removed only after `sync/` is published
+
+#### Scenario: Interrupted sync staging preserves prior published bundle
+
+- **WHEN** `sync-to-disk` fails or cancels while staging files before atomic directory publication
+- **THEN** any previously published `DATA_ROOT/sync/` bundle and legacy files remain intact without half-written replacements

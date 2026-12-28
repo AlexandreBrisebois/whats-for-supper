@@ -11,7 +11,7 @@ export function createProjectionHandlers(store: ServingsStore) {
 
   const knownLines = (target: number | null) => {
     const structured = store.options.readRecipe?.(known!.id);
-    if (structured?.contentSchemaVersion === 2 || structured?.contentSchemaVersion === 3)
+    if (structured?.contentSchemaVersion === 3)
       return structuredIngredientLines(structured, target);
     const supplies =
       known?.source?.supplies ??
@@ -64,7 +64,7 @@ export function createProjectionHandlers(store: ServingsStore) {
     id === known?.id ? known.basis : (recipeSource(id).servings ?? null);
 
   const linesFor = (id: string, target: number | null) =>
-    recipeSource(id).contentSchemaVersion === 2 || recipeSource(id).contentSchemaVersion === 3
+    recipeSource(id).contentSchemaVersion === 3
       ? structuredIngredientLines(recipeSource(id), target)
       : id === known?.id
         ? knownLines(target)

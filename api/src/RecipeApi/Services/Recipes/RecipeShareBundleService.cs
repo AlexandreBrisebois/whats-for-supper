@@ -154,8 +154,7 @@ public sealed class RecipeShareBundleService
             bundle.RecipeJson!,
             authority,
             bundle.Recipe.Servings,
-            webJson,
-            requireStrictBoundary1: true);
+            webJson);
 
         if (entity.SupperSuitable is null && resolvedMealTypes is { Length: > 0 })
             entity.SupperSuitable = RecipeRotation.Suitable(entity);

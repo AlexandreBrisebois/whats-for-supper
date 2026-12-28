@@ -55,9 +55,17 @@ public class ManagementSeedServiceTests : IAsyncLifetime
         {
             ["@context"] = "https://schema.org/",
             ["@type"] = "Recipe",
+            ["inLanguage"] = "en",
             ["name"] = "Roast Chicken",
             ["recipeYield"] = "4 portions",
             ["recipeIngredient"] = new[] { "1 whole chicken", "2 tbsp olive oil" },
+            ["supply"] = new object[]
+            {
+                new Dictionary<string, object?> { ["@type"] = "HowToSupply", ["identifier"] = "supply-01-chicken", ["name"] = "whole chicken", ["requiredQuantity"] = new Dictionary<string, object?> { ["@type"] = "QuantitativeValue", ["value"] = 1 } },
+                new Dictionary<string, object?> { ["@type"] = "HowToSupply", ["identifier"] = "supply-02-oil", ["name"] = "olive oil", ["requiredQuantity"] = new Dictionary<string, object?> { ["@type"] = "QuantitativeValue", ["value"] = 2, ["unitText"] = "tbsp" } },
+            },
+            ["tool"] = Array.Empty<object>(),
+            ["recipeInstructions"] = Array.Empty<object>(),
         });
         await _recipeStore.WriteRecipeJsonAsync(recipeId, schemaJson);
 

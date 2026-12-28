@@ -104,25 +104,6 @@ public sealed class LocalRecipeStore(RecipesRootResolver resolver, ILogger<Local
         logger.LogInformation("Saved hero image for recipe {RecipeId}", recipeId);
     }
 
-    public async Task SaveHeroMasterAsync(Guid recipeId, string contentType, Stream source, CancellationToken ct = default)
-    {
-        var dir = OriginalDir(recipeId);
-        Directory.CreateDirectory(dir);
-        var pending = Path.Combine(dir, $".hero-master-{Guid.NewGuid():N}.tmp");
-        try
-        {
-            await using (var dest = File.Create(pending))
-            {
-                await source.CopyToAsync(dest, ct);
-                dest.Flush(flushToDisk: true);
-            }
-            foreach (var stale in Directory.GetFiles(dir, "hero-master.*")) File.Delete(stale);
-            File.Move(pending, Path.Combine(dir, "hero-master" + MimeToExt.GetValueOrDefault(contentType.ToLowerInvariant(), ".jpg")), overwrite: true);
-        }
-        finally { File.Delete(pending); }
-        logger.LogInformation("Kept the generated hero master for recipe {RecipeId}", recipeId);
-    }
-
     public Task<(Stream Stream, string ContentType)?> ReadHeroImageAsync(Guid recipeId, CancellationToken ct = default)
     {
         var path = HeroPath(recipeId);

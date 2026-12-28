@@ -159,8 +159,7 @@ export function useRecipeDetailController({
     editor.servingsInvalid ||
     editor.totalTimeInvalid ||
     editor.preparedDrafts.invalid ||
-    ((recipe?.contentSchemaVersion === 2 || recipe?.contentSchemaVersion === 3) &&
-      !editor.draftRevision) ||
+    (recipe?.contentSchemaVersion === 3 && !editor.draftRevision) ||
     editor.draftName.trim().length === 0 ||
     editor.draftMealTypes.length === 0;
 

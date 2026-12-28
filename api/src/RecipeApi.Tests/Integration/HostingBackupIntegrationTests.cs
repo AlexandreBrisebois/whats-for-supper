@@ -134,10 +134,14 @@ public class HostingBackupIntegrationTests
 
         await management.BackupAsync();
 
-        var occasionsPath = Path.Combine(dataRoot, "hosting-occasions.json");
-        var tokensPath = Path.Combine(dataRoot, "hosting-guest-tokens.json");
-        Assert.True(File.Exists(occasionsPath), "BackupAsync must write hosting-occasions.json");
-        Assert.True(File.Exists(tokensPath), "BackupAsync must write hosting-guest-tokens.json");
+        var householdStatePath = Path.Combine(dataRoot, "sync", "household-state.json");
+        Assert.True(File.Exists(householdStatePath), "BackupAsync must write sync/household-state.json");
+        using (var backupDoc = JsonDocument.Parse(await File.ReadAllTextAsync(householdStatePath)))
+        {
+            var occasions = backupDoc.RootElement.GetProperty("hostingOccasions").EnumerateArray().ToList();
+            Assert.Equal(2, occasions.Count);
+            Assert.True(occasions.All(o => o.GetProperty("guestTokens").GetArrayLength() >= 1));
+        }
 
         db.HostingGuestTokens.RemoveRange(db.HostingGuestTokens);
         db.HostingOccasions.RemoveRange(db.HostingOccasions);
@@ -182,9 +186,7 @@ public class HostingBackupIntegrationTests
         await db.SaveChangesAsync();
         await management.BackupAsync();
 
-        using var emptyOccasions = JsonDocument.Parse(await File.ReadAllTextAsync(occasionsPath));
-        using var emptyTokens = JsonDocument.Parse(await File.ReadAllTextAsync(tokensPath));
-        Assert.Empty(emptyOccasions.RootElement.EnumerateArray());
-        Assert.Empty(emptyTokens.RootElement.EnumerateArray());
+        using var emptyDoc = JsonDocument.Parse(await File.ReadAllTextAsync(householdStatePath));
+        Assert.Empty(emptyDoc.RootElement.GetProperty("hostingOccasions").EnumerateArray());
     }
 }

@@ -150,8 +150,8 @@
       properties:
         mode:
           type: string
-          enum: [upgrade, rebuild]
-          default: upgrade
+          enum: [rebuild]
+          default: rebuild
         force:
           type: boolean
           default: false
@@ -191,11 +191,10 @@
 
     CorpusRebuildStatusResponse:
       type: object
-      required: [total, v3Count, v2Remaining, inProgress, failed, failedRecipeIds]
+      required: [total, v3Count, inProgress, failed, failedRecipeIds]
       properties:
         total: { type: integer }
         v3Count: { type: integer }
-        v2Remaining: { type: integer }
         inProgress: { type: integer }
         failed: { type: integer }
         failedRecipeIds:

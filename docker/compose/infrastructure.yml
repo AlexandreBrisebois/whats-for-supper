@@ -7,6 +7,25 @@ services:
       - "--api.insecure=true"
       - "--providers.file.filename=/etc/traefik/dynamic.yml" # This is correct
       - "--entrypoints.web.address=:80"
+      - "--log.level=WARN"
+      - "--log.format=json"
+      - "--accesslog=true"
+      - "--accesslog.format=json"
+      - "--accesslog.filters.statuscodes=400-599"
+      - "--accesslog.filters.minduration=1s"
+      - "--accesslog.fields.headers.defaultmode=drop"
+      - "--accesslog.fields.headers.names.Authorization=redact"
+      - "--accesslog.fields.headers.names.Cookie=redact"
+      - "--accesslog.fields.headers.names.X-Hearth-Secret=redact"
+      - "--accesslog.fields.headers.names.X-Elevated-Pin=redact"
+      - "--accesslog.fields.headers.names.traceparent=keep"
+      - "--accesslog.fields.headers.names.tracestate=keep"
+      - "--accesslog.fields.headers.names.X-Trace-Id=keep"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - proxy
       - internal
@@ -17,7 +36,23 @@ services:
     container_name: whats-for-supper-postgres
     image: pgvector/pgvector:0.8.7-pg18-trixie
     restart: unless-stopped
-    command: ["postgres", "-c", "max_connections=300"]
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=300"
+      - "-c"
+      - "logging_collector=off"
+      - "-c"
+      - "log_destination=jsonlog"
+      - "-c"
+      - "log_min_duration_statement=250"
+      - "-c"
+      - "log_lock_waits=on"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-recipe_app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_dev_password}
@@ -59,6 +94,11 @@ services:
       postgres:
         condition: service_healthy
         required: true
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - internal
 

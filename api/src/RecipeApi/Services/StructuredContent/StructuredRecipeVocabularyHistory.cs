@@ -103,29 +103,7 @@ internal static class StructuredRecipeVocabularyHistory
             StructuredRecipeWriteResult prepared;
             UpdateRecipeDto? input = null;
             string callerHash;
-            if (request.Kind == "convert")
-            {
-                StructuredRecipeOperationHistory.RequireOriginal(request.Input is null && !request.HasServings);
-                var expectedContentRevision = StructuredRecipeFormatting.InspectContentRevision(recipe, request.Baseline.Ingredients);
-                var expectedSourceRevision = StructuredRecipeFormatting.InspectSourceRevision(recipe);
-                callerHash = StructuredRecipeFormatting.Hash(new { Kind = "convert", expectedContentRevision, expectedSourceRevision });
-                if (current is not null) prepared = new(current, new Dictionary<string, Guid>());
-                else
-                {
-                    var lineIds = new Queue<Guid>(result.Content.IngredientLines.Select(x => x.Id));
-                    var sectionIds = new Queue<Guid>(result.Content.InstructionSections.Select(x => x.Id));
-                    var steps = result.Content.InstructionSections.SelectMany(x => x.Steps).ToArray();
-                    var stepIds = new Queue<Guid>(steps.Select(x => x.Id));
-                    var revisions = new Queue<string>(steps.Select(x => x.TextRevision));
-                    prepared = new(new(2, result.Content.ContentRevision, expectedSourceRevision, recipe.Servings,
-                        StructuredRecipeSourceConversion.ConvertLines(recipe, () => lineIds.Dequeue(), request.Baseline.Ingredients),
-                        StructuredRecipeSourceConversion.ConvertInstructions(recipe.RawMetadata,
-                            () => sectionIds.Dequeue(), () => stepIds.Dequeue(), () => revisions.Dequeue())), new Dictionary<string, Guid>());
-                    StructuredRecipeOperationHistory.RequireOriginal(lineIds.Count == 0 && sectionIds.Count == 0 && stepIds.Count == 0 && revisions.Count == 0
-                        && result.Content.ContentRevision != expectedContentRevision);
-                }
-            }
-            else if (request.Kind == "edit")
+            if (request.Kind == "edit")
             {
                 StructuredRecipeOperationHistory.RequireOriginal(current is not null && request.Input is not null);
                 var raw = StructuredRecipeOperationHistory.ReadOriginal<JsonElement>(request.Input!);
@@ -159,12 +137,8 @@ internal static class StructuredRecipeVocabularyHistory
             }
             else throw new InvalidDataException("Unsupported structured V2 operation.");
             StructuredRecipeOperationHistory.RequireOriginal(callerHash == request.CallerInputHash);
-            FoodMappingPreparation expected;
-            if (request.Kind == "convert" && current is not null)
-                expected = new(new(recipe.Id, prepared.Content, recipe.RawMetadata), request.PriorEvidence.Value,
-                    request.PriorEvidence.Value is null ? [] : FoodVocabularyDefinitions.ReadStrict<RecipeFoodMappingEvidence>(request.PriorEvidence.Value).NameDecisions);
-            else expected = FoodMappingQualification.Prepare(new(recipe.Id, prepared.Content, recipe.RawMetadata), request.FoodAuthority,
-                operation.OperationId, request.Kind == "edit" ? current : null, request.Kind == "edit" ? request.PriorEvidence.Value : null);
+            var expected = FoodMappingQualification.Prepare(new(recipe.Id, prepared.Content, recipe.RawMetadata), request.FoodAuthority,
+                operation.OperationId, current, request.PriorEvidence.Value);
             var expectedResult = new StructuredResultV2(2, prepared with { Content = expected.Export.Content }, new(expected.Evidence), expected.Decisions);
             StructuredRecipeOperationHistory.RequireOriginal(
                 StructuredRecipeFormatting.NormalizeJson(JsonSerializer.Serialize(expectedResult, StructuredRecipeFormatting.Json))

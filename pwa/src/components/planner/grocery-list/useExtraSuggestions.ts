@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { suggestGroceryExtraNames } from '@/lib/api/grocery-extras';
+
+export const DESKTOP_SUGGESTIONS_MEDIA_QUERY =
+  '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
 
 interface UseExtraSuggestionsOptions {
   extraName: string;
@@ -12,6 +16,8 @@ export function useExtraSuggestions({
   setExtraName,
   composerIsEligible,
 }: UseExtraSuggestionsOptions) {
+  const isDesktop = useMediaQuery(DESKTOP_SUGGESTIONS_MEDIA_QUERY);
+  const suggestionsEnabled = composerIsEligible && isDesktop;
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [composerFocused, setComposerFocused] = useState(false);
@@ -54,10 +60,11 @@ export function useExtraSuggestions({
   useEffect(() => {
     const query = extraName.trim();
     const generation = ++suggestionGeneration.current;
-    if (!composerIsEligible || !composerFocused || query.length < 2) {
+    if (!suggestionsEnabled || !composerFocused || query.length < 2) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSuggestions([]);
       setSuggestionsOpen(false);
+      setActiveSuggestion(-1);
       setSuggestionError(false);
       return;
     }
@@ -79,7 +86,7 @@ export function useExtraSuggestions({
         });
     }, 200);
     return () => window.clearTimeout(timer);
-  }, [composerFocused, composerIsEligible, extraName]);
+  }, [composerFocused, suggestionsEnabled, extraName]);
 
   const handleComposerBlurCapture = (event: React.FocusEvent<HTMLDivElement>) => {
     if (composerRef.current?.contains(event.relatedTarget as Node | null)) return;
@@ -97,6 +104,7 @@ export function useExtraSuggestions({
   };
 
   const handleComposerKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!suggestionsEnabled) return;
     if (event.key === 'Escape') {
       setSuggestionsOpen(false);
       setActiveSuggestion(-1);
@@ -119,6 +127,7 @@ export function useExtraSuggestions({
   };
 
   return {
+    suggestionsEnabled,
     suggestions,
     suggestionsOpen,
     setSuggestionsOpen,

@@ -540,10 +540,6 @@ export interface CorpusRebuildStatusResponse extends AdditionalDataHolder, Parsa
    */
   total?: number | null;
   /**
-   * The v2Remaining property
-   */
-  v2Remaining?: number | null;
-  /**
    * The v3Count property
    */
   v3Count?: number | null;
@@ -4005,7 +4001,7 @@ export function deserializeIntoCorpusRebuildRequest(
     mode: (n) => {
       corpusRebuildRequest.mode =
         n.getEnumValue<CorpusRebuildRequest_mode>(CorpusRebuildRequest_modeObject) ??
-        CorpusRebuildRequest_modeObject.Upgrade;
+        CorpusRebuildRequest_modeObject.Rebuild;
     },
     regenerateHero: (n) => {
       corpusRebuildRequest.regenerateHero = n.getBooleanValue() ?? false;
@@ -4039,9 +4035,6 @@ export function deserializeIntoCorpusRebuildStatusResponse(
     },
     total: (n) => {
       corpusRebuildStatusResponse.total = n.getNumberValue();
-    },
-    v2Remaining: (n) => {
-      corpusRebuildStatusResponse.v2Remaining = n.getNumberValue();
     },
     v3Count: (n) => {
       corpusRebuildStatusResponse.v3Count = n.getNumberValue();
@@ -11883,7 +11876,7 @@ export interface RecipeDto extends AdditionalDataHolder, Parsable {
    */
   contentRevision?: string | null;
   /**
-   * Null for legacy ownership; GET never initializes saved identities.
+   * Schema.org Recipe v3 version; null while capture is unready.
    */
   contentSchemaVersion?: number | null;
   /**
@@ -13504,7 +13497,7 @@ export function serializeCorpusRebuildRequest(
   writer.writeBooleanValue('includeSynthesized', corpusRebuildRequest.includeSynthesized ?? true);
   writer.writeEnumValue<CorpusRebuildRequest_mode>(
     'mode',
-    corpusRebuildRequest.mode ?? CorpusRebuildRequest_modeObject.Upgrade
+    corpusRebuildRequest.mode ?? CorpusRebuildRequest_modeObject.Rebuild
   );
   writer.writeBooleanValue('regenerateHero', corpusRebuildRequest.regenerateHero ?? false);
   writer.writeBooleanValue('syncToDisk', corpusRebuildRequest.syncToDisk ?? false);
@@ -13533,7 +13526,6 @@ export function serializeCorpusRebuildStatusResponse(
   );
   writer.writeNumberValue('inProgress', corpusRebuildStatusResponse.inProgress);
   writer.writeNumberValue('total', corpusRebuildStatusResponse.total);
-  writer.writeNumberValue('v2Remaining', corpusRebuildStatusResponse.v2Remaining);
   writer.writeNumberValue('v3Count', corpusRebuildStatusResponse.v3Count);
   writer.writeAdditionalData(corpusRebuildStatusResponse.additionalData);
 }
@@ -19432,7 +19424,6 @@ export const CorpusRebuildRequest_executionTierObject = {
   Live: 'live',
 } as const;
 export const CorpusRebuildRequest_modeObject = {
-  Upgrade: 'upgrade',
   Rebuild: 'rebuild',
 } as const;
 export const CreateManualRecipeDto_mealTypesObject = {

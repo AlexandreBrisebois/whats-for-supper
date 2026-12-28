@@ -5,7 +5,6 @@ using Microsoft.Extensions.Options;
 using OpenAI;
 using RecipeApi.Services;
 using RecipeApi.Services.Ai;
-using Serilog;
 
 namespace RecipeApi.Infrastructure.DependencyInjection;
 
@@ -47,17 +46,6 @@ public static class AiServiceCollectionExtensions
         var endpoint = geminiOptions.Endpoint;
         var apiKey = geminiOptions.ApiKey;
         var hasApiKey = !string.IsNullOrWhiteSpace(apiKey);
-        if (!hasApiKey)
-        {
-            Log.Warning("GEMINI_API_KEY is not set. AI features will start unconfigured.");
-        }
-
-        Log.Information("─── AI CONFIGURATION ───");
-        Log.Information("Endpoint:       {Endpoint}", endpoint);
-        Log.Information("Model ID:       {Model}", modelId);
-        Log.Information("Hero Model ID:  {HeroModel}", geminiOptions.ImageModelId);
-        Log.Information("Embedding ID:   {EmbeddingModel} ({Dimensions}d)", geminiOptions.EmbeddingModelId, geminiOptions.EmbeddingDimensions);
-        Log.Information("────────────────────────");
 
         services.AddSingleton<EconomyChatClientFactory>();
         services.AddChatClient(_ => hasApiKey
@@ -74,7 +62,8 @@ public static class AiServiceCollectionExtensions
             : new UnconfiguredChatClient())
             .Use(inner => new DemoModeChatClient(inner, new DemoModeOptions(configuration)))
             .Use((inner, provider) => new CapabilityGuardedChatClient(inner, provider.GetRequiredService<IAiCapabilityService>()))
-            .Use((inner, provider) => provider.GetRequiredService<EconomyChatClientFactory>().RouteByTier(inner));
+            .Use((inner, provider) => provider.GetRequiredService<EconomyChatClientFactory>().RouteByTier(inner))
+            .UseLogging();
 
         services.AddScoped<IEmbeddingProvider, GeminiEmbeddingProvider>();
         return services;

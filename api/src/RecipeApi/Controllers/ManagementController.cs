@@ -296,10 +296,10 @@ public class ManagementController(
             }
         }
 
-        var mode = body?.Mode ?? "upgrade";
-        if (mode is not ("upgrade" or "rebuild"))
+        var mode = body?.Mode ?? "rebuild";
+        if (mode != "rebuild")
         {
-            return BadRequest(new { message = "mode must be 'upgrade' or 'rebuild'." });
+            return BadRequest(new { message = "mode must be 'rebuild'." });
         }
 
         var batchSize = body?.BatchSize ?? 15;

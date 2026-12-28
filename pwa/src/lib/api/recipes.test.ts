@@ -734,7 +734,7 @@ it('normalizes Kiota nullable package objects before an original ingredient is e
   const { createRecipeDtoFromDiscriminatorValue } = await import('./generated/models');
   const parsed = new JsonParseNode({
     id: '550e8400-e29b-41d4-a716-446655440212',
-    contentSchemaVersion: 2,
+    contentSchemaVersion: 3,
     ingredientLines: [
       {
         id: '550e8400-e29b-41d4-a716-446655440213',
@@ -789,7 +789,7 @@ describe('generated package quantity operands survive editor reopen and untouche
             };
       const parsed = new JsonParseNode({
         id,
-        contentSchemaVersion: 2,
+        contentSchemaVersion: 3,
         contentRevision: 'captured-package',
         servings: 4,
         ingredientLines: [
@@ -840,7 +840,7 @@ describe('generated package quantity operands survive editor reopen and untouche
     const exact = { kind: 'scalar', value: { n: '1', d: '3' } };
     const parsed = new JsonParseNode({
       id,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'captured-count',
       ingredientLines: [
         {

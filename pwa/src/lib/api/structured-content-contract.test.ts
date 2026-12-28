@@ -43,13 +43,6 @@ describe('structured generated wire shapes', () => {
     expect(serialize(recipe, serializeRecipeDto).ingredientLines[0].provenance).toEqual(provenance);
   });
   it('keeps schema version numeric through generated detail read/write', () => {
-    const recipe = new JsonParseNode({
-      contentSchemaVersion: 2,
-      contentRevision: 'opaque',
-    }).getObjectValue<RecipeDto>(createRecipeDtoFromDiscriminatorValue)!;
-    expect(recipe.contentSchemaVersion).toBe(2);
-    expect(serialize(recipe, serializeRecipeDto).contentSchemaVersion).toBe(2);
-
     const v3Recipe = new JsonParseNode({
       contentSchemaVersion: 3,
       contentRevision: 'opaque-v3',

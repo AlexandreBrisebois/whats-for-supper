@@ -38,7 +38,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
     [InlineData(3)]
     public async Task ServingsExportRestore_RetainsAuthoritativeCountAndSchemaOrgYield(int count)
     {
-        var recipe = new Recipe { Name = "Radiatore", IsSynthesized = true, IsReady = true, Servings = count, RawMetadata = "{\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"]}" };
+        var recipe = new Recipe { Name = "Radiatore", IsSynthesized = true, IsReady = true, Servings = count, RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Radiatore\",\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}" };
         Db.Recipes.Add(recipe); await Db.SaveChangesAsync();
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -67,9 +67,9 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
         member.PreferredLanguage = "fr";
         await Db.SaveChangesAsync();
         await Service.BackupAsync();
-        using (var json = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Root, "family-members.json"))))
+        using (var json = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Root, "sync", "household-state.json"))))
         {
-            var saved = Assert.Single(json.RootElement.EnumerateArray());
+            var saved = Assert.Single(json.RootElement.GetProperty("members").EnumerateArray());
             Assert.Equal("Updated name", saved.GetProperty("name").GetString());
             Assert.Equal("list", saved.GetProperty("browseViewMode").GetString());
             Assert.Equal("fr", saved.GetProperty("preferredLanguage").GetString());
@@ -77,20 +77,20 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
         Db.FamilyMembers.Remove(member);
         await Db.SaveChangesAsync();
         await Service.BackupAsync();
-        using var empty = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Root, "family-members.json")));
-        Assert.Empty(empty.RootElement.EnumerateArray());
+        using var empty = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Root, "sync", "household-state.json")));
+        Assert.Empty(empty.RootElement.GetProperty("members").EnumerateArray());
     }
 
     [Fact]
     public async Task RepeatedExport_RefreshesAndClearsContentWithoutChangingMedia()
     {
-        var recipe = new Recipe { Name = "Old", IsSynthesized = true, RawMetadata = "{\"name\":\"Old\",\"recipeIngredient\":[\"old\"]}" };
+        var recipe = new Recipe { Name = "Old", IsSynthesized = true, RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Old\",\"recipeIngredient\":[\"old\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}" };
         Db.Recipes.Add(recipe);
         await Db.SaveChangesAsync();
         await Store.SaveHeroImageAsync(recipe.Id, new MemoryStream([7, 8, 9]));
         await Service.BackupAsync();
         recipe.Name = "New";
-        recipe.RawMetadata = "{\"name\":\"New\",\"recipeIngredient\":[\"new\"]}";
+        recipe.RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"New\",\"recipeIngredient\":[\"new\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}";
         await Db.SaveChangesAsync();
         await Service.BackupAsync();
         using (var json = JsonDocument.Parse((await Store.ReadRecipeJsonAsync(recipe.Id))!))
@@ -125,11 +125,10 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
         Db.CalendarEvents.RemoveRange(Db.CalendarEvents);
         await Db.SaveChangesAsync();
         await Service.BackupAsync();
-        foreach (var name in new[] { "weekly-plans.json", "calendar-events.json" })
-        {
-            using var json = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Root, name)));
-            Assert.Empty(json.RootElement.EnumerateArray());
-        }
+        var planLines = await File.ReadAllLinesAsync(Path.Combine(Root, "sync", "weekly-plans.jsonl"));
+        Assert.Empty(planLines);
+        using var state = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Root, "sync", "household-state.json")));
+        Assert.Empty(state.RootElement.GetProperty("calendarEvents").EnumerateArray());
     }
 
     [Theory]
@@ -166,7 +165,7 @@ public class RecoveryExportFreshnessTests : IAsyncLifetime
     [Fact]
     public async Task CurrentContentRoundTrip_DoesNotNestRawMetadataOnRepeatedRestore()
     {
-        const string metadata = "{\"recipeInstructions\":[\"Simmer gently\"]}";
+        const string metadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Soup\",\"recipeIngredient\":[],\"supply\":[],\"tool\":[],\"recipeInstructions\":[{\"@type\":\"HowToSection\",\"identifier\":\"section-01\",\"position\":1,\"itemListElement\":[{\"@type\":\"HowToStep\",\"identifier\":\"step-01-01\",\"position\":1,\"text\":\"Simmer gently\",\"itemListElement\":[{\"@type\":\"HowToDirection\",\"identifier\":\"dir-01-01-01\",\"position\":1,\"text\":\"Simmer gently\"}]}]}]}";
         var recipe = new Recipe { Name = "Soup", IsSynthesized = true, IsReady = true, RawMetadata = metadata };
         Db.Recipes.Add(recipe);
         await Db.SaveChangesAsync();

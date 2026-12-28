@@ -78,7 +78,7 @@ public sealed class BilingualGroceryPostgresTests(ITestOutputHelper output)
             recipeIngredient = new[] { StructuredRecipeContentStore.Render(row) },
             supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } }
         }, Json);
-        var content = new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), revision, 4, [row], []);
+        var content = new StructuredRecipeContent(3, Guid.NewGuid().ToString("N"), revision, 4, [row], []);
         var mapped = FoodMappingQualification.Prepare(new(id, content, source), await services.GetRequiredService<FoodVocabularyStore>().CaptureAuthorityAsync(null), Guid.NewGuid());
         Assert.NotNull(Assert.Single(mapped.Export.Content.IngredientLines).Shopping.FoodId);
         db.Recipes.Add(new()

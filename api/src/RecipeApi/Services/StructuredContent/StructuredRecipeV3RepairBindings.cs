@@ -36,12 +36,7 @@ internal static class StructuredRecipeV3RepairBindings
                 {
                     var stepBindings = step.Bindings.Select(ReadBinding).ToArray();
                     var eligible = step.Bindings
-                        .Where(rawBinding =>
-                        {
-                            var b = ReadBinding(rawBinding);
-                            return CookingStepBindingValidator.Eligible(candidate, step, b, stepBindings)
-                                && CookingStepAllocationGroupResolver.GroupValid(candidate, b!);
-                        })
+                        .Where(rawBinding => CookingStepBindingValidator.Eligible(candidate, step, ReadBinding(rawBinding), stepBindings))
                         .ToArray();
                     return step with { Bindings = eligible };
                 }).ToArray()

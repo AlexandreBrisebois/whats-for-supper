@@ -7,9 +7,9 @@
 **Dependencies and prerequisites:** None (tracer-bullet slice). Wire JSON error shapes (`{ status, message }`) remain unchanged; no OpenAPI/Kiota/mock edits needed.
 **Acceptance boundary:** `WebApplicationFactory<Program>` exercising real middleware, `Activity` trace propagation, JSON console formatting, and zero-OTel retirement guards.
 
-- [ ] 1.1 Add `StructuredLoggingSliceTests.cs` and update `HostingSlice1Tests.cs` / `TelemetryRetirementTests.cs` to assert single-line JSON stdout records with `TraceId`, `X-Trace-Id` error response header matching inbound `traceparent`, `[redacted]` guest/hosting tokens, suppressed `200` `/api/health` access logs, no `logs/` file creation, and zero `Serilog`/`OpenTelemetry` DI registrations; run `task test:api:unit -- --filter "StructuredLoggingSliceTests|HostingPathMasker|TelemetryRetirementTests"` and observe behavioral red failure.
-- [ ] 1.2 Remove all four `Serilog.*` packages from `api/RecipeApi.csproj` (update lockfiles), migrate `WorkflowSeeder` and `AiServiceCollectionExtensions` to `Microsoft.Extensions.Logging.ILogger`, configure `AddJsonConsole` (`IncludeScopes = true`, `TraceId`/`SpanId`), `AddHttpLogging` + `IHttpLoggingInterceptor` (using `HostingPathMasker.Mask` and skipping `200` `/api/health`), and `IExceptionHandler` (emitting `{ status, message }` + `X-Trace-Id`); update `api/appsettings*.json` to standard `"Logging"` config.
-- [ ] 1.3 Run `task test:api -- --filter "StructuredLoggingSliceTests|HostingSlice1Tests|TelemetryRetirementTests"` and confirm all assertions pass with zero Serilog references remaining in `api/`.
+- [x] 1.1 Add `StructuredLoggingSliceTests.cs` and update `HostingSlice1Tests.cs` / `TelemetryRetirementTests.cs` to assert single-line JSON stdout records with `TraceId`, `X-Trace-Id` error response header matching inbound `traceparent`, `[redacted]` guest/hosting tokens, suppressed `200` `/api/health` access logs, no `logs/` file creation, and zero `Serilog`/`OpenTelemetry` DI registrations; run `task test:api:unit -- --filter "StructuredLoggingSliceTests|HostingPathMasker|TelemetryRetirementTests"` and observe behavioral red failure.
+- [x] 1.2 Remove all four `Serilog.*` packages from `api/RecipeApi.csproj` (update lockfiles), migrate `WorkflowSeeder` and `AiServiceCollectionExtensions` to `Microsoft.Extensions.Logging.ILogger`, configure `AddJsonConsole` (`IncludeScopes = true`, `TraceId`/`SpanId`), `AddHttpLogging` + `IHttpLoggingInterceptor` (using `HostingPathMasker.Mask` and skipping `200` `/api/health`), and `IExceptionHandler` (emitting `{ status, message }` + `X-Trace-Id`); update `api/appsettings*.json` to standard `"Logging"` config.
+- [x] 1.3 Run `task test:api -- --filter "StructuredLoggingSliceTests|HostingSlice1Tests|TelemetryRetirementTests"` and confirm all assertions pass with zero Serilog references remaining in `api/`.
 
 ## 2. Workflow Execution Scopes and Bounded AI Diagnostics
 
@@ -18,9 +18,9 @@
 **Dependencies and prerequisites:** Slice 1 (`AddJsonConsole` with `IncludeScopes = true`).
 **Acceptance boundary:** Real `WorkflowWorker` task execution with fake `IChatClient` and `AiExceptionHandler` unit tests with >2 KB provider failure payloads.
 
-- [ ] 2.1 Add unit/integration tests asserting (a) `WorkflowWorker` emits `WorkflowInstanceId`, `TaskId`, `ProcessorName`, and `RecipeId` in `ILogger` scopes across task execution and failure, (b) `SynthesizeRecipeProcessor` and `IChatClient` omit user descriptions and raw prompts at `Information` while emitting them at `Debug`/`Trace`, and (c) `AiExceptionHandler.MapException` truncates >2,048-char `ResponseBody` values while preserving `StatusCode`, `ErrorCode`, and parsed `Message`; run `task test:api:unit -- --filter "AiExceptionHandler|WorkflowWorker|SynthesizeRecipe"` and observe red failure.
-- [ ] 2.2 Wrap task execution in `WorkflowWorker.cs` with `_logger.BeginScope`, wire `.UseLogging()` on `IChatClient` pipelines in `AiServiceCollectionExtensions.cs` and `EconomyChatClientFactory.cs`, lower description/sample logs in `SynthesizeRecipeProcessor.cs` to `Debug`, and bound `AiErrorDetail.ResponseBody` to 2,048 chars in `AiExceptionHandler.cs`.
-- [ ] 2.3 Run `task test:api -- --filter "AiExceptionHandler|WorkflowWorker|SynthesizeRecipe"` and verify green pass with retry/failure workflow state transitions unchanged.
+- [x] 2.1 Add unit/integration tests asserting (a) `WorkflowWorker` emits `WorkflowInstanceId`, `TaskId`, `ProcessorName`, and `RecipeId` in `ILogger` scopes across task execution and failure, (b) `SynthesizeRecipeProcessor` and `IChatClient` omit user descriptions and raw prompts at `Information` while emitting them at `Debug`/`Trace`, and (c) `AiExceptionHandler.MapException` truncates >2,048-char `ResponseBody` values while preserving `StatusCode`, `ErrorCode`, and parsed `Message`; run `task test:api:unit -- --filter "AiExceptionHandler|WorkflowWorker|SynthesizeRecipe"` and observe red failure.
+- [x] 2.2 Wrap task execution in `WorkflowWorker.cs` with `_logger.BeginScope`, wire `.UseLogging()` on `IChatClient` pipelines in `AiServiceCollectionExtensions.cs` and `EconomyChatClientFactory.cs`, lower description/sample logs in `SynthesizeRecipeProcessor.cs` to `Debug`, and bound `AiErrorDetail.ResponseBody` to 2,048 chars in `AiExceptionHandler.cs`.
+- [x] 2.3 Run `task test:api -- --filter "AiExceptionHandler|WorkflowWorker|SynthesizeRecipe"` and verify green pass with retry/failure workflow state transitions unchanged.
 
 ## 3. PWA Server `onRequestError` Hook and Quiet Production Browser Console
 
@@ -29,9 +29,9 @@
 **Dependencies and prerequisites:** Independent of Slices 1–2; preserves `standard-telemetry-export` retirement invariants.
 **Acceptance boundary:** Vitest unit tests exercising `onRequestError` and `IdentityValidator` verification flow.
 
-- [ ] 3.1 Update `pwa/src/instrumentation.test.ts` to expect `onRequestError` to emit a single-line JSON record (`level: "error"`, `message`, `routeType`, `path`, `digest`) to `console.error` while still asserting zero calls to retired telemetry modules and zero `instrumentation-client.ts` files, plus a unit assertion that `IdentityValidator` emits no `console.log` during normal validation; run `task test:unit -- src/instrumentation.test.ts` and observe red failure.
-- [ ] 3.2 Create `pwa/src/instrumentation.ts` implementing `onRequestError` with structured JSON output only, and remove the two `console.log` calls from `pwa/src/components/identity/IdentityValidator.tsx`.
-- [ ] 3.3 Run `task test:unit -- src/instrumentation.test.ts` and affected identity unit tests, plus `npm --prefix pwa run lint` and `npm --prefix pwa run typecheck`, confirming green pass.
+- [x] 3.1 Update `pwa/src/instrumentation.test.ts` to expect `onRequestError` to emit a single-line JSON record (`level: "error"`, `message`, `routeType`, `path`, `digest`) to `console.error` while still asserting zero calls to retired telemetry modules and zero `instrumentation-client.ts` files, plus a unit assertion that `IdentityValidator` emits no `console.log` during normal validation; run `task test:unit -- src/instrumentation.test.ts` and observe red failure.
+- [x] 3.2 Create `pwa/src/instrumentation.ts` implementing `onRequestError` with structured JSON output only, and remove the two `console.log` calls from `pwa/src/components/identity/IdentityValidator.tsx`.
+- [x] 3.3 Run `task test:unit -- src/instrumentation.test.ts` and affected identity unit tests, plus `npm --prefix pwa run lint` and `npm --prefix pwa run typecheck`, confirming green pass.
 
 ## 4. Edge, PostgreSQL 18 `jsonlog`, Bounded Docker Log Rotation, and Operator Guide
 
@@ -40,10 +40,10 @@
 **Dependencies and prerequisites:** Aligns env var examples in docs with Slice 1–2 `.NET` `"Logging"` configuration keys.
 **Acceptance boundary:** `docker compose config` validation across dev, prod, and Synology templates plus repository documentation/spec checks.
 
-- [ ] 4.1 Add or update Compose/template verification checks asserting `logging.driver == "local"` (`max-size: "10m"`, `max-file: "3"`), PostgreSQL `jsonlog` + `log_min_duration_statement=250` + `log_lock_waits=on` flags, and Traefik JSON error/slow-request access filter across `docker/compose/*.yml` and `release-template/synology/compose*.yaml`; observe failure before editing configs.
-- [ ] 4.2 Update Traefik command/config flags, PostgreSQL server arguments, and `logging:` blocks across the Compose files, and add a concise structured-logging & optional `Dozzle` operator section to `DEPLOY.md` and `release-template/synology/README.md`.
-- [ ] 4.3 Validate rendered Compose configurations (`docker compose ... config`) and run documentation checks on `DEPLOY.md` and `release-template/synology/README.md`.
+- [x] 4.1 Add or update Compose/template verification checks asserting `logging.driver == "local"` (`max-size: "10m"`, `max-file: "3"`), PostgreSQL `jsonlog` + `log_min_duration_statement=250` + `log_lock_waits=on` flags, and Traefik JSON error/slow-request access filter across `docker/compose/*.yml` and `release-template/synology/compose*.yaml`; observe failure before editing configs.
+- [x] 4.2 Update Traefik command/config flags, PostgreSQL server arguments, and `logging:` blocks across the Compose files, and add a concise structured-logging & optional `Dozzle` operator section to `DEPLOY.md` and `release-template/synology/README.md`.
+- [x] 4.3 Validate rendered Compose configurations (`docker compose ... config`) and run documentation checks on `DEPLOY.md` and `release-template/synology/README.md`.
 
 ## 5. Final Integration and Verification
 
-- [ ] 5.1 Reconcile all `operator-structured-logging` scenarios and `standard-telemetry-export` retirement invariants, run `task prepare -- <changed-paths>`, review `git status --short` and full diff for scope and `task agent:boundaries` hygiene (no code comments, no skipped tests), and run `task verify -- <complete-changed-paths>` (plus `task test:smoke -- --isolated` if Docker daemon is available). Report actual statuses and `record_path`.
+- [x] 5.1 Reconcile all `operator-structured-logging` scenarios and `standard-telemetry-export` retirement invariants, run `task prepare -- <changed-paths>`, review `git status --short` and full diff for scope and `task agent:boundaries` hygiene (no code comments, no skipped tests), and run `task verify -- <complete-changed-paths>` (plus `task test:smoke -- --isolated` if Docker daemon is available). Report actual statuses and `record_path`.

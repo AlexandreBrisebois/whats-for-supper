@@ -325,7 +325,7 @@ public partial class GroceryRecomputeServiceTests : IAsyncLifetime, IDisposable
             Provenance = new("human", "source", [])
         }).ToList();
         return JsonSerializer.Serialize(new StructuredRecipeContent(
-            2, Guid.NewGuid().ToString("N"), "source", basis, mapped, []), PackageJson);
+            3, Guid.NewGuid().ToString("N"), "source", basis, mapped, []), PackageJson);
     }
 
     private async Task<Guid> SeedRecipeWithSupplyAsync(

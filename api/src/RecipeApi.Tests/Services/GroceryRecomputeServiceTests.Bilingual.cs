@@ -50,7 +50,7 @@ public partial class GroceryRecomputeServiceTests
             recipeIngredient = new[] { StructuredRecipeContentStore.Render(line) },
             supply = new[] { new { name, requiredQuantity = new { value = double.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), unitText = unit } } }
         });
-        var content = new StructuredRecipeContent(2, "content-" + id.ToString("N"), revision, 4, [line], []);
+        var content = new StructuredRecipeContent(3, "content-" + id.ToString("N"), revision, 4, [line], []);
         var authority = await _scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>().CaptureAuthorityAsync(null);
         var mapped = FoodMappingQualification.Prepare(new(id, content, source), authority, Guid.NewGuid());
         var recipe = await _db.Recipes.SingleAsync(x => x.Id == id);

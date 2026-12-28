@@ -26,7 +26,7 @@ public sealed class StructuredRecipePersistencePostgresTests(ITestOutputHelper o
         await TomorrowPushPostgresTests.ResetToLegacyAsync(db, Id, recipe =>
         {
             recipe.Servings = null;
-            recipe.RawMetadata = """{"recipeIngredient":["⅓ cup flour","mystery garnish","2–3 cloves garlic","salt","salt"],"supply":[{"name":"garlic","quantity":2,"unitText":"cloves"},{"name":"flour","quantity":0.33,"unitText":"cup"},{"name":"salt","quantity":9}],"recipeInstructions":[{"@type":"HowToStep","text":"Mix."}]}""";
+            recipe.RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Test recipe","inLanguage":"en","recipeIngredient":["⅓ cup flour","mystery garnish","2–3 cloves garlic","salt","salt"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-flour","name":"flour"},{"@type":"HowToSupply","identifier":"supply-02-mystery-garnish","name":"mystery garnish"},{"@type":"HowToSupply","identifier":"supply-03-garlic","name":"garlic"},{"@type":"HowToSupply","identifier":"supply-04-salt","name":"salt"},{"@type":"HowToSupply","identifier":"supply-05-salt","name":"salt"}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","name":null,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","text":"Mix.","itemListElement":[]}]}]}""";
         });
     }
 

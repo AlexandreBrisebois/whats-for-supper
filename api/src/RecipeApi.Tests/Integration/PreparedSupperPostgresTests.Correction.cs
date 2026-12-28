@@ -131,7 +131,7 @@ public partial class PreparedSupperPostgresTests
         Assert.Equal(configured ? "scaled" : "original", projection.GetProperty("status").GetString());
         Assert.False(projection.GetProperty("editable").GetBoolean());
         Assert.Equal(amount, projection.GetProperty("lines")[0].GetProperty("quantity").GetDouble());
-        Assert.Contains($"Add {amount} g pasta", projection.GetProperty("instructionProjection").GetProperty("sections")[0].GetProperty("steps")[0].GetProperty("text").GetString());
+        Assert.Contains(configured ? $"Add {amount} g pasta" : "Add 200 g pasta", projection.GetProperty("instructionProjection").GetProperty("sections")[0].GetProperty("steps")[0].GetProperty("text").GetString());
         Assert.Equal(receipt.GetProperty("preparation").GetRawText(), projection.GetProperty("preparation").GetRawText());
     }
 }

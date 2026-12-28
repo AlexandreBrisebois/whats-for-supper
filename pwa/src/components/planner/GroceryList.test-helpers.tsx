@@ -235,7 +235,47 @@ export const WATER_EXTRA: GroceryExtraDto = {
   readOnly: false,
 };
 
+const DESKTOP_SUGGESTIONS_MEDIA_QUERY =
+  '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
+
+export function installMatchMediaMock(initialMatches: boolean) {
+  let matches = initialMatches;
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const mockMatchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query === DESKTOP_SUGGESTIONS_MEDIA_QUERY ? matches : false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: (_event: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.add(listener);
+    },
+    removeEventListener: (_event: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.delete(listener);
+    },
+    dispatchEvent: vi.fn(),
+  }));
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: mockMatchMedia,
+  });
+  return {
+    setMatches(next: boolean) {
+      matches = next;
+      const event = {
+        matches: next,
+        media: DESKTOP_SUGGESTIONS_MEDIA_QUERY,
+      } as MediaQueryListEvent;
+      for (const listener of listeners) {
+        listener(event);
+      }
+    },
+  };
+}
+
 export function resetGroceryListTestState() {
+  installMatchMediaMock(true);
   useFamilyStore.setState({
     aisleOrder: ['Produce', 'Pantry'],
     aisleOrderLoaded: true,

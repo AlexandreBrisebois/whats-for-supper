@@ -98,6 +98,7 @@ export function useGroceryExtras({
     absoluteMonday(weekStartDate) === absoluteMonday(currentWeekStartDate);
 
   const {
+    suggestionsEnabled,
     suggestions,
     suggestionsOpen,
     setSuggestionsOpen,
@@ -402,6 +403,7 @@ export function useGroceryExtras({
 
   return {
     composerIsEligible,
+    suggestionsEnabled,
     extraName,
     setExtraName,
     suggestions,

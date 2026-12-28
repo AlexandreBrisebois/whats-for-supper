@@ -1,4 +1,4 @@
-using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
@@ -14,12 +14,10 @@ internal sealed class ManagementBackupService(
     ManagementSearchService searchService,
     ILogger logger)
 {
+    private const int StreamBufferSize = 16384;
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
     private string DataRoot => dataRoot.Root;
-    private string RecipeImportReportsBackupPath => Path.Combine(DataRoot, "recipe-import-reports.json");
-    private string GroceryExtrasBackupPath => Path.Combine(DataRoot, "grocery-extras.json");
-    private string SupperDishesBackupPath => Path.Combine(DataRoot, "supper-dishes.json");
-    private string HostingOccasionsBackupPath => Path.Combine(DataRoot, "hosting-occasions.json");
-    private string HostingGuestTokensBackupPath => Path.Combine(DataRoot, "hosting-guest-tokens.json");
 
     public async Task<object> BackupAsync(
         Func<CancellationToken, Task> exportSupperServingsAsync,
@@ -31,11 +29,15 @@ internal sealed class ManagementBackupService(
             throw new RecoveryBusyException("Complete or reconcile pending recipe physical retirement before backing up live recipe files.");
 
         var dbMembers = await db.FamilyMembers.AsNoTracking().ToListAsync();
-        await ManagementSharedHelpers.WriteJsonAsync(Path.Combine(DataRoot, "family-members.json"), dbMembers, CancellationToken.None);
 
         var historyRecipeIds = await db.WeeklyHouseholdInterests.Select(h => h.RecipeId).Distinct().ToArrayAsync();
         var recipes = await db.Recipes.IgnoreQueryFilters().AsNoTracking().Where(r => r.DeletedAt == null || historyRecipeIds.Contains(r.Id)).ToListAsync();
         int backedUpCount = 0;
+        int recipesWritten = 0;
+        int recipesUnchangedSkipped = 0;
+        var recipesRoot = Path.Combine(DataRoot, "recipes");
+        var isLocalStore = recipeStore is LocalRecipeStore;
+
         foreach (var recipe in recipes)
         {
             await using var pdfSource = await recipeStore.ReadSourcePdfAsync(recipe.Id);
@@ -51,6 +53,7 @@ internal sealed class ManagementBackupService(
             }
 
             var existing = await recipeStore.ReadInfoAsync(recipe.Id);
+            RecipeInfo info;
             if (existing != null)
             {
                 if (recipe.StructuredContent is not null)
@@ -81,12 +84,11 @@ internal sealed class ManagementBackupService(
                 existing.CuisineType = recipe.CuisineType;
                 existing.MealTypes = recipe.MealTypes;
                 existing.Focuses = recipe.Focuses;
-
-                await recipeStore.WriteInfoAsync(existing);
+                info = existing;
             }
             else
             {
-                var info = new RecipeInfo
+                info = new RecipeInfo
                 {
                     IsReady = recipe.StructuredContent is not null || pdfSource is not null || historyRecipeIds.Contains(recipe.Id) ? recipe.IsReady : null,
                     DeletedAt = recipe.DeletedAt,
@@ -114,36 +116,38 @@ internal sealed class ManagementBackupService(
                     MealTypes = recipe.MealTypes,
                     Focuses = recipe.Focuses
                 };
-
-                await recipeStore.WriteInfoAsync(info);
             }
 
-            await recipeStore.WriteRecipeJsonAsync(recipe.Id, ManagementSharedHelpers.SerializeRecipeBackup(recipe));
+            var recipeJson = ManagementSharedHelpers.SerializeRecipeBackup(recipe);
+            if (isLocalStore)
+            {
+                var recipeDir = Path.Combine(recipesRoot, recipe.Id.ToString());
+                var infoJson = JsonSerializer.Serialize(info, JsonDefaults.CamelCase);
+                var infoChanged = await ManagementSharedHelpers.WriteIfChangedAtomicallyAsync(
+                    Path.Combine(recipeDir, "recipe.info"), infoJson, CancellationToken.None);
+                var jsonChanged = await ManagementSharedHelpers.WriteIfChangedAtomicallyAsync(
+                    Path.Combine(recipeDir, "recipe.json"), recipeJson, CancellationToken.None);
+                if (infoChanged || jsonChanged) recipesWritten++;
+                else recipesUnchangedSkipped++;
+            }
+            else
+            {
+                await recipeStore.WriteInfoAsync(info);
+                await recipeStore.WriteRecipeJsonAsync(recipe.Id, recipeJson);
+                recipesWritten++;
+            }
 
             backedUpCount++;
         }
 
-        var weeklyPlans = await db.WeeklyPlans.AsNoTracking().ToListAsync();
+        var weeklyPlans = await db.WeeklyPlans.AsNoTracking().OrderBy(p => p.WeekStartDate).ThenBy(p => p.Id).ToListAsync();
         foreach (var plan in weeklyPlans)
         {
             plan.VotingRoundId = null;
             plan.LastClosedRoundId = null;
         }
-        {
-            var plansPath = Path.Combine(DataRoot, "weekly-plans.json");
-            var plansJson = JsonSerializer.Serialize(weeklyPlans, JsonDefaults.CamelCase);
-            await File.WriteAllTextAsync(plansPath, plansJson);
-            logger.LogInformation("Backed up {Count} weekly plans to {Path}", weeklyPlans.Count, plansPath);
-        }
 
-        var calendarEvents = await db.CalendarEvents.AsNoTracking().ToListAsync();
-        {
-            var eventsPath = Path.Combine(DataRoot, "calendar-events.json");
-            var eventsJson = JsonSerializer.Serialize(calendarEvents, JsonDefaults.CamelCase);
-            await File.WriteAllTextAsync(eventsPath, eventsJson);
-            logger.LogInformation("Backed up {Count} calendar events to {Path}", calendarEvents.Count, eventsPath);
-        }
-
+        var calendarEvents = await db.CalendarEvents.AsNoTracking().OrderBy(e => e.Date).ThenBy(e => e.MealSlot).ThenBy(e => e.Id).ToListAsync();
         var supperDishes = (await db.SupperDishes
                 .AsNoTracking()
                 .OrderBy(d => d.OccurrenceId)
@@ -151,21 +155,20 @@ internal sealed class ManagementBackupService(
                 .ThenBy(d => d.RecipeId)
                 .ToListAsync())
             .Select(SupperDishBackupDto.FromEntity)
+            .GroupBy(d => d.OccurrenceId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var nestedCalendarEvents = calendarEvents
+            .Select(e => CalendarEventWithDishesBackupDto.FromEntity(
+                e,
+                supperDishes.TryGetValue(e.Id, out var list) ? list : []))
             .ToList();
-        await ManagementSharedHelpers.WriteJsonAsync(SupperDishesBackupPath, supperDishes, CancellationToken.None);
-        logger.LogInformation("Backed up {Count} supper dishes to {Path}", supperDishes.Count, SupperDishesBackupPath);
 
-        var hostingOccasions = (await db.HostingOccasions
-                .AsNoTracking()
-                .OrderBy(o => o.SupperDate)
-                .ThenBy(o => o.CreatedAt)
-                .ThenBy(o => o.Id)
-                .ToListAsync())
-            .Select(HostingOccasionBackupDto.FromEntity)
-            .ToList();
-        await ManagementSharedHelpers.WriteJsonAsync(HostingOccasionsBackupPath, hostingOccasions, CancellationToken.None);
-        logger.LogInformation("Backed up {Count} hosting occasions to {Path}", hostingOccasions.Count, HostingOccasionsBackupPath);
-
+        var hostingOccasions = await db.HostingOccasions
+            .AsNoTracking()
+            .OrderBy(o => o.SupperDate)
+            .ThenBy(o => o.CreatedAt)
+            .ThenBy(o => o.Id)
+            .ToListAsync();
         var hostingGuestTokens = (await db.HostingGuestTokens
                 .AsNoTracking()
                 .OrderBy(t => t.OccasionId)
@@ -173,25 +176,15 @@ internal sealed class ManagementBackupService(
                 .ThenBy(t => t.TokenSha256)
                 .ToListAsync())
             .Select(HostingGuestTokenBackupDto.FromEntity)
+            .GroupBy(t => t.OccasionId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var nestedHostingOccasions = hostingOccasions
+            .Select(o => HostingOccasionWithTokensBackupDto.FromEntity(
+                o,
+                hostingGuestTokens.TryGetValue(o.Id, out var tokens) ? tokens : []))
             .ToList();
-        await ManagementSharedHelpers.WriteJsonAsync(HostingGuestTokensBackupPath, hostingGuestTokens, CancellationToken.None);
-        logger.LogInformation("Backed up {Count} hosting guest tokens to {Path}", hostingGuestTokens.Count, HostingGuestTokensBackupPath);
 
-        var ingredientCategories = await db.IngredientCategories.AsNoTracking().ToListAsync();
-        var categoriesPath = Path.Combine(DataRoot, "ingredient-categories.csv");
-        var csvLines = new List<string>(ingredientCategories.Count + 1)
-        {
-            "normalized_key,grocery_section,confidence,source,created_at"
-        };
-        foreach (var cat in ingredientCategories)
-        {
-            var createdAt = cat.CreatedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
-            csvLines.Add($"{ManagementSharedHelpers.EscapeCsvField(cat.NormalizedKey)},{ManagementSharedHelpers.EscapeCsvField(cat.GrocerySection)},{cat.Confidence.ToString(CultureInfo.InvariantCulture)},{ManagementSharedHelpers.EscapeCsvField(cat.Source)},{createdAt}");
-        }
-        await File.WriteAllLinesAsync(categoriesPath, csvLines);
-        logger.LogInformation("Backed up {Count} ingredient categories to {Path}", ingredientCategories.Count, categoriesPath);
-
-        await searchService.ExportReadySidecarsAsync();
+        var ingredientCategories = await db.IngredientCategories.AsNoTracking().OrderBy(c => c.NormalizedKey).ToListAsync();
 
         var importReports = (await db.RecipeImportReports
                 .AsNoTracking()
@@ -199,24 +192,104 @@ internal sealed class ManagementBackupService(
                 .ToListAsync())
             .Select(RecipeImportReportBackup.FromEntity)
             .ToList();
-        await ManagementSharedHelpers.WriteJsonAsync(RecipeImportReportsBackupPath, importReports, CancellationToken.None);
-        logger.LogInformation(
-            "Backed up {Count} recipe import reports to {Path}",
-            importReports.Count,
-            RecipeImportReportsBackupPath);
 
         var groceryExtras = await db.GroceryExtraOccurrences.AsNoTracking()
             .OrderBy(extra => extra.WeekStartDate)
             .ThenBy(extra => extra.Id)
             .ToListAsync();
-        await ManagementSharedHelpers.WriteJsonAsync(GroceryExtrasBackupPath, new GroceryExtraBackup(1, groceryExtras), CancellationToken.None);
-        logger.LogInformation("Backed up {Count} grocery extras to {Path}", groceryExtras.Count, GroceryExtrasBackupPath);
 
-        await exportSupperServingsAsync(CancellationToken.None);
-        await exportInterestAsync(Path.Combine(DataRoot, "weekly-household-interest.json"), CancellationToken.None, true);
+        var pendingDir = SyncBundlePublisher.BeginStage(DataRoot);
+        try
+        {
+            SupperServingsBackup? servingsSnapshot = null;
+            using (SyncBundlePublisher.EnterStageScope(pendingDir))
+            {
+                await exportSupperServingsAsync(CancellationToken.None);
+                var stagedServingsPath = Path.Combine(pendingDir, ".supper-servings.stage.json");
+                if (File.Exists(stagedServingsPath))
+                {
+                    servingsSnapshot = await ManagementSharedHelpers.ReadJsonAsync<SupperServingsBackup>(stagedServingsPath, CancellationToken.None);
+                    File.Delete(stagedServingsPath);
+                }
+            }
+
+            var householdState = new HouseholdStateEnvelope(
+                SyncBundlePublisher.HouseholdStateSchemaVersion,
+                DateTimeOffset.UtcNow,
+                dbMembers,
+                servingsSnapshot,
+                nestedCalendarEvents,
+                nestedHostingOccasions,
+                new GroceryExtraBackup(1, groceryExtras),
+                importReports);
+            await ManagementSharedHelpers.WriteJsonAsync(
+                Path.Combine(pendingDir, SyncBundlePublisher.HouseholdStateFileName),
+                householdState,
+                CancellationToken.None);
+
+            await WriteWeeklyPlansJsonlAsync(
+                Path.Combine(pendingDir, SyncBundlePublisher.WeeklyPlansFileName),
+                weeklyPlans,
+                CancellationToken.None);
+
+            await StreamingCsvCodec.WriteIngredientCategoriesAsync(
+                Path.Combine(pendingDir, SyncBundlePublisher.IngredientCategoriesFileName),
+                ingredientCategories,
+                CancellationToken.None);
+
+            await searchService.ExportReadySidecarsAsync(
+                Path.Combine(pendingDir, SyncBundlePublisher.SearchEmbeddingsFileName),
+                CancellationToken.None);
+
+            await exportInterestAsync(
+                Path.Combine(pendingDir, SyncBundlePublisher.WeeklyHouseholdInterestFileName),
+                CancellationToken.None,
+                true);
+
+            SyncBundlePublisher.Publish(DataRoot, pendingDir, CancellationToken.None);
+        }
+        catch
+        {
+            SyncBundlePublisher.DiscardStage(pendingDir);
+            throw;
+        }
+
         if (snapshotTransaction is not null) await snapshotTransaction.CommitAsync();
-        logger.LogInformation("Backed up {Count} recipes", backedUpCount);
-        return new { Message = $"Updated/Created {backedUpCount} metadata files. Weekly plans and calendar events also backed up.", FilesProcessed = backedUpCount };
+
+        SyncBundlePublisher.CleanupLegacyArtifacts(
+            DataRoot,
+            recipesRoot,
+            Environment.GetEnvironmentVariable("WORKFLOWS_ROOT"));
+
+        logger.LogInformation(
+            "Backed up {Count} recipes (written={Written}, unchangedSkipped={Skipped}), {Plans} weekly plans, {Events} calendar events, {Categories} categories to sync bundle",
+            backedUpCount,
+            recipesWritten,
+            recipesUnchangedSkipped,
+            weeklyPlans.Count,
+            nestedCalendarEvents.Count,
+            ingredientCategories.Count);
+
+        return new
+        {
+            Message = $"Updated/Created {backedUpCount} metadata files. Weekly plans and calendar events also backed up.",
+            FilesProcessed = backedUpCount,
+            RecipesWritten = recipesWritten,
+            RecipesUnchangedSkipped = recipesUnchangedSkipped
+        };
+    }
+
+    private static async Task WriteWeeklyPlansJsonlAsync(string path, List<WeeklyPlan> weeklyPlans, CancellationToken ct)
+    {
+        await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, StreamBufferSize, useAsync: true);
+        await using var writer = new StreamWriter(stream, Utf8NoBom, StreamBufferSize);
+        foreach (var plan in weeklyPlans)
+        {
+            ct.ThrowIfCancellationRequested();
+            var line = JsonSerializer.Serialize(plan, ManagementSharedHelpers.CompactCamelCase);
+            await writer.WriteLineAsync(line.AsMemory(), ct);
+        }
+        await writer.FlushAsync(ct);
     }
 }
 

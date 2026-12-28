@@ -70,7 +70,7 @@ RULES:
         Guid? operationId = null,
         string? rebuildMode = null)
     {
-        var isRebuild = rebuildMode is "upgrade-v3" or "force-rebuild";
+        var isRebuild = rebuildMode == "force-rebuild";
         if (db is not null)
         {
             var existing = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct);
@@ -215,23 +215,6 @@ RULES:
         if (db is not null)
         {
             var existingSnapshot = await db.Recipes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == recipeId, ct);
-            if (rebuildMode == "upgrade-v3" && existingSnapshot is { StructuredContent: not null })
-            {
-                await PersistGuidedRepairAsync(
-                    recipeId,
-                    existingSnapshot,
-                    ["ingredients", "steps"],
-                    normalizedJson,
-                    twoPass.Document.TotalTime,
-                    twoPass.Document.InLanguage,
-                    twoPass.Document.PrepTime,
-                    twoPass.Document.CookTime,
-                    authority,
-                    operation,
-                    effectiveClock,
-                    ct);
-                return twoPass.Telemetry;
-            }
             var report = await db.RecipeImportReports.AsNoTracking().SingleOrDefaultAsync(x => x.RecipeId == recipeId, ct);
             if (rebuildMode != "force-rebuild"
                 && existingSnapshot is { StructuredContent: not null }

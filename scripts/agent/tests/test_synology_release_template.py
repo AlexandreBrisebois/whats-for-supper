@@ -44,10 +44,15 @@ def load_yaml_mapping(path: Path) -> dict:
 
     root: dict = {}
     stack: list[tuple[int, dict | list, str | None]] = [(-1, root, None)]
+    block_scalar_indent: int | None = None
     for raw_line in text.splitlines():
         if not raw_line.strip() or raw_line.lstrip().startswith('#'):
             continue
         indent = len(raw_line) - len(raw_line.lstrip(' '))
+        if block_scalar_indent is not None:
+            if indent > block_scalar_indent:
+                continue
+            block_scalar_indent = None
         stripped = raw_line.strip()
 
         while len(stack) > 1:
@@ -82,6 +87,9 @@ def load_yaml_mapping(path: Path) -> dict:
             val_str = _strip_inline_comment(rest).strip()
             if val_str == '':
                 stack.append((indent, cur_obj, key))
+            elif val_str in ('>', '|', '>-', '|-'):
+                cur_obj[key] = ''
+                block_scalar_indent = indent
             elif val_str.startswith('[') or val_str.startswith('{'):
                 cur_obj[key] = json.loads(val_str)
             else:
@@ -413,6 +421,73 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
 
         postgres_svc = services['postgres']
         self.assertIn('./data/postgres:/var/lib/postgresql/data', postgres_svc['volumes'])
+
+    def test_structured_logging_and_rotation_contracts(self):
+        expected_logging = {
+            'driver': 'local',
+            'options': {
+                'max-size': '10m',
+                'max-file': '3',
+            },
+        }
+        expected_pg_flags = [
+            '-c', 'logging_collector=off',
+            '-c', 'log_destination=jsonlog',
+            '-c', 'log_min_duration_statement=250',
+            '-c', 'log_lock_waits=on',
+        ]
+        expected_traefik_flags = [
+            '--log.level=WARN',
+            '--log.format=json',
+            '--accesslog=true',
+            '--accesslog.format=json',
+            '--accesslog.filters.statuscodes=400-599',
+            '--accesslog.filters.minduration=1s',
+            '--accesslog.fields.headers.defaultmode=drop',
+            '--accesslog.fields.headers.names.Authorization=redact',
+            '--accesslog.fields.headers.names.Cookie=redact',
+            '--accesslog.fields.headers.names.X-Hearth-Secret=redact',
+            '--accesslog.fields.headers.names.X-Elevated-Pin=redact',
+            '--accesslog.fields.headers.names.traceparent=keep',
+            '--accesslog.fields.headers.names.tracestate=keep',
+            '--accesslog.fields.headers.names.X-Trace-Id=keep',
+        ]
+        rotation_targets = {
+            ROOT / 'docker/compose/infrastructure.yml': ('traefik', 'postgres', 'migration'),
+            ROOT / 'docker/compose/apps.yml': ('api', 'pwa'),
+            ROOT / 'docker/compose/production.yml': ('api', 'pwa', 'postgres', 'migration', 'traefik'),
+            ROOT / 'docker/compose/production-overrides.yml': ('api', 'pwa', 'traefik', 'cloudflared'),
+            ROOT / 'docker/docker-compose.nas.yml': ('api', 'pwa', 'postgres', 'migration', 'cloudflared', 'traefik'),
+            ROOT / 'docker/docker-compose.prod.yml': ('api', 'pwa', 'postgres', 'migration', 'cloudflared', 'traefik'),
+            ROOT / 'release-template/synology/compose.yaml': ('traefik', 'pwa', 'api', 'migration', 'postgres'),
+            ROOT / 'release-template/synology/compose.tunnel.yaml': ('cloudflared',),
+        }
+        for compose_path, service_names in rotation_targets.items():
+            compose = load_yaml_mapping(compose_path)
+            services = compose['services']
+            for svc_name in service_names:
+                with self.subTest(file=str(compose_path.relative_to(ROOT)), service=svc_name):
+                    self.assertEqual(services[svc_name].get('logging'), expected_logging)
+
+        pg_and_traefik_files = (
+            ROOT / 'docker/compose/infrastructure.yml',
+            ROOT / 'docker/docker-compose.nas.yml',
+            ROOT / 'docker/docker-compose.prod.yml',
+            ROOT / 'release-template/synology/compose.yaml',
+        )
+        for compose_path in pg_and_traefik_files:
+            compose = load_yaml_mapping(compose_path)
+            services = compose['services']
+            pg_cmd = services['postgres'].get('command') or []
+            for idx in range(0, len(expected_pg_flags), 2):
+                pair = expected_pg_flags[idx:idx + 2]
+                with self.subTest(file=str(compose_path.relative_to(ROOT)), pg_flag=pair[1]):
+                    found = any(pg_cmd[i:i + 2] == pair for i in range(len(pg_cmd) - 1))
+                    self.assertTrue(found, f'Missing {pair} in {pg_cmd}')
+            traefik_cmd = services['traefik'].get('command') or []
+            for flag in expected_traefik_flags:
+                with self.subTest(file=str(compose_path.relative_to(ROOT)), traefik_flag=flag):
+                    self.assertIn(flag, traefik_cmd)
 
 
 if __name__ == '__main__':

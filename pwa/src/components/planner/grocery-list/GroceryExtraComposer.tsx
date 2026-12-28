@@ -5,6 +5,7 @@ import { t, tWithVars } from '@/locales';
 
 interface GroceryExtraComposerProps {
   extraName: string;
+  suggestionsEnabled: boolean;
   suggestions: string[];
   suggestionsOpen: boolean;
   activeSuggestion: number;
@@ -23,6 +24,7 @@ interface GroceryExtraComposerProps {
 
 export function GroceryExtraComposer({
   extraName,
+  suggestionsEnabled,
   suggestions,
   suggestionsOpen,
   activeSuggestion,
@@ -39,6 +41,19 @@ export function GroceryExtraComposer({
   onSubmitExtra,
 }: GroceryExtraComposerProps) {
   const { locale } = useLocale();
+  const showSuggestionAlert = suggestionsEnabled && suggestionError;
+  const comboboxProps = suggestionsEnabled
+    ? {
+        role: 'combobox' as const,
+        'aria-autocomplete': 'list' as const,
+        'aria-controls': 'grocery-extra-suggestions',
+        'aria-expanded': suggestionsOpen,
+        'aria-activedescendant':
+          suggestionsOpen && activeSuggestion >= 0
+            ? `grocery-extra-option-${activeSuggestion}`
+            : undefined,
+      }
+    : {};
   return (
     <div
       ref={setComposerContainerNode}
@@ -47,7 +62,7 @@ export function GroceryExtraComposer({
       onFocusCapture={onFocusCapture}
       onBlurCapture={onBlurCapture}
     >
-      {suggestionsOpen && (
+      {suggestionsEnabled && suggestionsOpen && (
         <ul
           id="grocery-extra-suggestions"
           role="listbox"
@@ -73,20 +88,22 @@ export function GroceryExtraComposer({
           ))}
         </ul>
       )}
-      <p className="sr-only" role="status" aria-live="polite">
-        {suggestionsOpen
-          ? tWithVars(
-              suggestions.length === 1
-                ? 'grocery.suggestionCountOne'
-                : 'grocery.suggestionCountMany',
-              suggestions.length === 1
-                ? '{{count}} suggestion available'
-                : '{{count}} suggestions available',
-              { count: suggestions.length },
-              locale
-            )
-          : ''}
-      </p>
+      {suggestionsEnabled && (
+        <p className="sr-only" role="status" aria-live="polite">
+          {suggestionsOpen
+            ? tWithVars(
+                suggestions.length === 1
+                  ? 'grocery.suggestionCountOne'
+                  : 'grocery.suggestionCountMany',
+                suggestions.length === 1
+                  ? '{{count}} suggestion available'
+                  : '{{count}} suggestions available',
+                { count: suggestions.length },
+                locale
+              )
+            : ''}
+        </p>
+      )}
       <form
         className="mx-auto flex max-w-2xl items-center gap-2"
         onSubmit={(event) => {
@@ -100,15 +117,8 @@ export function GroceryExtraComposer({
         <input
           ref={setComposerInputNode}
           id="grocery-extra-name"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-controls="grocery-extra-suggestions"
-          aria-expanded={suggestionsOpen}
-          aria-activedescendant={
-            suggestionsOpen && activeSuggestion >= 0
-              ? `grocery-extra-option-${activeSuggestion}`
-              : undefined
-          }
+          type="text"
+          {...comboboxProps}
           value={extraName}
           onChange={(event) => onExtraNameChange(event.target.value)}
           onFocus={onInputFocus}
@@ -135,7 +145,7 @@ export function GroceryExtraComposer({
           )}
         </button>
       </form>
-      {(addState === 'error' || suggestionError) && (
+      {(addState === 'error' || showSuggestionAlert) && (
         <p className="mx-auto mt-1 max-w-2xl text-xs font-bold text-hearth-ink" role="alert">
           {addState === 'error'
             ? t(

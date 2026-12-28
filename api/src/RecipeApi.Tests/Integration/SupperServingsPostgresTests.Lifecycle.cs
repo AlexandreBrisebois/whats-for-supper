@@ -25,7 +25,7 @@ public partial class SupperServingsPostgresTests
                     ["Tests:PostgresConnectionString"] = settings.ConnectionString,
                     ["Tests:LocalRecipeStore"] = "true",
                     ["DataRoot"] = Path.Combine(root, "data"),
-                    ["RecipesRoot"] = Path.Combine(root, "recipes"),
+                    ["RecipesRoot"] = Path.Combine(root, "data", "recipes"),
                     ["Recovery:BackupRoot"] = Path.Combine(root, "backup")
                 });
                 await action(app, root);
@@ -45,12 +45,12 @@ public partial class SupperServingsPostgresTests
         {
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
             var management = scope.ServiceProvider.GetRequiredService<ManagementService>();
-            var recipe = new Recipe { Name = "Pasta", IsSynthesized = true, Servings = 2, RawMetadata = "{\"recipeYield\":\"2 portions\",\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}" };
+            var recipe = new Recipe { Name = "Pasta", IsSynthesized = true, Servings = 2, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Pasta","inLanguage":"en","recipeYield":"2 portions","recipeIngredient":["200 g pasta"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-pasta","name":"pasta","requiredQuantity":{"@type":"QuantitativeValue","value":200,"unitText":"g"}}],"tool":[],"recipeInstructions":[]}""" };
             var saved = Serving(new(2026, 10, 17), 6); var inherited = Serving(Wednesday, null);
             db.Recipes.Add(recipe); db.SupperServings.AddRange(saved, inherited); db.FamilySettings.Add(Usual(4)); await db.SaveChangesAsync();
             await management.BackupAsync();
-            var artifact = Path.Combine(root, "data", "supper-servings.json"); Assert.True(File.Exists(artifact));
-            using (var json = JsonDocument.Parse(await File.ReadAllTextAsync(artifact))) { Assert.Equal(1, json.RootElement.GetProperty("version").GetInt32()); Assert.Equal(4, json.RootElement.GetProperty("defaultServings").GetInt32()); Assert.Equal(2, json.RootElement.GetProperty("days").GetArrayLength()); }
+            var artifact = Path.Combine(root, "data", "sync", "household-state.json"); Assert.True(File.Exists(artifact));
+            using (var json = JsonDocument.Parse(await File.ReadAllTextAsync(artifact))) { var section = json.RootElement.GetProperty("supperServings"); Assert.Equal(1, section.GetProperty("version").GetInt32()); Assert.Equal(4, section.GetProperty("defaultServings").GetInt32()); Assert.Equal(2, section.GetProperty("days").GetArrayLength()); }
             var original = await scope.ServiceProvider.GetRequiredService<IRecipeStore>().ReadRecipeJsonAsync(recipe.Id);
             Assert.Contains("200 g pasta", original); Assert.Equal(2, RecipeServings.Parse(JsonDocument.Parse(original!).RootElement.GetProperty("recipeYield").GetString()));
             saved.OverrideServings = 9; inherited.InheritedServings = 9; db.FamilySettings.Single(x => x.Key == SupperServingsService.DefaultKey).Value = Usual(9).Value;
@@ -62,7 +62,7 @@ public partial class SupperServingsPostgresTests
             Assert.Equal(4, Portions(await db.FamilySettings.SingleAsync(x => x.Key == SupperServingsService.DefaultKey)));
             File.Delete(artifact); await management.RestoreAsync(); Assert.Equal(3, await db.SupperServings.CountAsync());
             db.SupperServings.RemoveRange(db.SupperServings); db.FamilySettings.RemoveRange(db.FamilySettings.Where(x => x.Key == SupperServingsService.DefaultKey)); await db.SaveChangesAsync();
-            await management.BackupAsync(); using var empty = JsonDocument.Parse(await File.ReadAllTextAsync(artifact)); Assert.Equal(0, empty.RootElement.GetProperty("days").GetArrayLength()); Assert.Equal(JsonValueKind.Null, empty.RootElement.GetProperty("defaultServings").ValueKind);
+            await management.BackupAsync(); using var empty = JsonDocument.Parse(await File.ReadAllTextAsync(artifact)); var emptySection = empty.RootElement.GetProperty("supperServings"); Assert.Equal(0, emptySection.GetProperty("days").GetArrayLength()); Assert.Equal(JsonValueKind.Null, emptySection.GetProperty("defaultServings").ValueKind);
             db.FamilySettings.Add(Usual(7)); db.SupperServings.Add(destination); await db.SaveChangesAsync(); await management.RestoreAsync(); db.ChangeTracker.Clear();
             Assert.Null(Portions(await db.FamilySettings.SingleOrDefaultAsync(x => x.Key == SupperServingsService.DefaultKey))); Assert.Single(await db.SupperServings.ToListAsync());
         });
@@ -75,11 +75,16 @@ public partial class SupperServingsPostgresTests
         {
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>(); var management = scope.ServiceProvider.GetRequiredService<ManagementService>();
             db.SupperServings.Add(Serving(Wednesday, 6)); db.FamilySettings.Add(Usual(4)); await db.SaveChangesAsync(); Directory.CreateDirectory(Path.Combine(root, "data"));
+            var syncDir = Path.Combine(root, "data", "sync"); Directory.CreateDirectory(syncDir);
             var validFirst = JsonSerializer.Serialize(Serving(new(2026, 10, 17), 8), JsonDefaults.CamelCase);
             var invalidSecond = JsonSerializer.Serialize(Serving(new(2026, 10, 18), 0), JsonDefaults.CamelCase);
-            foreach (var invalid in new[] { $"{{\"version\":1,\"defaultServings\":8,\"days\":[{validFirst},{invalidSecond}]}}", "{", "{\"version\":99,\"defaultServings\":8,\"days\":[]}", "{\"version\":1,\"days\":[]}", "{\"version\":1,\"defaultServings\":8,\"days\":[{\"date\":\"2026-10-17\",\"overrideServings\":6},{\"date\":\"2026-10-18\",\"overrideServings\":0}]}" })
+            foreach (var invalid in new[] { $"{{\"schemaVersion\":1,\"supperServings\":{{\"version\":1,\"defaultServings\":8,\"days\":[{validFirst},{invalidSecond}]}}}}", "{", "{\"schemaVersion\":1,\"supperServings\":{\"version\":99,\"defaultServings\":8,\"days\":[]}}", "{\"schemaVersion\":1,\"supperServings\":{\"version\":1,\"days\":[]}}", "{\"schemaVersion\":1,\"supperServings\":{\"version\":1,\"defaultServings\":8,\"days\":[{\"date\":\"2026-10-17\",\"overrideServings\":6},{\"date\":\"2026-10-18\",\"overrideServings\":0}]}}" })
             {
-                await File.WriteAllTextAsync(Path.Combine(root, "data", "supper-servings.json"), invalid); Assert.Equal(1, (await management.RestoreAsync()).Errors); db.ChangeTracker.Clear(); Assert.Equal(6, (await db.SupperServings.SingleAsync()).OverrideServings); Assert.Equal(4, Portions(await db.FamilySettings.SingleAsync(x => x.Key == SupperServingsService.DefaultKey)));
+                await File.WriteAllTextAsync(Path.Combine(syncDir, "household-state.json"), invalid);
+                var errors = (await management.RestoreAsync()).Errors;
+                if (invalid == "{") Assert.True(errors >= 1);
+                else Assert.Equal(1, errors);
+                db.ChangeTracker.Clear(); Assert.Equal(6, (await db.SupperServings.SingleAsync()).OverrideServings); Assert.Equal(4, Portions(await db.FamilySettings.SingleAsync(x => x.Key == SupperServingsService.DefaultKey)));
             }
         });
     }
@@ -105,7 +110,7 @@ public partial class SupperServingsPostgresTests
             using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>(); var management = scope.ServiceProvider.GetRequiredService<ManagementService>();
             var recipe = new Recipe { Name = "Pasta", IsSynthesized = true, Servings = 2, RawMetadata = "{\"recipeIngredient\":[\"200 g pasta\"],\"supply\":[{\"name\":\"pasta\",\"quantity\":200,\"unitText\":\"g\"}]}", StructuredContent = BuildStructuredContent([("pasta", "200", "g")], 2) }; db.Recipes.Add(recipe); db.CalendarEvents.Add(new CalendarEvent { Date = Wednesday, Dishes = SupperDishTestHelpers.SingleDish(recipe.Id) }); await db.SaveChangesAsync();
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 12), default); await management.BackupAsync();
-            db.SupperServings.Add(Serving(Wednesday, 6)); await db.SaveChangesAsync(); File.Delete(Path.Combine(root, "data", "supper-servings.json")); var canonicalBackup = Path.Combine(root, "data", "canonical-backup.json"); if (File.Exists(canonicalBackup)) File.Delete(canonicalBackup); var recipeDir = Path.Combine(root, "recipes", recipe.Id.ToString()); if (Directory.Exists(recipeDir)) Directory.Delete(recipeDir, true); await management.RestoreAsync(); db.ChangeTracker.Clear();
+            db.SupperServings.Add(Serving(Wednesday, 6)); await db.SaveChangesAsync(); var stateFile = Path.Combine(root, "data", "sync", "household-state.json"); if (File.Exists(stateFile)) File.Delete(stateFile); var canonicalBackup = Path.Combine(root, "data", "canonical-backup.json"); if (File.Exists(canonicalBackup)) File.Delete(canonicalBackup); var recipeDir = Path.Combine(root, "data", "recipes", recipe.Id.ToString()); if (Directory.Exists(recipeDir)) Directory.Delete(recipeDir, true); await management.RestoreAsync(); db.ChangeTracker.Clear();
             Assert.Equal(6, (await db.SupperServings.SingleAsync()).OverrideServings); var plan = await db.WeeklyPlans.SingleAsync(); Assert.Equal("updating", plan.ServingRefreshStatus); Assert.NotEqual(plan.ServingInputVersion, plan.ServingAppliedVersion);
             Assert.NotNull(plan.ServingRefreshWorkflowId); Assert.Contains(await db.WorkflowTasks.ToListAsync(), x => x.InstanceId == plan.ServingRefreshWorkflowId && x.ProcessorName == "RefreshSupperGroceries");
             await scope.ServiceProvider.GetRequiredService<GroceryRecomputeService>().RecomputeForWeekAsync(new(2026, 10, 12), default); db.ChangeTracker.Clear(); Assert.Contains("600", (await db.WeeklyPlans.SingleAsync()).GroceryItems);

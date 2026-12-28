@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -270,10 +271,50 @@ public class WorkflowWorker : BackgroundService
 
     private async Task RunTrackedAsync(WorkflowTask task, bool economy, bool observeFailures, CancellationToken ct)
     {
+        using var scope = _logger.BeginScope(CreateTaskScope(task));
         try { await ExecuteInLaneAsync(task, economy, ct); }
         catch (OperationCanceledException) when (!observeFailures && ct.IsCancellationRequested) { }
         catch (Exception ex) when (!observeFailures) { _logger.LogError(ex, "Task {TaskId} ended with an unhandled error", task.TaskId); }
         finally { _inFlight.TryRemove(task.TaskId, out _); }
+    }
+
+    private static Dictionary<string, object?> CreateTaskScope(WorkflowTask task)
+    {
+        var scope = new Dictionary<string, object?>
+        {
+            ["WorkflowInstanceId"] = task.InstanceId,
+            ["TaskId"] = task.TaskId,
+            ["ProcessorName"] = task.ProcessorName
+        };
+
+        if (TryExtractRecipeId(task.Payload) is { } recipeId)
+        {
+            scope["RecipeId"] = recipeId;
+        }
+
+        return scope;
+    }
+
+    private static string? TryExtractRecipeId(string? payload)
+    {
+        if (string.IsNullOrWhiteSpace(payload))
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(payload);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                doc.RootElement.TryGetProperty("recipeId", out var prop) &&
+                prop.ValueKind == JsonValueKind.String)
+            {
+                return prop.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
     }
 
     private int InFlightCount(bool economy) => _inFlight.Values.Count(x => x.Economy == economy);

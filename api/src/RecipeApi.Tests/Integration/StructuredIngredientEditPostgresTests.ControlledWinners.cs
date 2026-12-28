@@ -64,7 +64,7 @@ public sealed partial class StructuredIngredientEditPostgresTests
             Assert.Equal(instructionWins ? "Stir gently." : section.Steps[0].Text, current.InstructionSections[0].Steps[0].Text);
             var projection = CookingStepProjection.Read(current, 6);
             Assert.Equal(instructionWins ? 0 : 1, projection.ValidatedUses);
-            Assert.Equal(instructionWins ? 1 : 0, projection.UncertainUses);
+            Assert.Equal(0, projection.UncertainUses);
             var prior = JsonSerializer.Serialize(saved);
             var count = await db.StructuredRecipeOperations.CountAsync();
             using var stale = await instruction.PatchAsJsonAsync($"/api/recipes/{Id}", InstructionInput());

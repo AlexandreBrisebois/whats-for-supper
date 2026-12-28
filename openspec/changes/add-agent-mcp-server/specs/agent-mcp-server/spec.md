@@ -2,142 +2,150 @@
 
 ## Purpose
 
-Provide an authenticated Model Context Protocol (MCP) server and universal `/api/suggestions` API so external automation agents can read household meal history, recipe ingredients, search results, and weekly household interest, and manage their own TTL-bounded recipe suggestions without altering household-facing API shapes.
+Provide an authenticated Model Context Protocol (MCP) Agent Backend-for-Frontend (BFF) so peer household agents can sync cookbook metadata and Schema.org v3 recipes, read meal-plan portions, extras, and interest signals, and apply TTL-bounded `boost`, `show`, and `hide` overlays without altering household-facing OpenAPI contracts.
 
 ## ADDED Requirements
 
-### Requirement: Authenticate MCP and suggestions requests with household credentials and agent identity
+### Requirement: Authenticate MCP requests with household credentials and agent identity
 
-Every request to `/mcp` and `/api/suggestions` SHALL require valid household authentication under `household-identity` and a non-blank `X-Agent-Id` request header (1–64 trimmed ASCII identifier characters). Missing or invalid household credentials SHALL return `401`. Missing, blank, or malformed `X-Agent-Id` SHALL return `400` without reading or mutating suggestions.
+Every request to `/mcp` SHALL require valid household authentication under `household-identity` and a non-blank `X-Agent-Id` request header (1–64 trimmed ASCII identifier characters matching `^[A-Za-z0-9._-]+$`). Missing or invalid household credentials SHALL return `401`. Missing, blank, or malformed `X-Agent-Id` SHALL return `400` without reading or mutating state.
 
 #### Scenario: Missing household credentials
 
-- **WHEN** a client calls `/mcp` or `/api/suggestions` without `X-Hearth-Secret` or a valid household Bearer token
+- **WHEN** a client calls `/mcp` without `X-Hearth-Secret` or a valid household Bearer token
 - **THEN** the server returns `401`
 
-#### Scenario: Missing or blank agent identifier
+#### Scenario: Missing or malformed agent identifier
 
-- **WHEN** an authenticated request to `/mcp` or `/api/suggestions` omits `X-Agent-Id` or supplies only whitespace
-- **THEN** the server returns `400` explaining that `X-Agent-Id` is required
+- **WHEN** an authenticated request to `/mcp` omits `X-Agent-Id`, supplies whitespace, or exceeds 64 allowed characters
+- **THEN** the server returns `400` explaining that a valid `X-Agent-Id` is required
 
-#### Scenario: Authenticated agent request
+#### Scenario: Authenticated peer agent request
 
-- **WHEN** a request supplies valid household credentials and `X-Agent-Id: meal-planner`
-- **THEN** authentication succeeds and operations execute under agent identity `meal-planner`
+- **WHEN** a request supplies valid household credentials and `X-Agent-Id: dietitian` (or `X-Agent-Id: grocery-specials`)
+- **THEN** authentication succeeds and tool operations execute strictly under that agent identity
 
 ### Requirement: Expose Streamable HTTP MCP tools through an anti-corruption payload boundary
 
-The API SHALL host a Streamable HTTP MCP endpoint at `/mcp` advertising read tools for meal plans, weekly household interest, recipe search, recipe detail with ingredients, and active agent suggestions, plus write tools to set and remove the caller's suggestions. Tool schemas and outputs SHALL use agent-scoped payload shapes decoupled from PWA response envelopes so agent payloads can evolve without altering household OpenAPI endpoints.
+The API SHALL host a Streamable HTTP MCP endpoint at `/mcp` as the dedicated Agent BFF advertising read tools for cookbook manifest sync, batch Schema.org v3 recipe reads, recipe search, multi-week meal plans, weekly household interest, and the caller's active directives, plus write tools to set and remove directives, without adding agent-only routes or fields to household OpenAPI endpoints.
 
 #### Scenario: Discover tools over MCP
 
 - **WHEN** an authenticated MCP client initializes a session at `/mcp` and lists available tools
-- **THEN** the server returns tool definitions for reading meal plans, reading historical interest, searching recipes, reading recipe ingredients, and listing, setting, and removing the caller's suggestions
+- **THEN** the server returns tool definitions for `list_recipe_manifest`, `get_recipes`, `search_recipes`, `get_meal_plans`, `get_historical_interest`, `list_my_suggestions`, `set_suggestions`, and `remove_suggestions`
 
-#### Scenario: Household API contracts remain unchanged
+#### Scenario: Household OpenAPI contracts remain untouched
 
-- **WHEN** MCP tool payloads are served or pruned for agent consumption
-- **THEN** `/api/schedule`, `/api/recipes`, and `/api/discovery` retain their existing OpenAPI schemas and response shapes
+- **WHEN** `/mcp` tools serve or evolve agent-tailored payloads
+- **THEN** `/api/schedule`, `/api/recipes`, and `/api/discovery` retain their existing OpenAPI schemas and response shapes with zero added endpoints
 
-### Requirement: Read materialized weekly meal plans across requested date windows
+### Requirement: Sync cookbook metadata incrementally via recipe manifest
 
-The MCP meal-plan read tool SHALL return materialized weekly plans and dated supper entries across a requested week range or bounded week count anchored to `DeploymentCalendar`. Returned day entries SHALL distinguish planned, locked, cooked, prepared-ahead, hosting, and non-cooking states along with assigned dishes and recipe identifiers. Out-of-range windows exceeding 52 weeks SHALL be rejected as invalid tool arguments.
+The MCP `list_recipe_manifest` tool SHALL return lightweight metadata for ready household recipes—including `id`, `updatedAt`, `isDiscoverable`, `cookedSuppressed`, `rotationHumanOff`, `supperSuitable`, `rating`, and `lastCookedDate`—and, when an optional `updatedSince` timestamp is supplied, SHALL return only recipes updated or soft-deleted/physically deleted after `updatedSince`.
 
-#### Scenario: Read historical and upcoming weeks
+#### Scenario: Initial full cookbook manifest read
 
-- **WHEN** an authenticated agent requests meal plans covering the past 4 weeks through next week
-- **THEN** the tool returns each canonical Monday week status and its dated supper entries, including dish recipe IDs, names, roles, and cooked or non-cooking states
+- **WHEN** an agent calls `list_recipe_manifest` without `updatedSince`
+- **THEN** the tool returns metadata entries for all ready, undeleted recipes in a single response without full ingredient payloads
+
+#### Scenario: Incremental delta and deletion detection
+
+- **WHEN** an agent calls `list_recipe_manifest` with `updatedSince` after one recipe's cooldown flag changed and another recipe was deleted
+- **THEN** the tool returns the updated recipe's current metadata and reports the deleted recipe identifier so the agent's local store prunes it
+
+### Requirement: Read batch recipes as canonical Schema.org v3 documents with household metadata
+
+The MCP `get_recipes` tool SHALL accept a batch of 1 to 50 recipe IDs and return each ready, undeleted recipe's canonical Schema.org v3 `Recipe` JSON document projected from PostgreSQL without disk reads, wrapped with household metadata (`id`, `updatedAt`, `focuses`, `mealTypes`, `rating`, `notes`, `lastCookedDate`, and rotation eligibility flags), plus ad-hoc text/filter queries via `search_recipes`.
+
+#### Scenario: Batch hydrate canonical Schema.org v3 recipes
+
+- **WHEN** an agent calls `get_recipes` with three ready recipe IDs
+- **THEN** each entry includes household `focuses`, `mealTypes`, `rating`, and `notes` alongside its Schema.org v3 document containing `recipeYield`, structured `HowToSupply` quantities and packages, `HowToStep` instructions, `suitableForDiet`, and any captured `NutritionInformation`
+
+#### Scenario: Deleted, unknown, or oversized batch request
+
+- **WHEN** `get_recipes` is called with soft-deleted or unknown IDs, or with more than 50 IDs
+- **THEN** unknown or deleted IDs are reported as not found without failing valid siblings, and batches exceeding 50 IDs return an invalid-argument error
+
+### Requirement: Read materialized weekly meal plans with portions, non-cooking kinds, and grocery extras
+
+The MCP `get_meal_plans` tool SHALL return `DeploymentCalendar` `today`, household `usualServings`, materialized weekly statuses, weekly `groceryExtras`, and dated supper entries across a requested week-offset range up to 52 weeks. Each dated entry SHALL report status, `effectiveServings`, `isHosting`, `nonCookingKind`, `nonCookingLabel`, and assigned `main`/`side` dishes.
+
+#### Scenario: Read historical and upcoming weeks with portions and extras
+
+- **WHEN** an authenticated agent requests meal plans from `-4` through `+1` week offsets
+- **THEN** the response includes `today`, `usualServings`, each week's `groceryExtras` (`name`, `section`, `checked`), and each day's `effectiveServings`, `isHosting`, `nonCookingKind` (such as leftovers vs. takeout), `nonCookingLabel`, and `main`/`side` dish identifiers
 
 #### Scenario: Reject unbounded lookback
 
-- **WHEN** an agent requests more than 52 weeks in a single meal-plan read
+- **WHEN** an agent requests a window spanning more than 52 weeks
 - **THEN** the tool returns an invalid-argument error rather than scanning unbounded history
 
-### Requirement: Read weekly household interest signals via MCP
+### Requirement: Read weekly household interest and anonymous current-round matches via MCP
 
-The MCP historical-interest read tool SHALL expose the active `weekly-household-interest` snapshot under `DeploymentCalendar`, including the lookback window in weeks, current ordering generation, and qualifying unselected positive week counts by recipe identity. It SHALL NOT expose individual member identities, live open-round votes, or negative pass counts.
+The MCP `get_historical_interest` tool SHALL return the active `weekly-household-interest` lookback window, ordering generation, qualifying unselected positive week counts (`H`) by recipe ID, and member-anonymous `currentRoundMatchedRecipeIds` that have reached match consensus in an open voting round. It SHALL NOT expose member identities, individual open votes, or negative pass counts.
 
-#### Scenario: Qualifying historical interest exists
+#### Scenario: Historical interest and active-round matches exist
 
-- **WHEN** an authenticated agent reads weekly household interest and two recipes have qualifying unselected positive weeks inside the configured window
-- **THEN** the tool returns those recipe IDs, their qualifying week counts, the configured week window, and no member attribution
+- **WHEN** two recipes have qualifying historical unselected weeks and a third recipe has reached `requiredLikes` in the current open round
+- **THEN** the tool returns the historical counts, the matched recipe ID in `currentRoundMatchedRecipeIds`, and zero member attribution or individual vote rows
 
-#### Scenario: Active voting-open week excluded
+### Requirement: Persist TTL-bounded boost, show, and hide directives via MCP
 
-- **WHEN** a planning week is currently `VotingOpen`
-- **THEN** its live votes are omitted from the historical-interest tool output consistent with `weekly-household-interest`
+The MCP `set_suggestions` tool SHALL atomically upsert 1 to 100 directives owned by `X-Agent-Id` for existing, ready, undeleted recipes, storing `intent` (`boost`, `show`, or `hide`), integer `priority` (required for `boost`, omitted for `show`/`hide`), and `expiresAt` (defaulting to 7 days from server `IClock` UTC now). Non-positive TTLs or unknown/deleted/unready recipes SHALL fail atomically.
 
-### Requirement: Search recipes and read structured recipe ingredients via MCP
+#### Scenario: Upsert boost, show, and hide directives with TTL
 
-The MCP server SHALL allow agents to search eligible ready, undeleted household recipes using text queries and supported discovery filters, and to read a recipe's metadata and structured ingredient lines (including quantities, units, preparation notes, and optional target-serving projections for 2, 4, or 6 portions). Soft-deleted or nonexistent recipes SHALL return a not-found tool result.
+- **WHEN** agent `dietitian` submits a `boost` with priority `1` and 3-day TTL, a `show` with default TTL, and a `hide` with default TTL
+- **THEN** all three rows persist under `dietitian` with `+3d` and `+7d` `expiresAt` timestamps respectively, and expired rows (`expiresAt <= now`) automatically stop participating on read
 
-#### Scenario: Search recipes by query and filters
+#### Scenario: Atomic rollback on invalid item
 
-- **WHEN** an authenticated agent invokes recipe search with a text query or supported filter such as cuisine, meal type, vegetarian, quick, or Go-To
-- **THEN** the tool returns matching ready, undeleted recipe summaries and identifiers
+- **WHEN** a batch contains an unknown, unready, soft-deleted, or missing-priority `boost` item
+- **THEN** the tool rejects the call with an invalid-argument error and commits zero partial updates
 
-#### Scenario: Read recipe ingredients
+### Requirement: Preserve human rotation precedence and non-mutation of recipe rows
 
-- **WHEN** an authenticated agent requests recipe detail for an available ready recipe
-- **THEN** the tool returns the recipe metadata and structured ingredient list, scaled when a supported target serving count is supplied
+Agent directives SHALL operate strictly as a read-time overlay without mutating `recipes.is_discoverable`, `recipes.rotation_human_off`, or `recipes.cooked_suppressed`. `set_suggestions` SHALL reject `boost` or `show` for recipes with `RotationHumanOff` or non-supper suitability, and explicit human enabling of Discovery (`isDiscoverable: true`) SHALL immediately clear active `hide` rows for that recipe.
 
-#### Scenario: Deleted or unknown recipe
+#### Scenario: Reject boost or show on Human-off or dessert recipe
 
-- **WHEN** an authenticated agent requests recipe detail for a soft-deleted or unknown recipe ID
-- **THEN** the tool reports that the recipe was not found
+- **WHEN** an agent submits `boost` or `show` for a recipe with `RotationHumanOff = true` or `!RecipeRotation.Suitable`
+- **THEN** the server rejects the batch without overriding human exclusion or supper suitability
 
-### Requirement: Persist TTL-bounded agent suggestions via OpenAPI and MCP
+#### Scenario: Human turning Discovery ON clears active agent hide
 
-Both `PUT /api/suggestions` (published in `specs/openapi.yaml`) and the MCP `set_suggestions` tool SHALL upsert suggestions owned by the caller's `X-Agent-Id` for existing, ready, undeleted recipes. Each item SHALL persist an integer `priority` (lower values rank higher) and a future `expiresAt` timestamp derived from an explicit TTL or `expiresAt`, defaulting to 7 days from server `IClock` UTC now when omitted. Unknown, unready, deleted, or non-positive TTL inputs SHALL return `400`.
+- **WHEN** an agent holds an active `hide` on recipe A and a household member sets `isDiscoverable: true` on recipe A in the PWA
+- **THEN** active `hide` rows for recipe A are deleted immediately and `recipes` columns remain human-owned across nightly Dreaming passes
 
-#### Scenario: Propose suggestions with default and explicit TTL
+### Requirement: Isolate directive listing and removal to the owning agent and compose multi-agent intents
 
-- **WHEN** agent `meal-planner` submits two ready recipe IDs—one with a 3-day TTL and priority `1`, one with default TTL and priority `2`
-- **THEN** both rows are stored under `meal-planner` with `expiresAt` set to `+3 days` and `+7 days` from server UTC now respectively, and repeated upsert for the same `(agentId, recipeId)` updates priority and `expiresAt` idempotently
+`list_my_suggestions` and `remove_suggestions` SHALL scope reads and deletions strictly to `X-Agent-Id`. Across multiple agents with active directives, effective recipe intent SHALL resolve by precedence `boost` over `show` over `hide`, and `boost` ranking SHALL order by best (lowest) `priority` ascending, distinct boosting-agent count descending, earliest `createdAt` ascending, and recipe ID ascending.
 
-#### Scenario: Reject unknown or deleted recipe suggestion
+#### Scenario: Multi-agent agreement breaks priority ties
 
-- **WHEN** an agent submits a suggestion referencing a nonexistent, unready, or soft-deleted recipe ID
-- **THEN** the server rejects the request with `400` and commits no partial suggestion updates from that call
+- **WHEN** `dietitian` and `grocery-specials` both hold active priority-`2` `boost` rows on Salmon while only `dietitian` holds a priority-`2` `boost` on Cod
+- **THEN** Salmon ranks ahead of Cod, and `grocery-specials` removing its suggestions leaves `dietitian` rows intact
 
-#### Scenario: Expired suggestions stop participating automatically
+#### Scenario: Cross-agent boost overrides peer hide
 
-- **WHEN** server UTC time reaches or passes a suggestion's `expiresAt`
-- **THEN** the suggestion is omitted from active `/api/suggestions` and MCP reads and contributes no boost to Quick Find, Discovery, Explore, or Search
-
-### Requirement: Isolate suggestion listing and removal to the owning agent
-
-`GET /api/suggestions`, `DELETE /api/suggestions/{recipeId}`, `DELETE /api/suggestions`, and the corresponding MCP list/remove tools SHALL scope reads and deletions strictly to the caller's `X-Agent-Id`. Removing suggestions for one agent SHALL preserve suggestions owned by other agents. Deleting a recipe permanently SHALL cascade-remove its stored suggestion rows.
-
-#### Scenario: Agent lists and removes only its own suggestions
-
-- **WHEN** `agent-a` and `agent-b` both hold active suggestions and `agent-a` calls `DELETE /api/suggestions` (or removes a recipe ID)
-- **THEN** `agent-a` suggestions are removed while `agent-b` active suggestions remain intact and active in ranking
-
-#### Scenario: Cross-agent recipe tie resolution
-
-- **WHEN** multiple agents hold active non-expired suggestions for distinct eligible recipes
-- **THEN** active suggestions rank by each recipe's best (lowest) active `priority` ascending, earliest `createdAt` ascending, and recipe ID ascending
+- **WHEN** `agent-a` holds an active `hide` on recipe X while `agent-b` holds an active `boost` (or `show`) on eligible supper recipe X
+- **THEN** `boost` (or `show`) takes precedence while active
 
 ### Requirement: Invalidate live suggestions and clear transient rows on demo reset
 
-Whenever an agent creates, updates, or removes active suggestions, the server SHALL publish household suggestion invalidation (`suggestions_invalidated` across weeks) and advance the active Explore/Search ordering generation so connected clients reconcile without manual reload. Restoring or resetting a Demo Mode household SHALL clear all `agent_suggestions` rows as transient activity.
+Whenever active directives change (via `set_suggestions`, `remove_suggestions`, or human-ON `hide` clearing), the server SHALL publish `suggestions_invalidated` and advance the active Explore/Search ordering generation. Restoring or resetting a Demo Mode household SHALL clear all `agent_suggestions` rows as transient activity.
 
-#### Scenario: Suggestion write triggers live invalidation and generation change
+#### Scenario: Directive write triggers live invalidation and Demo reset clears rows
 
-- **WHEN** an agent adds or removes an active suggestion
-- **THEN** the server emits suggestion invalidation and returns an updated `historyGeneration` on subsequent Explore/browse reads
+- **WHEN** an agent updates directives and later Demo Mode resets transient activity
+- **THEN** the directive write emits `suggestions_invalidated` and rotates `historyGeneration`, and the Demo reset deletes all `agent_suggestions` rows
 
-#### Scenario: Demo reset clears agent suggestions
+### Requirement: Keep agent curation indistinguishable in household API shapes
 
-- **WHEN** Demo Mode executes transient activity clearing during baseline restore
-- **THEN** all stored `agent_suggestions` rows are removed
+Household endpoints consuming active agent directives (`/api/schedule/fill-the-gap`, `/api/discovery`, `/api/recipes`, and `/api/recipes/search`) SHALL retain their existing wire schemas and SHALL NOT emit `agentId`, directive `intent`, TTL, priority, or any agent-origin flag to end-user clients.
 
-### Requirement: Keep agent suggestions indistinguishable in household API shapes
+#### Scenario: Household client reads shaped surfaces
 
-Household endpoints consuming active agent suggestions (`/api/schedule/fill-the-gap`, `/api/discovery`, `/api/recipes`, and `/api/recipes/search`) SHALL retain their existing wire schemas and SHALL NOT emit `agentId`, suggestion TTL, priority, or any agent-origin flag to end-user clients.
-
-#### Scenario: Household client reads boosted surfaces
-
-- **WHEN** active agent suggestions rank first in Quick Find, Discovery, Explore, or Search responses
-- **THEN** the returned JSON payloads match existing schemas identically with no field distinguishing agent-suggested recipes from organically ranked recipes
+- **WHEN** active `boost`, `show`, and `hide` directives shape Discovery, Suggestions, Explore, or Search responses
+- **THEN** returned JSON payloads match existing OpenAPI schemas identically with zero agent-attribution fields

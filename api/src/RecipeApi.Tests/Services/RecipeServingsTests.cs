@@ -30,7 +30,7 @@ public class RecipeServingsTests
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync();
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "Radiatore", Servings = initial, RawMetadata = "{\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"]}" };
+        var recipe = new Recipe { Name = "Radiatore", Servings = initial, RawMetadata = "{\"@context\":\"https://schema.org/\",\"@type\":\"Recipe\",\"inLanguage\":\"en\",\"name\":\"Radiatore\",\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"],\"supply\":[],\"tool\":[],\"recipeInstructions\":[]}" };
         db.Recipes.Add(recipe); await db.SaveChangesAsync();
         using var client = factory.CreateAuthenticatedClient();
         using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
@@ -109,7 +109,7 @@ public class RecipeServingsTests
         var storage = new InMemoryStorageProvider();
         var repository = new RecipeRepository(storage);
         await storage.SaveAsync("recipes", $"{id}/recipe.info", JsonSerializer.Serialize(new RecipeInfo { Id = id }, JsonDefaults.CamelCase));
-        await storage.SaveAsync("recipes", $"{id}/recipe.json", JsonSerializer.Serialize(new { recipeYield = yield, recipeIngredient = new[] { "340 g pasta" } }));
+        await storage.SaveAsync("recipes", $"{id}/recipe.json", JsonSerializer.Serialize(new Dictionary<string, object?> { ["@context"] = "https://schema.org/", ["@type"] = "Recipe", ["inLanguage"] = "en", ["name"] = "Radiatore", ["recipeYield"] = yield, ["recipeIngredient"] = new[] { "340 g pasta" }, ["supply"] = Array.Empty<object>(), ["tool"] = Array.Empty<object>(), ["recipeInstructions"] = Array.Empty<object>() }));
         db.Recipes.Add(new Recipe { Id = id });
         await db.SaveChangesAsync();
         var task = await ProducerTask(db, id);
@@ -139,7 +139,7 @@ public class RecipeServingsTests
                 if (combined.Contains("Recipe Data (JSON)", StringComparison.Ordinal))
                     return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Radiatore with beef and pasta."));
                 return new ChatResponse(new ChatMessage(ChatRole.Assistant, """
-                    {"name":"Radiatore","recipeYield":"4 portions","recipeIngredient":["510 g beef","340 g pasta"],"recipeInstructions":["Cook the pasta and beef."]}
+                    {"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Radiatore","recipeYield":"4 portions","recipeIngredient":["510 g beef","340 g pasta"],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Cook the pasta and beef.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Cook the pasta and beef."}]}]}]}
                     """));
             });
         var prompts = new Mock<IPromptRepository>();

@@ -33,7 +33,7 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                 });
                 using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
                 var recipes = new[] { new Recipe { Name = "Known", Servings = 4, IsSynthesized = true }, new Recipe { Name = "Unknown", Servings = null, IsSynthesized = true } };
-                foreach (var row in recipes) { row.RawMetadata = "{\"recipeYield\":\"4 portions\",\"recipeIngredient\":[\"510 g beef\",\"340 g pasta\"]}"; }
+                foreach (var row in recipes) { row.RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Recipe","inLanguage":"en","recipeYield":"4 portions","recipeIngredient":["510 g beef","340 g pasta"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-beef","name":"beef","requiredQuantity":{"@type":"QuantitativeValue","value":510,"unitText":"g"}},{"@type":"HowToSupply","identifier":"supply-02-pasta","name":"pasta","requiredQuantity":{"@type":"QuantitativeValue","value":340,"unitText":"g"}}],"tool":[],"recipeInstructions":[]}"""; }
                 db.Recipes.AddRange(recipes); await db.SaveChangesAsync(); using var client = factory.CreateAuthenticatedClient();
                 foreach (var row in recipes)
                 {
@@ -96,8 +96,8 @@ public class RecipeServingsPostgresTests(ITestOutputHelper output)
                     ["Recovery:BackupRoot"] = backup,
                 });
                 using var scope = factory.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-                var known = new Recipe { Name = "Known", Servings = 4, RawMetadata = "{\"recipeYield\":\"2 portions\"}" };
-                var unknown = new Recipe { Name = "Unknown", Servings = null, RawMetadata = "{\"recipeYield\":\"4 portions\"}" };
+                var known = new Recipe { Name = "Known", Servings = 4, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Known","inLanguage":"en","recipeYield":"2 portions","recipeIngredient":[],"supply":[],"tool":[],"recipeInstructions":[]}""" };
+                var unknown = new Recipe { Name = "Unknown", Servings = null, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Unknown","inLanguage":"en","recipeYield":"4 portions","recipeIngredient":[],"supply":[],"tool":[],"recipeInstructions":[]}""" };
                 db.Recipes.AddRange(known, unknown); await db.SaveChangesAsync();
                 var snapshot = await scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>().CaptureAsync(CancellationToken.None);
                 await db.Database.ExecuteSqlRawAsync("DROP VIEW vw_discovery_recipes; ALTER TABLE recipes DROP COLUMN servings");

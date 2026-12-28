@@ -66,11 +66,19 @@ public sealed class StructuredRecipeContentStoreRepairTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "One-Pan Chicken and Orzo",
               "recipeYield": "4 portions",
               "recipeIngredient": ["2 Chicken Breasts *", "270 g Chicken Thighs", "170 g Orzo", "1 tomato"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-breasts", "name": "Chicken Breasts *", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } },
+                { "@type": "HowToSupply", "identifier": "supply-02-thighs", "name": "Chicken Thighs", "requiredQuantity": { "@type": "QuantitativeValue", "value": 270, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-03-orzo", "name": "Orzo", "requiredQuantity": { "@type": "QuantitativeValue", "value": 170, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-04-tomato", "name": "tomato", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1 } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Cook chicken and orzo." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Cook chicken and orzo.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook chicken and orzo." }] }] }
               ]
             }
             """;
@@ -94,11 +102,20 @@ public sealed class StructuredRecipeContentStoreRepairTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "One-Pan Chicken and Orzo",
               "recipeYield": "2 portions",
               "recipeIngredient": ["2 Chicken Breasts", "170 g Orzo", "3 cups warm water", "0.5 tbsp oil", "1 onion"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-breasts-repaired", "name": "Chicken Breasts", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } },
+                { "@type": "HowToSupply", "identifier": "supply-03-orzo", "name": "Orzo", "requiredQuantity": { "@type": "QuantitativeValue", "value": 170, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-03-water", "name": "warm water", "requiredQuantity": { "@type": "QuantitativeValue", "value": 3, "unitText": "cups" } },
+                { "@type": "HowToSupply", "identifier": "supply-04-oil", "name": "oil", "requiredQuantity": { "@type": "QuantitativeValue", "value": 0.5, "unitText": "tbsp" } },
+                { "@type": "HowToSupply", "identifier": "supply-05-onion", "name": "onion", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1 } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Cook chicken and orzo." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Cook chicken and orzo.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook chicken and orzo." }] }] }
               ]
             }
             """;
@@ -129,11 +146,18 @@ public sealed class StructuredRecipeContentStoreRepairTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Tomato Chicken",
               "recipeYield": "4 portions",
               "recipeIngredient": ["500 g tomatoes", "2 Chicken Breasts *", "270 g Chicken Thighs"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-tomatoes", "name": "tomatoes", "requiredQuantity": { "@type": "QuantitativeValue", "value": 500, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-breasts", "name": "Chicken Breasts *", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } },
+                { "@type": "HowToSupply", "identifier": "supply-03-thighs", "name": "Chicken Thighs", "requiredQuantity": { "@type": "QuantitativeValue", "value": 270, "unitText": "g" } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Cook together." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Cook together.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook together." }] }] }
               ]
             }
             """;
@@ -187,11 +211,18 @@ public sealed class StructuredRecipeContentStoreRepairTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Tomato Chicken",
               "recipeYield": "2 portions",
               "recipeIngredient": ["500 g tomatoes", "2 Chicken Breasts", "1 tbsp oil"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-tomatoes", "name": "tomatoes", "requiredQuantity": { "@type": "QuantitativeValue", "value": 500, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-breasts-repaired", "name": "Chicken Breasts", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } },
+                { "@type": "HowToSupply", "identifier": "supply-03-oil", "name": "oil", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1, "unitText": "tbsp" } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Cook together." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Cook together.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook together." }] }] }
               ]
             }
             """;
@@ -220,11 +251,17 @@ public sealed class StructuredRecipeContentStoreRepairTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Onion Chicken",
               "recipeYield": "2 portions",
               "recipeIngredient": ["1 onion", "2 Chicken Breasts *"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-onion", "name": "onion", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1 } },
+                { "@type": "HowToSupply", "identifier": "supply-02-breasts", "name": "Chicken Breasts *", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Cook chicken with onion." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Cook chicken with onion.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook chicken with onion." }] }] }
               ]
             }
             """;
@@ -264,11 +301,18 @@ public sealed class StructuredRecipeContentStoreRepairTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Onion Chicken",
               "recipeYield": "2 portions",
               "recipeIngredient": ["1 onion", "2 Chicken Breasts", "1 tbsp oil"],
+              "supply": [
+                { "@type": "HowToSupply", "identifier": "supply-01-onion", "name": "onion", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1 } },
+                { "@type": "HowToSupply", "identifier": "supply-02-breasts-repaired", "name": "Chicken Breasts", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2 } },
+                { "@type": "HowToSupply", "identifier": "supply-03-oil", "name": "oil", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1, "unitText": "tbsp" } }
+              ],
+              "tool": [],
               "recipeInstructions": [
-                { "@type": "HowToSection", "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "text": "Cook chicken with onion." }] }
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "name": "1. Cook", "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Cook chicken with onion.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Cook chicken with onion." }] }] }
               ]
             }
             """;

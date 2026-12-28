@@ -201,7 +201,7 @@ describe('quiet portions deliberate reading', () => {
     mockGetRecipe.mockResolvedValue({
       ...recipe,
       servings: null,
-      contentSchemaVersion: 2,
+      contentSchemaVersion: 3,
       contentRevision: 'r1',
     });
     render(<RecipeDetailSheet {...props} />);

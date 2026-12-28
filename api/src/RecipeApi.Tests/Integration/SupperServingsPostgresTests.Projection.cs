@@ -29,7 +29,7 @@ public partial class SupperServingsPostgresTests
     };
 
     private static string BuildProjectionStructured(int? basis, params RecipeIngredientLineDto[] lines) =>
-        JsonSerializer.Serialize(new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), "source-v1", basis, lines, []), ProjectionWebJson);
+        JsonSerializer.Serialize(new StructuredRecipeContent(3, Guid.NewGuid().ToString("N"), "source-v1", basis, lines, []), ProjectionWebJson);
 
     [PostgresFact]
     public async Task SupperServings_Projection_ProposedDateUsesSavedFourThenSixWithoutWrites()

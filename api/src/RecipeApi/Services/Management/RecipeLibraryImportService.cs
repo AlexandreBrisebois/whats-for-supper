@@ -87,7 +87,7 @@ internal sealed class RecipeLibraryImportService(
                     recipeId, sourceRecipeDir, infoPath, jsonPath, attributedMemberId, now, vocabularyAuthority, webJson, ct);
 
                 var destRecipeDir = Path.Combine(recipesRoot.Root, recipeId.ToString());
-                CopyRecipeDirectory(sourceRecipeDir, destRecipeDir, omitSearchSidecar: recomputeEmbeddings);
+                CopyRecipeDirectory(sourceRecipeDir, destRecipeDir);
 
                 if (info is not null)
                 {
@@ -126,7 +126,6 @@ internal sealed class RecipeLibraryImportService(
                 var reused = await HydrateOrMarkPendingSearchAsync(
                     recipe,
                     sidecarPath,
-                    destRecipeDir,
                     recomputeEmbeddings,
                     configuredModel,
                     searchBuilder,
@@ -291,8 +290,7 @@ internal sealed class RecipeLibraryImportService(
                 rawJson,
                 vocabularyAuthority,
                 explicitServings: null,
-                webJson,
-                requireStrictBoundary1: true);
+                webJson);
         }
 
         if (string.IsNullOrWhiteSpace(recipe.Name))
@@ -347,7 +345,6 @@ internal sealed class RecipeLibraryImportService(
     private async Task<bool> HydrateOrMarkPendingSearchAsync(
         Recipe recipe,
         string sidecarPath,
-        string destRecipeDir,
         bool recomputeEmbeddings,
         string configuredModel,
         RecipeSearchDocumentBuilder builder,
@@ -383,43 +380,22 @@ internal sealed class RecipeLibraryImportService(
 
         await db.SaveChangesAsync(ct);
 
-        if (reused && sidecar is not null && !string.Equals(sidecar.EmbeddingFingerprint, doc.SourceFingerprint, StringComparison.Ordinal))
-        {
-            var reanchoredSidecar = new Dto.PortableSearchSidecarDto
-            {
-                SchemaVersion = doc.SchemaVersion,
-                DocumentText = doc.DocumentText,
-                SearchMetadata = doc.SearchMetadata,
-                EmbeddingModel = doc.EmbeddingModel,
-                EmbeddingVersion = doc.EmbeddingVersion,
-                EmbeddingStatus = "ready",
-                EmbeddingFingerprint = doc.SourceFingerprint ?? string.Empty,
-                SourceFingerprint = doc.SourceFingerprint ?? string.Empty,
-                Embedding = sidecar.Embedding
-            };
-            await File.WriteAllTextAsync(
-                Path.Combine(destRecipeDir, "search.index.json"),
-                PortableRecipeEnvelopeBuilder.BuildSearchSidecarJson(recipe.Id, reanchoredSidecar, clock.UtcNow),
-                ct);
-        }
-
         return reused;
     }
 
-    private static void CopyRecipeDirectory(string sourceDir, string destDir, bool omitSearchSidecar)
+    private static void CopyRecipeDirectory(string sourceDir, string destDir)
     {
         Directory.CreateDirectory(destDir);
         foreach (var file in Directory.GetFiles(sourceDir))
         {
             var name = Path.GetFileName(file);
-            if (name == ".DS_Store") continue;
-            if (omitSearchSidecar && name == "search.index.json") continue;
+            if (name == ".DS_Store" || name == "search.index.json") continue;
             File.Copy(file, Path.Combine(destDir, name), overwrite: true);
         }
 
         foreach (var subDir in Directory.GetDirectories(sourceDir))
         {
-            CopyRecipeDirectory(subDir, Path.Combine(destDir, Path.GetFileName(subDir)), omitSearchSidecar: false);
+            CopyRecipeDirectory(subDir, Path.Combine(destDir, Path.GetFileName(subDir)));
         }
     }
 }

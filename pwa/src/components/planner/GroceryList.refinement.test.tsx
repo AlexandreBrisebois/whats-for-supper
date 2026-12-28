@@ -4,7 +4,7 @@ import { DateOnly } from '@microsoft/kiota-abstractions';
 import { scalarQuantity, fixtureGroceryId, fixtureGroceryChecks } from '@/testing/grocery-fixtures';
 import { mealPlan } from '@/lib/planner/supperPlan';
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 
 const {
@@ -148,8 +148,48 @@ const item = makeItem('pasta', 'Pantry', 'pasta', {
   recipeIds: [id, id],
 });
 
+const DESKTOP_SUGGESTIONS_MEDIA_QUERY =
+  '(min-width: 1024px) and (hover: hover) and (pointer: fine)';
+
+function installMatchMediaMock(initialMatches: boolean) {
+  let matches = initialMatches;
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const mockMatchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: query === DESKTOP_SUGGESTIONS_MEDIA_QUERY ? matches : false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: (_event: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.add(listener);
+    },
+    removeEventListener: (_event: string, listener: (event: MediaQueryListEvent) => void) => {
+      listeners.delete(listener);
+    },
+    dispatchEvent: vi.fn(),
+  }));
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: mockMatchMedia,
+  });
+  return {
+    setMatches(next: boolean) {
+      matches = next;
+      const event = {
+        matches: next,
+        media: DESKTOP_SUGGESTIONS_MEDIA_QUERY,
+      } as MediaQueryListEvent;
+      for (const listener of listeners) {
+        listener(event);
+      }
+    },
+  };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  installMatchMediaMock(true);
   mockLocale.value = 'en';
   useFamilyStore.setState({
     aisleOrder: ['Produce', 'Pantry'],
@@ -169,6 +209,10 @@ beforeEach(() => {
     groceryExtras: [],
     pendingGroceryExtraIds: new Set(),
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('shopping focus and category parity', () => {
@@ -481,5 +525,157 @@ describe('quiet grocery source refinement', () => {
     ).toBeInTheDocument();
     expect(within(sourcesRegion).getByRole('link', { name: 'Potato Gratin' })).toBeInTheDocument();
     expect(mockGetSourceRecipe).not.toHaveBeenCalled();
+  });
+});
+
+describe('desktop-only grocery extra suggestions', () => {
+  it('renders plain textbox with zero suggestion lookups on non-desktop and allows submission', async () => {
+    vi.useFakeTimers();
+    installMatchMediaMock(false);
+    useWeekStore.setState({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-10-14',
+        capturedAtUtc: '2026-10-14T12:00:00Z',
+        currentWeekStartDate: '2026-10-12',
+        referenceWeekStartDate: '2026-10-12',
+        nextDayAtUtc: '2026-10-15T00:00:00Z',
+      },
+    });
+    mockCreateExtra.mockImplementation(
+      async (name: string, weekStartDate: string, clientId: string) => ({
+        id: clientId,
+        lineageId: clientId,
+        name,
+        normalizedKey: name.toLowerCase(),
+        grocerySection: 'Pantry',
+        checked: false,
+        occurrenceWeekStartDate: DateOnly.parse(weekStartDate),
+        version: 1,
+        source: 'extra',
+        readOnly: false,
+      })
+    );
+
+    render(<GroceryList weekOffset={0} items={[item]} extras={[]} />);
+    const composer = screen.getByTestId('grocery-extra-composer');
+    const input = within(composer).getByRole('textbox', { name: 'Add an extra' });
+    expect(within(composer).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute('role');
+    expect(input).not.toHaveAttribute('aria-autocomplete');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-expanded');
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Coffee' } });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+
+    expect(mockSuggestExtras).not.toHaveBeenCalled();
+    expect(within(composer).queryByRole('listbox')).not.toBeInTheDocument();
+    expect(within(composer).queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(within(composer).getByRole('button', { name: 'Add' }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockCreateExtra).toHaveBeenCalledWith('Coffee', '2026-10-12', expect.any(String));
+  });
+
+  it('keeps debounced 3-item tray, combobox role, and keyboard selection on desktop', async () => {
+    vi.useFakeTimers();
+    installMatchMediaMock(true);
+    useWeekStore.setState({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-10-14',
+        capturedAtUtc: '2026-10-14T12:00:00Z',
+        currentWeekStartDate: '2026-10-12',
+        referenceWeekStartDate: '2026-10-12',
+        nextDayAtUtc: '2026-10-15T00:00:00Z',
+      },
+    });
+    mockSuggestExtras.mockResolvedValue(['Milk', 'Milk bags', 'Almond milk', 'Oat milk']);
+
+    render(<GroceryList weekOffset={0} items={[item]} extras={[]} />);
+    const composer = screen.getByTestId('grocery-extra-composer');
+    const input = within(composer).getByRole('combobox', { name: 'Add an extra' });
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'mi' } });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+
+    expect(mockSuggestExtras).toHaveBeenCalledWith('mi');
+    const options = within(composer).getAllByRole('option');
+    expect(options).toHaveLength(3);
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveAttribute('aria-activedescendant', 'grocery-extra-option-0');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(input).toHaveValue('Milk');
+    expect(within(composer).queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('closes tray, ignores in-flight suggestions, and switches to textbox on desktop-to-mobile resize', async () => {
+    vi.useFakeTimers();
+    const media = installMatchMediaMock(true);
+    useWeekStore.setState({
+      calendar: {
+        timeZone: 'UTC',
+        today: '2026-10-14',
+        capturedAtUtc: '2026-10-14T12:00:00Z',
+        currentWeekStartDate: '2026-10-12',
+        referenceWeekStartDate: '2026-10-12',
+        nextDayAtUtc: '2026-10-15T00:00:00Z',
+      },
+    });
+    let resolveInFlight!: (names: string[]) => void;
+    mockSuggestExtras.mockResolvedValueOnce(['Milk', 'Milk bags']).mockImplementationOnce(
+      () =>
+        new Promise<string[]>((resolve) => {
+          resolveInFlight = resolve;
+        })
+    );
+
+    render(<GroceryList weekOffset={0} items={[item]} extras={[]} />);
+    const composer = screen.getByTestId('grocery-extra-composer');
+    const input = within(composer).getByRole('combobox', { name: 'Add an extra' });
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'mi' } });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+
+    expect(within(composer).getByRole('listbox')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'mil' } });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+
+    act(() => {
+      media.setMatches(false);
+    });
+
+    expect(within(composer).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(composer).getByRole('textbox', { name: 'Add an extra' })).toHaveValue('mil');
+    expect(within(composer).queryByRole('listbox')).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveInFlight(['Milkshake']);
+      await Promise.resolve();
+    });
+
+    expect(within(composer).queryByRole('listbox')).not.toBeInTheDocument();
+    expect(within(composer).getByRole('textbox', { name: 'Add an extra' })).toHaveValue('mil');
   });
 });

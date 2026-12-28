@@ -63,52 +63,6 @@ public static partial class SchemaOrgRecipeDocumentReader
         }
     }
 
-    internal static bool IsV3Document(JsonElement root)
-    {
-        if (root.ValueKind != JsonValueKind.Object)
-            return false;
-        if (root.TryGetProperty("inLanguage", out var lang)
-            && lang.ValueKind == JsonValueKind.String
-            && !string.IsNullOrWhiteSpace(lang.GetString())
-            && root.TryGetProperty("supply", out var sArr)
-            && sArr.ValueKind == JsonValueKind.Array
-            && root.TryGetProperty("tool", out var tArr)
-            && tArr.ValueKind == JsonValueKind.Array
-            && root.TryGetProperty("recipeInstructions", out var iArr)
-            && iArr.ValueKind == JsonValueKind.Array)
-            return true;
-        if (root.TryGetProperty("supply", out var supply) && supply.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var item in supply.EnumerateArray())
-            {
-                if (item.ValueKind == JsonValueKind.Object
-                    && item.TryGetProperty("identifier", out var idProp)
-                    && idProp.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(idProp.GetString()))
-                    return true;
-            }
-        }
-        if (root.TryGetProperty("recipeInstructions", out var instructions) && instructions.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var sec in instructions.EnumerateArray())
-            {
-                if (sec.ValueKind == JsonValueKind.Object
-                    && sec.TryGetProperty("itemListElement", out var steps)
-                    && steps.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var step in steps.EnumerateArray())
-                    {
-                        if (step.ValueKind == JsonValueKind.Object
-                            && step.TryGetProperty("itemListElement", out var dirs)
-                            && dirs.ValueKind == JsonValueKind.Array)
-                            return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
     internal static (StructuredRecipeContent Content, string? Evidence) ReadV3(
         Guid recipeId,
         string schemaOrgJson,

@@ -431,7 +431,7 @@
 
   /api/management/recipes/rebuild:
     post:
-      summary: Trigger an in-place v3 corpus upgrade or bare-metal disaster-recovery rebuild
+      summary: Trigger a bare-metal disaster-recovery corpus rebuild
       operationId: rebuildRecipeCorpus
       requestBody:
         required: false
@@ -461,7 +461,7 @@
 
   /api/management/recipes/rebuild/status:
     get:
-      summary: Get live recipe corpus rebuild and v3 upgrade progress
+      summary: Get live recipe corpus rebuild progress
       operationId: getRecipeCorpusRebuildStatus
       responses:
         '200':

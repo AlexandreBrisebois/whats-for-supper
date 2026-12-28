@@ -73,7 +73,7 @@ export interface RebuildRequestBuilder extends BaseRequestBuilder<RebuildRequest
    */
   get status(): StatusRequestBuilder;
   /**
-   * Trigger an in-place v3 corpus upgrade or bare-metal disaster-recovery rebuild
+   * Trigger a bare-metal disaster-recovery corpus rebuild
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {Promise<CorpusRebuildAcceptedResponse>}
@@ -85,7 +85,7 @@ export interface RebuildRequestBuilder extends BaseRequestBuilder<RebuildRequest
     requestConfiguration?: RequestConfiguration<object> | undefined
   ): Promise<CorpusRebuildAcceptedResponse | undefined>;
   /**
-   * Trigger an in-place v3 corpus upgrade or bare-metal disaster-recovery rebuild
+   * Trigger a bare-metal disaster-recovery corpus rebuild
    * @param body The request body
    * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
    * @returns {RequestInformation}

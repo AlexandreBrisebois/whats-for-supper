@@ -65,7 +65,7 @@ public class GroceryItemsIntegrationTests : IAsyncLifetime
             }
         }
         return JsonSerializer.Serialize(new StructuredRecipeContent(
-            2, Guid.NewGuid().ToString("N"), "source", null, lines, []), CanonicalJson);
+            3, Guid.NewGuid().ToString("N"), "source", null, lines, []), CanonicalJson);
     }
 
     private async Task<Guid> CreateRecipeWithSupplyAsync(

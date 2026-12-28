@@ -129,31 +129,8 @@ internal static partial class CookingStepBindingValidator
             return false;
 
         var row = content.IngredientLines.Single(x => x.Id == binding.IngredientLineId);
-        if (IsV3OrSharePayload(content, binding))
-        {
-            return ValidV3StoredBinding(content, step, row, binding);
-        }
-
-        return binding.Role switch
-        {
-            "whole" => row.Amount is not null && QuantityMath.IsNormalized(row.Amount),
-            "fraction" => FractionAmount(row, binding) is not null && AnnotationValid(step, binding),
-            "remainder" => true,
-            "perItem" => HasUniqueBindingId(content, binding.Id) && DoseValid(row, binding) && CountProof(content, binding) is not null,
-            "fixed" => !binding.Payload.TryGetProperty("allocationGroup", out _) &&
-                !binding.Payload.TryGetProperty("allocationGroupId", out _) &&
-                HasUniqueBindingId(content, binding.Id) && ValidAmountAndUnit(row, binding),
-            "absolute" => ValidAmountAndUnit(row, binding),
-            _ => false
-        };
+        return V3Roles.Contains(binding.Role) && ValidV3StoredBinding(content, step, row, binding);
     }
-
-    private static bool IsV3OrSharePayload(StructuredRecipeContent content, Binding binding) =>
-        (V3Roles.Contains(binding.Role) && binding.Role is not ("fraction" or "remainder" or "fixed"))
-        || (binding.Role is "fraction" or "remainder"
-            && binding.Payload.TryGetProperty("shareNumerator", out _))
-        || (binding.Role == "fixed"
-            && (content.ContentSchemaVersion >= 3 || binding.Payload.TryGetProperty("supplyRef", out _)));
 
     private static bool ValidV3StoredBinding(
         StructuredRecipeContent content,
@@ -239,93 +216,4 @@ internal static partial class CookingStepBindingValidator
         && prop.ValueKind == JsonValueKind.String
             ? prop.GetString()
             : null;
-
-    internal static GroceryQuantity? OriginalUse(RecipeIngredientLineDto row, Binding binding) => binding.Role switch
-    {
-        "whole" => row.Amount,
-        "fraction" => FractionAmount(row, binding),
-        _ => binding.Payload.GetProperty("amount").Deserialize<GroceryQuantity>(Json)
-    };
-
-    internal static GroceryQuantity? FractionAmount(RecipeIngredientLineDto row, Binding binding)
-    {
-        try
-        {
-            if (!binding.Payload.TryGetProperty("fraction", out var raw) ||
-                raw.Deserialize<GroceryRational>(Json) is not { } fraction ||
-                !QuantityMath.IsNormalized(new("scalar", fraction)) ||
-                BigInteger.Parse(fraction.N) > BigInteger.Parse(fraction.D))
-                return null;
-            return QuantityMath.Multiply(row.Amount, fraction);
-        }
-        catch (JsonException) { return null; }
-    }
-
-    internal static (RecipeInstructionStepDto Step, Binding Use, RecipeIngredientLineDto Row)? CountProof(
-        StructuredRecipeContent content, Binding dose)
-    {
-        if (!dose.Payload.TryGetProperty("countBindingId", out var raw) || raw.ValueKind != JsonValueKind.String ||
-            !raw.TryGetGuid(out var id) || id == Guid.Empty)
-            return null;
-        var matches = content.InstructionSections.SelectMany(x => x.Steps).SelectMany(step =>
-            step.Bindings.Select(ReadBinding).Where(use => use?.Id == id).Select(use => (Step: step, Use: use!))).ToArray();
-        if (matches.Length != 1) return null;
-        var (step, use) = matches[0];
-        if (use.Role != "whole" || use.IngredientLineId == dose.IngredientLineId ||
-            !Eligible(content, step, use, step.Bindings.Select(ReadBinding).ToArray()) ||
-            use.Payload.TryGetProperty("allocationGroup", out _))
-            return null;
-        var row = content.IngredientLines.Single(x => x.Id == use.IngredientLineId);
-        return row is { Amount.Kind: "scalar", Scaling: "proportional" } ? (step, use, row) : null;
-    }
-
-    internal static bool CountCanCarry(StructuredRecipeContent before, StructuredRecipeContent after, Binding binding)
-    {
-        if (binding.Role != "perItem") return true;
-        if (CountProof(before, binding) is not { } proof) return false;
-        var step = after.InstructionSections.SelectMany(x => x.Steps).SingleOrDefault(x => x.Id == proof.Step.Id);
-        var row = after.IngredientLines.SingleOrDefault(x => x.Id == proof.Row.Id);
-        return step is not null && row is not null && step.Text == proof.Step.Text &&
-            step.TextRevision == proof.Step.TextRevision && SameRowDependencies(proof.Row, row) &&
-            row.Amount is { Kind: "scalar" } && QuantityMath.IsNormalized(row.Amount) &&
-            step.Bindings.Count(raw => ReadBinding(raw)?.Id == proof.Use.Id &&
-                proof.Step.Bindings.Any(old => JsonElement.DeepEquals(old, raw))) == 1;
-    }
-
-    private static bool HasUniqueBindingId(StructuredRecipeContent content, Guid id) =>
-        content.InstructionSections.SelectMany(x => x.Steps).SelectMany(x => x.Bindings)
-            .Select(ReadBinding).Count(x => x?.Id == id) == 1;
-
-    private static bool ValidAmountAndUnit(RecipeIngredientLineDto row, Binding binding)
-    {
-        try
-        {
-            return binding.Payload.TryGetProperty("amount", out var amount) &&
-                QuantityMath.IsNormalized(amount.Deserialize<GroceryQuantity>(Json)) &&
-                binding.Payload.TryGetProperty("unit", out var unit) &&
-                unit.Deserialize<RecipeUnitDto>(Json) == row.Unit;
-        }
-        catch (JsonException) { return false; }
-    }
-
-    private static bool DoseValid(RecipeIngredientLineDto row, Binding binding)
-    {
-        try
-        {
-            return binding.Payload.TryGetProperty("dose", out var dose) && dose.ValueKind == JsonValueKind.Object &&
-                dose.TryGetProperty("amount", out var raw) &&
-                raw.Deserialize<GroceryQuantity>(Json) is { Kind: "scalar" } amount &&
-                QuantityMath.IsNormalized(amount) && dose.TryGetProperty("unit", out var unit) &&
-                unit.Deserialize<RecipeUnitDto>(Json) is { } doseUnit && doseUnit == row.Unit;
-        }
-        catch (JsonException) { return false; }
-    }
-
-    private static bool AnnotationValid(RecipeInstructionStepDto step, Binding binding)
-    {
-        if (!binding.Payload.TryGetProperty("annotationSpan", out _)) return true;
-        return ReadAnnotation(binding) is { } span && span.End > span.Start &&
-            Boundary(step.Text, span.Start) && Boundary(step.Text, span.End) &&
-            step.Text[span.Start..span.End] == span.ExpectedText && !SpanOverlap(binding.Span, span);
-    }
 }

@@ -303,3 +303,59 @@ application reference.
 - `NEXT_PUBLIC_*` PWA settings (such as `NEXT_PUBLIC_DEFAULT_LOCALE`) are baked
   into the published PWA image at build time and cannot be changed via runtime
   `.env` in prebuilt release bundles.
+
+## Structured logging and diagnostics
+
+Every service in `compose.yaml` and `compose.tunnel.yaml` writes single-line JSON
+to container stdout/stderr with Docker's `local` logging driver capped at
+`max-size: "10m"` and `max-file: "3"` (at most 30 MB per service). No log files
+are written inside container filesystems and no external telemetry is exported.
+
+- **API**: Structured JSON console logs with `TraceId`/`SpanId` and workflow
+  scope fields (`WorkflowInstanceId`, `TaskId`, `ProcessorName`, `RecipeId`).
+  Error responses include the `X-Trace-Id` header. Healthy `200` `/api/health`
+  polls are omitted.
+- **Traefik**: JSON `WARN` engine logs and JSON access logs filtered to
+  `400-599` responses or requests taking at least `1s`. `Authorization`,
+  `Cookie`, `X-Hearth-Secret`, and `X-Elevated-Pin` are redacted while
+  `traceparent`, `tracestate`, and `X-Trace-Id` are preserved.
+- **PostgreSQL 18**: `jsonlog` output on stderr for errors, lock waits
+  (`log_lock_waits=on`), and statements taking at least `250ms`
+  (`log_min_duration_statement=250`).
+
+Useful diagnosis commands:
+
+```sh
+docker compose logs api | grep <traceId>
+docker compose logs api | grep <recipeId-or-taskId>
+docker compose logs postgres
+```
+
+To temporarily inspect raw AI prompts or completions, set
+`Logging__LogLevel__Microsoft.Extensions.AI=Trace` and
+`Logging__LogLevel__RecipeApi.Services.Agents=Debug` on the `api` service,
+recreate it, and revert both variables afterward.
+
+### Optional lightweight log viewer (Dozzle)
+
+For a low-memory (~15 MB RAM) local web UI over container stdout/stderr, add a
+read-only `Dozzle` service bound to `127.0.0.1` only:
+
+```yaml
+services:
+  dozzle:
+    image: amir20/dozzle:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:8888:8080"
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
+```
+
+Do not publish port `8888` to the LAN or internet; access it locally or over an
+authenticated SSH tunnel.

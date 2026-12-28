@@ -40,7 +40,7 @@ public sealed partial class StructuredIngredientEditPostgresTests(ITestOutputHel
                 {
                     r.SourceUrl = sourceUrl ?? r.SourceUrl;
                     r.Servings = 4;
-                    r.RawMetadata = """{"recipeIngredient":["200 g pasta","100 ml sauce"],"supply":[{"name":"pasta","quantity":200,"unitText":"g"},{"name":"sauce","quantity":100,"unitText":"ml"}],"recipeInstructions":[{"@type":"HowToStep","text":"Mix pasta and sauce."}]}""";
+                    r.RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Pasta","inLanguage":"en","recipeIngredient":["200 g pasta","100 ml sauce"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-pasta","name":"pasta","requiredQuantity":{"@type":"QuantitativeValue","value":200,"unitText":"g"}},{"@type":"HowToSupply","identifier":"supply-02-sauce","name":"sauce","requiredQuantity":{"@type":"QuantitativeValue","value":100,"unitText":"ml"}}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","name":null,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","text":"Mix pasta and sauce.","itemListElement":[]}]}]}""";
                 });
                 var recipe = await db.Recipes.SingleAsync(x => x.Id == Id);
                 (content, _) = StructuredRecipeContentStore.FromSchemaOrg(
@@ -84,8 +84,8 @@ public sealed partial class StructuredIngredientEditPostgresTests(ITestOutputHel
             validatedContentRevision = before.ContentRevision,
             validatedTextRevision = step.TextRevision,
             span = new { start = 4, end = 9, expectedText = "200 g" },
-            role = "whole",
-            payload = new { },
+            role = "dual_tier",
+            payload = new { shareNumerator = 1, shareDenominator = 1, proseUnit = "g" },
             status = "validated"
         });
         var seeded = before with

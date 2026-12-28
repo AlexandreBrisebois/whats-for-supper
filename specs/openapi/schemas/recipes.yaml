@@ -333,7 +333,7 @@
           type: [integer, 'null']
           minimum: 1
           description: Number of servings made by the stored ingredient quantities; null when unknown.
-        contentSchemaVersion: { type: [integer, 'null'], minimum: 2, maximum: 3, description: 'Null for legacy ownership; GET never initializes saved identities.' }
+        contentSchemaVersion: { type: [integer, 'null'], minimum: 3, maximum: 3, description: 'Schema.org Recipe v3 version; null while capture is unready.' }
         contentRevision: { type: [string, 'null'], description: 'Opaque original-content guard. Clients never order tokens lexically.' }
         ingredientLines:
           type: [array, 'null']

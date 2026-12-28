@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using RecipeApi.Infrastructure;
@@ -36,20 +38,20 @@ public class HostingPathMaskerTests
     }
 
     [Fact]
-    public async Task ErrorHandlingMiddleware_LogsWarningWithoutCrLfAndWithRedactedToken()
+    public async Task ApiExceptionHandler_LogsWarningWithoutCrLfAndWithRedactedToken()
     {
-        var logger = new RecordingLogger<ErrorHandlingMiddleware>();
-        var middleware = new ErrorHandlingMiddleware(
-            _ => throw new ArgumentException("Invalid input"),
-            logger);
+        var logger = new RecordingLogger<ApiExceptionHandler>();
+        var handler = new ApiExceptionHandler(logger);
 
         var context = new DefaultHttpContext();
         context.Request.Method = "GET\r\nFAKE";
         context.Request.Path = new PathString("/api/hosting/guest/secret-token/vote\r\nFORGED");
         context.Response.Body = new MemoryStream();
 
-        await middleware.InvokeAsync(context);
+        var handled = await handler.TryHandleAsync(context, new ArgumentException("Invalid input"), CancellationToken.None);
 
+        Assert.True(handled);
+        Assert.Equal(400, context.Response.StatusCode);
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.DoesNotContain("\r", entry.Message);
@@ -60,19 +62,31 @@ public class HostingPathMaskerTests
     }
 
     [Fact]
-    public async Task ErrorHandlingMiddleware_LogsErrorWithoutCrLfAndWithRedactedToken()
+    public async Task ApiExceptionHandler_LogsErrorWithoutCrLfAndSetsTraceHeader()
     {
-        var logger = new RecordingLogger<ErrorHandlingMiddleware>();
-        var middleware = new ErrorHandlingMiddleware(
-            _ => throw new InvalidOperationException("Boom"),
-            logger);
+        var logger = new RecordingLogger<ApiExceptionHandler>();
+        var handler = new ApiExceptionHandler(logger);
 
         var context = new DefaultHttpContext();
         context.Request.Method = "POST\nINJECTED";
         context.Request.Path = new PathString("/hosting/secret-token\r\n/extra");
         context.Response.Body = new MemoryStream();
 
-        await middleware.InvokeAsync(context);
+        using var activity = new Activity("test-request");
+        activity.SetIdFormat(ActivityIdFormat.W3C);
+        activity.SetParentId("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+        activity.Start();
+
+        var handled = await handler.TryHandleAsync(context, new InvalidOperationException("Boom"), CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(500, context.Response.StatusCode);
+        Assert.Equal("4bf92f3577b34da6a3ce929d0e0e4736", context.Response.Headers["X-Trace-Id"].ToString());
+
+        context.Response.Body.Position = 0;
+        using var doc = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal(500, doc.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("An unexpected error occurred.", doc.RootElement.GetProperty("message").GetString());
 
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Error, entry.Level);

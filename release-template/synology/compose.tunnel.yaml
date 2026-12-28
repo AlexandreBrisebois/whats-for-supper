@@ -13,4 +13,9 @@ services:
       traefik:
         condition: service_started
         required: true
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
     network_mode: service:traefik

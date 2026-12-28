@@ -80,8 +80,8 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
     public async Task ExactServingsSnapshot_PreservesFourAndExplicitNullIndependentOfYield(int count)
     {
         using var scope = app.Services.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var known = new Recipe { Name = "Known", Servings = count, RawMetadata = "{\"recipeYield\":\"4 portions\"}" };
-        var unknown = new Recipe { Name = "Unknown", Servings = null, RawMetadata = "{\"recipeYield\":\"4 portions\"}" };
+        var known = new Recipe { Name = "Known", Servings = count, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Known","inLanguage":"en","recipeYield":"4 portions","recipeIngredient":[],"supply":[],"tool":[],"recipeInstructions":[]}""" };
+        var unknown = new Recipe { Name = "Unknown", Servings = null, RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Unknown","inLanguage":"en","recipeYield":"4 portions","recipeIngredient":[],"supply":[],"tool":[],"recipeInstructions":[]}""" };
         db.Recipes.AddRange(known, unknown); await db.SaveChangesAsync();
         var service = scope.ServiceProvider.GetRequiredService<RecoverySnapshotService>(); var snapshot = await service.CaptureAsync(CancellationToken.None);
         known.Servings = 2; unknown.Servings = 4; await db.SaveChangesAsync();
@@ -224,7 +224,7 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = new Recipe { Name = "PDF soup", ImageCount = 1, Notes = "Keep notes", RawMetadata = "{\"name\":\"Soup\"}", DeletedAt = DateTimeOffset.UtcNow };
+        var recipe = new Recipe { Name = "PDF soup", ImageCount = 1, Notes = "Keep notes", RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Soup","inLanguage":"en","recipeIngredient":[],"supply":[],"tool":[],"recipeInstructions":[]}""", DeletedAt = DateTimeOffset.UtcNow };
         db.Recipes.Add(recipe);
         db.WeeklyHouseholdInterests.Add(new WeeklyHouseholdInterest { RecipeId = recipe.Id, WeekStartDate = new(2026, 5, 4), PositiveCount = 3, CapturedAt = DateTimeOffset.UtcNow, CloseId = Guid.NewGuid() });
         await db.SaveChangesAsync();
@@ -260,7 +260,9 @@ public partial class OnlineRecoveryPostgresTests : IAsyncLifetime, IDisposable
             var restored = await restoredDb.Recipes.IgnoreQueryFilters().SingleAsync();
             Assert.Equal(recipe.Id, restored.Id);
             Assert.Equal(recipe.Notes, restored.Notes);
-            Assert.Equal(recipe.RawMetadata, restored.RawMetadata!.Replace(": ", ":"));
+            Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(
+                System.Text.Json.Nodes.JsonNode.Parse(recipe.RawMetadata),
+                System.Text.Json.Nodes.JsonNode.Parse(restored.RawMetadata!)));
             Assert.Equal(3, (await restoredDb.WeeklyHouseholdInterests.SingleAsync()).PositiveCount);
             Assert.Empty(await restoredDb.WeeklyPlans.ToListAsync());
             var rootPath = targetScope.ServiceProvider.GetRequiredService<RecipesRootResolver>().Root;

@@ -6,12 +6,17 @@ description: Repeatable pattern for creating YAML-defined workflows and wiring t
 # Skill: Workflow Author
 
 Follow [contract/testing](../../core/contract-testing.md): approve affected API or
-workflow intent, write regression tests, then implement. Bundled YAML definitions
-live in `api/src/RecipeApi/Workflows/` (see [recipe-import.yaml](../../../api/src/RecipeApi/Workflows/recipe-import.yaml)
-and [dreaming.yaml](../../../api/src/RecipeApi/Workflows/dreaming.yaml)); `WorkflowSeeder`
-seeds them into `WorkflowRepository`, `WorkflowOrchestrator` validates parameters and
-persists `WorkflowInstance` + `WorkflowTask` rows transactionally, and `WorkflowWorker`
-dispatches processors. These are runtime entities, not agent tasks or Taskfile commands.
+workflow intent, write regression tests, then implement. Bundled YAML definitions live in `api/src/RecipeApi/Workflows/` (see
+[recipe-import.yaml](../../../api/src/RecipeApi/Workflows/recipe-import.yaml)
+and [dreaming.yaml](../../../api/src/RecipeApi/Workflows/dreaming.yaml)); `api/RecipeApi.csproj`
+packages them under `Workflows/` in the build/publish output, and
+`WorkflowRootResolver` defaults to `Path.Combine(AppContext.BaseDirectory, "Workflows")`
+(honoring explicit `WORKFLOWS_ROOT` / `WorkflowsRoot` overrides) so
+`WorkflowRepository` reads them directly without startup copying into
+`DATA_ROOT/workflows/`. `WorkflowOrchestrator` validates parameters and
+persists `WorkflowInstance` + `WorkflowTask` rows transactionally, and
+`WorkflowWorker` dispatches processors. These are runtime entities, not agent
+tasks or Taskfile commands.
 
 ## 1. YAML Schema & Chained Schedules
 

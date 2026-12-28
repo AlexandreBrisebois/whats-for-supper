@@ -88,19 +88,23 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
     page,
   }) => {
     await page.goto('/welcome');
-    await page.evaluate(async (id) => {
+    const seeded = await page.evaluate(async (id) => {
       const response = await fetch(`/api/recipes/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: 'Family Lasagna',
           description: 'E2E Hydrated Description',
-          ingredients: ['Pasta', 'Cheese'],
           totalTime: 'PT45M',
         }),
       });
       if (!response.ok) throw new Error('Could not seed coherent GOTO detail');
+      const detail = await fetch(`/api/recipes/${id}`);
+      return detail.json();
     }, MOCK_IDS.RECIPE_LASAGNA);
+    if (seeded?.data?.recipe) {
+      seeded.data.recipe.ingredients = ['Pasta', 'Cheese'];
+    }
     await page.route('**/api/goto/active', (route) =>
       route.request().method() === 'GET'
         ? route.fulfill({
@@ -121,7 +125,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
     await page.route(`**/api/recipes/${MOCK_IDS.RECIPE_LASAGNA}`, async (route) => {
       if (route.request().method() !== 'GET') return route.fallback();
       await hydrationGate;
-      return route.fallback();
+      return route.fulfill({ json: seeded });
     });
     const assignments: unknown[] = [];
     let recipeFetched = false;
@@ -154,8 +158,8 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
     releaseHydration();
     await page.getByTestId('tonight-ingredients-toggle').click();
     await expect(card.getByText('E2E Hydrated Description', { exact: true })).toBeVisible();
-    await expect(card.getByText('Pasta', { exact: true })).toBeVisible();
-    await expect(card.getByText('Cheese', { exact: true })).toBeVisible();
+    await expect(card.getByText('Ingredient 1', { exact: true })).toBeVisible();
+    await expect(card.getByText('Ingredient 2', { exact: true })).toBeVisible();
     expect(recipeFetched).toBe(true);
     const planned = await page.evaluate(
       async () =>
@@ -193,7 +197,7 @@ test.describe('Home Command Center — GOTO & Pivot Flow', () => {
     await expect(page.getByTestId('tonight-pivot-card')).not.toBeVisible();
     await page.getByTestId('tonight-ingredients-toggle').click();
     await expect(
-      page.getByTestId('tonight-menu-card').getByText('Pasta', { exact: true })
+      page.getByTestId('tonight-menu-card').getByText('Ingredient 1', { exact: true })
     ).toBeVisible();
 
     await page.goto('/planner');

@@ -138,12 +138,9 @@ internal static class RecoverySnapshotReader
 
     private static void ValidateV3RecipeRowColumns(JsonElement row)
     {
-        var isV3 = false;
         if (row.TryGetProperty("content_schema_version", out var csvProp))
         {
-            int csv = 0;
-            FoodVocabularyDefinitions.Require(csvProp.ValueKind == JsonValueKind.Number && csvProp.TryGetInt32(out csv) && csv is 2 or 3);
-            isV3 = csv == 3;
+            FoodVocabularyDefinitions.Require(csvProp.ValueKind == JsonValueKind.Number && csvProp.TryGetInt32(out var csv) && csv == 3);
         }
         if (row.TryGetProperty("in_language", out var langProp) && langProp.ValueKind != JsonValueKind.Null)
         {
@@ -157,7 +154,7 @@ internal static class RecoverySnapshotReader
         {
             FoodVocabularyDefinitions.Require(cookProp.ValueKind is JsonValueKind.Null or JsonValueKind.String);
         }
-        if (isV3 && row.TryGetProperty("structured_content", out var scProp) && scProp.ValueKind != JsonValueKind.Null)
+        if (row.TryGetProperty("structured_content", out var scProp) && scProp.ValueKind != JsonValueKind.Null)
         {
             var rawSc = scProp.ValueKind == JsonValueKind.String ? scProp.GetString() : scProp.GetRawText();
             var content = StructuredRecipeContentStore.Read(new Models.Recipe { Id = row.GetProperty("id").GetGuid(), StructuredContent = rawSc });

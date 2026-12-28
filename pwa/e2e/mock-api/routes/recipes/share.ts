@@ -28,7 +28,7 @@ export async function registerRecipeShareRoutes(ctx: MockCommonContext): Promise
         });
         loose = [];
       };
-      if (recipe.contentSchemaVersion === 2 || recipe.contentSchemaVersion === 3) {
+      if (recipe.contentSchemaVersion === 3) {
         for (const section of recipe.instructionSections ?? [])
           instructions.push({
             name: section.name ?? null,

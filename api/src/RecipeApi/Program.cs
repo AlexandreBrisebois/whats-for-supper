@@ -1,8 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
+using Microsoft.Extensions.Logging.Console;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Infrastructure.DependencyInjection;
@@ -23,17 +24,33 @@ if (args.Length > 0 && args[0] == "--healthcheck")
     return await HealthCheckCli.RunAsync(args);
 }
 
-Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console()
-    .CreateBootstrapLogger();
-
 try
 {
     var builder = WebApplication.CreateBuilder(args);
-    builder.Host.UseSerilog((ctx, services, config) =>
-        config.ReadFrom.Configuration(ctx.Configuration)
-              .ReadFrom.Services(services)
-              .Enrich.FromLogContext());
+    builder.Logging.ClearProviders();
+    builder.Logging.AddConsole(options => options.FormatterName = RedactingJsonConsoleFormatter.FormatterName);
+    builder.Logging.AddConsoleFormatter<RedactingJsonConsoleFormatter, JsonConsoleFormatterOptions>(options =>
+    {
+        options.IncludeScopes = true;
+        options.TimestampFormat = "O";
+        options.UseUtcTimestamp = true;
+        options.JsonWriterOptions = new JsonWriterOptions { Indented = false };
+    });
+    builder.Logging.Configure(options =>
+    {
+        options.ActivityTrackingOptions =
+            ActivityTrackingOptions.TraceId |
+            ActivityTrackingOptions.SpanId |
+            ActivityTrackingOptions.ParentId;
+    });
+
+    builder.Services.AddHttpLogging(options =>
+    {
+        options.CombineLogs = true;
+        options.LoggingFields = HttpLoggingFields.Duration | HttpLoggingFields.ResponseStatusCode;
+    });
+    builder.Services.AddHttpLoggingInterceptor<HostingPathLoggingInterceptor>();
+    builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
     builder.Services.AddControllers(options =>
         {
@@ -88,7 +105,9 @@ try
         }
 
         var masked = ConnectionStringHelper.MaskPassword(raw);
-        Log.Information("Using database connection: {ConnectionString}", masked);
+        serviceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("RecipeApi.Database")
+            .LogInformation("Using database connection: {ConnectionString}", masked);
 
         var connectionString = ConnectionStringHelper.NormalizeForNpgsql(raw);
         options.UseNpgsql(connectionString);
@@ -112,10 +131,6 @@ try
         }));
 
     var hearthSecret = builder.Configuration["HEARTH_SECRET"];
-    if (string.IsNullOrWhiteSpace(hearthSecret))
-    {
-        Log.Warning("HEARTH_SECRET is not set. API protection will be degraded or disabled.");
-    }
 
     builder.Services.AddAuthentication(HearthAuthenticationOptions.DefaultScheme)
         .AddScheme<HearthAuthenticationOptions, HearthAuthenticationHandler>(
@@ -135,23 +150,30 @@ try
     });
 
     var app = builder.Build();
-    _ = app.Services.GetRequiredService<IOptions<GeminiOptions>>().Value;
+    var geminiOptions = app.Services.GetRequiredService<IOptions<GeminiOptions>>().Value;
     _ = app.Services.GetRequiredService<DeploymentCalendar>();
     _ = app.Services.GetRequiredService<RecipeRotationOptions>();
     _ = app.Services.GetRequiredService<HistoricalInterestOptions>();
 
-    Log.Information("DataRoot: {DataRoot}", app.Services.GetRequiredService<DataRootResolver>().Root.ToString());
-    Log.Information("RecipesRoot: {RecipesRoot}", app.Services.GetRequiredService<RecipesRootResolver>().Root.ToString());
-    Log.Information("WorkflowRoot: {WorkflowRoot}", app.Services.GetRequiredService<WorkflowRootResolver>().Root.ToString());
+    if (string.IsNullOrWhiteSpace(hearthSecret))
+    {
+        app.Logger.LogWarning("HEARTH_SECRET is not set. API protection will be degraded or disabled.");
+    }
+    if (string.IsNullOrWhiteSpace(geminiOptions.ApiKey))
+    {
+        app.Logger.LogWarning("GEMINI_API_KEY is not set. AI features will start unconfigured.");
+    }
+
+    app.Logger.LogInformation("AI configured: Endpoint={Endpoint}, Model={Model}, HeroModel={HeroModel}, EmbeddingModel={EmbeddingModel} ({Dimensions}d)",
+        geminiOptions.Endpoint, geminiOptions.ModelId, geminiOptions.ImageModelId, geminiOptions.EmbeddingModelId, geminiOptions.EmbeddingDimensions);
+    app.Logger.LogInformation("DataRoot: {DataRoot}", app.Services.GetRequiredService<DataRootResolver>().Root.ToString());
+    app.Logger.LogInformation("RecipesRoot: {RecipesRoot}", app.Services.GetRequiredService<RecipesRootResolver>().Root.ToString());
+    app.Logger.LogInformation("WorkflowRoot: {WorkflowRoot}", app.Services.GetRequiredService<WorkflowRootResolver>().Root.ToString());
 
     var recipesResolver = app.Services.GetRequiredService<RecipesRootResolver>();
     var recipesDir = recipesResolver.Root;
     Directory.CreateDirectory(recipesDir);
-    Log.Information("Ensured recipes directory exists at {RecipesDir}", recipesDir);
-
-    var workflowResolver = app.Services.GetRequiredService<WorkflowRootResolver>();
-    var workflowsDir = workflowResolver.Root;
-    WorkflowSeeder.SeedCoreWorkflows(workflowsDir, Log.Logger);
+    app.Logger.LogInformation("Ensured recipes directory exists at {RecipesDir}", recipesDir);
 
     app.UseForwardedHeaders();
 
@@ -160,11 +182,8 @@ try
         app.MapOpenApi();
     }
 
-    app.UseMiddleware<ErrorHandlingMiddleware>();
-    app.UseSerilogRequestLogging(opts =>
-    {
-        HostingPathMasker.ConfigureRequestLogging(opts);
-    });
+    app.UseHttpLogging();
+    app.UseExceptionHandler(_ => { });
 
     app.UseCors();
     app.UseAuthentication();
@@ -184,12 +203,14 @@ try
 }
 catch (Exception ex) when (ex is not OperationCanceledException && ex.GetType().Name != "StopTheHostException")
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    using var fallbackFactory = LoggerFactory.Create(logging => logging.AddJsonConsole(options =>
+    {
+        options.TimestampFormat = "O";
+        options.UseUtcTimestamp = true;
+        options.JsonWriterOptions = new JsonWriterOptions { Indented = false };
+    }));
+    fallbackFactory.CreateLogger("RecipeApi.Host").LogCritical(ex, "Application terminated unexpectedly");
     return 1;
-}
-finally
-{
-    await Log.CloseAndFlushAsync();
 }
 
 return 0;

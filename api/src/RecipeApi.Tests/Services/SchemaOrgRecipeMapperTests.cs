@@ -29,6 +29,7 @@ public sealed class SchemaOrgRecipeMapperTests
             {
               "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
               "name": "Tomato Soup",
               "recipeYield": "4 portions",
               "recipeIngredient": [
@@ -37,20 +38,27 @@ public sealed class SchemaOrgRecipeMapperTests
                 "salt to taste"
               ],
               "supply": [
-                { "@type": "HowToSupply", "name": "extra virgin olive oil" },
-                { "@type": "HowToSupply", "name": "tomatoes" },
-                { "@type": "HowToSupply", "name": "kosher salt" }
+                { "@type": "HowToSupply", "identifier": "supply-01-olive-oil", "name": "extra virgin olive oil", "description": "olive oil", "requiredQuantity": { "@type": "QuantitativeValue", "value": 2, "unitText": "tbsp" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-tomatoes", "name": "tomatoes", "description": "diced tomatoes", "requiredQuantity": { "@type": "QuantitativeValue", "value": 1.5, "unitText": "cups", "additionalProperty": [{ "@type": "PropertyValue", "name": "displayText", "value": "1 1/2" }] } },
+                { "@type": "HowToSupply", "identifier": "supply-03-kosher-salt", "name": "kosher salt", "description": "salt to taste" }
               ],
+              "tool": [],
               "recipeInstructions": [
                 {
-                  "@type": "HowToStep",
-                  "text": "Warm the olive oil."
+                  "@type": "HowToSection",
+                  "identifier": "section-01",
+                  "position": 1,
+                  "itemListElement": [
+                    { "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Warm the olive oil.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Warm the olive oil." }] }
+                  ]
                 },
                 {
                   "@type": "HowToSection",
+                  "identifier": "section-02",
+                  "position": 2,
                   "name": "Simmer",
                   "itemListElement": [
-                    { "@type": "HowToStep", "text": "Add tomatoes and simmer 20 minutes." }
+                    { "@type": "HowToStep", "identifier": "step-02-01", "position": 1, "text": "Add tomatoes and simmer 20 minutes.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-02-01-01", "position": 1, "text": "Add tomatoes and simmer 20 minutes." }] }
                   ]
                 }
               ]
@@ -63,7 +71,7 @@ public sealed class SchemaOrgRecipeMapperTests
             sourceUrl: "https://example.com/soup");
 
         Assert.Null(evidence);
-        Assert.Equal(2, content.ContentSchemaVersion);
+        Assert.Equal(3, content.ContentSchemaVersion);
         Assert.Equal(4, content.Servings);
         Assert.Equal(3, content.IngredientLines.Count);
 
@@ -91,13 +99,20 @@ public sealed class SchemaOrgRecipeMapperTests
     {
         var json = """
             {
+              "@context": "https://schema.org/",
               "@type": "Recipe",
+              "inLanguage": "en",
+              "name": "Pasta",
               "recipeYield": "serves 2",
+              "recipeIngredient": [],
               "supply": [
-                { "@type": "HowToSupply", "name": "200 g pasta" },
-                { "@type": "HowToSupply", "name": "butter" }
+                { "@type": "HowToSupply", "identifier": "supply-01-pasta", "name": "pasta", "requiredQuantity": { "@type": "QuantitativeValue", "value": 200, "unitText": "g" } },
+                { "@type": "HowToSupply", "identifier": "supply-02-butter", "name": "butter" }
               ],
-              "recipeInstructions": ["Boil pasta."]
+              "tool": [],
+              "recipeInstructions": [
+                { "@type": "HowToSection", "identifier": "section-01", "position": 1, "itemListElement": [{ "@type": "HowToStep", "identifier": "step-01-01", "position": 1, "text": "Boil pasta.", "itemListElement": [{ "@type": "HowToDirection", "identifier": "dir-01-01-01", "position": 1, "text": "Boil pasta." }] }] }
+              ]
             }
             """;
 
@@ -118,7 +133,7 @@ public sealed class SchemaOrgRecipeMapperTests
     {
         var graphJson = """
             {
-              "@context": "https://schema.org",
+              "@context": "https://schema.org/",
               "@graph": [
                 {
                   "@type": "Recipe",
@@ -129,18 +144,15 @@ public sealed class SchemaOrgRecipeMapperTests
             }
             """;
 
-        var (content, _) = SchemaOrgRecipeMapper.FromSchemaOrg(Guid.NewGuid(), graphJson);
-
-        Assert.Null(content.Servings);
-        Assert.Empty(content.IngredientLines);
-        Assert.Empty(content.InstructionSections);
+        Assert.Throws<InvalidDataException>(() => SchemaOrgRecipeMapper.FromSchemaOrg(Guid.NewGuid(), graphJson));
     }
 
     [Fact]
     public void FromSchemaOrg_MalformedJson_ThrowsJsonException()
     {
-        Assert.ThrowsAny<JsonException>(() =>
+        var ex = Assert.Throws<InvalidDataException>(() =>
             SchemaOrgRecipeMapper.FromSchemaOrg(Guid.NewGuid(), "{not-valid-json"));
+        Assert.IsAssignableFrom<JsonException>(ex.InnerException);
     }
 
     [Theory]
@@ -178,7 +190,7 @@ public sealed class SchemaOrgRecipeMapperTests
     {
         var (content, _) = SchemaOrgRecipeMapper.FromSchemaOrg(
             Guid.NewGuid(),
-            """{"recipeIngredient": ["1 cup oats"], "recipeYield": "2 servings"}""");
+            """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Oatmeal","recipeIngredient":["1 cup oats"],"supply":[],"tool":[],"recipeInstructions":[],"recipeYield":"2 servings"}""");
 
         var serialized = SchemaOrgRecipeMapper.ToSchemaOrgJson(
             content,
@@ -208,7 +220,7 @@ public sealed class SchemaOrgRecipeMapperTests
     {
         var (content, _) = SchemaOrgRecipeMapper.FromSchemaOrg(
             Guid.NewGuid(),
-            """{"recipeIngredient": ["100 g rice"], "recipeInstructions": ["Cook rice."]}""");
+            """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Rice","recipeIngredient":["100 g rice"],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Cook rice.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Cook rice."}]}]}]}""");
 
         var serialized = SchemaOrgRecipeMapper.ToSchemaOrgJson(
             content with { Servings = 3 },
@@ -227,7 +239,7 @@ public sealed class SchemaOrgRecipeMapperTests
     {
         var (valid, _) = SchemaOrgRecipeMapper.FromSchemaOrg(
             Guid.NewGuid(),
-            """{"recipeIngredient": ["1 cup flour"], "recipeInstructions": ["Mix flour."]}""");
+            """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Flour","recipeIngredient":["1 cup flour"],"supply":[{"@type":"HowToSupply","identifier":"supply-01-flour","name":"flour","requiredQuantity":{"@type":"QuantitativeValue","value":1,"unitText":"cup"}}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Mix flour.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Mix flour."}]}]}]}""");
 
         SchemaOrgRecipeMapper.ValidateContent(valid);
 

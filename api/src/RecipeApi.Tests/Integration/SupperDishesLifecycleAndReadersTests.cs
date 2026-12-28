@@ -434,7 +434,7 @@ public sealed class SupperDishesLifecycleAndReadersTests : IAsyncLifetime
             Guid.NewGuid(),
             BoundedVocabularyInput.ReviewIdentity);
         var authority = await vocabulary.CaptureAuthorityAsync(null);
-        var caesarContent = new StructuredRecipeContent(2, "content-" + caesar.Id.ToString("N"), revision, 4, [onionLine], []);
+        var caesarContent = new StructuredRecipeContent(3, "content-" + caesar.Id.ToString("N"), revision, 4, [onionLine], []);
         var mapped = FoodMappingQualification.Prepare(new(caesar.Id, caesarContent, caesar.RawMetadata), authority, Guid.NewGuid());
         caesar.StructuredContent = JsonSerializer.Serialize(mapped.Export.Content, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         caesar.FoodMappingEvidence = mapped.Evidence;

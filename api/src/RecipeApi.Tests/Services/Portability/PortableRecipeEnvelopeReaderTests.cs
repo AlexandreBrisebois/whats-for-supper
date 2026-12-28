@@ -103,8 +103,7 @@ public sealed class PortableRecipeEnvelopeReaderTests
             rawJson,
             authority: null,
             explicitServings: null,
-            WebJson,
-            requireStrictBoundary1: true);
+            WebJson);
 
         return recipe;
     }

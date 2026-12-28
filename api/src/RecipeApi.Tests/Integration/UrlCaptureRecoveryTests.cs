@@ -19,67 +19,87 @@ public class UrlCaptureRecoveryTests
     [Fact]
     public async Task Saved_url_with_unavailable_workflow_is_recoverable_after_reload()
     {
-        await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
+        var workflowsRoot = Path.Combine(Path.GetTempPath(), $"wfs-url-workflows-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workflowsRoot);
+        try
         {
-            ["Tests:RealWorkflowOrchestrator"] = "true",
-            ["Tests:LocalRecipeStore"] = "true"
-        });
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
-        using var accepted = await client.PostAsJsonAsync("/api/recipes/capture-url", new { url = "https://example.com/supper", notes = "less salt", rating = 2 });
-        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
-        using var json = JsonDocument.Parse(await accepted.Content.ReadAsStringAsync());
-        var id = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var recipe = await db.Recipes.SingleAsync(r => r.Id == id);
-        Assert.False(recipe.IsReady);
-        var store = scope.ServiceProvider.GetRequiredService<IRecipeStore>();
-        Assert.Equal("https://example.com/supper", (await store.ReadInfoAsync(id))!.SourceUrl);
-        var failures = await client.GetStringAsync("/api/captures/failures");
-        Assert.Contains(id.ToString(), failures);
-        Assert.Contains("saved", failures, StringComparison.OrdinalIgnoreCase);
-        var instance = await db.WorkflowInstances.SingleAsync();
-        using var failedRetry = await client.PostAsync($"/api/captures/failures/{instance.Id}/retry", null);
-        Assert.Equal(HttpStatusCode.InternalServerError, failedRetry.StatusCode);
-        Assert.Contains(id.ToString(), await client.GetStringAsync("/api/captures/failures"));
-        await scope.ServiceProvider.GetRequiredService<IStorageProvider>().SaveAsync("workflows", "url-import.yaml", "name: url-import\nparameters: [recipeId, url]\ntasks: []");
-        using var emptyRetry = await client.PostAsync($"/api/captures/failures/{instance.Id}/retry", null);
-        Assert.Equal(HttpStatusCode.InternalServerError, emptyRetry.StatusCode);
-        Assert.Contains(id.ToString(), await client.GetStringAsync("/api/captures/failures"));
-        await WriteWorkflowAsync(scope.ServiceProvider);
-        using var retry = await client.PostAsync($"/api/captures/failures/{instance.Id}/retry", null);
-        Assert.Equal(HttpStatusCode.Accepted, retry.StatusCode);
-        Assert.DoesNotContain(id.ToString(), await client.GetStringAsync("/api/captures/failures"));
-        db.ChangeTracker.Clear();
-        var initialized = await db.WorkflowInstances.Include(w => w.Tasks).SingleAsync();
-        Assert.Equal(instance.Id, initialized.Id);
-        Assert.Equal(2, initialized.Tasks.Count);
-        Assert.Single(await db.Recipes.ToListAsync());
-        Assert.False((await db.Recipes.SingleAsync()).IsReady);
+            await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
+            {
+                ["Tests:RealWorkflowOrchestrator"] = "true",
+                ["Tests:LocalRecipeStore"] = "true",
+                ["WorkflowsRoot"] = workflowsRoot
+            });
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
+            using var accepted = await client.PostAsJsonAsync("/api/recipes/capture-url", new { url = "https://example.com/supper", notes = "less salt", rating = 2 });
+            Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+            using var json = JsonDocument.Parse(await accepted.Content.ReadAsStringAsync());
+            var id = json.RootElement.GetProperty("data").GetProperty("id").GetGuid();
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var recipe = await db.Recipes.SingleAsync(r => r.Id == id);
+            Assert.False(recipe.IsReady);
+            var store = scope.ServiceProvider.GetRequiredService<IRecipeStore>();
+            Assert.Equal("https://example.com/supper", (await store.ReadInfoAsync(id))!.SourceUrl);
+            var failures = await client.GetStringAsync("/api/captures/failures");
+            Assert.Contains(id.ToString(), failures);
+            Assert.Contains("saved", failures, StringComparison.OrdinalIgnoreCase);
+            var instance = await db.WorkflowInstances.SingleAsync();
+            using var failedRetry = await client.PostAsync($"/api/captures/failures/{instance.Id}/retry", null);
+            Assert.Equal(HttpStatusCode.InternalServerError, failedRetry.StatusCode);
+            Assert.Contains(id.ToString(), await client.GetStringAsync("/api/captures/failures"));
+            await scope.ServiceProvider.GetRequiredService<IStorageProvider>().SaveAsync("workflows", "url-import.yaml", "name: url-import\nparameters: [recipeId, url]\ntasks: []");
+            using var emptyRetry = await client.PostAsync($"/api/captures/failures/{instance.Id}/retry", null);
+            Assert.Equal(HttpStatusCode.InternalServerError, emptyRetry.StatusCode);
+            Assert.Contains(id.ToString(), await client.GetStringAsync("/api/captures/failures"));
+            await WriteWorkflowAsync(scope.ServiceProvider);
+            using var retry = await client.PostAsync($"/api/captures/failures/{instance.Id}/retry", null);
+            Assert.Equal(HttpStatusCode.Accepted, retry.StatusCode);
+            Assert.DoesNotContain(id.ToString(), await client.GetStringAsync("/api/captures/failures"));
+            db.ChangeTracker.Clear();
+            var initialized = await db.WorkflowInstances.Include(w => w.Tasks).SingleAsync();
+            Assert.Equal(instance.Id, initialized.Id);
+            Assert.Equal(2, initialized.Tasks.Count);
+            Assert.Single(await db.Recipes.ToListAsync());
+            Assert.False((await db.Recipes.SingleAsync()).IsReady);
+        }
+        finally
+        {
+            if (Directory.Exists(workflowsRoot)) Directory.Delete(workflowsRoot, true);
+        }
     }
 
     [Fact]
     public async Task Successful_url_intake_initializes_background_tasks_without_marking_recipe_ready()
     {
-        await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
+        var workflowsRoot = Path.Combine(Path.GetTempPath(), $"wfs-url-workflows-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workflowsRoot);
+        try
         {
-            ["Tests:RealWorkflowOrchestrator"] = "true",
-            ["Tests:LocalRecipeStore"] = "true"
-        });
-        using var scope = factory.Services.CreateScope();
-        await WriteWorkflowAsync(scope.ServiceProvider);
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
-        using var response = await client.PostAsJsonAsync("/api/recipes/capture-url", new { url = "https://example.com/ready-to-import" });
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-        var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
-        var workflow = await db.WorkflowInstances.Include(w => w.Tasks).SingleAsync();
-        Assert.Equal(RecipeApi.Models.WorkflowStatus.Pending, workflow.Status);
-        Assert.Equal(RecipeApi.Models.TaskStatus.Pending, workflow.Tasks.Single(t => t.TaskName == "acquire").Status);
-        Assert.Equal(RecipeApi.Models.TaskStatus.Waiting, workflow.Tasks.Single(t => t.TaskName == "extract").Status);
-        Assert.False((await db.Recipes.SingleAsync()).IsReady);
-        Assert.Empty((await scope.ServiceProvider.GetRequiredService<CaptureFailureService>().GetActiveFailuresAsync()));
+            await using var factory = await TestWebApplicationFactory.CreateAsync(new Dictionary<string, string?>
+            {
+                ["Tests:RealWorkflowOrchestrator"] = "true",
+                ["Tests:LocalRecipeStore"] = "true",
+                ["WorkflowsRoot"] = workflowsRoot
+            });
+            using var scope = factory.Services.CreateScope();
+            await WriteWorkflowAsync(scope.ServiceProvider);
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
+            using var response = await client.PostAsJsonAsync("/api/recipes/capture-url", new { url = "https://example.com/ready-to-import" });
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            var db = scope.ServiceProvider.GetRequiredService<RecipeDbContext>();
+            var workflow = await db.WorkflowInstances.Include(w => w.Tasks).SingleAsync();
+            Assert.Equal(RecipeApi.Models.WorkflowStatus.Pending, workflow.Status);
+            Assert.Equal(RecipeApi.Models.TaskStatus.Pending, workflow.Tasks.Single(t => t.TaskName == "acquire").Status);
+            Assert.Equal(RecipeApi.Models.TaskStatus.Waiting, workflow.Tasks.Single(t => t.TaskName == "extract").Status);
+            Assert.False((await db.Recipes.SingleAsync()).IsReady);
+            Assert.Empty((await scope.ServiceProvider.GetRequiredService<CaptureFailureService>().GetActiveFailuresAsync()));
+        }
+        finally
+        {
+            if (Directory.Exists(workflowsRoot)) Directory.Delete(workflowsRoot, true);
+        }
     }
 
     internal static Task WriteWorkflowAsync(IServiceProvider services) =>
@@ -104,6 +124,8 @@ public sealed class UrlCaptureRecoveryPostgresTests
     {
         var settings = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WFS_TEST_POSTGRES_CONNECTION")) { Pooling = false };
         var database = $"wfs_url_capture_{Guid.NewGuid():N}";
+        var workflowsRoot = Path.Combine(Path.GetTempPath(), $"wfs-url-workflows-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workflowsRoot);
         await using var admin = new NpgsqlConnection(settings.ConnectionString);
         await admin.OpenAsync();
         await PostgresScript.CreateDatabaseAsync(admin, database);
@@ -117,7 +139,8 @@ public sealed class UrlCaptureRecoveryPostgresTests
             {
                 ["Tests:PostgresConnectionString"] = settings.ConnectionString,
                 ["Tests:RealWorkflowOrchestrator"] = "true",
-                ["Tests:LocalRecipeStore"] = "true"
+                ["Tests:LocalRecipeStore"] = "true",
+                ["WorkflowsRoot"] = workflowsRoot
             });
             using var client = factory.CreateClient();
             client.DefaultRequestHeaders.Add("X-Family-Member-Id", factory.DefaultFamilyMemberId.ToString());
@@ -213,6 +236,7 @@ public sealed class UrlCaptureRecoveryPostgresTests
         finally
         {
             await PostgresScript.DropDatabaseAsync(admin, database);
+            if (Directory.Exists(workflowsRoot)) Directory.Delete(workflowsRoot, true);
         }
     }
 

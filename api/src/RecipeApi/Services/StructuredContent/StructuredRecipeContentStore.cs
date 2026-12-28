@@ -94,13 +94,6 @@ public sealed class StructuredRecipeContentStore(
     internal static StructuredRecipeExport PrepareSynthesizedSource(Guid id, string normalizedJson) =>
         StructuredRecipeSourceConversion.PrepareSynthesizedSource(id, normalizedJson);
 
-    internal static Dictionary<int, JsonElement> BindSupplies(List<string> ingredients, JsonElement supply) =>
-        StructuredRecipeSourceConversion.BindSupplies(ingredients, supply);
-
-    internal static IReadOnlyList<RecipeInstructionSectionDto> ConvertInstructions(
-        string? raw, Func<Guid> sectionId, Func<Guid> stepId, Func<string> textRevision) =>
-        StructuredRecipeSourceConversion.ConvertInstructions(raw, sectionId, stepId, textRevision);
-
     internal static RecipePublicationFields Observe(Recipe recipe) => StructuredRecipeOperationHistory.Observe(recipe);
     internal static Recipe RestoreObservation(RecipePublicationFields value) => StructuredRecipeOperationHistory.RestoreObservation(value);
     internal static bool ValidateOriginalOperation(StructuredRecipeOperation operation) =>

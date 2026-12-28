@@ -78,7 +78,7 @@ function makeRecipe() {
     notes: null,
     isDiscoverable: true,
     ingredients: ['Rigatoni', 'Beef'],
-    contentSchemaVersion: 2,
+    contentSchemaVersion: 3,
     contentRevision: 'r1',
     sourceType: 'photo',
     canReimport: true,

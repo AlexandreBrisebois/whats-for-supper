@@ -7,6 +7,9 @@ namespace RecipeApi.Services.Ai;
 
 public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger)
 {
+    public const int MaxResponseBodyLength = 2048;
+    private const string TruncationMarker = "...[truncated]";
+
     public AiErrorDetail MapException(Exception ex, string? modelId = null, string? endpoint = null)
     {
         var detail = new AiErrorDetail
@@ -22,23 +25,24 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
             detail.Provider = "OpenAI/Gemini";
             detail.StatusCode = cre.Status;
 
+            string? rawBody = null;
             try
             {
                 var response = cre.GetRawResponse();
                 if (response != null)
                 {
-                    detail.ResponseBody = response.Content.ToString();
+                    rawBody = response.Content.ToString();
                 }
             }
             catch
             {
             }
 
-            if (!string.IsNullOrEmpty(detail.ResponseBody))
+            if (!string.IsNullOrEmpty(rawBody))
             {
                 try
                 {
-                    using var doc = JsonDocument.Parse(detail.ResponseBody);
+                    using var doc = JsonDocument.Parse(rawBody);
                     if (doc.RootElement.TryGetProperty("error", out var errorProp))
                     {
                         if (errorProp.TryGetProperty("message", out var msgProp))
@@ -51,6 +55,8 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
                 {
                 }
             }
+
+            detail.ResponseBody = TruncateResponseBody(rawBody);
         }
         else if (ex is ApiException apiEx)
         {
@@ -138,5 +144,13 @@ public class AiExceptionHandler(IClock clock, ILogger<AiExceptionHandler> logger
         }
 
         return false;
+    }
+
+    private static string? TruncateResponseBody(string? body)
+    {
+        if (string.IsNullOrEmpty(body) || body.Length <= MaxResponseBodyLength)
+            return body;
+
+        return string.Concat(body.AsSpan(0, MaxResponseBodyLength - TruncationMarker.Length), TruncationMarker);
     }
 }

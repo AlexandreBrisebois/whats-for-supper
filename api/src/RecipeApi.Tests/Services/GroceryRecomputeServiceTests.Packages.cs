@@ -30,7 +30,7 @@ public partial class GroceryRecomputeServiceTests
             Shopping = new("tomatoes", null, null),
             Provenance = new("human", "source", ["package"])
         };
-        recipe.StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(2, "before", "source", 4, [row], []), PackageJson);
+        recipe.StructuredContent = JsonSerializer.Serialize(new StructuredRecipeContent(3, "before", "source", 4, [row], []), PackageJson);
         await _db.SaveChangesAsync();
         return id;
     }

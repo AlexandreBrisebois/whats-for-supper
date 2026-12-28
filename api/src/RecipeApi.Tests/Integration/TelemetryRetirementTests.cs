@@ -13,8 +13,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RecipeApi.Data;
 using RecipeApi.Services;
-using Serilog.Core;
-using Serilog.Events;
 using Xunit;
 
 namespace RecipeApi.Tests.Integration;
@@ -53,7 +51,7 @@ public class TelemetryRetirementTests
             }
             catch (Exception error) when (error is HttpListenerException or ObjectDisposedException) { }
         });
-        var sink = new CaptureSink();
+        using var provider = new CaptureLoggerProvider();
         string[] registrations = [];
         try
         {
@@ -70,11 +68,8 @@ public class TelemetryRetirementTests
                     ["SENTRAME_OTLP_BASE"] = origin,
                     ["SENTRAME_SERVER_TOKEN"] = "synthetic-server-token",
                     ["OpenTelemetry:Endpoint"] = origin,
-                    ["Serilog:MinimumLevel:Default"] = "Information",
-                    ["Serilog:WriteTo:0:Name"] = "Console",
-                    ["Serilog:WriteTo:1:Name"] = "File",
-                    ["Serilog:WriteTo:1:Args:path"] = Path.Combine(directory, "ordinary.log"),
-                    ["Serilog:WriteTo:1:Args:rollingInterval"] = "Infinite"
+                    ["Logging:LogLevel:Default"] = "Information",
+                    ["Logging:LogLevel:Microsoft.AspNetCore.HttpLogging.HttpLoggingMiddleware"] = "Information"
                 }));
                 builder.ConfigureServices(services =>
                 {
@@ -90,7 +85,7 @@ public class TelemetryRetirementTests
                     services.RemoveAll<DbContextOptions<RecipeDbContext>>();
                     services.RemoveAll<IDbContextOptionsConfiguration<RecipeDbContext>>();
                     services.AddDbContext<RecipeDbContext>(options => options.UseTestDatabase("retirement-" + Guid.NewGuid()));
-                    services.AddSingleton<ILogEventSink>(sink);
+                    services.AddSingleton<ILoggerProvider>(provider);
                 });
             }))
             {
@@ -106,15 +101,13 @@ public class TelemetryRetirementTests
                 }
                 Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/health")).StatusCode);
             }
-            Assert.Contains(sink.Events, e => e.RenderMessage().Contains("Synthetic ordinary diagnostic"));
-            Assert.Contains(sink.Events, e => e.Level == LogEventLevel.Warning && e.RenderMessage().Contains("Synthetic ordinary warning"));
-            Assert.Contains(sink.Events, e => e.Level == LogEventLevel.Error && e.RenderMessage().Contains("Synthetic ordinary error"));
-            Assert.Contains(sink.Events, e => e.RenderMessage().Contains("synthetic_search_diagnostic"));
-            Assert.Contains(sink.Events, e => e.MessageTemplate.Text.StartsWith("HTTP {RequestMethod} {RequestPath} responded")
-                && e.Properties.TryGetValue("RequestPath", out var path) && path is ScalarValue { Value: "/api/health" }
-                && e.Properties.TryGetValue("StatusCode", out var status) && status is ScalarValue { Value: 200 });
-            Assert.Contains("Synthetic ordinary diagnostic", await File.ReadAllTextAsync(Path.Combine(directory, "ordinary.log")));
-            Assert.DoesNotContain(registrations, value => value.Contains("OpenTelemetry", StringComparison.Ordinal) || value.Contains("RecipeApi.Telemetry", StringComparison.Ordinal));
+            Assert.Contains(provider.Entries, e => e.Message.Contains("Synthetic ordinary diagnostic"));
+            Assert.Contains(provider.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("Synthetic ordinary warning"));
+            Assert.Contains(provider.Entries, e => e.Level == LogLevel.Error && e.Message.Contains("Synthetic ordinary error"));
+            Assert.Contains(provider.Entries, e => e.Message.Contains("synthetic_search_diagnostic"));
+            Assert.DoesNotContain(provider.Entries, e => e.Category.Contains("HttpLoggingMiddleware", StringComparison.Ordinal));
+            Assert.False(Directory.Exists(Path.Combine(directory, "logs")));
+            Assert.DoesNotContain(registrations, value => value.Contains("OpenTelemetry", StringComparison.Ordinal) || value.Contains("RecipeApi.Telemetry", StringComparison.Ordinal) || value.Contains("Serilog", StringComparison.Ordinal));
             Assert.Equal(0, Volatile.Read(ref received));
         }
         finally
@@ -125,9 +118,20 @@ public class TelemetryRetirementTests
         }
     }
 
-    private sealed class CaptureSink : ILogEventSink
+    private sealed record LogEntry(string Category, LogLevel Level, string Message);
+
+    private sealed class CaptureLoggerProvider : ILoggerProvider
     {
-        public ConcurrentQueue<LogEvent> Events { get; } = new();
-        public void Emit(LogEvent logEvent) => Events.Enqueue(logEvent);
+        public ConcurrentQueue<LogEntry> Entries { get; } = new();
+        public ILogger CreateLogger(string categoryName) => new CaptureLogger(categoryName, Entries);
+        public void Dispose() { }
+    }
+
+    private sealed class CaptureLogger(string category, ConcurrentQueue<LogEntry> entries) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            entries.Enqueue(new LogEntry(category, logLevel, formatter(state, exception)));
     }
 }

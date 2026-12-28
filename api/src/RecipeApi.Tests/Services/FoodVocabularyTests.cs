@@ -1,8 +1,6 @@
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
-using System.Text.Json;
-using RecipeApi.Models;
 using RecipeApi.Services;
 using Xunit;
 
@@ -102,7 +100,7 @@ public sealed class FoodVocabularyTests
         var id = Guid.NewGuid();
         var prepare = typeof(StructuredRecipeContentStore).GetMethod("PrepareFreshSource", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         var original = (StructuredRecipeExport)prepare.Invoke(null, [id,
-            """{"name":"Source","recipeYield":"4 servings","recipeIngredient":["25 g onion"],"supply":[{"name":"onion","requiredQuantity":{"value":25,"unitText":"g"}}],"recipeInstructions":[{"text":"Mix."}]}""", "https://example.test/source"])!;
+            """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Source","recipeYield":"4 servings","recipeIngredient":["25 g onion"],"supply":[{"@type":"HowToSupply","identifier":"supply-01","name":"onion","requiredQuantity":{"@type":"QuantitativeValue","value":25,"unitText":"g"}}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","name":"Prepare","itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","text":"Mix.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01","text":"Mix."}]}]}]}""", "https://example.test/source"])!;
         var mapped = FoodMappingQualification.Prepare(original, authority, Guid.NewGuid());
         Assert.Equal(original.Content.IngredientLines[0].Description, mapped.Export.Content.IngredientLines[0].Description);
         Assert.Equal(original.Content.IngredientLines[0].Provenance, mapped.Export.Content.IngredientLines[0].Provenance);
@@ -139,7 +137,7 @@ public sealed class FoodVocabularyTests
         var authority = new FoodVocabularyAuthority(reference, [new(reference, 1, bytes)]);
         var prepare = typeof(StructuredRecipeContentStore).GetMethod("PrepareFreshSource", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
         var source = (StructuredRecipeExport)prepare.Invoke(null, [Guid.NewGuid(),
-            """{"name":"Source","recipeYield":"4 servings","recipeIngredient":["25 g onion"],"supply":[{"name":"onion","requiredQuantity":{"value":25,"unitText":"g"}}],"recipeInstructions":[{"text":"Mix."}]}""", "https://example.test/source"])!;
+            """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Source","recipeYield":"4 servings","recipeIngredient":["25 g onion"],"supply":[{"@type":"HowToSupply","identifier":"supply-01","name":"onion","requiredQuantity":{"@type":"QuantitativeValue","value":25,"unitText":"g"}}],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","name":"Prepare","itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","text":"Mix.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01","text":"Mix."}]}]}]}""", "https://example.test/source"])!;
         var mapped = FoodMappingQualification.Prepare(source, authority, Guid.NewGuid());
         var original = clear ? mapped.Export : source;
         var line = original.Content.IngredientLines[0];
@@ -169,26 +167,6 @@ public sealed class FoodVocabularyTests
         Assert.Equal("quantity-following", retained.ContentRevision);
         Assert.Null(following.Export.Content.IngredientLines[0].Shopping.FoodId);
         Assert.Null(following.Export.Content.IngredientLines[0].Shopping.MappingRevision);
-    }
-
-    [Fact]
-    public void GenuineOldV1AndV3EvidenceStillValidatesWithOriginalExactWireBytes()
-    {
-        var bytes = File.ReadAllBytes(Path.Combine(Integration.DeploymentCalendarPostgresTests.RepositoryRoot(),
-            "api/src/RecipeApi.Tests/Fixtures/canonical-old-authority-v1-v3.json"));
-        Assert.Equal("ed94bb7c6d31232b24c7e9a0004b02f8ebf86892bb8618709c7795816cdc37c0", FoodVocabularyDefinitions.Sha256(bytes));
-        using var document = JsonDocument.Parse(bytes);
-        var operations = document.RootElement.GetProperty("proofs")[0].GetProperty("operations");
-        var validateOperation = typeof(StructuredRecipeContentStore).GetMethod("ValidateOriginalOperation",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
-        Assert.Equal(2, operations.GetArrayLength());
-        foreach (var value in operations.EnumerateArray())
-        {
-            var operation = value.Deserialize<StructuredRecipeOperation>()!;
-            var before = operation.OriginalRequest + "\n" + operation.Result + "\n" + operation.InputHash;
-            Assert.True((bool)validateOperation.Invoke(null, [operation])!);
-            Assert.Equal(before, operation.OriginalRequest + "\n" + operation.Result + "\n" + operation.InputHash);
-        }
     }
 
     [Theory]
@@ -221,13 +199,5 @@ public sealed class FoodVocabularyTests
         Assert.Null(assembly.GetType("RecipeApi.Services.V1ExactSourceAdmission", throwOnError: false));
         Assert.Null(assembly.GetType("RecipeApi.Services.V1RecoveryHistoryContext", throwOnError: false));
         Assert.Null(assembly.GetType("RecipeApi.Services.V1AuthorityTransitionContext", throwOnError: false));
-
-        var bytes = File.ReadAllBytes(Path.Combine(Integration.DeploymentCalendarPostgresTests.RepositoryRoot(),
-            "api/src/RecipeApi.Tests/Fixtures/canonical-old-authority-v1-v3.json"));
-        using var document = JsonDocument.Parse(bytes);
-        var inconsistentV1 = document.RootElement.GetProperty("proofs")[0].GetProperty("operations")[0]
-            .Deserialize<StructuredRecipeOperation>()!;
-        inconsistentV1.InputHash = new string('0', 64);
-        Assert.Throws<InvalidDataException>(() => StructuredRecipeContentStore.VocabularyReferences(inconsistentV1));
     }
 }

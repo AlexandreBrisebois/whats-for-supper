@@ -126,40 +126,8 @@ internal static class StructuredRecipeRepairPlanner
         var content = prepared.Content;
         if (reasons.Contains("steps") && originalSteps is not null && SameOriginalSteps(current, originalSteps))
         {
-            using var rawDoc = JsonDocument.Parse(raw);
-            if (Recipes.SchemaOrgRecipeDocumentReader.IsV3Document(rawDoc.RootElement))
-            {
-                var v3Repaired = StructuredRecipeV3RepairBindings.ApplyV3StepRepair(captured, current, content, raw, recorded);
-                return prepared with { Content = v3Repaired };
-            }
-
-            var sections = new Queue<Guid>(recorded?.InstructionSections.Select(x => x.Id) ?? []);
-            var stepIds = new Queue<Guid>(recorded?.InstructionSections.SelectMany(x => x.Steps).Select(x => x.Id) ?? []);
-            var revisions = new Queue<string>(recorded?.InstructionSections.SelectMany(x => x.Steps).Select(x => x.TextRevision) ?? []);
-            var generated = StructuredRecipeContentStore.ConvertInstructions(raw, () => recorded is null ? Guid.NewGuid() : sections.Dequeue(),
-                () => recorded is null ? Guid.NewGuid() : stepIds.Dequeue(),
-                () => recorded is null ? StructuredRecipeContentStore.NewRevision() : revisions.Dequeue());
-            var oldSteps = current.InstructionSections.SelectMany(x => x.Steps).ToArray();
-            var newSteps = generated.SelectMany(x => x.Steps).ToArray();
-            content = content with
-            {
-                InstructionSections = generated.Select(section =>
-                {
-                    var matching = current.InstructionSections.Where(x => x.Name == section.Name).ToArray();
-                    var reuseSection = matching.Length == 1 && generated.Count(x => x.Name == section.Name) == 1;
-                    return section with
-                    {
-                        Id = reuseSection ? matching[0].Id : section.Id,
-                        Steps = section.Steps.Select(step =>
-                        {
-                            var same = oldSteps.Where(x => x.Text == step.Text).ToArray();
-                            return same.Length == 1 && newSteps.Count(x => x.Text == step.Text) == 1 ? same[0] : step;
-                        }).ToArray()
-                    };
-                }).ToArray()
-            };
-            if (recorded is not null && (sections.Count != 0 || stepIds.Count != 0 || revisions.Count != 0))
-                throw new InvalidDataException("Recorded instruction identities differ from selected source steps.");
+            var v3Repaired = StructuredRecipeV3RepairBindings.ApplyV3StepRepair(captured, current, content, raw, recorded);
+            return prepared with { Content = v3Repaired };
         }
         content = CookingStepProjection.Revalidate(current, content);
         return prepared with { Content = content };

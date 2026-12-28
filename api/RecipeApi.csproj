@@ -27,10 +27,6 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="Microsoft.OpenApi" Version="3.11.1" />
-    <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
-    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
-    <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
     <PackageReference Include="System.ClientModel" Version="1.17.0" />
     <PackageReference Include="Google.GenAI" Version="2.5.0" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
@@ -48,6 +44,7 @@
 
   <ItemGroup>
     <Content Include="src/RecipeApi/Workflows/*.yaml">
+      <Link>Workflows/%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <EmbeddedResource Include="src/RecipeApi/Prompts/*.md">

@@ -9,7 +9,7 @@ export function asCurrentRecipe(recipe: unknown): RecipeDto {
   const steps = instructions.flatMap((entry) => entry.itemListElement ?? [entry]);
   return {
     ...source,
-    contentSchemaVersion: 2,
+    contentSchemaVersion: 3,
     contentRevision: 'current',
     ingredientLines: ((source.ingredients ?? []) as string[]).map((text) => ({
       id: crypto.randomUUID(),

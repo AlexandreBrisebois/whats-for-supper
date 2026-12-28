@@ -10,13 +10,13 @@ public static class SupperIngredientProjection
     {
         if (StructuredRecipeContentStore.Read(recipe) is { } structured)
         {
-            if (structured.ContentSchemaVersion is not (2 or 3))
+            if (structured.ContentSchemaVersion != 3)
                 throw new InvalidDataException("Unsupported structured recipe content schema version.");
             return ReadStructured(structured, target);
         }
         if (RecipeMapper.GetUnscaledIngredientLines(recipe).Count == 0 && string.IsNullOrWhiteSpace(recipe.RawMetadata))
             return [];
-        throw new InvalidDataException("Recipe requires structured v2 content.");
+        throw new InvalidDataException("Recipe requires structured v3 content.");
     }
 
     private static List<IngredientProjectionLineDto> ReadStructured(StructuredRecipeContent content, int? target)

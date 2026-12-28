@@ -75,7 +75,7 @@ public class RecipeLibraryImportTests
                 Id = recipeId,
                 Name = "Lentil Curry",
                 Description = "Cozy red lentil curry",
-                RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Lentil Curry","recipeIngredient":["1 cup red lentils","1 can coconut milk"],"recipeInstructions":[{"@type":"HowToStep","text":"Simmer lentils."}]}""",
+                RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Lentil Curry","recipeIngredient":["1 cup red lentils","1 can coconut milk"],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Simmer lentils.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Simmer lentils."}]}]}]}""",
                 AddedBy = memberId,
                 Notes = null,
                 Rating = RecipeRating.Love,
@@ -258,7 +258,7 @@ public class RecipeLibraryImportTests
         {
             Id = recipeId,
             Name = "Homemade Bread",
-            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Homemade Bread","recipeIngredient":["500 g flour"],"recipeInstructions":[{"@type":"HowToStep","text":"Bake."}]}""",
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Homemade Bread","recipeIngredient":["500 g flour"],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Bake.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Bake."}]}]}]}""",
             HeroSource = "user",
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow,
@@ -339,7 +339,7 @@ public class RecipeLibraryImportTests
         {
             Id = aiRecipeId,
             Name = "Bouillabaisse",
-            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Bouillabaisse","recipeIngredient":["saffron","fennel"],"recipeInstructions":[{"@type":"HowToStep","text":"Simmer."}]}""",
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Bouillabaisse","recipeIngredient":["saffron","fennel"],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Simmer.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Simmer."}]}]}]}""",
             Focuses = ["fish"],
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow,
@@ -349,7 +349,7 @@ public class RecipeLibraryImportTests
         {
             Id = legacyRecipeId,
             Name = "Saumon au four",
-            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","name":"Saumon au four","recipeIngredient":["saumon","citron"],"recipeInstructions":[{"@type":"HowToStep","text":"Bake."}]}""",
+            RawMetadata = """{"@context":"https://schema.org/","@type":"Recipe","inLanguage":"en","name":"Saumon au four","recipeIngredient":["saumon","citron"],"supply":[],"tool":[],"recipeInstructions":[{"@type":"HowToSection","identifier":"section-01","position":1,"itemListElement":[{"@type":"HowToStep","identifier":"step-01-01","position":1,"text":"Bake.","itemListElement":[{"@type":"HowToDirection","identifier":"dir-01-01-01","position":1,"text":"Bake."}]}]}]}""",
             Focuses = null,
             IsReady = true,
             CreatedAt = DateTimeOffset.UtcNow,

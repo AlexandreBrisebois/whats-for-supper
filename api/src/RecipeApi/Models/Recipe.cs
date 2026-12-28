@@ -115,7 +115,7 @@ public class Recipe
     public string HeroSource { get; set; } = "none";
 
     [Column("content_schema_version")]
-    public int ContentSchemaVersion { get; set; } = 2;
+    public int ContentSchemaVersion { get; set; } = 3;
 
     [Column("in_language")]
     public string? InLanguage { get; set; }

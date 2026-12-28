@@ -29,7 +29,7 @@ public class SupperIngredientPreviewPostgresTests(ITestOutputHelper output)
     };
 
     private static string BuildStructured(int? basis, params RecipeIngredientLineDto[] lines) =>
-        JsonSerializer.Serialize(new StructuredRecipeContent(2, Guid.NewGuid().ToString("N"), "source-v1", basis, lines, []), WebJson);
+        JsonSerializer.Serialize(new StructuredRecipeContent(3, Guid.NewGuid().ToString("N"), "source-v1", basis, lines, []), WebJson);
 
     internal static Recipe LegacyShells()
     {

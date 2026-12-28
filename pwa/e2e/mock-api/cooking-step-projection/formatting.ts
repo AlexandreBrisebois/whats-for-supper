@@ -26,14 +26,6 @@ export function amountText(amount: any, numerator: number, denominator: number) 
     : `${scalar(amount.min)}–${scalar(amount.max)}`;
 }
 
-function mixedRationalText(n: bigint, d: bigint) {
-  const whole = n / d;
-  const rem = n % d;
-  if (rem === 0n) return String(whole);
-  if (whole === 0n) return `${rem}/${d}`;
-  return `${whole} ${rem}/${d}`;
-}
-
 export function unitAwareAmountText(
   amount: any,
   numerator: number,
@@ -59,23 +51,6 @@ export function unitAwareAmountText(
   return amount.kind === 'scalar'
     ? scalar(amount.value)
     : `${scalar(amount.min)}–${scalar(amount.max)}`;
-}
-
-export function annotationAmountText(text: string, unitText?: string | null) {
-  if (!/^\d+\/\d+$/.test(text)) return text;
-  const [nText, dText] = text.split('/');
-  if (!nText || !dText) return text;
-  const n = BigInt(nText);
-  const d = BigInt(dText);
-  let remainder = n % d,
-    digits = '';
-  while (remainder !== 0n && digits.length < 256) {
-    remainder *= 10n;
-    digits += String(remainder / d);
-    remainder %= d;
-  }
-  if (remainder === 0n) return `${n / d}.${digits}`;
-  return isMetricUnit(unitText) ? formatDecimalRational(n, d) : mixedRationalText(n, d);
 }
 
 export function declaredPackageSuffix(pack: any) {
