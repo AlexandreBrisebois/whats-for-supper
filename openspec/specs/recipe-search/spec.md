@@ -542,16 +542,26 @@ For ranked text or concept search with semantic retrieval enabled and available 
 
 ### Requirement: Use Focus concepts as semantic search content
 
-Search SHALL trim and deduplicate nonblank preference concepts, joining them with nonblank query text for semantic retrieval. With only usable concepts it SHALL use a ranked semantic attempt rather than browse. A successful concept-only semantic attempt returning no candidates SHALL remain empty instead of substituting lexical matches.
+Search SHALL trim and deduplicate nonblank preference concepts. Built-in Focus concepts SHALL always filter against indexed `search_metadata.focuses` (OR semantics) across lexical, hybrid, and semantic paths; built-in-only requests SHALL serve via `lexical-only` without embeddings. Custom concepts SHALL use ranked semantic retrieval, and a zero-match semantic attempt SHALL remain empty.
 
-#### Scenario: Concept-only request
+#### Scenario: Built-in Focus-only request skips embeddings
 
-- **WHEN** text is blank and a nonblank fish concept is supplied
+- **WHEN** text is blank and only built-in Focus concepts such as `fish` are supplied while semantic retrieval is enabled
+- **THEN** Search filters ready recipes against indexed `search_metadata.focuses` without calling the embedding provider and excludes recipes whose focuses do not match
+
+#### Scenario: Built-in Focus constrains hybrid and semantic retrieval
+
+- **WHEN** a built-in Focus concept such as `fish` is combined with nonblank query text or a custom concept while semantic retrieval is enabled
+- **THEN** Search constrains both lexical and semantic vector candidates to ready recipes whose indexed `search_metadata.focuses` matches the selected built-in Focuses
+
+#### Scenario: Custom concept-only request
+
+- **WHEN** text is blank and a nonblank custom concept outside the built-in Focus set (such as `cozy`) is supplied
 - **THEN** ranked semantic retrieval is attempted when enabled and available
 
 #### Scenario: Semantic zero match
 
-- **WHEN** that concept-only semantic attempt succeeds with no compatible candidates while a lexical match exists
+- **WHEN** that custom concept-only semantic attempt succeeds with no compatible candidates while a lexical match exists
 - **THEN** the response remains empty rather than treating zero candidates as a provider failure
 
 ### Requirement: Fall back from unavailable semantic work without promising relevance

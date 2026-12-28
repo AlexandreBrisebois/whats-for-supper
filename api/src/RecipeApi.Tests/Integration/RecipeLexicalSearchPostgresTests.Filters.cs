@@ -111,11 +111,11 @@ public partial class RecipeLexicalSearchPostgresTests
     [PostgresFact]
     public async Task Sfd1_ConceptOnly_SemanticSuccessWithNoVectors_StaysEmpty()
     {
-        await SeedReadyDocumentAsync("fish", "[]");
+        await SeedReadyDocumentAsync("cozy soup", "[]");
         var provider = new ConceptEmbeddingProvider();
         var response = await CreateFilterService(provider).SearchAsync(new()
         {
-            Preferences = new() { Concepts = ["fish"] }
+            Preferences = new() { Concepts = ["cozy"] }
         });
 
         Assert.Empty(ResultIds(response));
@@ -125,13 +125,13 @@ public partial class RecipeLexicalSearchPostgresTests
     [PostgresFact]
     public async Task Sfd1_ConceptOnly_SemanticRetrieval_RespectsHardGroups()
     {
-        var allowed = await SeedFilterRecipe("Saumon", "Japanese", ["Supper"]);
-        await SeedFilterRecipe("Truite", "French", ["Supper"]);
-        await SeedFilterRecipe("Morue", "Japanese", ["Dessert"]);
+        var allowed = await SeedFilterRecipe("Cozy Ramen", "Japanese", ["Supper"]);
+        await SeedFilterRecipe("Cozy Soup", "French", ["Supper"]);
+        await SeedFilterRecipe("Cozy Pudding", "Japanese", ["Dessert"]);
         var provider = new ConceptEmbeddingProvider();
         var response = await CreateFilterService(provider).SearchAsync(new()
         {
-            Preferences = new() { Concepts = ["fish"] },
+            Preferences = new() { Concepts = ["cozy"] },
             Filters = new() { Cuisines = ["Japanese"], MealTypes = ["Supper"] }
         });
 
@@ -274,9 +274,11 @@ public partial class RecipeLexicalSearchPostgresTests
     }
 
     [PostgresFact]
-    public async Task AiActiveFocus_StillInvokesSemanticVectorSearch()
+    public async Task AiActiveFocus_BuiltInFocusOnly_UsesStructuredFilterWithoutEmbeddingAndExcludesNonMatchingRecipes()
     {
         var saumon = await SeedFocusRecipeAsync("Saumon", "[\"saumon\"]");
+        var popcornFish = await SeedFocusRecipeAsync("Popcorn Fish", "[\"cod\"]");
+        await SeedFocusRecipeAsync("Farfalle Pasta with Zucchini Pesto", "[\"farfalle\",\"zucchini\",\"cashews\"]");
         var provider = new ConceptEmbeddingProvider();
 
         var response = await CreateFilterService(provider, enabled: true).SearchAsync(new RecipeSearchRequestDto
@@ -284,8 +286,44 @@ public partial class RecipeLexicalSearchPostgresTests
             Preferences = new() { Concepts = ["fish"] }
         });
 
+        Assert.Equal("lexical-only", response.ResultPath);
+        Assert.Equal(new[] { saumon.Id, popcornFish.Id }.Order(), ResultIds(response).Order());
+        Assert.Empty(provider.Texts);
+    }
+
+    [PostgresFact]
+    public async Task AiActiveFocus_CombinedWithTypedQuery_AppliesFocusHardFilterToHybridSearch()
+    {
+        var fishTacos = await SeedFocusRecipeAsync("Indian-Spiced Fish Tacos", "[\"cod\",\"tortillas\"]");
+        await SeedFocusRecipeAsync("Chicken Tacos", "[\"chicken\",\"tortillas\"]");
+        await SeedFocusRecipeAsync("Farfalle Pasta with Zucchini Pesto", "[\"farfalle\",\"zucchini\"]");
+        var provider = new ConceptEmbeddingProvider();
+
+        var response = await CreateFilterService(provider, enabled: true).SearchAsync(new RecipeSearchRequestDto
+        {
+            Query = "tacos",
+            Preferences = new() { Concepts = ["fish"] }
+        });
+
+        Assert.Equal("hybrid", response.ResultPath);
+        Assert.Equal(new[] { fishTacos.Id }, ResultIds(response));
+        Assert.Single(provider.Texts);
+    }
+
+    [PostgresFact]
+    public async Task AiActiveFocus_CombinedWithCustomConcept_AppliesFocusHardFilterToSemanticSearch()
+    {
+        var salmonChowder = await SeedFocusRecipeAsync("Cozy Salmon Chowder", "[\"salmon\",\"potatoes\"]");
+        await SeedFocusRecipeAsync("Bacon Corn Chowder", "[\"bacon\",\"corn\",\"potatoes\"]");
+        var provider = new ConceptEmbeddingProvider();
+
+        var response = await CreateFilterService(provider, enabled: true).SearchAsync(new RecipeSearchRequestDto
+        {
+            Preferences = new() { Concepts = ["fish", "cozy"] }
+        });
+
         Assert.Equal("semantic-only", response.ResultPath);
-        Assert.Equal(new[] { saumon.Id }, ResultIds(response));
+        Assert.Equal(new[] { salmonChowder.Id }, ResultIds(response));
         Assert.Single(provider.Texts);
     }
 

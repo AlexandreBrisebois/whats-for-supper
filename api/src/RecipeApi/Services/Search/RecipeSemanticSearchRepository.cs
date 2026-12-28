@@ -14,7 +14,8 @@ public class RecipeSemanticSearchRepository(RecipeDbContext db, IClock clock, Go
         RecipeSemanticSearchOptions options,
         Guid? excludedRecipeId,
         CancellationToken ct = default,
-        Guid[]? gotoRecipeIds = null)
+        Guid[]? gotoRecipeIds = null,
+        string[]? focuses = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.CandidateLimit);
         if (queryEmbedding.Length != options.EmbeddingDimensions)
@@ -31,7 +32,7 @@ public class RecipeSemanticSearchRepository(RecipeDbContext db, IClock clock, Go
         };
         if (filters.GotoOnly == true && gotoRecipeIds is null)
             gotoRecipeIds = await (goToService ?? new GoToService(clock, db, Microsoft.Extensions.Logging.Abstractions.NullLogger<GoToService>.Instance)).GetConfiguredRecipeIdsAsync();
-        var hardFilters = RecipeSearchPredicate.BuildSql(filters, parameters, clock.UtcNow, gotoRecipeIds);
+        var hardFilters = RecipeSearchPredicate.BuildSql(filters, parameters, clock.UtcNow, gotoRecipeIds, focuses);
 
         var sql = $"""
             SELECT d.recipe_id AS "RecipeId",

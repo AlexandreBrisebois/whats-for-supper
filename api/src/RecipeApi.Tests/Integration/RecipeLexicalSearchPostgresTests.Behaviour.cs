@@ -64,10 +64,10 @@ public partial class RecipeLexicalSearchPostgresTests
     [PostgresFact]
     public async Task SearchAsync_ConceptOnlyWithNoEmbeddings_StaysEmpty()
     {
-        await SeedReadyDocumentAsync("Fish Pie", "[\"fish\"]", embeddingStatus: "pending");
+        await SeedReadyDocumentAsync("Cozy Soup", "[\"carrots\"]", embeddingStatus: "pending");
 
         var response = await CreateService(new FixedEmbeddingProvider(UnitVector(0)))
-            .SearchAsync(new RecipeSearchRequestDto { Preferences = new RecipeSearchPreferencesDto { Concepts = ["fish"] } });
+            .SearchAsync(new RecipeSearchRequestDto { Preferences = new RecipeSearchPreferencesDto { Concepts = ["cozy"] } });
 
         Assert.Empty(response.Results);
         Assert.Equal("semantic-only", response.ResultPath);
