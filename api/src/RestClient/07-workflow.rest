@@ -80,6 +80,25 @@ POST {{baseUrl}}/api/recipes/{{recipeId}}/hero/regenerate
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
+### B4. START + AI — Force-rebuild one recipe to Schema.org Recipe v3
+# @name b4Rebuild
+POST {{baseUrl}}/api/workflows/recipe-rebuild/trigger
+Content-Type: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
+{
+  "parameters": {
+    "recipeId": "{{recipeId}}",
+    "rebuildMode": "force-rebuild",
+    "regenerateHero": "false"
+  }
+}
+
+### B4 check — READ ONLY — Status of the single-recipe rebuild started above
+GET {{baseUrl}}/api/workflows/instances/{{b4Rebuild.response.body.data.instanceId}}
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # C. ALL RECIPES (backfills — each batch queues the next batch)
