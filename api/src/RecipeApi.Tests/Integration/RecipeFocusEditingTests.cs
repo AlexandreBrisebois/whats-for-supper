@@ -54,6 +54,40 @@ public class RecipeFocusEditingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetRecipe_WhenFocusesIsNull_ReturnsEffectiveClassifiedFocusesAndPreservesNullOnUnrelatedPatch()
+    {
+        var id = Guid.NewGuid();
+        _db.Recipes.Add(new Recipe
+        {
+            Id = id,
+            Name = "Salmon Linguine",
+            Focuses = null,
+            IsVegetarian = false,
+            IsReady = true
+        });
+        await _db.SaveChangesAsync();
+
+        using var detail = JsonDocument.Parse(await _client.GetStringAsync($"/api/recipes/{id}"));
+        var focusesProp = detail.RootElement.GetProperty("recipe").GetProperty("focuses");
+        Assert.Equal(JsonValueKind.Array, focusesProp.ValueKind);
+        var focuses = focusesProp.EnumerateArray().Select(e => e.GetString()!).ToArray();
+        Assert.Equal(["fish", "pasta"], focuses);
+
+        var unrelatedPatch = await _client.PatchAsJsonAsync($"/api/recipes/{id}", new { name = "Creamy Salmon Linguine" });
+        Assert.Equal(HttpStatusCode.OK, unrelatedPatch.StatusCode);
+        _db.ChangeTracker.Clear();
+        Assert.Null((await _db.Recipes.FindAsync(id))!.Focuses);
+
+        var clearPatch = await _client.PatchAsJsonAsync($"/api/recipes/{id}", new { focuses = Array.Empty<string>() });
+        Assert.Equal(HttpStatusCode.OK, clearPatch.StatusCode);
+
+        using var clearedDetail = JsonDocument.Parse(await _client.GetStringAsync($"/api/recipes/{id}"));
+        var clearedFocuses = clearedDetail.RootElement.GetProperty("recipe").GetProperty("focuses");
+        Assert.Equal(JsonValueKind.Array, clearedFocuses.ValueKind);
+        Assert.Empty(clearedFocuses.EnumerateArray());
+    }
+
+    [Fact]
     public async Task PatchRecipe_OmittedAndNullPreserveFocuses_EmptyArrayOverridesHeuristics()
     {
         var id = Guid.NewGuid();
