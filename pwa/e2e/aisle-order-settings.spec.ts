@@ -181,4 +181,77 @@ test.describe('Grocery List — store aisle order', () => {
     await expect(page.getByTestId('settings-content')).toBeVisible();
     await expect(page.getByTestId('aisle-order-settings')).toHaveCount(0);
   });
+
+  test('keeps the close X and Done controls reachable inside the viewport on iPad landscape', async ({
+    page,
+  }) => {
+    const viewport = { width: 1024, height: 768 };
+    await page.setViewportSize(viewport);
+    const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:3000';
+    for (const origin of [
+      baseUrl,
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://pwa.wfs.localhost',
+    ]) {
+      await page
+        .context()
+        .addCookies([{ name: 'x-family-member-id', value: MOCK_IDS.MEMBER_ALEX, url: origin }]);
+    }
+
+    const { groceryRows } = await setupCommonRoutes(page);
+    const snapshot = {
+      ...builders.scheduleDays(),
+      groceryItems: builders.groceryItems(['Tomato', 'Salami']).map((row, index) => ({
+        ...row,
+        section: index === 0 ? 'Produce' : 'Deli',
+        recipeIds: [MOCK_IDS.RECIPE_LASAGNA],
+      })),
+    };
+    const firstDay = snapshot.days[0];
+    if (!firstDay) throw new Error('Expected first schedule day');
+    firstDay.plan = builders.supperPlan({
+      recipe: builders.scheduleRecipe({
+        id: MOCK_IDS.RECIPE_LASAGNA,
+        name: 'Family lasagna',
+      }),
+      status: 0,
+    });
+    groceryRows.decorate(snapshot);
+
+    await page.route(
+      (url) => url.pathname === '/api/schedule',
+      (route) => route.fulfill({ json: { data: snapshot } })
+    );
+    await mockSseWithConnectedSchedule(
+      page,
+      snapshot as unknown as Parameters<typeof mockSseWithConnectedSchedule>[1]
+    );
+
+    await page.goto('/planner');
+    const trigger = page.getByTestId('grocery-aisle-order-trigger');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+
+    const sheet = page.getByTestId('aisle-order-sheet');
+    const closeButton = sheet.getByTestId('aisle-order-close');
+    const doneButton = sheet.getByTestId('aisle-order-done');
+    await expect(sheet).toBeVisible();
+    await expect(closeButton).toBeVisible();
+    await expect(doneButton).toBeVisible();
+
+    const closeBox = await closeButton.boundingBox();
+    const doneBox = await doneButton.boundingBox();
+    expect(closeBox).not.toBeNull();
+    expect(doneBox).not.toBeNull();
+    expect(closeBox!.x).toBeGreaterThanOrEqual(0);
+    expect(closeBox!.y).toBeGreaterThanOrEqual(0);
+    expect(closeBox!.x + closeBox!.width).toBeLessThanOrEqual(viewport.width);
+    expect(closeBox!.y + closeBox!.height).toBeLessThanOrEqual(viewport.height);
+    expect(doneBox!.y + doneBox!.height).toBeLessThanOrEqual(viewport.height);
+
+    await closeButton.click();
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
 });

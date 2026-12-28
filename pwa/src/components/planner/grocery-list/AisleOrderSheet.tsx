@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
 import { useLocale } from '@/components/common/LocaleProvider';
 import { Button } from '@/components/ui/button';
@@ -181,7 +182,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
   const showInitialLoadError = errorMode === 'load' && !aisleOrderLoaded;
   const showInitialLoading = reading && !aisleOrderLoaded && !showInitialLoadError;
 
-  return (
+  const content = (
     <div
       data-testid="aisle-order-backdrop"
       onClick={(event) => {
@@ -196,9 +197,9 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
         aria-labelledby={headingId}
         aria-describedby={subtitleId}
         data-testid="aisle-order-sheet"
-        className="flex h-full w-full flex-col overscroll-contain bg-cream sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:rounded-3xl sm:border sm:border-chrome-line sm:shadow-2xl"
+        className="flex h-full w-full flex-col overflow-hidden overscroll-contain bg-cream sm:h-auto sm:max-h-[min(85dvh,100%)] sm:max-w-lg sm:rounded-3xl sm:border sm:border-chrome-line sm:shadow-2xl"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-chrome-line bg-white px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:rounded-t-3xl sm:pt-4">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-chrome-line bg-white px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:rounded-t-3xl sm:pt-4">
           <div className="min-w-0 flex-1">
             <h2
               ref={headingRef}
@@ -249,7 +250,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
 
         <div
           ref={scrollContainerRef}
-          className="flex-1 overflow-y-auto overscroll-contain px-4 py-4"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
         >
           {errorMode && (
             <div
@@ -342,7 +343,7 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-chrome-line bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:pb-4">
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-chrome-line bg-white px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:pb-4">
           <Button
             type="button"
             variant="secondary"
@@ -371,4 +372,6 @@ function AisleOrderSheetDialog({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }

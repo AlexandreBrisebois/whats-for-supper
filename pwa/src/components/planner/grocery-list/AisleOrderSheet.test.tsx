@@ -445,4 +445,25 @@ describe('AisleOrderSheet', () => {
     expect(status).toHaveTextContent('Saved');
     expect(header).toContainElement(status);
   });
+
+  it('portals to document.body and pins header/footer within the dynamic viewport', () => {
+    useFamilyStore.setState({ aisleOrderLoaded: true });
+    const { container } = render(
+      <div className="overflow-hidden glass">
+        <AisleOrderSheet isOpen onClose={onClose} />
+      </div>
+    );
+
+    const backdrop = screen.getByTestId('aisle-order-backdrop');
+    const sheet = screen.getByTestId('aisle-order-sheet');
+    const header = sheet.querySelector('header');
+    const footer = sheet.querySelector('footer');
+
+    expect(container.querySelector('[data-testid="aisle-order-backdrop"]')).toBeNull();
+    expect(backdrop.parentElement).toBe(document.body);
+    expect(sheet.className).toContain('overflow-hidden');
+    expect(sheet.className).toContain('sm:max-h-[min(85dvh,100%)]');
+    expect(header?.className).toContain('shrink-0');
+    expect(footer?.className).toContain('shrink-0');
+  });
 });
