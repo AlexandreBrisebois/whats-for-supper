@@ -162,7 +162,7 @@ X-Hearth-Secret: {{hearthSecret}}
   "regenerateHero": false,
   "includeSynthesized": true,
   "syncToDisk": true,
-  "batchSize": 15
+  "executionTier": "economy"
 }
 
 ### C6 check — live corpus rebuild counts and failed recipe IDs
