@@ -18,7 +18,9 @@ public class DiscoveryServiceTests
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var publisher = new Mock<IScheduleEventPublisher>();
         var service = new DiscoveryService(ctx, publisher.Object, clock, calendar,
-            TestHistoricalInterest.Create(ctx, clock, calendar));
+            TestHistoricalInterest.Create(ctx, clock, calendar),
+            TestAgentSuggestions.Create(ctx, clock, publisher.Object),
+            new CalendarPromotionGuard(ctx, clock, calendar));
         var monday = new DateOnly(2026, 10, 19);
         var member = new FamilyMember { Id = Guid.NewGuid(), Name = "Member" };
         var recipe = new Recipe { Id = Guid.NewGuid(), Name = "Candidate" };
@@ -115,7 +117,9 @@ public class DiscoveryServiceTests
         var clock = new RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         return new(ctx, new Mock<IScheduleEventPublisher>().Object, clock, calendar,
-            TestHistoricalInterest.Create(ctx, clock, calendar));
+            TestHistoricalInterest.Create(ctx, clock, calendar),
+            TestAgentSuggestions.Create(ctx, clock),
+            new CalendarPromotionGuard(ctx, clock, calendar));
     }
 
     [Fact]

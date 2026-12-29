@@ -9,6 +9,8 @@ namespace RecipeApi.Services.Recipes;
 public sealed class RecipeQueryService(
     IClock clock,
     HistoricalInterestService historicalInterest,
+    AgentSuggestionService agentSuggestions,
+    CalendarPromotionGuard calendarPromotionGuard,
     RecipeDbContext db,
     GoToService goToService,
     IRecipeStore recipeStore)
@@ -66,7 +68,10 @@ public sealed class RecipeQueryService(
             if ((page > 1 && historyGeneration is null) ||
                 (historyGeneration is not null && historyGeneration != history.Generation))
                 throw new RecipeSearchContinuationExpiredException();
-            query = query.OrderBy(r => r.LastCookedDate == null ? 0 : 1)
+            var suggestions = await agentSuggestions.CaptureSnapshotAsync();
+            var blocked = await calendarPromotionGuard.GetBlockedRecipeIdsAsync();
+            query = query.OrderBy(suggestions.BoostOrderKey<Recipe>(blocked))
+                         .ThenBy(r => r.LastCookedDate == null ? 0 : 1)
                          .ThenBy(r => r.LastCookedDate)
                          .ThenByDescending(history.OrderKey<Recipe>())
                          .ThenByDescending(r => r.CreatedAt)

@@ -46,6 +46,8 @@ public static class ScheduleServiceCollectionExtensions
         services.AddScoped<GroceryPresentationService>();
         services.AddSingleton<HistoricalInterestOptions>();
         services.AddScoped<HistoricalInterestService>();
+        services.AddScoped<CalendarPromotionGuard>();
+        services.AddScoped<AgentSuggestionService>();
         services.AddSingleton<RecipeRotationOptions>();
         return services;
     }

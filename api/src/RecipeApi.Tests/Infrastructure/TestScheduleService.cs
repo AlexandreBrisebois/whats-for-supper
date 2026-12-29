@@ -22,7 +22,7 @@ internal static class TestScheduleService
         SupperProjectionInvalidation projectionInvalidation,
         ScheduleReadService scheduleRead)
     {
-        var gapFill = new ScheduleGapFillService(dbContext, clock, calendar, historicalInterest);
+        var gapFill = new ScheduleGapFillService(dbContext, clock, calendar, historicalInterest, TestAgentSuggestions.Create(dbContext, clock, publisher));
         var weekRefresh = new ScheduleWeekRefreshService(
             dbContext,
             groceryRecomputeService,

@@ -17,6 +17,7 @@ public sealed class RecipeMutationService(
     ILogger<RecipeMutationService> logger,
     SupperProjectionInvalidation projectionInvalidation,
     ISupperProjectionPublisher projectionPublisher,
+    AgentSuggestionService agentSuggestions,
     IScheduleEventPublisher? publisher = null,
     StructuredRecipeContentStore? structuredEditor = null)
 {
@@ -246,7 +247,10 @@ public sealed class RecipeMutationService(
         }
 
         if (metadataTransaction is not null) await metadataTransaction.CommitAsync();
-        if (publisher is not null && (dto.IsDiscoverable.HasValue || dto.MealTypes is not null))
+        var clearedHides = 0;
+        if (dto.IsDiscoverable == true)
+            clearedHides = await agentSuggestions.ClearActiveHidesForRecipeAsync(id);
+        if (publisher is not null && (dto.IsDiscoverable.HasValue || dto.MealTypes is not null || clearedHides > 0))
             await publisher.PublishAllSuggestionsInvalidatedAsync();
     }
 

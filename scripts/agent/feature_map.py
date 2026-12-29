@@ -326,6 +326,13 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`IClock`, `HealthController`",
         ("api-only",),
     ),
+    "agent-mcp-server": (
+        "household-platform-and-recovery",
+        "Embedded Agent MCP Server (`/mcp`) & TTL Suggestion Overlays",
+        "—",
+        "`McpServiceCollectionExtensions`, `SuggestionMcpTools`, `RecipeMcpTools`, `MealPlanMcpTools`, `AgentSuggestionService`",
+        ("api-only",),
+    ),
     "installation-assistance": (
         "household-platform-and-recovery",
         "Self-Hosted Docker/Synology Install Bundle",

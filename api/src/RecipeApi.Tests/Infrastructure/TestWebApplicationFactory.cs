@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using RecipeApi.Infrastructure.DependencyInjection;
 using RecipeApi.Middleware;
 using RecipeApi.Services;
 
@@ -125,6 +126,7 @@ public sealed class TestWebApplicationFactory : IAsyncDisposable
             }
             _app.UseMiddleware<RecoveryBoundaryMiddleware>();
             _app.MapControllers();
+            _app.MapWfsMcpEndpoint(requireAuthorization: _enableAuth);
             _configureApplication?.Invoke(_app);
             _app.MapOpenApi();
 

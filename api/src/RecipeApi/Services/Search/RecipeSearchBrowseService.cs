@@ -9,6 +9,7 @@ namespace RecipeApi.Services;
 public sealed class RecipeSearchBrowseService(
     IClock clock,
     HistoricalInterestService historicalInterest,
+    AgentSuggestionService agentSuggestions,
     RecipeDbContext db,
     RecipeSearchContinuationStore continuationStore,
     DeploymentCalendar deploymentCalendar,
@@ -57,7 +58,8 @@ public sealed class RecipeSearchBrowseService(
 
         await using var rankingBoundary = await VotingBoundary.BeginAsync(db, ct);
         var history = await historicalInterest.CaptureAsync(ct);
-        var ranked = await RankedBrowseRows(recipesQuery, filters, weekOffset, history).Take(limit + 1).ToListAsync(ct);
+        var suggestions = await agentSuggestions.CaptureSnapshotAsync(ct);
+        var ranked = await (await RankedBrowseRowsAsync(recipesQuery, filters, weekOffset, history, suggestions, ct)).Take(limit + 1).ToListAsync(ct);
         var candidates = await HydrateAsync(recipesQuery, ranked.Select(row => row.Id).ToList(), ct);
         var promotionEligibleIds = ranked.Where(row => row.IsPromotionEligible).Select(row => row.Id).ToHashSet();
         var reportStatuses = await GetReportStatusesAsync(candidates.Select(candidate => candidate.Recipe.Id), ct);
@@ -95,7 +97,8 @@ public sealed class RecipeSearchBrowseService(
         {
             await using var rankingBoundary = await VotingBoundary.BeginAsync(db, ct);
             var history = await historicalInterest.CaptureAsync(ct);
-            var ranked = await RankedBrowseRows(recipesQuery, filters, weekOffset, history)
+            var suggestions = await agentSuggestions.CaptureSnapshotAsync(ct);
+            var ranked = await (await RankedBrowseRowsAsync(recipesQuery, filters, weekOffset, history, suggestions, ct))
                 .Select(row => new RecipeSearchContinuationStore.PagedRecipe(row.Id, row.IsPromotionEligible))
                 .ToListAsync(ct);
             return await FirstPageAsync(recipesQuery, ranked, filters, "explicit", limit, fingerprint, ct);
@@ -224,7 +227,8 @@ public sealed class RecipeSearchBrowseService(
         await using var rankingBoundary = await VotingBoundary.BeginAsync(db, ct);
         var history = await historicalInterest.CaptureAsync(ct);
         if (continuation.Position.HistoryGeneration != history.Generation) throw new RecipeSearchContinuationExpiredException();
-        var ranked = await RankedBrowseRows(recipesQuery, continuation.Response.AppliedFilters, continuation.Position.WeekOffset, history)
+        var suggestions = await agentSuggestions.CaptureSnapshotAsync(ct);
+        var ranked = await (await RankedBrowseRowsAsync(recipesQuery, continuation.Response.AppliedFilters, continuation.Position.WeekOffset, history, suggestions, ct))
             .Select(row => new RecipeSearchContinuationStore.PagedRecipe(row.Id, row.IsPromotionEligible))
             .ToListAsync(ct);
         var page = ranked.SkipWhile(item => item.Id != continuation.Position.Id).Skip(1).Take(limit + 1).ToList();
@@ -258,18 +262,26 @@ public sealed class RecipeSearchBrowseService(
         LastCookedDate = recipe.LastCookedDate
     });
 
-    private IQueryable<BrowseRow> RankedBrowseRows(
+    private async Task<IQueryable<BrowseRow>> RankedBrowseRowsAsync(
         IQueryable<Recipe> recipesQuery,
         RecipeSearchFiltersDto filters,
         int? selectedWeekOffset,
-        HistoricalInterestSnapshot history)
+        HistoricalInterestSnapshot history,
+        AgentSuggestionSnapshot suggestions,
+        CancellationToken ct)
     {
         var today = deploymentCalendar.Capture(clock.UtcNow).Today;
         var (monday, sunday) = GetWeekBounds(selectedWeekOffset ?? 0, today);
         var intervalStart = today.AddDays(-(filterOptions?.RediscoveryIntervalDays ?? RecipeSearchFilterOptions.DefaultRediscoveryIntervalDays));
-        var blocked = db.SupperDishes.Where(dish => dish.Occurrence != null &&
-            ((dish.Occurrence.Date >= today && (dish.Occurrence.Status == CalendarEventStatus.Planned || dish.Occurrence.Status == CalendarEventStatus.Locked || dish.Occurrence.Status == CalendarEventStatus.AwaitingConsensus)) ||
-             (dish.Occurrence.Date >= monday && dish.Occurrence.Date <= sunday && dish.Occurrence.Status == CalendarEventStatus.Cooked)));
+        var boostIds = suggestions.OrderedBoosts.Select(b => b.RecipeId).ToArray();
+        var blockedIds = (await db.SupperDishes.AsNoTracking()
+            .Where(dish => dish.Occurrence != null &&
+                ((dish.Occurrence.Date >= today && (dish.Occurrence.Status == CalendarEventStatus.Planned || dish.Occurrence.Status == CalendarEventStatus.Locked || dish.Occurrence.Status == CalendarEventStatus.AwaitingConsensus)) ||
+                 (dish.Occurrence.Date >= monday && dish.Occurrence.Date <= sunday && dish.Occurrence.Status == CalendarEventStatus.Cooked)))
+            .Select(dish => dish.RecipeId)
+            .Distinct()
+            .ToListAsync(ct)).ToHashSet();
+        var blocked = blockedIds.ToArray();
 
         var rows =
             from recipe in ApplyBrowseQuickEligibility(recipesQuery, filters)
@@ -280,14 +292,17 @@ public sealed class RecipeSearchBrowseService(
                 Id = recipe.Id,
                 CreatedAt = recipe.CreatedAt,
                 LastCookedDate = recipe.LastCookedDate,
-                IsPromotionEligible = !blocked.Any(dish => dish.RecipeId == recipe.Id)
-                    && fact != null && fact.Affinity > 0 && fact.LastCookedOn != null && fact.LastCookedOn <= intervalStart,
+                IsBoostEligible = boostIds.Contains(recipe.Id) && !blocked.Contains(recipe.Id),
+                IsPromotionEligible = !blocked.Contains(recipe.Id)
+                    && (boostIds.Contains(recipe.Id) || (fact != null && fact.Affinity > 0 && fact.LastCookedOn != null && fact.LastCookedOn <= intervalStart)),
                 Affinity = fact == null ? 0 : fact.Affinity,
                 AffinityLastCookedOn = fact == null ? null : fact.LastCookedOn
             };
 
         return rows
-            .OrderByDescending(row => row.IsPromotionEligible)
+            .OrderByDescending(row => row.IsBoostEligible)
+            .ThenBy(suggestions.BoostOrderKey<BrowseRow>(blockedIds))
+            .ThenByDescending(row => row.IsPromotionEligible)
             .ThenByDescending(row => row.IsPromotionEligible ? row.Affinity : 0)
             .ThenBy(row => row.IsPromotionEligible ? row.AffinityLastCookedOn : null)
             .ThenBy(row => row.LastCookedDate != null ? 1 : 0)
@@ -302,6 +317,7 @@ public sealed class RecipeSearchBrowseService(
         public Guid Id { get; init; }
         public DateTimeOffset CreatedAt { get; init; }
         public DateTimeOffset? LastCookedDate { get; init; }
+        public bool IsBoostEligible { get; init; }
         public bool IsPromotionEligible { get; init; }
         public int Affinity { get; init; }
         public DateOnly? AffinityLastCookedOn { get; init; }

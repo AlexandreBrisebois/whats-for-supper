@@ -54,9 +54,10 @@ internal static class RecoveryDemoBaselineCoordinator
         ["household_food_overrides"] = "restore",
         ["hosting_occasions"] = "clear",
         ["hosting_guest_tokens"] = "clear",
-        ["hosting_mutation_outcomes"] = "clear"
+        ["hosting_mutation_outcomes"] = "clear",
+        ["agent_suggestions"] = "clear"
     };
-    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "duplicate_review_dismissals", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes"];
+    private static readonly HashSet<string> DemoClearTables = ["recipe_repair_intents", "recipe_import_reports", "duplicate_review_dismissals", "weekly_plans", "calendar_events", "supper_dishes", "weekly_household_interest", "grocery_extra_occurrences", "supper_servings", "grocery_mutation_outcomes", "schedule_revision_state", "hosting_occasions", "hosting_guest_tokens", "hosting_mutation_outcomes", "agent_suggestions"];
 
     internal static string ResolveDemoBaselineRoot(DataRootResolver data, RecipesRootResolver recipes)
     {

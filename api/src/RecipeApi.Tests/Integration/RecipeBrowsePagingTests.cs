@@ -48,7 +48,8 @@ public sealed class RecipeBrowsePagingTests
             var calendar = new DeploymentCalendar(configuration);
             var service = new RecipeSearchBrowseService(
                 clock,
-                new HistoricalInterestService(db, clock, calendar, new HistoricalInterestOptions(configuration)),
+                TestHistoricalInterest.Create(db, clock, calendar),
+                TestAgentSuggestions.Create(db, clock),
                 db,
                 new RecipeSearchContinuationStore(clock),
                 calendar,

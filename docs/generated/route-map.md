@@ -125,7 +125,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 | `api/src/RecipeApi/Services/Processors`        | 18    | `CategorizeIngredientsProcessor`, `CategorizeRecipeProcessor`, `CloseExpiredVotingProcessor`, `CompleteRecipeImportReportProcessor`, `CorpusRebuildCoordinatorProcessor` (+13 more)    |
 | `api/src/RecipeApi/Services/Recipes`           | 35    | `DuplicateRecipeDetector`, `ImageService`, `ManualRecipeCreationService`, `MealTypeMapping`, `QuantityMath` (+30 more)                                                                 |
 | `api/src/RecipeApi/Services/Recovery`          | 12    | `IRecoveryCheckpoint`, `RecoveryBoundary`, `RecoveryCaptureCoordinator`, `RecoveryDemoBaselineCoordinator`, `RecoveryReconciler` (+7 more)                                             |
-| `api/src/RecipeApi/Services/Schedule`          | 23    | `HistoricalInterestService`, `IngredientProjectionService`, `NonCookingPlanConflictException`, `ScheduleAssignmentService`, `ScheduleGapFillService` (+18 more)                        |
+| `api/src/RecipeApi/Services/Schedule`          | 25    | `AgentSuggestionService`, `CalendarPromotionGuard`, `HistoricalInterestService`, `IngredientProjectionService`, `NonCookingPlanConflictException` (+20 more)                           |
 | `api/src/RecipeApi/Services/Search`            | 21    | `EmbeddingBatchResultHandler`, `ISearchTelemetry`, `IngredientOverlapScorer`, `LoggingSearchTelemetry`, `RecipeFocusClassifier` (+16 more)                                             |
 | `api/src/RecipeApi/Services/StructuredContent` | 8     | `StructuredRecipeContentStore`, `StructuredRecipeEditPlanner`, `StructuredRecipeFormatting`, `StructuredRecipeOperationHistory`, `StructuredRecipeRepairPlanner` (+3 more)             |
 | `api/src/RecipeApi/Services/Workflow`          | 18    | `DreamingWorkflowSeeder`, `IWorkflowOrchestrator`, `RetryScheduler`, `WorkflowCompletionReconciler`, `WorkflowExecutionLease` (+13 more)                                               |
@@ -156,6 +156,7 @@ Compact cross-reference index across PWA routes, stores, API wrappers, C# contro
 
 | Object                                  | Kind  | Foreign Keys / Role                                                |
 | --------------------------------------- | ----- | ------------------------------------------------------------------ |
+| `agent_suggestions`                     | table | `recipes`                                                          |
 | `ai_batch_job_items`                    | table | `ai_batch_jobs`, `recipes`, `workflow_instances`, `workflow_tasks` |
 | `ai_batch_jobs`                         | table | root                                                               |
 | `calendar_events`                       | table | root                                                               |

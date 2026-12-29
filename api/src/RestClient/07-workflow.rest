@@ -61,6 +61,10 @@ POST {{baseUrl}}/api/workflows/resume-paused
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
+###
+GET {{baseUrl}}/api/workflows/tasks/84a1572f-eee6-46ee-952e-76392fd74945/diagnostics
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
 
 # ═══════════════════════════════════════════════════════════════════════════
 # B. ONE RECIPE (uses @recipeId)
@@ -158,7 +162,7 @@ X-Hearth-Secret: {{hearthSecret}}
   "regenerateHero": false,
   "includeSynthesized": true,
   "syncToDisk": true,
-  "batchSize": 15
+  "executionTier": "economy"
 }
 
 ### C6 check — live corpus rebuild counts and failed recipe IDs

@@ -84,7 +84,8 @@ try
         .AddScheduleAndGroceryServices()
         .AddSearchServices(builder.Configuration)
         .AddWorkflowServices(builder.Configuration)
-        .AddAiServices(builder.Configuration);
+        .AddAiServices(builder.Configuration)
+        .AddWfsMcpServices();
 
     builder.Services.AddDbContext<RecipeDbContext>((serviceProvider, options) =>
     {
@@ -190,6 +191,7 @@ try
     app.UseAuthorization();
     app.UseMiddleware<RecoveryBoundaryMiddleware>();
     app.MapControllers();
+    app.MapWfsMcpEndpoint(requireAuthorization: true);
 
     await using (var scope = app.Services.CreateAsyncScope())
     {

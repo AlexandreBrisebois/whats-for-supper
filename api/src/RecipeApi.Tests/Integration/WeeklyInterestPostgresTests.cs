@@ -74,7 +74,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
         RecipeApi.Tests.Infrastructure.TestScheduleService.Create(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), null!, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), new SupperProjectionInvalidation(context, clock, calendar), new ScheduleReadService(context, clock, calendar, null, null, null));
     private ScheduleVotingService VotingSchedule(RecipeDbContext context, IScheduleEventPublisher? publisher = null) =>
         new(context, publisher ?? Mock.Of<IScheduleEventPublisher>(), clock, calendar, new ScheduleReadService(context, clock, calendar, null, null, null));
-    private DiscoveryService Voting(RecipeDbContext context) => new(context, Mock.Of<IScheduleEventPublisher>(), clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar));
+    private DiscoveryService Voting(RecipeDbContext context) => new(context, Mock.Of<IScheduleEventPublisher>(), clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(context, clock, calendar), RecipeApi.Tests.Infrastructure.TestAgentSuggestions.Create(context, clock), new CalendarPromotionGuard(context, clock, calendar));
 
     [PostgresFact]
     public async Task LegacyMultipleOpenWeeks_ExplicitOpenAdoptsOneWithoutDiscardingVotesOrInventingHistory()
@@ -139,7 +139,7 @@ public class WeeklyInterestPostgresTests : IAsyncLifetime, IDisposable
             new WeeklyHouseholdInterest { RecipeId = selected.Id, WeekStartDate = new(2026, 10, 5), PositiveCount = 5, Selected = true });
         await db.SaveChangesAsync();
         Assert.Equal(old.Id, (await Voting(db).GetRecipesForDiscoveryAsync(member, "Supper"))[0].Id);
-        var history = new HistoricalInterestService(db, clock, calendar, new(new ConfigurationBuilder().Build()));
+        var history = RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(db, clock, calendar);
         var search = RecipeApi.Tests.Infrastructure.TestRecipeSearchService.Create(clock, history, db, calendar);
         var browse = await search.SearchAsync(new RecipeSearchRequestDto { Query = "", Limit = 1 });
         Assert.Equal(old.Id, Assert.Single(browse.Results).Id);
