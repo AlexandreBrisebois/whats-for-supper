@@ -3,6 +3,7 @@ parameters:
     - recipeId
     - rebuildMode
     - regenerateHero?
+    - executionTier?
 tasks:
     - name: convert_pdf
       processor: ConvertPdf

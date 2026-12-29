@@ -90,7 +90,8 @@ X-Hearth-Secret: {{hearthSecret}}
   "parameters": {
     "recipeId": "{{recipeId}}",
     "rebuildMode": "force-rebuild",
-    "regenerateHero": "false"
+    "regenerateHero": "false",
+    "executionTier": "economy"
   }
 }
 

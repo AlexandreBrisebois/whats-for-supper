@@ -24,9 +24,15 @@ public class WorkflowController(
     {
         try
         {
-            if (demoMode.Enabled && await ReferencesDemoManagementAsync(workflowId, request.Parameters, []))
+            var parameters = new Dictionary<string, string>(request.Parameters, StringComparer.Ordinal);
+            if (string.Equals(workflowId, "recipe-rebuild", StringComparison.Ordinal)
+                && (!parameters.TryGetValue(CapturePace.ExecutionTierParameter, out var tier) || string.IsNullOrWhiteSpace(tier)))
+            {
+                parameters[CapturePace.ExecutionTierParameter] = CapturePace.Economy;
+            }
+            if (demoMode.Enabled && await ReferencesDemoManagementAsync(workflowId, parameters, []))
                 return StatusCode(StatusCodes.Status403Forbidden, new DemoManagementUnavailableError());
-            var instance = await orchestrator.TriggerAsync(workflowId, request.Parameters);
+            var instance = await orchestrator.TriggerAsync(workflowId, parameters);
             return Accepted(new WorkflowTriggerResponseDto { InstanceId = instance.Id });
         }
         catch (KeyNotFoundException ex)
