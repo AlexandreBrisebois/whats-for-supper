@@ -17,7 +17,7 @@
 # Every workflow is defined in api/src/RecipeApi/Workflows/<workflow-id>.yaml.
 # The trigger checks that required parameters are present and ignores extra ones.
 
-@recipeId = 5a7f6de2-3473-4229-9575-6948f01c3126
+@recipeId = 4fb4626e-18d7-493d-930a-177ede01fb3d
 @instanceId = 52ad4126-d444-4851-a51c-5791c11d055e
 @taskId = 00000000-0000-0000-0000-000000000000
 
