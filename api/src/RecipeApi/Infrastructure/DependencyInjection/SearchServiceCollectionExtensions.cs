@@ -13,6 +13,7 @@ public static class SearchServiceCollectionExtensions
         services.AddScoped<RecipeSearchBrowseService>(sp => new RecipeSearchBrowseService(
             sp.GetRequiredService<IClock>(),
             sp.GetRequiredService<HistoricalInterestService>(),
+            sp.GetRequiredService<AgentSuggestionService>(),
             sp.GetRequiredService<RecipeDbContext>(),
             sp.GetRequiredService<RecipeSearchContinuationStore>(),
             sp.GetRequiredService<DeploymentCalendar>(),

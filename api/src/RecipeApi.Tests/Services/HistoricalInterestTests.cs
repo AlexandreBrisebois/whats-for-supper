@@ -25,7 +25,7 @@ public class HistoricalInterestTests
         }));
         db.WeeklyPlans.Add(new WeeklyPlan { WeekStartDate = new(2026, 9, 28), Status = WeeklyPlanStatus.VotingOpen });
         await db.SaveChangesAsync();
-        var service = new HistoricalInterestService(db, new Clock(), new(new ConfigurationBuilder().Build()), new(new ConfigurationBuilder().Build()));
+        var service = new HistoricalInterestService(db, new Clock(), new(new ConfigurationBuilder().Build()), new(new ConfigurationBuilder().Build()), TestAgentSuggestions.Create(db, new Clock()), new CalendarPromotionGuard(db, new Clock(), new(new ConfigurationBuilder().Build())));
         var snapshot = await service.CaptureAsync();
         Assert.Equal(0.5, snapshot.Signal(id));
         db.WeeklyPlans.Single().Status = WeeklyPlanStatus.Locked;
@@ -34,7 +34,9 @@ public class HistoricalInterestTests
         Assert.Equal(0.75, closed.Signal(id));
         Assert.NotEqual(snapshot.Generation, closed.Generation);
         var disabled = new HistoricalInterestService(db, new Clock(), new(new ConfigurationBuilder().Build()),
-            new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["HISTORICAL_INTEREST_ENABLED"] = "false" }).Build()));
+            new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["HISTORICAL_INTEREST_ENABLED"] = "false" }).Build()),
+            TestAgentSuggestions.Create(db, new Clock()),
+            new CalendarPromotionGuard(db, new Clock(), new(new ConfigurationBuilder().Build())));
         Assert.Empty((await disabled.CaptureAsync()).Counts);
     }
 

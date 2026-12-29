@@ -61,7 +61,7 @@ public partial class ScheduleIntegrationTests : IAsyncLifetime
             _scope.ServiceProvider.GetRequiredService<FoodVocabularyStore>(),
             _scope.ServiceProvider.GetRequiredService<RecoveryBoundary>(),
             _scope.ServiceProvider.GetRequiredService<GroceryPresentationService>());
-        _discoveryService = new DiscoveryService(_db, _publisherMock.Object, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar));
+        _discoveryService = new DiscoveryService(_db, _publisherMock.Object, clock, calendar, RecipeApi.Tests.Infrastructure.TestHistoricalInterest.Create(_db, clock, calendar), RecipeApi.Tests.Infrastructure.TestAgentSuggestions.Create(_db, clock, _publisherMock.Object), new CalendarPromotionGuard(_db, clock, calendar));
         _client = _factory.CreateClient();
     }
 

@@ -95,7 +95,8 @@ internal static class TestHostServiceRegistration
             .AddRecipeServices(builder.Configuration)
             .AddScheduleAndGroceryServices()
             .AddSearchServices(
-                builder.Configuration);
+                builder.Configuration)
+            .AddWfsMcpServices();
 
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.TryAddSingleton<AiExceptionHandler>();

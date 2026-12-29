@@ -18,6 +18,7 @@
 # The trigger checks that required parameters are present and ignores extra ones.
 
 @recipeId = 5a7f6de2-3473-4229-9575-6948f01c3126
+
 @instanceId = 52ad4126-d444-4851-a51c-5791c11d055e
 @taskId = 00000000-0000-0000-0000-000000000000
 
@@ -61,6 +62,10 @@ POST {{baseUrl}}/api/workflows/resume-paused
 Accept: application/json
 X-Hearth-Secret: {{hearthSecret}}
 
+###
+GET {{baseUrl}}/api/workflows/tasks/84a1572f-eee6-46ee-952e-76392fd74945/diagnostics
+Accept: application/json
+X-Hearth-Secret: {{hearthSecret}}
 
 # ═══════════════════════════════════════════════════════════════════════════
 # B. ONE RECIPE (uses @recipeId)

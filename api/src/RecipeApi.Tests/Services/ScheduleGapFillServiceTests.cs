@@ -21,7 +21,8 @@ public class ScheduleGapFillServiceTests
         var clock = new RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock();
         var calendar = new DeploymentCalendar(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var service = new ScheduleGapFillService(ctx, clock, calendar,
-            TestHistoricalInterest.Create(ctx, clock, calendar));
+            TestHistoricalInterest.Create(ctx, clock, calendar),
+            TestAgentSuggestions.Create(ctx, clock));
 
         var liked = new Recipe
         {

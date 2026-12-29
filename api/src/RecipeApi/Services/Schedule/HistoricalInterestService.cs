@@ -43,7 +43,13 @@ public sealed record HistoricalInterestSnapshot(string Generation, int Weeks, IR
     }
 }
 
-public sealed class HistoricalInterestService(RecipeDbContext db, IClock clock, DeploymentCalendar calendar, HistoricalInterestOptions options)
+public sealed class HistoricalInterestService(
+    RecipeDbContext db,
+    IClock clock,
+    DeploymentCalendar calendar,
+    HistoricalInterestOptions options,
+    AgentSuggestionService agentSuggestions,
+    CalendarPromotionGuard calendarPromotionGuard)
 {
     public async Task<HistoricalInterestSnapshot> CaptureAsync(CancellationToken ct = default)
     {
@@ -58,8 +64,11 @@ public sealed class HistoricalInterestService(RecipeDbContext db, IClock clock, 
                 .Where(h => h.WeekStartDate >= cutoff && h.WeekStartDate < monday && !active.Contains(h.WeekStartDate) && !h.Selected && h.PositiveCount > 0)
                 .GroupBy(h => h.RecipeId).Select(g => new { Id = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Count, ct)
             : new Dictionary<Guid, int>();
+        var suggestions = await agentSuggestions.CaptureSnapshotAsync(ct);
+        var blocked = await calendarPromotionGuard.GetBlockedRecipeIdsAsync(null, ct);
+        var blockedBoosts = suggestions.OrderedBoosts.Select(b => b.RecipeId).Where(blocked.Contains).OrderBy(x => x).ToArray();
         if (transaction is not null) await transaction.CommitAsync(ct);
-        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"v1/{generation}/{monday:yyyy-MM-dd}/{options.Weeks}/{options.Enabled}/{string.Join(',', active)}")));
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"v2/{generation}/{monday:yyyy-MM-dd}/{options.Weeks}/{options.Enabled}/{string.Join(',', active)}/{suggestions.Fingerprint}/{string.Join(',', blockedBoosts)}")));
         return new(fingerprint, options.Weeks, counts);
     }
 }

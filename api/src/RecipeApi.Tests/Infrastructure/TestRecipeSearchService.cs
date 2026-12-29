@@ -25,6 +25,7 @@ internal static class TestRecipeSearchService
         var browse = new RecipeSearchBrowseService(
             clock,
             historicalInterest,
+            TestAgentSuggestions.Create(db, clock),
             db,
             store,
             deploymentCalendar,
