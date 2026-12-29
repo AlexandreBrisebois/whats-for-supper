@@ -6,6 +6,7 @@ using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 using RecipeApi.Utils;
 using RecipeApi.Workflow;
 
@@ -20,7 +21,8 @@ public sealed class ExtractRecipeProcessor(
     IRecipeStore? recipeStore,
     RecipeRepository? recipeRepository,
     FoodVocabularyStore? vocabulary,
-    IClock? clock) : IWorkflowProcessor
+    IClock? clock,
+    [FromKeyedServices(AiChatClients.Lite)] IChatClient? liteChatClient = null) : IWorkflowProcessor
 {
     public string ProcessorName => "ExtractRecipe";
 
@@ -244,7 +246,7 @@ RULES:
             info.TotalTime = twoPass.Document.TotalTime.Trim();
         }
         await RecipeAgentSupport.GenerateCandidateDescriptionAsync(
-            chatClient, promptRepository, configuration, logger, recipeId, normalizedJson, info, imageBytesList, rethrowOnError: false, ct);
+            liteChatClient ?? chatClient, promptRepository, configuration, logger, recipeId, normalizedJson, info, imageBytesList, rethrowOnError: false, ct);
 
         var (content, evidence) = StructuredRecipeContentStore.FromSchemaOrg(
             recipeId, normalizedJson, info.SourceUrl, authority, operation, origin: "source");

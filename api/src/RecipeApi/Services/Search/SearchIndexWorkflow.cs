@@ -186,7 +186,7 @@ public class SearchIndexWorkflow(
         batches.EnqueueAsync(
             new(
                 AiBatchJobKind.FocusClassification,
-                _geminiOptions.ModelId,
+                _geminiOptions.LiteModelId,
                 AiBatchCoalescingProfile.Bulk,
                 recipe.Id,
                 FocusClassificationBatchResultHandler.BuildPrompt(recipe)),

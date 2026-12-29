@@ -8,7 +8,8 @@ namespace RecipeApi.Services.Ai;
 public sealed class GeminiOptions
 {
     public const string DefaultEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";
-    public const string DefaultModelId = "gemini-3.8-flash";
+    public const string DefaultModelId = "gemini-helium";
+    public const string DefaultLiteModelId = "gemini-3.5-flash-lite";
     public const string DefaultImageModelId = "gemini-nano-banana-3";
     public const string DefaultEmbeddingModelId = "gemini-embedding-2";
     public const int DefaultEmbeddingDimensions = 1536;
@@ -17,6 +18,7 @@ public sealed class GeminiOptions
     public string ApiKey { get; set; } = string.Empty;
     public string Endpoint { get; set; } = DefaultEndpoint;
     public string ModelId { get; set; } = DefaultModelId;
+    public string LiteModelId { get; set; } = DefaultLiteModelId;
     public string ImageModelId { get; set; } = DefaultImageModelId;
     public string EmbeddingModelId { get; set; } = DefaultEmbeddingModelId;
     public int EmbeddingDimensions { get; set; } = DefaultEmbeddingDimensions;
@@ -32,6 +34,7 @@ public sealed class GeminiOptions
         ApiKey = source.ApiKey;
         Endpoint = source.Endpoint;
         ModelId = source.ModelId;
+        LiteModelId = source.LiteModelId;
         ImageModelId = source.ImageModelId;
         EmbeddingModelId = source.EmbeddingModelId;
         EmbeddingDimensions = source.EmbeddingDimensions;
@@ -54,6 +57,9 @@ public sealed class GeminiOptions
 
         var modelId = ResolveRawValue("GEMINI_MODEL_ID", configuration, getEnvironmentVariable)
             ?? DefaultModelId;
+
+        var liteModelId = ResolveRawValue("GEMINI_MODEL_ID_LITE", configuration, getEnvironmentVariable)
+            ?? DefaultLiteModelId;
 
         var imageModelId = ResolveRawValue("GEMINI_MODEL_ID_HERO", configuration, getEnvironmentVariable)
             ?? ResolveRawValue("GEMINI_IMAGE_MODEL_ID", configuration, getEnvironmentVariable)
@@ -85,6 +91,7 @@ public sealed class GeminiOptions
             ApiKey = apiKey,
             Endpoint = endpoint,
             ModelId = modelId,
+            LiteModelId = liteModelId,
             ImageModelId = imageModelId,
             EmbeddingModelId = embeddingModelId,
             EmbeddingDimensions = embeddingDimensions,
@@ -195,6 +202,11 @@ public sealed class GeminiOptionsValidator : IValidateOptions<GeminiOptions>
         if (string.IsNullOrWhiteSpace(options.ModelId))
         {
             failures.Add("GEMINI_MODEL_ID must resolve to a non-empty model identifier.");
+        }
+
+        if (string.IsNullOrWhiteSpace(options.LiteModelId))
+        {
+            failures.Add("GEMINI_MODEL_ID_LITE must resolve to a non-empty model identifier.");
         }
 
         if (string.IsNullOrWhiteSpace(options.ImageModelId))

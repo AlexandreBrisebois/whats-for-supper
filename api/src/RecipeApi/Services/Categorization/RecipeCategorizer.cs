@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 using RecipeApi.Services.Recipes;
 
 namespace RecipeApi.Services.Categorization;
@@ -23,7 +24,7 @@ public sealed class RecipeCategorizer
     private readonly ILogger _logger;
 
     public RecipeCategorizer(
-        IChatClient chatClient,
+        [FromKeyedServices(AiChatClients.Lite)] IChatClient chatClient,
         VegetarianClassificationPolicy vegetarianPolicy,
         DemoModeOptions demoMode,
         IClock clock,

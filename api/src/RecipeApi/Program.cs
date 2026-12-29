@@ -164,8 +164,8 @@ try
         app.Logger.LogWarning("GEMINI_API_KEY is not set. AI features will start unconfigured.");
     }
 
-    app.Logger.LogInformation("AI configured: Endpoint={Endpoint}, Model={Model}, HeroModel={HeroModel}, EmbeddingModel={EmbeddingModel} ({Dimensions}d)",
-        geminiOptions.Endpoint, geminiOptions.ModelId, geminiOptions.ImageModelId, geminiOptions.EmbeddingModelId, geminiOptions.EmbeddingDimensions);
+    app.Logger.LogInformation("AI configured: Endpoint={Endpoint}, Model={Model}, LiteModel={LiteModel}, HeroModel={HeroModel}, EmbeddingModel={EmbeddingModel} ({Dimensions}d)",
+        geminiOptions.Endpoint, geminiOptions.ModelId, geminiOptions.LiteModelId, geminiOptions.ImageModelId, geminiOptions.EmbeddingModelId, geminiOptions.EmbeddingDimensions);
     app.Logger.LogInformation("DataRoot: {DataRoot}", app.Services.GetRequiredService<DataRootResolver>().Root.ToString());
     app.Logger.LogInformation("RecipesRoot: {RecipesRoot}", app.Services.GetRequiredService<RecipesRootResolver>().Root.ToString());
     app.Logger.LogInformation("WorkflowRoot: {WorkflowRoot}", app.Services.GetRequiredService<WorkflowRootResolver>().Root.ToString());

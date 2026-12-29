@@ -12,6 +12,7 @@ using RecipeApi.Infrastructure;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Agents;
+using RecipeApi.Services.Ai;
 using RecipeApi.Services.Processors;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
@@ -292,13 +293,17 @@ public sealed partial class RecipeSynthesisStructuredTests
     [Fact]
     public async Task SynthesizeRecipe_TolerantPayloadWithFractionsNumericYieldAndFlatSteps_ParsesFullRecipe()
     {
+        var recordedOptions = new List<ChatOptions?>();
+        var chat = new Mock<IChatClient>();
+
         await using var factory = await TestWebApplicationFactory.CreateWithAuthAsync(
             new Integration.DeploymentCalendarIntegrationTests.CalendarClock { UtcNow = DateTimeOffset.Parse("2026-10-12T16:00:00Z") }, new()
             {
                 ["Calendar:TimeZone"] = "America/Toronto",
                 ["Tests:LocalRecipeStore"] = "true",
                 ["Tests:RealWorkflowOrchestrator"] = "true"
-            });
+            },
+            configureServices: s => s.AddKeyedSingleton<IChatClient>(AiChatClients.Lite, (_, _) => chat.Object));
         using var scope = factory.Services.CreateScope();
         var services = scope.ServiceProvider;
         var storage = services.GetRequiredService<IStorageProvider>();
@@ -369,8 +374,6 @@ public sealed partial class RecipeSynthesisStructuredTests
             }
             """;
 
-        var recordedOptions = new List<ChatOptions?>();
-        var chat = new Mock<IChatClient>();
         chat.Setup(x => x.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IEnumerable<ChatMessage> messages, ChatOptions options, CancellationToken _) =>
             {

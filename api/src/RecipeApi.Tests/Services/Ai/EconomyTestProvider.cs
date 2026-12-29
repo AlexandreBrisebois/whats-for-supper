@@ -87,7 +87,7 @@ internal sealed class EconomyTestProvider
             return new(status)
             {
                 Content = new StringContent(status == HttpStatusCode.OK
-                    ? """{"id":"1","object":"chat.completion","created":1,"model":"gemini-3.8-flash","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"flex"}}]}"""
+                    ? """{"id":"1","object":"chat.completion","created":1,"model":"gemini-helium","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"flex"}}]}"""
                     : JsonSerializer.Serialize(new { error = new { message = BusyMessage, code = (int)status } }), Encoding.UTF8, "application/json")
             };
         }

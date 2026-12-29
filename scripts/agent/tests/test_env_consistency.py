@@ -17,7 +17,8 @@ from taskfile_loader import load_taskfile_data
 
 EXPECTED_EMBEDDING_MODEL = "gemini-embedding-2"
 EXPECTED_EMBEDDING_DIMENSIONS = 1536
-EXPECTED_GEMINI_MODEL = "gemini-3.8-flash"
+EXPECTED_GEMINI_MODEL = "gemini-helium"
+EXPECTED_LITE_MODEL = "gemini-3.5-flash-lite"
 EXPECTED_HERO_MODEL = "gemini-nano-banana-3"
 EXPECTED_GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/"
 EXPECTED_TIMEZONE = "America/Toronto"
@@ -126,6 +127,7 @@ class EnvironmentConsistencyTests(unittest.TestCase):
         ):
             with self.subTest(source=source_name):
                 self.assertEqual(mapping.get("GEMINI_MODEL_ID"), EXPECTED_GEMINI_MODEL)
+                self.assertEqual(mapping.get("GEMINI_MODEL_ID_LITE"), EXPECTED_LITE_MODEL)
                 self.assertEqual(mapping.get("GEMINI_MODEL_ID_HERO"), EXPECTED_HERO_MODEL)
 
         self.assertEqual(self.appsettings.get("GEMINI_ENDPOINT"), EXPECTED_GEMINI_ENDPOINT)
@@ -158,6 +160,7 @@ class EnvironmentConsistencyTests(unittest.TestCase):
             "ELEVATED_ACTIONS_PIN",
             "GEMINI_API_KEY",
             "GEMINI_MODEL_ID",
+            "GEMINI_MODEL_ID_LITE",
             "GEMINI_MODEL_ID_HERO",
             "EMBEDDING_MODEL_ID",
             "DEMO_MODE",
