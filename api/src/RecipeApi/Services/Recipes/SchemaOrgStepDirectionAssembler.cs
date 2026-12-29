@@ -85,6 +85,7 @@ public static class SchemaOrgStepDirectionAssembler
                     .ToList();
 
                 var dirSupplies = new List<SchemaOrgDirectionSupply>();
+                var acceptedSpans = new List<(int Start, int End, string? CollectiveGroup)>();
                 var candidates = p2Step?.Bindings ?? [];
                 var bCounter = 0;
                 foreach (var candidate in candidates)
@@ -108,6 +109,13 @@ public static class SchemaOrgStepDirectionAssembler
                         continue;
                     }
 
+                    if (ConflictsWithAcceptedSpan(acceptedSpans, start, end, candidate.CollectiveGroup))
+                    {
+                        rejectedReasons.Add("overlapping_span");
+                        continue;
+                    }
+
+                    acceptedSpans.Add((start, end, candidate.CollectiveGroup));
                     bCounter++;
                     acceptedCount++;
                     var bindId = RecipeDeterministicIdentity.BindingIdentifier(sIdx + 1, stIdx + 1, bCounter);
@@ -204,6 +212,7 @@ public static class SchemaOrgStepDirectionAssembler
         string inLanguage = "en")
     {
         var result = new List<JsonElement>();
+        var acceptedSpans = new List<(int Start, int End, string? CollectiveGroup)>();
 
         foreach (var direction in step.ItemListElement)
         {
@@ -223,6 +232,11 @@ public static class SchemaOrgStepDirectionAssembler
                 if (!TryResolveQuoteSpan(step.Text, quote, occurrence, out var start, out var end))
                     continue;
 
+                var collectiveGroup = ReadAdditionalString(props, "collectiveGroup");
+                if (ConflictsWithAcceptedSpan(acceptedSpans, start, end, collectiveGroup))
+                    continue;
+
+                acceptedSpans.Add((start, end, collectiveGroup));
                 var bindingGuid = RecipeDeterministicIdentity.DeriveId(recipeId, supply.Identifier);
                 var payload = new Dictionary<string, object?>();
                 CopyIntProp(props, payload, "numerator");
@@ -259,6 +273,16 @@ public static class SchemaOrgStepDirectionAssembler
         }
         return result;
     }
+
+    private static bool ConflictsWithAcceptedSpan(
+        List<(int Start, int End, string? CollectiveGroup)> acceptedSpans,
+        int start,
+        int end,
+        string? collectiveGroup) =>
+        acceptedSpans.Any(x => start < x.End && end > x.Start
+            && !(x.Start == start && x.End == end
+                && !string.IsNullOrWhiteSpace(collectiveGroup)
+                && string.Equals(x.CollectiveGroup, collectiveGroup, StringComparison.Ordinal)));
 
     internal static bool TryResolveQuoteSpan(string stepText, string quote, int occurrence, out int start, out int end)
     {

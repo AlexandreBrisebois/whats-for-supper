@@ -248,4 +248,129 @@ public sealed class SchemaOrgRecipeV3MapperTests
     {
         Assert.Throws<InvalidDataException>(() => SchemaOrgRecipeDocumentReader.ParseStrict(invalidJson));
     }
+
+    [Fact]
+    public void AssembleDocument_RejectsOverlappingSpansAndPassesV3Validation()
+    {
+        var recipeId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+        var pass1 = new SchemaOrgRecipe
+        {
+            Context = "https://schema.org/",
+            Type = "Recipe",
+            InLanguage = "en",
+            Name = "Sauteed Greens",
+            RecipeIngredient = ["2 tbsp olive oil"],
+            Supply =
+            [
+                new HowToSupply
+                {
+                    Identifier = "supply-01-olive-oil",
+                    Name = "Olive oil",
+                    RequiredQuantity = new QuantitativeValue
+                    {
+                        Value = 2,
+                        UnitText = "tbsp",
+                        AdditionalProperty =
+                        [
+                            new SchemaOrgPropertyValue("PropertyValue", "numerator", JsonSerializer.SerializeToElement(2)),
+                            new SchemaOrgPropertyValue("PropertyValue", "denominator", JsonSerializer.SerializeToElement(1)),
+                            new SchemaOrgPropertyValue("PropertyValue", "scalingMode", JsonSerializer.SerializeToElement("proportional"))
+                        ]
+                    }
+                }
+            ],
+            RecipeInstructions =
+            [
+                new HowToSection
+                {
+                    Identifier = "section-01",
+                    Name = "Cook",
+                    ItemListElement =
+                    [
+                        new HowToStep
+                        {
+                            Identifier = "step-01-01",
+                            Text = "Heat 2 tbsp olive oil in a skillet."
+                        }
+                    ]
+                }
+            ]
+        };
+
+        var pass2 = new Pass2StepBindingResponse(
+        [
+            new Pass2StepBindings(
+                "step-01-01",
+                null,
+                null,
+                [
+                    new Pass2BindingCandidate("supply-01-olive-oil", "inline_quantity", "2 tbsp olive oil", 1, 2, 1, "tbsp", null, null, null, null, null, null, null, null, null, null),
+                    new Pass2BindingCandidate("supply-01-olive-oil", "mention", "olive oil", 1, null, null, null, null, null, null, null, null, null, null, null, null, null),
+                    new Pass2BindingCandidate("supply-01-olive-oil", "mention", "2 tbsp olive oil", 1, null, null, null, null, null, null, null, null, null, null, null, null, null)
+                ])
+        ]);
+
+        var assembled = SchemaOrgStepDirectionAssembler.AssembleDocument(pass1, pass2, recipeId);
+        Assert.Equal(1, assembled.AcceptedBindings);
+        Assert.Equal(["overlapping_span", "overlapping_span"], assembled.RejectedReasons);
+
+        var json = JsonSerializer.Serialize(assembled.Document, StructuredRecipeFormatting.Json);
+        var (content, _) = SchemaOrgRecipeMapper.FromSchemaOrg(recipeId, json);
+        Assert.Single(content.InstructionSections[0].Steps[0].Bindings);
+    }
+
+    [Fact]
+    public void AssembleDocument_AllowsIdenticalSpanWithMatchingCollectiveGroup()
+    {
+        var recipeId = Guid.Parse("11111111-2222-3333-4444-666666666666");
+        var pass1 = new SchemaOrgRecipe
+        {
+            Context = "https://schema.org/",
+            Type = "Recipe",
+            InLanguage = "en",
+            Name = "Aromatic Base",
+            RecipeIngredient = ["1 clove garlic", "1 tsp ginger"],
+            Supply =
+            [
+                new HowToSupply { Identifier = "supply-01-garlic", Name = "Garlic" },
+                new HowToSupply { Identifier = "supply-02-ginger", Name = "Ginger" }
+            ],
+            RecipeInstructions =
+            [
+                new HowToSection
+                {
+                    Identifier = "section-01",
+                    Name = "Cook",
+                    ItemListElement =
+                    [
+                        new HowToStep
+                        {
+                            Identifier = "step-01-01",
+                            Text = "Stir in the aromatics until fragrant."
+                        }
+                    ]
+                }
+            ]
+        };
+
+        var pass2 = new Pass2StepBindingResponse(
+        [
+            new Pass2StepBindings(
+                "step-01-01",
+                null,
+                null,
+                [
+                    new Pass2BindingCandidate("supply-01-garlic", "mention", "aromatics", 1, null, null, null, null, null, null, null, null, null, null, null, null, "aromatics"),
+                    new Pass2BindingCandidate("supply-02-ginger", "mention", "aromatics", 1, null, null, null, null, null, null, null, null, null, null, null, null, "aromatics")
+                ])
+        ]);
+
+        var assembled = SchemaOrgStepDirectionAssembler.AssembleDocument(pass1, pass2, recipeId);
+        Assert.Equal(2, assembled.AcceptedBindings);
+        Assert.Empty(assembled.RejectedReasons);
+
+        var json = JsonSerializer.Serialize(assembled.Document, StructuredRecipeFormatting.Json);
+        var (content, _) = SchemaOrgRecipeMapper.FromSchemaOrg(recipeId, json);
+        Assert.Equal(2, content.InstructionSections[0].Steps[0].Bindings.Count);
+    }
 }
