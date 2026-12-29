@@ -1,0 +1,149 @@
+# ==============================================================================
+# Canadian Food Guide Dietitian Agent — Family Profile Template
+# ==============================================================================
+#
+# PRIVACY NOTICE:
+#   - Copy this file to a private location OUTSIDE git (or to
+#     `family-profile.toml` / `family-profile.local.toml`, which are gitignored
+#     and dockerignored) and fill in your real household values there.
+#   - NEVER commit populated family profiles or health details to GitHub.
+#   - Use nicknames or generic labels ("Adult 1", "Child 1") rather than full
+#     legal names.
+#   - The agent NEVER logs, echoes, or sends profile values to WFS /mcp.
+#
+# SCOPE NOTICE (Canada's Food Guide 2019+):
+#   - Canada's Food Guide targets chronic disease PREVENTION for ages 2+.
+#   - It is NOT clinical nutrition therapy, medical advice, or allergen-safety
+#     certification. Infants under 2 (`infant_under_2`) are explicitly out of
+#     scope for CFG recommendations.
+#
+# Validate your private copy anytime with:
+#   dietitian-cfg validate-profile --path /path/to/family-profile.toml
+# ==============================================================================
+
+schema_version = 1
+
+# ------------------------------------------------------------------------------
+# Household-level settings
+# ------------------------------------------------------------------------------
+[household]
+# Fallback serving count when a recipe omits `recipeYield` (integer >= 1).
+usual_servings = 4
+
+# Preferred language for CLI Cookbook Gap Digests: "en" | "fr"
+language = "en"
+
+# Cultural food traditions & favourite cuisines (Guideline 3: "Enjoy your food")
+cultural_traditions = ["Quebecois home cooking", "Mediterranean"]
+preferred_cuisines = ["Canadian", "Italian", "Japanese", "Middle Eastern"]
+
+# Overall Guideline 2 strictness: "standard_cfg" | "heart_healthy" | "relaxed"
+strictness = "standard_cfg"
+
+# Set true if cooking wine/beer/spirits should be excluded from suggestions.
+avoid_alcohol_in_cooking = false
+
+# Weekly pattern targets (0..7 suppers per week)
+plant_protein_suppers_per_week = 2
+fish_suppers_per_week = 1
+
+# Practical kitchen constraints
+# budget_posture: "budget_conscious" | "moderate" | "flexible"
+budget_posture = "moderate"
+batch_cooking_preferred = true
+weeknight_max_prep_minutes = 35
+weekend_max_prep_minutes = 90
+appliances = ["oven", "stovetop", "slow_cooker", "pressure_cooker", "grill"]
+
+# Agent guardrail tuning (integers >= 1)
+# Minimum eligible supper recipes left visible before any `hide` is allowed.
+min_discoverable_deck_floor = 10
+# Stop boosting a recipe after this many unselected weekly suggestions.
+backoff_after_unselected_boosts = 3
+
+# ------------------------------------------------------------------------------
+# Household members (repeat [[members]] for each person)
+# ------------------------------------------------------------------------------
+# Allowed enum values:
+#   age_group:
+#     "infant_under_2" | "young_child_2_8" | "older_child_teen_9_18" |
+#     "adult_19_50" | "older_adult_51_70" | "older_adult_71_plus"
+#   life_stage_flags:
+#     "pregnant" | "breastfeeding" | "could_become_pregnant"
+#   activity_level:
+#     "low" | "moderate" | "high"
+#   eats_supper:
+#     "always" | "weeknights" | "weekends_only" | "occasional"
+#   severity (allergies default "strict_exclude"; intolerances default "avoid_or_swap"):
+#     "strict_exclude" | "avoid_or_swap"
+#   cfg_focus:
+#     "ldl_cholesterol" | "hypertension" | "blood_sugar_awareness" |
+#     "heart_health" | "iron_focus" | "calcium_vitamin_d" |
+#     "vitamin_b12" | "high_fibre" | "other"
+#   spice_level:
+#     "mild" | "medium" | "hot"
+
+[[members]]
+label = "Adult 1"
+age_group = "adult_19_50"
+life_stage_flags = []
+dietary_patterns = []
+activity_level = "moderate"
+eats_supper = "always"
+
+[[members.medical_conditions]]
+condition = "Elevated LDL cholesterol"
+cfg_focus = ["ldl_cholesterol", "high_fibre", "heart_health"]
+notes = "Emphasize oats, barley, legumes, nuts, unsaturated oils, and lower sat fat."
+
+[[members.intolerances]]
+item = "lactose"
+severity = "avoid_or_swap"
+preferred_swap = "lactose-free dairy or unsweetened fortified soy beverage"
+
+[members.preferences]
+likes = ["salmon", "roasted vegetables", "lentil soups", "stir-fries"]
+dislikes = ["raw celery"]
+spice_level = "medium"
+texture_notes = []
+
+[[members]]
+label = "Adult 2"
+age_group = "adult_19_50"
+life_stage_flags = []
+dietary_patterns = ["no_pork"]
+activity_level = "moderate"
+eats_supper = "always"
+
+[[members.allergies]]
+item = "shellfish"
+severity = "strict_exclude"
+
+[[members.medical_conditions]]
+condition = "Blood pressure monitoring"
+cfg_focus = ["hypertension"]
+notes = "Watch sodium in broths, canned goods, sauces, and cured meats."
+
+[members.preferences]
+likes = ["tofu", "grain bowls", "citrus marinades"]
+dislikes = ["heavy cream sauces"]
+spice_level = "hot"
+texture_notes = []
+
+[[members]]
+label = "Child 1"
+age_group = "young_child_2_8"
+life_stage_flags = []
+dietary_patterns = []
+activity_level = "high"
+eats_supper = "always"
+
+[[members.allergies]]
+item = "peanuts"
+severity = "strict_exclude"
+
+[members.preferences]
+likes = ["pasta with vegetables", "chicken skewers", "apple slices", "mild curries"]
+dislikes = ["mushrooms"]
+spice_level = "mild"
+texture_notes = ["prefers deconstructed plates", "keep choking hazards adapted"]

@@ -1,0 +1,2 @@
+# Official Health Canada CNF 2026 CSV exports ship verbatim with CRLF line endings.
+agents/dietitian/canadian-food-guide/docs/cnf_fcen_all-files-data_2026/*.csv -text whitespace=cr-at-eol

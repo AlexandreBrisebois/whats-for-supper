@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "canadian-food-guide"
+version = "0.1.0"
+description = "Canadian Food Guide Dietitian Agent hello-world harness for What's For Supper"
+requires-python = ">=3.12"
+dependencies = [
+    "strands-agents",
+    "duckdb",
+    "httpx",
+]
+
+[project.scripts]
+dietitian-cfg = "canadian_food_guide.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/canadian_food_guide"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

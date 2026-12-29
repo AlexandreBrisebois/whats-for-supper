@@ -87,6 +87,17 @@ pwa/e2e-screenshots
 # Agents
 .agents/mcp.json
 .scratch/
+agents/**/.venv/
+*.duckdb
+*.duckdb.wal
+.pytest_cache/
+**/.pytest_cache/
+**/__pycache__/
+# Private dietitian family profile (deployment-time configuration only; never commit)
+agents/dietitian/**/family-profile.toml
+agents/dietitian/**/family-profile.local.*
+agents/dietitian/**/config/*.local.*
+docker/config/family-profile*
 
 # Local data mounts
 /data

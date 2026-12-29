@@ -1,0 +1,32 @@
+services:
+  dietitian-canadian-food-guide:
+    container_name: whats-for-supper-dietitian-canadian-food-guide
+    profiles: ["agents"]
+    build:
+      context: ../../agents/dietitian/canadian-food-guide
+      dockerfile: Dockerfile
+    restart: "no"
+    environment:
+      WFS_MCP_URL: ${WFS_MCP_URL:-http://api:9001/mcp}
+      WFS_AGENT_ID: ${WFS_AGENT_ID:-dietitian.canadian-food-guide}
+      DIETITIAN_DB_PATH: ${DIETITIAN_DB_PATH:-/data/dietitian.duckdb}
+      HEARTH_SECRET: ${HEARTH_SECRET:-}
+      DIETITIAN_FAMILY_PROFILE_PATH: ${DIETITIAN_FAMILY_PROFILE_PATH:-}
+    volumes:
+      - dietitian_canadian_food_guide_data:/data
+      # Optional read-only deployment-time family profile (never commit or bake into images):
+      # - ${DIETITIAN_FAMILY_PROFILE_HOST_PATH}:/config/family-profile.toml:ro
+    networks:
+      - internal
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  internal:
+    name: wfs-internal
+
+volumes:
+  dietitian_canadian_food_guide_data:

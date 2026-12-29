@@ -1,0 +1,146 @@
+# ==============================================================================
+# Canadian Food Guide Dietitian Agent — Fictional Reference Family Profile
+# ==============================================================================
+#
+# FIXTURE / DEMO NOTICE:
+#   - This file is a 100% FICTIONAL multi-generational Canadian household used
+#     for testing, demos, and exercising all Canada's Food Guide life stages,
+#     allergies/intolerances, medical focuses, and household constraints.
+#   - Do NOT put real family health information in this file.
+#   - For your own deployment, copy `family-profile.example.toml` to a private
+#     host path outside git (or a gitignored `family-profile.local.toml`).
+#
+# Validate anytime with:
+#   dietitian-cfg validate-profile --path config/family-profile.reference.toml
+# ==============================================================================
+
+schema_version = 1
+
+[household]
+usual_servings = 5
+language = "en"
+cultural_traditions = ["Quebecois home cooking", "Acadian", "Mediterranean"]
+preferred_cuisines = ["Canadian", "Mediterranean", "Middle Eastern", "Japanese", "Mexican"]
+strictness = "heart_healthy"
+avoid_alcohol_in_cooking = true
+plant_protein_suppers_per_week = 3
+fish_suppers_per_week = 2
+budget_posture = "moderate"
+batch_cooking_preferred = true
+weeknight_max_prep_minutes = 35
+weekend_max_prep_minutes = 90
+appliances = ["oven", "stovetop", "slow_cooker", "pressure_cooker", "grill"]
+min_discoverable_deck_floor = 10
+backoff_after_unselected_boosts = 3
+
+[[members]]
+label = "Parent 1"
+age_group = "adult_19_50"
+life_stage_flags = ["pregnant"]
+dietary_patterns = []
+activity_level = "moderate"
+eats_supper = "always"
+
+[[members.intolerances]]
+item = "lactose"
+severity = "avoid_or_swap"
+preferred_swap = "lactose-free dairy or unsweetened fortified soy beverage"
+
+[[members.medical_conditions]]
+condition = "Pregnancy nutrition priorities"
+cfg_focus = ["iron_focus", "calcium_vitamin_d"]
+notes = "Pair plant iron with vitamin C; prioritize low-mercury fish and avoid raw/unpasteurized items."
+
+[members.preferences]
+likes = ["lentil soup", "baked salmon", "roasted sweet potato", "berries"]
+dislikes = ["raw fish"]
+spice_level = "medium"
+texture_notes = []
+
+[[members]]
+label = "Parent 2"
+age_group = "adult_19_50"
+life_stage_flags = []
+dietary_patterns = ["no_pork"]
+activity_level = "moderate"
+eats_supper = "always"
+
+[[members.allergies]]
+item = "shellfish"
+severity = "strict_exclude"
+
+[[members.medical_conditions]]
+condition = "Elevated LDL cholesterol"
+cfg_focus = ["ldl_cholesterol", "high_fibre", "heart_health"]
+notes = "Emphasize oats, barley, legumes, nuts, soy protein, and unsaturated oils."
+
+[members.preferences]
+likes = ["tofu stir-fries", "grain bowls", "grilled chicken", "dark leafy greens"]
+dislikes = ["heavy cream sauces"]
+spice_level = "hot"
+texture_notes = []
+
+[[members]]
+label = "Teen 1"
+age_group = "older_child_teen_9_18"
+life_stage_flags = []
+dietary_patterns = ["pescatarian"]
+activity_level = "high"
+eats_supper = "always"
+
+[[members.medical_conditions]]
+condition = "Rapid growth nutrient focus"
+cfg_focus = ["calcium_vitamin_d", "iron_focus"]
+notes = "Support peak bone mineral accrual and blood-volume expansion; promote water over sugary drinks."
+
+[members.preferences]
+likes = ["fish tacos", "chickpea curry", "pasta with spinach", "smoothie bowls"]
+dislikes = ["brussels sprouts"]
+spice_level = "medium"
+texture_notes = []
+
+[[members]]
+label = "Child 1"
+age_group = "young_child_2_8"
+life_stage_flags = []
+dietary_patterns = []
+activity_level = "high"
+eats_supper = "always"
+
+[[members.allergies]]
+item = "peanuts"
+severity = "strict_exclude"
+
+[members.preferences]
+likes = ["mild chicken skewers", "apple slices", "whole-grain pasta", "carrots"]
+dislikes = ["mushrooms"]
+spice_level = "mild"
+texture_notes = ["prefers deconstructed plates", "keep choking hazards adapted"]
+
+[[members]]
+label = "Grandparent 1"
+age_group = "older_adult_71_plus"
+life_stage_flags = []
+dietary_patterns = []
+activity_level = "low"
+eats_supper = "weekends_only"
+
+[[members.medical_conditions]]
+condition = "Cardiometabolic prevention and healthy aging"
+cfg_focus = ["hypertension", "vitamin_b12", "blood_sugar_awareness"]
+notes = "Lower sodium, nutrient-dense protein, B12-fortified foods, and steady hydration."
+
+[members.preferences]
+likes = ["poached white fish", "oatmeal", "vegetable soups", "squash"]
+dislikes = ["very spicy food"]
+spice_level = "mild"
+texture_notes = ["easy to chew"]
+
+# NOTE: Infants under 2 are explicitly out of scope for Canada's Food Guide (2019+).
+# Use Health Canada's Nutrition for Healthy Term Infants guidance instead.
+[[members]]
+label = "Baby 1"
+age_group = "infant_under_2"
+life_stage_flags = []
+dietary_patterns = []
+eats_supper = "occasional"
