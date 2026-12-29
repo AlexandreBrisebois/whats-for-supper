@@ -3,7 +3,7 @@
 # Search → 10-search.rest. Reimport → 11-recipe-reimport.rest.
 # Regenerate description/hero, reindex → 07-workflow.rest.
 
-@recipeId = 00000000-0000-0000-0000-000000000000
+@recipeId = 4fb4626e-18d7-493d-930a-177ede01fb3d
 @image1 = /absolute/path/to/recipe-photo-1.jpg
 @image2 = /absolute/path/to/recipe-photo-2.jpg
 

@@ -1,6 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Configuration;
+using RecipeApi.Controllers;
 using RecipeApi.Data;
+using RecipeApi.Dto;
 using RecipeApi.Models;
 using RecipeApi.Services;
 using RecipeApi.Services.Processors;
@@ -99,6 +102,7 @@ public class WorkflowDefinitionValidationTests
         Assert.Contains("recipeId", rebuild.Parameters);
         Assert.Contains("rebuildMode", rebuild.Parameters);
         Assert.Contains("regenerateHero?", rebuild.Parameters);
+        Assert.Contains("executionTier?", rebuild.Parameters);
         Assert.Equal(
             [
                 "convert_pdf",
@@ -347,5 +351,72 @@ public class WorkflowDefinitionValidationTests
         }
 
         throw new FileNotFoundException("Could not locate repository root containing specs/openapi.yaml.");
+    }
+
+    [Fact]
+    public async Task WorkflowControllerTrigger_DefaultsRecipeRebuildExecutionTierToEconomy()
+    {
+        var orchestrator = new RecordingWorkflowOrchestrator();
+        var controller = new WorkflowController(
+            new SystemClock(),
+            orchestrator,
+            null!,
+            new DemoModeOptions(new ConfigurationBuilder().Build()));
+
+        await controller.Trigger("recipe-rebuild", new WorkflowTriggerRequestDto
+        {
+            Parameters = new Dictionary<string, string>
+            {
+                ["recipeId"] = Guid.NewGuid().ToString(),
+                ["rebuildMode"] = "force-rebuild"
+            }
+        });
+        Assert.Equal("economy", orchestrator.LastParameters!["executionTier"]);
+
+        await controller.Trigger("recipe-rebuild", new WorkflowTriggerRequestDto
+        {
+            Parameters = new Dictionary<string, string>
+            {
+                ["recipeId"] = Guid.NewGuid().ToString(),
+                ["rebuildMode"] = "force-rebuild",
+                ["executionTier"] = "fast"
+            }
+        });
+        Assert.Equal("fast", orchestrator.LastParameters!["executionTier"]);
+
+        await controller.Trigger("dreaming", new WorkflowTriggerRequestDto
+        {
+            Parameters = new Dictionary<string, string>()
+        });
+        Assert.False(orchestrator.LastParameters!.ContainsKey("executionTier"));
+    }
+
+    private sealed class RecordingWorkflowOrchestrator : IWorkflowOrchestrator
+    {
+        public Dictionary<string, string>? LastParameters { get; private set; }
+
+        public Task<WorkflowInstance> TriggerAsync(
+            string workflowId,
+            Dictionary<string, string> parameters,
+            DateTimeOffset? scheduledAt = null)
+        {
+            LastParameters = new Dictionary<string, string>(parameters, StringComparer.Ordinal);
+            return Task.FromResult(new WorkflowInstance { Id = Guid.NewGuid(), WorkflowId = workflowId });
+        }
+
+        public Task<WorkflowInstance> TriggerImportAsync(Guid instanceId, Guid recipeId, string workflowId, Dictionary<string, string> parameters) =>
+            throw new NotSupportedException();
+
+        public Task<WorkflowInstance> TriggerReportAsync(Guid instanceId, Guid recipeId, string workflowId, Dictionary<string, string> parameters) =>
+            throw new NotSupportedException();
+
+        public Task<WorkflowInstance?> InitializeUrlCaptureAsync(Guid instanceId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task<WorkflowInstance?> InitializeRecipeFollowupAsync(Guid instanceId, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task<WorkflowDefinition> GetDefinitionAsync(string workflowId) =>
+            throw new NotSupportedException();
     }
 }

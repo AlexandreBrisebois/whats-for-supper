@@ -43,12 +43,31 @@ public static class AiServiceCollectionExtensions
         services.AddSingleton<IAiCapabilityService, AiCapabilityService>();
 
         var modelId = geminiOptions.ModelId;
+        var liteModelId = geminiOptions.LiteModelId;
         var endpoint = geminiOptions.Endpoint;
         var apiKey = geminiOptions.ApiKey;
         var hasApiKey = !string.IsNullOrWhiteSpace(apiKey);
+        var demoMode = new DemoModeOptions(configuration);
 
         services.AddSingleton<EconomyChatClientFactory>();
-        services.AddChatClient(_ => hasApiKey
+        services.AddChatClient(_ => CreateBaseChatClient(hasApiKey, apiKey, endpoint, modelId))
+            .Use(inner => new DemoModeChatClient(inner, demoMode))
+            .Use((inner, provider) => new CapabilityGuardedChatClient(inner, provider.GetRequiredService<IAiCapabilityService>()))
+            .Use((inner, provider) => provider.GetRequiredService<EconomyChatClientFactory>().RouteByTier(inner, modelId))
+            .UseLogging();
+
+        services.AddKeyedChatClient(AiChatClients.Lite, _ => CreateBaseChatClient(hasApiKey, apiKey, endpoint, liteModelId))
+            .Use(inner => new DemoModeChatClient(inner, demoMode))
+            .Use((inner, provider) => new CapabilityGuardedChatClient(inner, provider.GetRequiredService<IAiCapabilityService>()))
+            .Use((inner, provider) => provider.GetRequiredService<EconomyChatClientFactory>().RouteByTier(inner, liteModelId))
+            .UseLogging();
+
+        services.AddScoped<IEmbeddingProvider, GeminiEmbeddingProvider>();
+        return services;
+    }
+
+    private static IChatClient CreateBaseChatClient(bool hasApiKey, string apiKey, string endpoint, string modelId) =>
+        hasApiKey
             ? new OpenAIClient(
                 new ApiKeyCredential(apiKey),
                 new OpenAIClientOptions
@@ -59,15 +78,7 @@ public static class AiServiceCollectionExtensions
                 })
                 .GetChatClient(modelId)
                 .AsIChatClient()
-            : new UnconfiguredChatClient())
-            .Use(inner => new DemoModeChatClient(inner, new DemoModeOptions(configuration)))
-            .Use((inner, provider) => new CapabilityGuardedChatClient(inner, provider.GetRequiredService<IAiCapabilityService>()))
-            .Use((inner, provider) => provider.GetRequiredService<EconomyChatClientFactory>().RouteByTier(inner))
-            .UseLogging();
-
-        services.AddScoped<IEmbeddingProvider, GeminiEmbeddingProvider>();
-        return services;
-    }
+            : new UnconfiguredChatClient();
 
     private sealed class UnconfiguredChatClient : IChatClient
     {

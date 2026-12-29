@@ -3,12 +3,13 @@ using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 using RecipeApi.Workflow;
 
 namespace RecipeApi.Services.Agents;
 
 public sealed class GenerateDescriptionProcessor(
-    IChatClient chatClient,
+    [FromKeyedServices(AiChatClients.Lite)] IChatClient chatClient,
     IPromptRepository promptRepository,
     IConfiguration configuration,
     ILogger<GenerateDescriptionProcessor> logger,

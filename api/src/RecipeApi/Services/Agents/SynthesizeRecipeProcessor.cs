@@ -21,7 +21,8 @@ public sealed class SynthesizeRecipeProcessor(
     IRecipeStore? recipeStore,
     RecipeRepository? recipeRepository,
     FoodVocabularyStore? vocabulary,
-    IClock? clock) : IWorkflowProcessor
+    IClock? clock,
+    [FromKeyedServices(AiChatClients.Lite)] IChatClient? liteChatClient = null) : IWorkflowProcessor
 {
     public string ProcessorName => "SynthesizeRecipe";
 
@@ -147,7 +148,7 @@ public sealed class SynthesizeRecipeProcessor(
             try
             {
                 var descInstructions = promptRepository.GetPrompt(PromptType.DescriptionGeneration);
-                var descAgent = chatClient.AsAIAgent(name: "RecipeDescriptor", instructions: descInstructions);
+                var descAgent = (liteChatClient ?? chatClient).AsAIAgent(name: "RecipeDescriptor", instructions: descInstructions);
                 var descResponse = await descAgent.RunAsync(
                     messages: new[] { new ChatMessage(ChatRole.User, $"Recipe JSON:\n{CompactRecipePromptSummaryBuilder.Build(normalizedJson)}{translationInstruction}") },
                     options: RecipeAgentSupport.GetChatOptions(configuration),

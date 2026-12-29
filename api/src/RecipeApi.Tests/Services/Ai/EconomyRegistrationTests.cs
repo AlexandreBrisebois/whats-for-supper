@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RecipeApi.Data;
 using RecipeApi.Infrastructure.DependencyInjection;
+using RecipeApi.Services.Ai;
 using RecipeApi.Services.Workflow;
 using RecipeApi.Tests.Infrastructure;
 using Xunit;
@@ -47,6 +48,22 @@ public sealed class EconomyRegistrationTests : IAsyncLifetime
         await WorkflowThrottle.RunEconomyAsync(Guid.NewGuid(), () => chat.GetResponseAsync("Overnight rebuild"));
 
         Assert.Equal([null, "flex"], _requests.Select(x => x.TryGetProperty("service_tier", out var tier) ? tier.GetString() : null));
+    }
+
+    [Fact]
+    public async Task ProductionLiteChatClient_UsesLiteModelInBothStandardAndFlexTiers()
+    {
+        await using var app = Production(demo: false);
+        var lite = app.Services.GetRequiredKeyedService<IChatClient>(AiChatClients.Lite);
+
+        Assert.Equal("chili", (await lite.GetResponseAsync("Categorize chili")).Text);
+        await WorkflowThrottle.RunEconomyAsync(Guid.NewGuid(), () => lite.GetResponseAsync("Categorize chili in economy"));
+
+        var requests = _requests.ToArray();
+        Assert.Equal([GeminiOptions.DefaultLiteModelId, GeminiOptions.DefaultLiteModelId],
+            requests.Select(x => x.GetProperty("model").GetString()));
+        Assert.Equal([null, "flex"],
+            requests.Select(x => x.TryGetProperty("service_tier", out var tier) ? tier.GetString() : null));
     }
 
     [Fact]

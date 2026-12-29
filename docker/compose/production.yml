@@ -16,7 +16,8 @@ services:
       ELEVATED_ACTIONS_PIN: ${ELEVATED_ACTIONS_PIN:-}
       EMBEDDING_MODEL_ID: ${EMBEDDING_MODEL_ID:-gemini-embedding-2}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
-      GEMINI_MODEL_ID: ${GEMINI_MODEL_ID:-gemini-3.8-flash}
+      GEMINI_MODEL_ID: ${GEMINI_MODEL_ID:-gemini-helium}
+      GEMINI_MODEL_ID_LITE: ${GEMINI_MODEL_ID_LITE:-gemini-3.5-flash-lite}
       DATA_ROOT: /data
       DREAMING_CRON_UTC: "${DREAMING_CRON_UTC:-0 6 * * *}"
       Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS:-http://pwa.wfs.localhost}

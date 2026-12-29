@@ -24,7 +24,8 @@ public sealed class EconomyChatClientFactory(
     private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan[] CapacityWaits = [TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(5)];
 
-    public IChatClient RouteByTier(IChatClient fast) => new TierChatClient(fast, CreateFlexClient(), this);
+    public IChatClient RouteByTier(IChatClient fast, string? modelId = null) =>
+        new TierChatClient(fast, CreateFlexClient(modelId ?? gemini.Value.ModelId), this);
 
     internal OpenAIClientOptions ClientOptions()
     {
@@ -41,9 +42,9 @@ public sealed class EconomyChatClientFactory(
         return options;
     }
 
-    private IChatClient CreateFlexClient() =>
+    private IChatClient CreateFlexClient(string modelId) =>
         new OpenAIClient(new ApiKeyCredential(gemini.Value.ApiKeyOrNone), ClientOptions())
-            .GetChatClient(gemini.Value.ModelId)
+            .GetChatClient(modelId)
             .AsIChatClient()
             .AsBuilder()
             .UseLogging(loggerFactory)

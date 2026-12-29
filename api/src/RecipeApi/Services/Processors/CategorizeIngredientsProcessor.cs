@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using RecipeApi.Data;
 using RecipeApi.Models;
+using RecipeApi.Services.Ai;
 using RecipeApi.Utils;
 using RecipeApi.Workflow;
 
@@ -12,7 +13,7 @@ namespace RecipeApi.Services.Processors;
 public class CategorizeIngredientsProcessor(
     IClock clock,
     RecipeDbContext db,
-    IChatClient chatClient,
+    [FromKeyedServices(AiChatClients.Lite)] IChatClient chatClient,
     ILogger<CategorizeIngredientsProcessor> logger) : IWorkflowProcessor
 {
     public string ProcessorName => "CategorizeIngredients";

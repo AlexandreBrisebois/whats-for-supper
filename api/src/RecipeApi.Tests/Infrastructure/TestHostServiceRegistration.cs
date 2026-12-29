@@ -135,6 +135,7 @@ internal static class TestHostServiceRegistration
         {
             builder.Services.AddSingleton<IChatClient>(_ => new StubChatClient(null));
         }
+        builder.Services.AddKeyedSingleton<IChatClient>(AiChatClients.Lite, (sp, _) => sp.GetRequiredService<IChatClient>());
 
         if (options.Clock is not null)
         {
