@@ -391,12 +391,14 @@ class SynologyReleaseTemplateTests(unittest.TestCase):
         self.assertEqual(custom_req_headers.get('X-Forwarded-Proto'), 'https')
 
         routers = traefik['http']['routers']
-        for router_name in ('api', 'api-stream', 'pwa'):
+        for router_name in ('api', 'api-stream', 'mcp', 'pwa'):
             with self.subTest(router=router_name):
                 self.assertIn(router_name, routers)
                 router = routers[router_name]
                 self.assertIn('web', router['entryPoints'])
                 self.assertIn('cf-proto-https', router['middlewares'])
+        self.assertEqual(routers['mcp']['rule'], 'PathPrefix(`/mcp`)')
+        self.assertEqual(routers['mcp']['service'], 'api')
 
         compose = load_yaml_mapping(TEMPLATE_DIR / 'compose.yaml')
         services = compose['services']

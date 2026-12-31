@@ -1,5 +1,6 @@
 from canadian_food_guide.agent import StubOfflineModel, build_dietitian_agent
 from canadian_food_guide.config import DEFAULT_AGENT_ID, ConfigError, DietitianConfig
+from canadian_food_guide.db.cnf_loader import init_cnf
 from canadian_food_guide.family_profile import (
     FamilyProfile,
     FamilyProfileError,
@@ -29,6 +30,7 @@ __all__ = [
     "build_dietitian_agent",
     "build_mcp_headers",
     "build_wfs_mcp_client",
+    "init_cnf",
     "load_family_profile",
     "probe_mcp_tools",
 ]

@@ -8,6 +8,7 @@ on:
     paths:
       - 'api/**'
       - 'pwa/**'
+      - 'agents/dietitian/canadian-food-guide/**'
       - '.github/workflows/cache-warm.yml'
       - '.github/workflows/container-candidate.yml'
 
@@ -59,3 +60,10 @@ jobs:
           platforms: linux/${{ matrix.arch }}
           cache-from: type=gha,scope=migration-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=migration-${{ matrix.arch }}
+      - name: Warm dietitian-canadian-food-guide cache
+        uses: docker/build-push-action@v7
+        with:
+          context: ./agents/dietitian/canadian-food-guide
+          platforms: linux/${{ matrix.arch }}
+          cache-from: type=gha,scope=dietitian-canadian-food-guide-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=dietitian-canadian-food-guide-${{ matrix.arch }}

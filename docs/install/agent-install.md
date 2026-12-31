@@ -114,3 +114,27 @@ host checks; report unexecuted checks instead of claiming success.
 Retire old connectors only after verified cutover and authorization. Retain private
 rollback files/credentials for the agreed window. Report final project identity,
 selected scenario, routes, verification results and any remaining manual steps.
+
+## Optional: Household Dietitian Agent (`compose.agents.yaml`)
+
+The release bundle ships an opt-in `compose.agents.yaml` overlay running the
+hardened multi-arch (`linux/amd64` & `linux/arm64`)
+`brisebois/whats-for-supper-dietitian-canadian-food-guide:${WFS_VERSION}`
+container (`uid:10001`, `read_only: true`, `cap_drop: [ALL]`,
+`no-new-privileges:true`).
+
+1. Ensure `./data/dietitian-cfg` exists and is writable by UID `10001`.
+2. In `.env`, append `:compose.agents.yaml` to `COMPOSE_FILE` (for example,
+   `COMPOSE_FILE=compose.yaml:compose.tunnel.yaml:compose.agents.yaml` or the
+   `compose.shared-tunnel.yaml` equivalent).
+3. Set `DIETITIAN_MGMT_TOKEN` (strong random bearer token) and keep
+   `DIETITIAN_APPLY_LIVE=false` initially (**Shadow Mode**). Optionally set
+   `DIETITIAN_GEMINI_MODEL_ID` (defaults to `gemini-2.5-flash`) and mount a
+   private `family-profile.toml` read-only outside git.
+4. Start the stack and inspect interactive API docs at
+   `/agents/dietitian/canadian-food-guide/docs` (Traefik strips the prefix and
+   forwards to port `9105`).
+5. Review shadow rounds via `GET /rounds` and `POST /runs/preview`. When ready
+   to publish live Discovery boosts (`priority 1..10`, `0` hides/shows), flip
+   `apply_live` via `PATCH /settings` (`{"apply_live": true}`) or set
+   `DIETITIAN_APPLY_LIVE=true` in `.env` and recreate the container.

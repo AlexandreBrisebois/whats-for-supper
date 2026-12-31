@@ -9,6 +9,11 @@ http:
           Content-Type: text/event-stream
           Connection: keep-alive
 
+    dietitian-strip:
+      stripPrefix:
+        prefixes:
+          - /agents/dietitian/canadian-food-guide
+
   routers:
     api-stream:
       rule: "(Host(`pwa.wfs.localhost`) || Host(`192.168.1.149`) || Host(`192.168.6.150`) || Host(`dv.srvrlss.dev`) || Host(`dvs.srvrlss.dev`)) && Path(`/api/stream`)"
@@ -25,6 +30,21 @@ http:
         - web
       service: api
 
+    mcp:
+      rule: "(Host(`pwa.wfs.localhost`) || Host(`192.168.1.149`) || Host(`192.168.6.150`) || Host(`dv.srvrlss.dev`) || Host(`dvs.srvrlss.dev`)) && PathPrefix(`/mcp`)"
+      entryPoints:
+        - web
+      service: api
+
+    dietitian-canadian-food-guide:
+      rule: "(Host(`pwa.wfs.localhost`) || Host(`192.168.1.149`) || Host(`192.168.6.150`) || Host(`dv.srvrlss.dev`) || Host(`dvs.srvrlss.dev`)) && PathPrefix(`/agents/dietitian/canadian-food-guide`)"
+      entryPoints:
+        - web
+      service: dietitian-canadian-food-guide
+      middlewares:
+        - dietitian-strip
+      priority: 50
+
     pwa:
       rule: "(Host(`pwa.wfs.localhost`) || Host(`192.168.1.149`) || Host(`192.168.6.150`) || Host(`dv.srvrlss.dev`) || Host(`dvs.srvrlss.dev`))"
       entryPoints:
@@ -40,3 +60,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://whats-for-supper-pwa:3000"
+    dietitian-canadian-food-guide:
+      loadBalancer:
+        servers:
+          - url: "http://whats-for-supper-dietitian-canadian-food-guide:9105"

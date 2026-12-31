@@ -11,6 +11,10 @@ http:
           Cache-Control: "no-cache"
           Content-Type: text/event-stream
           Connection: keep-alive
+    dietitian-strip:
+      stripPrefix:
+        prefixes:
+          - /agents/dietitian/canadian-food-guide
   routers:
     api-stream:
       rule: Path(`/api/stream`)
@@ -28,6 +32,22 @@ http:
       middlewares:
         - cf-proto-https
       service: api
+    mcp:
+      rule: PathPrefix(`/mcp`)
+      entryPoints:
+        - web
+      middlewares:
+        - cf-proto-https
+      service: api
+    dietitian-canadian-food-guide:
+      rule: PathPrefix(`/agents/dietitian/canadian-food-guide`)
+      entryPoints:
+        - web
+      service: dietitian-canadian-food-guide
+      middlewares:
+        - cf-proto-https
+        - dietitian-strip
+      priority: 50
     pwa:
       rule: PathPrefix(`/`)
       entryPoints:
@@ -45,3 +65,7 @@ http:
       loadBalancer:
         servers:
           - url: http://pwa:3000
+    dietitian-canadian-food-guide:
+      loadBalancer:
+        servers:
+          - url: http://dietitian-canadian-food-guide:9105

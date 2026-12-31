@@ -27,15 +27,23 @@ cmp -s compose.yaml "$root/compose.yaml" || fail "Compose changed between versio
 cmp -s traefik.yml "$root/traefik.yml" || fail "Traefik config changed. Manual review required."
 # Read only the generated, literal selection; never source a private dotenv file.
 selection="$(sed -n 's/^COMPOSE_FILE=//p' .env)"
+extra_overlay=""
 case "$selection" in
   compose.yaml:compose.tunnel.yaml) overlay=compose.tunnel.yaml ;;
   compose.yaml:compose.shared-tunnel.yaml) overlay=compose.shared-tunnel.yaml ;;
+  compose.yaml:compose.tunnel.yaml:compose.agents.yaml) overlay=compose.tunnel.yaml; extra_overlay=compose.agents.yaml ;;
+  compose.yaml:compose.shared-tunnel.yaml:compose.agents.yaml) overlay=compose.shared-tunnel.yaml; extra_overlay=compose.agents.yaml ;;
   *) fail "Missing or custom COMPOSE_FILE selection. Follow the manual template transition guide." ;;
 esac
 [[ -z "${COMPOSE_FILE:-}" || "$COMPOSE_FILE" == "$selection" ]] || fail "Shell COMPOSE_FILE conflicts with .env."
 [[ -f "$overlay" && -f "$root/$overlay" ]] || fail "Selected overlay is missing. Manual review required."
 cmp -s "$overlay" "$root/$overlay" || fail "Selected Compose overlay changed. Manual review required."
 compose=(docker compose -f compose.yaml -f "$overlay")
+if [[ -n "$extra_overlay" ]]; then
+  [[ -f "$extra_overlay" && -f "$root/$extra_overlay" ]] || fail "Selected optional overlay is missing. Manual review required."
+  cmp -s "$extra_overlay" "$root/$extra_overlay" || fail "Selected optional Compose overlay changed. Manual review required."
+  compose+=(-f "$extra_overlay")
+fi
 echo "Current: $current   Target: $version"
 echo "Backup evidence: $evidence"
 echo "IMPORTANT: this helper cannot verify backup consistency, schema compatibility, or rollback."

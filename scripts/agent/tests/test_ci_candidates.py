@@ -134,7 +134,7 @@ class CacheWarmTests(unittest.TestCase):
         self.assertEqual(self.candidate['runs-on'], self.job['runs-on'])
         expected = self.builds(self.candidate)
         actual = self.builds(self.job)
-        self.assertEqual(3, len(actual))
+        self.assertEqual(4, len(actual))
         for release, warm in zip(expected, actual):
             with self.subTest(context=release['context']):
                 for key in ('context', 'target', 'platforms', 'cache-from', 'cache-to'):

@@ -4,13 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "canadian-food-guide"
-version = "0.1.0"
-description = "Canadian Food Guide Dietitian Agent hello-world harness for What's For Supper"
+version = "0.2.0"
+description = "Canadian Food Guide Dietitian Agent for What's For Supper"
 requires-python = ">=3.12"
 dependencies = [
-    "strands-agents",
+    "strands-agents[gemini]",
     "duckdb",
     "httpx",
+    "fastapi",
+    "uvicorn",
+    "pyyaml",
 ]
 
 [project.scripts]
@@ -20,6 +23,9 @@ dietitian-cfg = "canadian_food_guide.cli:main"
 dev = [
     "pytest",
     "ruff",
+]
+eval = [
+    "strands-agents-evals",
 ]
 
 [tool.hatch.build.targets.wheel]

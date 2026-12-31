@@ -218,6 +218,21 @@ class InstallBundleTests(unittest.TestCase):
         self.assertFalse(service.get('ports'))
         self.assertFalse(service.get('volumes'))
 
+    def test_optional_agents_overlay_and_traefik_route_are_valid(self):
+        self.configure('compose.tunnel.yaml:compose.agents.yaml', token='test-token')
+        config = self.config()
+        agent = config['services']['dietitian-canadian-food-guide']
+        self.assertEqual(agent['image'], 'brisebois/whats-for-supper-dietitian-canadian-food-guide:1.2.3')
+        self.assertEqual(agent['user'], '10001:10001')
+        self.assertTrue(agent['read_only'])
+        self.assertEqual(agent['cap_drop'], ['ALL'])
+        self.assertIn('no-new-privileges:true', agent['security_opt'])
+        self.assertEqual(agent['volumes'][0]['source'], str(self.project / 'data/dietitian-cfg'))
+        traefik = (self.project / 'traefik.yml').read_text(encoding='utf-8')
+        self.assertIn('/agents/dietitian/canadian-food-guide', traefik)
+        self.assertIn('dietitian-strip', traefik)
+        self.assertIn('http://dietitian-canadian-food-guide:9105', traefik)
+
 
 if __name__ == '__main__':
     unittest.main()

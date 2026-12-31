@@ -3,11 +3,11 @@ __pycache__
 *.py[cod]
 .pytest_cache
 .ruff_cache
-*.duckdb
-*.duckdb.wal
+*.duckdb*
 tests
 .git
-docs
+docs/references/*.pdf
+docs/cnf_fcen_all-files-data_2026/*.pdf
 
 # Private deployment-time family profile files (never bake into images)
 config/family-profile.toml

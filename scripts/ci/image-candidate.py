@@ -9,7 +9,8 @@ import re
 import subprocess
 import urllib.request
 
-SERVICES = ('api', 'pwa', 'migration')
+SERVICES = ('api', 'pwa', 'migration', 'dietitian-canadian-food-guide')
+SMOKE_SERVICES = ('api', 'pwa', 'migration')
 REPOS = {s: f'docker.io/brisebois/whats-for-supper-{s if s != "migration" else "db-migration"}'
          for s in SERVICES}
 SCHEMA = 1
@@ -62,7 +63,7 @@ def find_validation(revision, channel):
 def compose(revision, channel, arch, directory):
     directory.mkdir(parents=True, exist_ok=True)
     refs = {service: {'image': image_ref(service, revision, channel, arch), 'pull_policy': 'never'}
-            for service in SERVICES}
+            for service in SMOKE_SERVICES}
     (directory / 'compose.json').write_text(json.dumps({'services': refs}))
 
 

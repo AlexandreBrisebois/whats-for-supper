@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.wfs.dietitian-cfg</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/box</string>
+    <string>run</string>
+    <string>/Users/REPLACE_ME/Code/whats-for-supper/agents/dietitian/canadian-food-guide/box/profile.toml</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/REPLACE_ME/Code/whats-for-supper/agents/dietitian/canadian-food-guide</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>DIETITIAN_MGMT_TOKEN</key>
+    <string>REPLACE_WITH_SECURE_TOKEN</string>
+    <key>GEMINI_API_KEY</key>
+    <string>REPLACE_WITH_GEMINI_KEY</string>
+    <key>HEARTH_SECRET</key>
+    <string>REPLACE_WITH_HEARTH_SECRET</string>
+    <key>DIETITIAN_FAMILY_PROFILE_PATH</key>
+    <string>/Users/REPLACE_ME/.config/wfs/family-profile.toml</string>
+    <key>DIETITIAN_APPLY_LIVE</key>
+    <string>false</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/wfs-dietitian-cfg.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/wfs-dietitian-cfg.err.log</string>
+</dict>
+</plist>

@@ -8,7 +8,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/whats-for-supper"
-for file in compose.yaml compose.tunnel.yaml compose.shared-tunnel.yaml compose.local-port.yaml compose.postgres-debug.yaml traefik.yml .env.example setup.sh update.sh; do
+for file in compose.yaml compose.tunnel.yaml compose.shared-tunnel.yaml compose.local-port.yaml compose.postgres-debug.yaml compose.agents.yaml traefik.yml .env.example setup.sh update.sh; do
   cp "$root/release-template/synology/$file" "$tmp/whats-for-supper/$file"
 done
 mkdir -p "$tmp/whats-for-supper/cloudflared"

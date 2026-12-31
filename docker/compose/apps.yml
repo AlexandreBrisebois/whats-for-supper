@@ -50,6 +50,9 @@ services:
       - "traefik.docker.network=wfs-proxy"
       - "traefik.http.routers.api.rule=Host(`${DOMAIN_NAME:-pwa.wfs.localhost}`) && PathPrefix(`/api`)"
       - "traefik.http.routers.api.entrypoints=web"
+      - "traefik.http.routers.mcp.rule=Host(`${DOMAIN_NAME:-pwa.wfs.localhost}`) && PathPrefix(`/mcp`)"
+      - "traefik.http.routers.mcp.entrypoints=web"
+      - "traefik.http.routers.mcp.service=api"
       - "traefik.http.services.api.loadbalancer.server.port=9001"
       # Dedicated SSE router with unbuffered headers
       - "traefik.http.routers.api-stream.rule=Host(`${DOMAIN_NAME:-pwa.wfs.localhost}`) && Path(`/api/stream`)"

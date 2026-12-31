@@ -333,6 +333,13 @@ CAPABILITY_CATALOG: dict[str, tuple[str, str, str, str, tuple[str, ...]]] = {
         "`McpServiceCollectionExtensions`, `SuggestionMcpTools`, `RecipeMcpTools`, `MealPlanMcpTools`, `AgentSuggestionService`",
         ("api-only",),
     ),
+    "dietitian-agent": (
+        "household-platform-and-recovery",
+        "Canadian Food Guide Dietitian Agent & Management API",
+        "—",
+        "`agents/dietitian/canadian-food-guide/`, `/mcp`",
+        ("api-only",),
+    ),
     "installation-assistance": (
         "household-platform-and-recovery",
         "Self-Hosted Docker/Synology Install Bundle",

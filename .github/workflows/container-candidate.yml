@@ -93,6 +93,23 @@ jobs:
             io.whats-for-supper.channel=${{ steps.identity.outputs.channel }}
           cache-from: type=gha,scope=migration-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=migration-${{ matrix.arch }}
+      - name: Build dietitian-canadian-food-guide candidate
+        uses: docker/build-push-action@v7
+        with:
+          context: ./agents/dietitian/canadian-food-guide
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: wfs-ci-dietitian-canadian-food-guide:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.identity.outputs.revision }}
+            io.whats-for-supper.channel=${{ steps.identity.outputs.channel }}
+          cache-from: type=gha,scope=dietitian-canadian-food-guide-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=dietitian-canadian-food-guide-${{ matrix.arch }}
+      - name: Smoke dietitian-canadian-food-guide candidate
+        run: |
+          IMAGE="wfs-ci-dietitian-canadian-food-guide:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}"
+          docker run --rm "$IMAGE" hello
+          docker run --rm --entrypoint /app/.venv/bin/python "$IMAGE" -c "from canadian_food_guide.api.app import create_app, load_openapi_spec; assert '/healthz' in load_openapi_spec()['paths']; create_app()"
       - name: Pin Compose to built image references
         run: python3 -B scripts/ci/image-candidate.py compose
       - name: Install smoke runner dependencies

@@ -78,6 +78,8 @@ All offline source material lives inside this `docs/` directory:
 
 ## Related Repository Documents
 
+- [`04-agent-application-playbook.md`](04-agent-application-playbook.md) — Guiding philosophy, strictly-10-boosts policy (`priority 1..10`, ascending), and self-balanced MMR variety strategy.
+- [`05-architecture-and-operations.md`](05-architecture-and-operations.md) — Implemented architecture, 17-table DuckDB schema, `T4` gatekeeper, contract-first Management API (`openapi.yaml`), Strands Box vs. Synology multi-arch deployment, and `strands-agents-evals` frozen snapshots.
 - [`agents/README.md`](../../../README.md) — Shared `/mcp` Agent BFF contract, flat `X-Agent-Id` naming, overlay composition, and private per-agent storage.
 - [`config/family-profile.example.toml`](../config/family-profile.example.toml) — Deployment-time family profile template (copy to a private host path outside git and validate with `dietitian-cfg validate-profile --path <file>`).
 - [`config/family-profile.reference.toml`](../config/family-profile.reference.toml) — Fictional multi-generational reference fixture exercising CFG life stages, allergies/intolerances, and medical focuses for testing and demos.

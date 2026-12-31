@@ -106,23 +106,20 @@ Per `api/src/RecipeApi/Mcp/Tools/SuggestionMcpTools.cs`, every call to `set_sugg
 - Accepts **1 to 100** items owned exclusively by `X-Agent-Id: dietitian.canadian-food-guide`.
 - Requires a **TTL (`ttlSeconds`)** — default to a **7-day window** (`604800` seconds) so stale directives expire cleanly if the agent stops running.
 - Enforces strict `priority` rules:
-  - **`boost`:** **REQUIRES `priority`** (higher values rank higher; `/mcp` composes `boost > show > hide` across peer agents and breaks ties on multi-agent `boost` agreement).
-  - **`show`:** **MUST omit `priority`**.
-  - **`hide`:** **MUST omit `priority`**.
+  - **`boost`:** **REQUIRES `priority`** — WFS `AgentSuggestionService.cs` orders boosts **ascending (`1` = #1 top boost, `10` = #10)**; `/mcp` composes `boost > show > hide` across peer agents and breaks ties on multi-agent `boost` agreement.
+  - **`show` / `hide`:** **NOT emitted by `dietitian.canadian-food-guide`** (strictly 10 `boost`s only: `0` hides, `0` extra shows, preserving WFS's native Discovery deck and `COOKED_COOLDOWN_WEEKS=4`).
 
 | Intent | When `dietitian.canadian-food-guide` Emits It | Effect in WFS Discovery |
 | ------ | --------------------------------------------- | ----------------------- |
-| **`boost`** (with `priority`) | High-fit nutritious recipes (especially plant-based proteins, fish, whole-grain/dark-green/orange-veg dishes) that **rebalance recent meal-plan gaps** and pass backoff checks. | Prioritizes recipe and lifts cooked cooldown (`CookedSuppressed`). |
-| **`show`** (no `priority`) | Balanced, well-liked Tier A/B staples currently cooled down from normal rotation when no stronger `boost` is warranted. | Gently lifts cooked cooldown into normal Discovery order. |
-| **`hide`** (no `priority`) | Temporarily snoozes **overrepresented** Guideline 2 repeats (processed-meat-heavy, deep-fried, high-sodium/sat-fat convenience meals) **only** when exemptions don't apply and the **Discovery deck floor remains satisfied**. | Softly hides from this week's Discovery without deleting or shaming. |
+| **`boost`** (`priority 1..10`) | 10 intrinsically self-balanced (`50/25/25`) complete suppers selected via **Multi-Axis MMR (`Cuisine × Meal Format × Protein Family`)**, passing double-gate SQL + Python safety filters, whole-meal multi-dish rollups, and backoff checks. | Prioritizes recipe in Discovery (`1` highest); ranks `#11..#14` stay cached in DuckDB `reserve_queue` for 0-LLM mid-week slot repairs. |
 
 ---
 
 ## 5. Checklist Before Emitting Any Batch of Directives
 
-1. Read `list_recipe_manifest` → batch `get_recipes` (max **50** IDs/call) → `get_meal_plans(-4..+1)` → `get_historical_interest`.
-2. Exclude all `RotationHumanOff`, `!IsDiscoverable`, `!SupperSuitable`, `matchedIds`, and already-planned upcoming recipes from `hide` (and exclude opt-outs from all intents).
-3. Respect `times_boosted_without_selection` backoff counters stored in private DuckDB.
-4. Enforce the minimum discoverable supper deck floor before finalizing any `hide` entries.
-5. Verify every `boost` supplies `priority` and every `show`/`hide` **omits** `priority`.
-6. Write concise, blame-free **Cookbook Gap Digest** findings to CLI / structured logs (never nag the family in-app).
+1. Read `list_recipe_manifest` → batch `get_recipes` (max **50** IDs/call) → `get_meal_plans(-12..+2)` → `get_historical_interest` → `list_my_suggestions`.
+2. Exclude all `RotationHumanOff`, `!SupperSuitable`, upcoming protected dishes (all `wfs_meal_plan_dishes` positions in `Weeks 0..+2`), cooked cooldowns (`4` wk main / `2` wk side), `strict_exclude` allergens and custom tokens, cooking alcohol (when configured), processed meat, and EN/FR deep-fried dishes.
+3. Respect `times_boosted_without_selection` backoff counters and cap soft operator nudges at `<= 3/10` slots.
+4. Freeze the deck while any upcoming week is `VotingOpen` (`T4` `VOTING_OPEN_FREEZE`, TTL extension only when `< 36h` remaining).
+5. Publish in **Shadow Mode** (`apply_live=false`) by default; in live mode call **`set_suggestions` (`priority 1..10`) BEFORE `remove_suggestions` (stale IDs only)** so Discovery is never momentarily empty.
+6. Write concise, blame-free **Cookbook Gap Digest** findings to round history / CLI / Management API (never nag the family in-app). See [`05-architecture-and-operations.md`](05-architecture-and-operations.md) for the exact built architecture.

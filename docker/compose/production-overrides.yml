@@ -15,6 +15,8 @@ services:
       # Browser calls ${DOMAIN_NAME}/api/* directly — Traefik forwards to the API container as-is (no strip).
       - "traefik.http.routers.api.rule=Host(`${DOMAIN_NAME}`) && PathPrefix(`/api`)"
       - "traefik.http.routers.api.middlewares=cf-proto-https"
+      - "traefik.http.routers.mcp.rule=Host(`${DOMAIN_NAME}`) && PathPrefix(`/mcp`)"
+      - "traefik.http.routers.mcp.middlewares=cf-proto-https"
       # Inject X-Forwarded-Proto: https so ASP.NET UseForwardedHeaders() sees a secure request.
       # Cloudflare terminates TLS and hits Traefik on HTTP/80; without this header the app sees plain HTTP.
       - "traefik.http.middlewares.cf-proto-https.headers.customrequestheaders.X-Forwarded-Proto=https"

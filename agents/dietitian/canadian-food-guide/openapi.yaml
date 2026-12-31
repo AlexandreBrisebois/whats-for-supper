@@ -1,0 +1,649 @@
+openapi: 3.1.0
+info:
+  title: Dietitian Canadian Food Guide Management API
+  version: 0.2.0
+  description: >
+    Unversioned operator management, preview, soft-nudge, silent outcome attribution,
+    and zero-PII evaluation snapshot API for dietitian.canadian-food-guide.
+servers:
+  - url: /
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    RuntimeSettings:
+      type: object
+      additionalProperties: false
+      required: [apply_live, paused]
+      properties:
+        apply_live: { type: boolean }
+        paused: { type: boolean }
+    SettingsPatchRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        apply_live: { type: [boolean, "null"] }
+        paused: { type: [boolean, "null"] }
+    SyncRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        full: { type: boolean, default: false }
+        force_enrich: { type: boolean, default: false }
+        from_week_offset: { type: integer, default: -12, minimum: -52, maximum: 0 }
+        to_week_offset: { type: integer, default: 2, minimum: 0, maximum: 12 }
+    SyncSummary:
+      type: object
+      additionalProperties: false
+      required: [mode, manifest_count, fetched_recipes, deleted_recipes, weeks_synced, days_synced, dishes_synced, active_suggestions_count, plan_state_fingerprint]
+      properties:
+        mode: { type: string }
+        manifest_count: { type: integer }
+        fetched_recipes: { type: integer }
+        deleted_recipes: { type: integer }
+        weeks_synced: { type: integer }
+        days_synced: { type: integer }
+        dishes_synced: { type: integer }
+        active_suggestions_count: { type: integer }
+        plan_state_fingerprint: { type: string }
+    EnrichmentSummary:
+      type: object
+      additionalProperties: false
+      required: [recipes_total, recipes_enriched, recipes_skipped, supplies_enriched, matched_supplies, unmatched_supplies, match_rate, elapsed_ms]
+      properties:
+        recipes_total: { type: integer }
+        recipes_enriched: { type: integer }
+        recipes_skipped: { type: integer }
+        supplies_enriched: { type: integer }
+        matched_supplies: { type: integer }
+        unmatched_supplies: { type: integer }
+        match_rate: { type: number }
+        elapsed_ms: { type: number }
+    AttributionSummary:
+      type: object
+      additionalProperties: false
+      required: [items_checked, newly_matched, newly_planned, newly_cooked, newly_swapped, newly_expired, backoff_incremented, backoff_reset]
+      properties:
+        items_checked: { type: integer }
+        newly_matched: { type: integer }
+        newly_planned: { type: integer }
+        newly_cooked: { type: integer }
+        newly_swapped: { type: integer }
+        newly_expired: { type: integer }
+        backoff_incremented: { type: integer }
+        backoff_reset: { type: integer }
+    SyncResponse:
+      type: object
+      additionalProperties: false
+      required: [sync, enrichment, attribution]
+      properties:
+        sync: { $ref: "#/components/schemas/SyncSummary" }
+        enrichment:
+          oneOf:
+            - { type: "null" }
+            - { $ref: "#/components/schemas/EnrichmentSummary" }
+        attribution: { $ref: "#/components/schemas/AttributionSummary" }
+    PreviewRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        what_if_nudge: { type: [string, "null"] }
+        target_week_offset: { type: integer, default: 0, minimum: -2, maximum: 4 }
+        offline_deterministic: { type: boolean, default: false }
+    TriggerRunRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        mode: { type: string, enum: [tick, force_refresh], default: tick }
+        apply: { type: [boolean, "null"] }
+        override_voting_freeze: { type: boolean, default: false }
+        offline_deterministic: { type: boolean, default: false }
+    ExtractedNudgeTags:
+      type: object
+      additionalProperties: false
+      required: [protein_families, appliances, meal_formats, cuisines, quick_preferred, sheet_pan_preferred, comfort_preferred]
+      properties:
+        protein_families: { type: array, items: { type: string } }
+        appliances: { type: array, items: { type: string } }
+        meal_formats: { type: array, items: { type: string } }
+        cuisines: { type: array, items: { type: string } }
+        quick_preferred: { type: boolean }
+        sheet_pan_preferred: { type: boolean }
+        comfort_preferred: { type: boolean }
+    NudgeCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [note]
+      properties:
+        note: { type: string, minLength: 1, maxLength: 280 }
+        scope: { type: string, enum: [next_round, until_date], default: next_round }
+        expires_at: { type: [string, "null"] }
+        max_slots: { type: integer, default: 3, minimum: 1, maximum: 3 }
+    NudgeItem:
+      type: object
+      additionalProperties: false
+      required: [nudge_id, created_at, note, scope, expires_at, max_slots, extracted_tags, status, linked_round_ids, elevated_pick_count, cooked_count]
+      properties:
+        nudge_id: { type: string }
+        created_at: { type: string }
+        note: { type: string }
+        scope: { type: string }
+        expires_at: { type: [string, "null"] }
+        max_slots: { type: integer }
+        extracted_tags: { $ref: "#/components/schemas/ExtractedNudgeTags" }
+        status: { type: string }
+        linked_round_ids: { type: array, items: { type: string } }
+        elevated_pick_count: { type: integer }
+        cooked_count: { type: integer }
+    NudgeListResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/NudgeItem" } }
+    CommittedCustomProtein:
+      type: object
+      additionalProperties: false
+      required: [plan_date, protein_family, source]
+      properties:
+        plan_date: { type: string }
+        protein_family: { type: string }
+        source: { type: string }
+    MultiDishDayRollup:
+      type: object
+      additionalProperties: false
+      required: [plan_date, dish_count, roles, vf_share, sg_share, pf_share, total_protein_g, total_fibre_g, is_self_balanced]
+      properties:
+        plan_date: { type: string }
+        dish_count: { type: integer }
+        roles: { type: array, items: { type: string } }
+        vf_share: { type: number }
+        sg_share: { type: number }
+        pf_share: { type: number }
+        total_protein_g: { type: number }
+        total_fibre_g: { type: number }
+        is_self_balanced: { type: boolean }
+    UpcomingWindowContext:
+      type: object
+      additionalProperties: false
+      required: [target_week_start, open_weeknights, open_weekends, non_cooking_counts, committed_custom_proteins, open_before_mystery, max_consecutive_non_cook, policy_prep_cap_100pct_weeknight, policy_weekend_guest_active, policy_leftover_batch_bonus, policy_avoid_huge_batch_waste, has_voting_open, protected_upcoming_recipe_ids, recent_cooked_cooldown_ids, recent_4wk_protein_counts, multi_dish_rollups]
+      properties:
+        target_week_start: { type: string }
+        open_weeknights: { type: integer }
+        open_weekends: { type: integer }
+        non_cooking_counts: { type: object, additionalProperties: { type: integer } }
+        committed_custom_proteins: { type: array, items: { $ref: "#/components/schemas/CommittedCustomProtein" } }
+        open_before_mystery: { type: integer }
+        max_consecutive_non_cook: { type: integer }
+        policy_prep_cap_100pct_weeknight: { type: boolean }
+        policy_weekend_guest_active: { type: boolean }
+        policy_leftover_batch_bonus: { type: boolean }
+        policy_avoid_huge_batch_waste: { type: boolean }
+        has_voting_open: { type: boolean }
+        protected_upcoming_recipe_ids: { type: array, items: { type: string } }
+        recent_cooked_cooldown_ids: { type: array, items: { type: string } }
+        recent_4wk_protein_counts: { type: object, additionalProperties: { type: integer } }
+        multi_dish_rollups: { type: array, items: { $ref: "#/components/schemas/MultiDishDayRollup" } }
+    GapDigestEntry:
+      type: object
+      additionalProperties: false
+      required: [category, summary, suggestion]
+      properties:
+        category: { type: string }
+        summary: { type: string }
+        suggestion: { type: string }
+    CombinatorialBalanceReport:
+      type: object
+      additionalProperties: false
+      required: [total_subsets, passing_subsets, pass_rate, median_vf_share, median_fibre_g, worst_p95_sat_trans_g, worst_p95_sodium_mg, distinct_cuisines, distinct_formats, distinct_protein_families, fish_plant_veg_count]
+      properties:
+        total_subsets: { type: integer }
+        passing_subsets: { type: integer }
+        pass_rate: { type: number }
+        median_vf_share: { type: number }
+        median_fibre_g: { type: number }
+        worst_p95_sat_trans_g: { type: number }
+        worst_p95_sodium_mg: { type: number }
+        distinct_cuisines: { type: integer }
+        distinct_formats: { type: integer }
+        distinct_protein_families: { type: integer }
+        fish_plant_veg_count: { type: integer }
+    RoundItemDetail:
+      type: object
+      additionalProperties: false
+      required: [recipe_id, title, slot_kind, priority, pre_nudge_mmr_rank, nudge_elevated, rationale, outcome_status, protein_family, cuisine, meal_format, vf_share, effective_fibre_g, effective_sat_trans_g, effective_sodium_mg]
+      properties:
+        recipe_id: { type: string }
+        title: { type: string }
+        slot_kind: { type: string }
+        priority: { type: [integer, "null"] }
+        pre_nudge_mmr_rank: { type: [integer, "null"] }
+        nudge_elevated: { type: boolean }
+        rationale: { type: string }
+        outcome_status: { type: string }
+        planned_date: { type: [string, "null"] }
+        planned_role: { type: [string, "null"] }
+        cooked_date: { type: [string, "null"] }
+        protein_family: { type: string }
+        cuisine: { type: string }
+        meal_format: { type: string }
+        vf_share: { type: number }
+        effective_fibre_g: { type: number }
+        effective_sat_trans_g: { type: number }
+        effective_sodium_mg: { type: number }
+    RoundSummary:
+      type: object
+      additionalProperties: false
+      required: [round_id, created_at, trigger_kind, t4_action, llm_mode, model_id, applied_to_mcp, target_week_start, boost_count, reserve_count, matched_count, planned_count, cooked_count, swapped_count, expired_count, nudge_ids]
+      properties:
+        round_id: { type: string }
+        created_at: { type: string }
+        trigger_kind: { type: string }
+        t4_action: { type: string }
+        llm_mode: { type: string }
+        model_id: { type: string }
+        applied_to_mcp: { type: boolean }
+        target_week_start: { type: [string, "null"] }
+        boost_count: { type: integer }
+        reserve_count: { type: integer }
+        matched_count: { type: integer }
+        planned_count: { type: integer }
+        cooked_count: { type: integer }
+        swapped_count: { type: integer }
+        expired_count: { type: integer }
+        nudge_ids: { type: array, items: { type: string } }
+    RoundDetail:
+      type: object
+      additionalProperties: false
+      required: [round_id, created_at, trigger_kind, t4_action, llm_mode, model_id, applied_to_mcp, target_week_start, boosts, reserves, window_context, gap_digest, guardrail_audit, balance_report, applied_nudge_ids]
+      properties:
+        round_id: { type: string }
+        created_at: { type: string }
+        trigger_kind: { type: string }
+        t4_action: { type: string }
+        llm_mode: { type: string }
+        model_id: { type: string }
+        applied_to_mcp: { type: boolean }
+        target_week_start: { type: [string, "null"] }
+        boosts: { type: array, items: { $ref: "#/components/schemas/RoundItemDetail" } }
+        reserves: { type: array, items: { $ref: "#/components/schemas/RoundItemDetail" } }
+        window_context: { $ref: "#/components/schemas/UpcomingWindowContext" }
+        gap_digest: { type: array, items: { $ref: "#/components/schemas/GapDigestEntry" } }
+        guardrail_audit: { type: object }
+        balance_report: { $ref: "#/components/schemas/CombinatorialBalanceReport" }
+        applied_nudge_ids: { type: array, items: { type: string } }
+    RoundListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, total]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/RoundSummary" } }
+        total: { type: integer }
+    PreviewResponse:
+      type: object
+      additionalProperties: false
+      required: [target_week_start, llm_mode, model_id, boosts, reserves, balance_report, window_context, gap_digest, markdown]
+      properties:
+        target_week_start: { type: string }
+        llm_mode: { type: string }
+        model_id: { type: string }
+        boosts: { type: array, items: { $ref: "#/components/schemas/RoundItemDetail" } }
+        reserves: { type: array, items: { $ref: "#/components/schemas/RoundItemDetail" } }
+        balance_report: { $ref: "#/components/schemas/CombinatorialBalanceReport" }
+        window_context: { $ref: "#/components/schemas/UpcomingWindowContext" }
+        gap_digest: { type: array, items: { $ref: "#/components/schemas/GapDigestEntry" } }
+        markdown: { type: string }
+    ImpactFunnelBucket:
+      type: object
+      additionalProperties: false
+      required: [suggested, matched, planned, cooked, planned_then_swapped, expired_unselected, avg_rank_lift]
+      properties:
+        suggested: { type: integer }
+        matched: { type: integer }
+        planned: { type: integer }
+        cooked: { type: integer }
+        planned_then_swapped: { type: integer }
+        expired_unselected: { type: integer }
+        avg_rank_lift: { type: [number, "null"] }
+    PriorityHitSlot:
+      type: object
+      additionalProperties: false
+      required: [priority, suggested, planned, cooked]
+      properties:
+        priority: { type: integer }
+        suggested: { type: integer }
+        planned: { type: integer }
+        cooked: { type: integer }
+    NutritionalLiftSummary:
+      type: object
+      additionalProperties: false
+      required: [agent_cooked_count, organic_cooked_count, agent_avg_vf_share, organic_avg_vf_share, agent_avg_fibre_g, organic_avg_fibre_g, agent_avg_sodium_mg, organic_avg_sodium_mg, agent_avg_sat_trans_g, organic_avg_sat_trans_g]
+      properties:
+        agent_cooked_count: { type: integer }
+        organic_cooked_count: { type: integer }
+        agent_avg_vf_share: { type: [number, "null"] }
+        organic_avg_vf_share: { type: [number, "null"] }
+        agent_avg_fibre_g: { type: [number, "null"] }
+        organic_avg_fibre_g: { type: [number, "null"] }
+        agent_avg_sodium_mg: { type: [number, "null"] }
+        organic_avg_sodium_mg: { type: [number, "null"] }
+        agent_avg_sat_trans_g: { type: [number, "null"] }
+        organic_avg_sat_trans_g: { type: [number, "null"] }
+    ImpactAnalyticsResponse:
+      type: object
+      additionalProperties: false
+      required: [weeks, autonomous, nudged, priority_curve, nutritional_lift]
+      properties:
+        weeks: { type: integer }
+        autonomous: { $ref: "#/components/schemas/ImpactFunnelBucket" }
+        nudged: { $ref: "#/components/schemas/ImpactFunnelBucket" }
+        priority_curve: { type: array, items: { $ref: "#/components/schemas/PriorityHitSlot" } }
+        nutritional_lift: { $ref: "#/components/schemas/NutritionalLiftSummary" }
+    SupplyEnrichmentItem:
+      type: object
+      additionalProperties: false
+      required: [ordinal, raw_name, matched_food_code, cnf_food_group_code, match_method, match_confidence, estimated_grams, grams_source, plate_pillar, allergen_flags]
+      properties:
+        ordinal: { type: integer }
+        raw_name: { type: string }
+        matched_food_code: { type: [integer, "null"] }
+        cnf_food_group_code: { type: [integer, "null"] }
+        match_method: { type: string }
+        match_confidence: { type: number }
+        estimated_grams: { type: [number, "null"] }
+        grams_source: { type: string }
+        plate_pillar: { type: string }
+        allergen_flags: { type: array, items: { type: string } }
+    RecipeEnrichmentResponse:
+      type: object
+      additionalProperties: false
+      required: [recipe_id, title, cuisine, meal_format, protein_family, self_balance_tier, intrinsic_balance_score, vf_share, sg_share, pf_share, cnf_coverage, effective_protein_g, effective_fibre_g, effective_sat_trans_g, effective_sodium_mg, fop_sodium_pass, fop_sat_fat_pass, badges, allergen_tags, is_deep_fried, has_cooking_alcohol, times_boosted_without_selection, cooldown_until, supplies]
+      properties:
+        recipe_id: { type: string }
+        title: { type: string }
+        cuisine: { type: string }
+        meal_format: { type: string }
+        protein_family: { type: string }
+        self_balance_tier: { type: string }
+        intrinsic_balance_score: { type: number }
+        vf_share: { type: number }
+        sg_share: { type: number }
+        pf_share: { type: number }
+        cnf_coverage: { type: number }
+        effective_protein_g: { type: number }
+        effective_fibre_g: { type: number }
+        effective_sat_trans_g: { type: number }
+        effective_sodium_mg: { type: number }
+        fop_sodium_pass: { type: boolean }
+        fop_sat_fat_pass: { type: boolean }
+        badges: { type: array, items: { type: string } }
+        allergen_tags: { type: array, items: { type: string } }
+        is_deep_fried: { type: boolean }
+        has_cooking_alcohol: { type: boolean }
+        times_boosted_without_selection: { type: integer }
+        cooldown_until: { type: [string, "null"] }
+        supplies: { type: array, items: { $ref: "#/components/schemas/SupplyEnrichmentItem" } }
+    BackoffResetResponse:
+      type: object
+      additionalProperties: false
+      required: [recipe_id, times_boosted_without_selection, cooldown_until]
+      properties:
+        recipe_id: { type: string }
+        times_boosted_without_selection: { type: integer }
+        cooldown_until: { type: [string, "null"] }
+    EvalSnapshotCase:
+      type: object
+      additionalProperties: false
+      required: [case_id, kind, snapshot, observed_outcomes]
+      properties:
+        case_id: { type: string }
+        kind: { type: string }
+        snapshot: { type: object }
+        observed_outcomes: { type: object, additionalProperties: { type: string } }
+    EvalSnapshotsResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/EvalSnapshotCase" } }
+    StatusResponse:
+      type: object
+      additionalProperties: false
+      required: [agent_id, gemini_model_id, auth_mode, apply_live, paused, timezone, heartbeat_times, next_tick_at, has_voting_open, plan_state_fingerprint, cnf_initialized, table_counts, self_balance_tier_counts, active_boost_count, reserve_queue_count, queued_nudge_count, family_profile]
+      properties:
+        agent_id: { type: string }
+        gemini_model_id: { type: string }
+        auth_mode: { type: string }
+        apply_live: { type: boolean }
+        paused: { type: boolean }
+        timezone: { type: string }
+        heartbeat_times: { type: array, items: { type: string } }
+        next_tick_at: { type: string }
+        has_voting_open: { type: boolean }
+        plan_state_fingerprint: { type: [string, "null"] }
+        cnf_initialized: { type: boolean }
+        table_counts: { type: object, additionalProperties: { type: integer } }
+        self_balance_tier_counts: { type: object, additionalProperties: { type: integer } }
+        active_boost_count: { type: integer }
+        reserve_queue_count: { type: integer }
+        queued_nudge_count: { type: integer }
+        family_profile: { type: object }
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthResponse" }
+  /status:
+    get:
+      summary: Operational snapshot
+      responses:
+        "200":
+          description: Status snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+  /settings:
+    patch:
+      summary: Update runtime settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettingsPatchRequest" }
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RuntimeSettings" }
+  /sync:
+    post:
+      summary: Run on-demand WFS sync and enrichment
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SyncRequest" }
+      responses:
+        "200":
+          description: Sync result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SyncResponse" }
+  /runs/preview:
+    post:
+      summary: Run zero-write preview
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreviewRequest" }
+      responses:
+        "200":
+          description: Preview result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PreviewResponse" }
+  /runs/trigger:
+    post:
+      summary: Trigger scheduler tick or forced refresh
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TriggerRunRequest" }
+      responses:
+        "200":
+          description: Round result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoundDetail" }
+  /nudges:
+    get:
+      summary: List operator nudges
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [queued, consumed, cancelled, all], default: all }
+      responses:
+        "200":
+          description: Nudge list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NudgeListResponse" }
+    post:
+      summary: Queue a soft operator nudge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NudgeCreateRequest" }
+      responses:
+        "201":
+          description: Created nudge
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NudgeItem" }
+  /nudges/{nudge_id}:
+    delete:
+      summary: Cancel a queued nudge
+      parameters:
+        - name: nudge_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Cancelled nudge
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NudgeItem" }
+  /rounds:
+    get:
+      summary: List suggestion rounds
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, default: 0, minimum: 0 }
+        - name: include_dry_runs
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Round list
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoundListResponse" }
+  /rounds/{round_id}:
+    get:
+      summary: Get single suggestion round detail
+      parameters:
+        - name: round_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Round detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoundDetail" }
+  /analytics/impact:
+    get:
+      summary: Silent attribution and nutritional impact report
+      parameters:
+        - name: weeks
+          in: query
+          required: false
+          schema: { type: integer, default: 12, minimum: 1, maximum: 52 }
+      responses:
+        "200":
+          description: Impact analytics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImpactAnalyticsResponse" }
+  /recipes/{recipe_id}/enrichment:
+    get:
+      summary: Recipe enrichment X-ray
+      parameters:
+        - name: recipe_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Recipe enrichment detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipeEnrichmentResponse" }
+  /recipes/{recipe_id}/reset-backoff:
+    post:
+      summary: Reset unselected boost backoff for a recipe
+      parameters:
+        - name: recipe_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Reset result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackoffResetResponse" }
+  /evals/snapshots:
+    get:
+      summary: Export zero-PII frozen evaluation snapshots
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 25, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: Evaluation snapshots
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvalSnapshotsResponse" }

@@ -1,0 +1,38 @@
+services:
+  dietitian-canadian-food-guide:
+    image: brisebois/whats-for-supper-dietitian-canadian-food-guide:${WFS_VERSION}
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      WFS_MCP_URL: ${WFS_MCP_URL:-http://api:9001/mcp}
+      WFS_AGENT_ID: ${WFS_AGENT_ID:-dietitian.canadian-food-guide}
+      DIETITIAN_DB_PATH: ${DIETITIAN_DB_PATH:-/data/dietitian.duckdb}
+      HEARTH_SECRET: ${HEARTH_SECRET:?HEARTH_SECRET must be set}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DIETITIAN_GEMINI_MODEL_ID: ${DIETITIAN_GEMINI_MODEL_ID:-gemini-2.5-flash}
+      DIETITIAN_MGMT_TOKEN: ${DIETITIAN_MGMT_TOKEN:-}
+      DIETITIAN_APPLY_LIVE: ${DIETITIAN_APPLY_LIVE:-false}
+      DIETITIAN_TIMEZONE: ${DIETITIAN_TIMEZONE:-America/Toronto}
+      DIETITIAN_HEARTBEAT_TIMES: ${DIETITIAN_HEARTBEAT_TIMES:-}
+      DIETITIAN_FAMILY_PROFILE_PATH: ${DIETITIAN_FAMILY_PROFILE_PATH:-}
+    volumes:
+      - ./data/dietitian-cfg:/data
+    depends_on:
+      api:
+        condition: service_healthy
+        required: true
+    logging:
+      driver: "local"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - edge
+      - internal

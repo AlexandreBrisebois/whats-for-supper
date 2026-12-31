@@ -1,0 +1,48 @@
+policies = ["policy.dw"]
+
+[profile]
+name = "dietitian-cfg"
+
+[project]
+access = "read"
+
+[filesystem]
+deny_write = ["${{ workspace }}/.venv"]
+
+[storage]
+directories = ["data"]
+
+[agent]
+command = [
+    "${{ workspace }}/.venv/bin/dietitian-cfg",
+    "serve",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "9106",
+]
+
+[agent.env]
+WFS_MCP_URL = "https://dvs.srvrlss.dev/mcp"
+DIETITIAN_AUTH_MODE = "box_egress"
+DIETITIAN_DB_PATH = "${{ storage.data }}/dietitian.duckdb"
+DIETITIAN_TIMEZONE = "America/Toronto"
+DIETITIAN_MGMT_HOST = "127.0.0.1"
+DIETITIAN_MGMT_PORT = "9106"
+DIETITIAN_MGMT_TOKEN = { from = "env:DIETITIAN_MGMT_TOKEN" }
+DIETITIAN_FAMILY_PROFILE_PATH = { from = "env:DIETITIAN_FAMILY_PROFILE_PATH" }
+DIETITIAN_APPLY_LIVE = { from = "env:DIETITIAN_APPLY_LIVE" }
+
+[[agent.ingress]]
+listen = "127.0.0.1:9105"
+workload_port = 9106
+
+[egress.gemini]
+destinations = ["generativelanguage.googleapis.com"]
+secret.ref = "env://GEMINI_API_KEY"
+secret.header = "x-goog-api-key"
+
+[egress.wfs_mcp]
+destinations = ["dvs.srvrlss.dev"]
+secret.ref = "env://HEARTH_SECRET"
+secret.header = "X-Hearth-Secret"
