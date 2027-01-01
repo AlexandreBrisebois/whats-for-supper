@@ -66,9 +66,16 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn('strategy', jobs['docker-smoke'])
         self.assertEqual(jobs['docker-smoke']['runs-on'], 'ubuntu-latest')
         workflow = yaml.safe_load((ROOT / '.github/workflows/container-candidate.yml').read_text())
-        matrix = workflow['jobs']['build-smoke']['strategy']['matrix']['include']
-        self.assertEqual({(m['arch'], m['runner']) for m in matrix},
+        platforms = workflow['jobs']['build']['strategy']['matrix']['platform']
+        self.assertEqual({(m['arch'], m['runner']) for m in platforms},
                          {('amd64', 'ubuntu-24.04'), ('arm64', 'ubuntu-24.04-arm')})
+        images = workflow['jobs']['build']['strategy']['matrix']['image']
+        self.assertEqual({m['service'] for m in images},
+                         {'api', 'pwa', 'migration', 'dietitian-canadian-food-guide'})
+        smoke_platforms = workflow['jobs']['smoke']['strategy']['matrix']['include']
+        self.assertEqual({(m['arch'], m['runner']) for m in smoke_platforms},
+                         {('amd64', 'ubuntu-24.04'), ('arm64', 'ubuntu-24.04-arm')})
+        self.assertEqual(workflow['jobs']['smoke']['needs'], 'build')
         self.assertNotIn('container-candidate', (ROOT / '.github/workflows/ci.yml').read_text())
 
     def test_publish_never_builds_or_unconditionally_validates(self):
@@ -110,7 +117,7 @@ class CacheWarmTests(unittest.TestCase):
         cls.workflow = yaml.safe_load(cls.text)
         cls.job = cls.workflow['jobs']['warm']
         candidate = yaml.safe_load((ROOT / '.github/workflows/container-candidate.yml').read_text())
-        cls.candidate = candidate['jobs']['build-smoke']
+        cls.candidate = candidate['jobs']['build']
 
     @staticmethod
     def builds(job):
@@ -122,7 +129,8 @@ class CacheWarmTests(unittest.TestCase):
         self.assertEqual(['push'], list(self.workflow[True]))
         push = self.workflow[True]['push']
         self.assertEqual(['main'], push['branches'])
-        contexts = {build['context'].removeprefix('./') + '/**' for build in self.builds(self.candidate)}
+        contexts = {img['context'].removeprefix('./') + '/**'
+                    for img in self.candidate['strategy']['matrix']['image']}
         covered = set(push['paths'])
         for context in contexts:
             self.assertTrue(context in covered or context.split('/')[0] + '/**' in covered, context)
@@ -132,15 +140,15 @@ class CacheWarmTests(unittest.TestCase):
     def test_uses_the_release_architectures_inputs_and_cache_scopes(self):
         self.assertEqual(self.candidate['strategy']['matrix'], self.job['strategy']['matrix'])
         self.assertEqual(self.candidate['runs-on'], self.job['runs-on'])
+        self.assertEqual(4, len(self.job['strategy']['matrix']['image']))
         expected = self.builds(self.candidate)
         actual = self.builds(self.job)
-        self.assertEqual(4, len(actual))
+        self.assertEqual(1, len(actual))
         for release, warm in zip(expected, actual):
-            with self.subTest(context=release['context']):
-                for key in ('context', 'target', 'platforms', 'cache-from', 'cache-to'):
-                    self.assertEqual(release.get(key), warm.get(key), key)
+            for key in ('context', 'target', 'platforms', 'cache-from', 'cache-to'):
+                self.assertEqual(release.get(key), warm.get(key), key)
         # A main build is the stable channel.
-        self.assertEqual('WFS_RELEASE_CHANNEL=stable', actual[1]['build-args'])
+        self.assertIn('WFS_RELEASE_CHANNEL=stable', actual[0]['build-args'])
 
     def test_publishes_nothing_and_needs_no_credentials(self):
         self.assertEqual({'contents': 'read'}, self.workflow['permissions'])
@@ -193,24 +201,26 @@ class CandidateIdentityTests(unittest.TestCase):
         import copy
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
-            images = {}
             for service in self.c.SERVICES:
                 path = directory / f'{service}.tar'
                 path.write_bytes(b'fixture image bytes')
-                images[service] = {'id': 'sha256:fixture', 'sha256': self.c.checksum(path)}
-            metadata = {'schema': self.c.SCHEMA, 'revision': self.sha, 'channel': 'stable',
-                        'arch': 'amd64', 'run_id': '123', 'images': images}
-            self.c.verify_metadata(metadata, self.sha, 'stable', 'amd64', '123', directory)
+                metadata = {'schema': self.c.SCHEMA, 'revision': self.sha, 'channel': 'stable',
+                            'arch': 'amd64', 'run_id': '123', 'service': service,
+                            'id': 'sha256:fixture', 'sha256': self.c.checksum(path)}
+                self.c.verify_service_metadata(metadata, service, self.sha, 'stable', 'amd64', '123', directory)
+            api_meta = {'schema': self.c.SCHEMA, 'revision': self.sha, 'channel': 'stable',
+                        'arch': 'amd64', 'run_id': '123', 'service': 'api',
+                        'id': 'sha256:fixture', 'sha256': self.c.checksum(directory / 'api.tar')}
             for field, wrong in [('revision', 'b' * 40), ('channel', 'beta'), ('arch', 'arm64'),
-                                 ('run_id', '124'), ('schema', 0), ('images', {})]:
+                                 ('run_id', '124'), ('schema', 0), ('service', 'pwa'), ('id', '')]:
                 with self.subTest(field=field):
-                    changed = copy.deepcopy(metadata)
+                    changed = copy.deepcopy(api_meta)
                     changed[field] = wrong
                     with self.assertRaises(ValueError):
-                        self.c.verify_metadata(changed, self.sha, 'stable', 'amd64', '123', directory)
+                        self.c.verify_service_metadata(changed, 'api', self.sha, 'stable', 'amd64', '123', directory)
             (directory / 'api.tar').write_bytes(b'tampered')
             with self.assertRaisesRegex(ValueError, 'checksum'):
-                self.c.verify_metadata(metadata, self.sha, 'stable', 'amd64', '123', directory)
+                self.c.verify_service_metadata(api_meta, 'api', self.sha, 'stable', 'amd64', '123', directory)
 
     def test_loaded_image_must_match_architecture_labels_and_image_id(self):
         import copy

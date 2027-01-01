@@ -17,10 +17,93 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  build-smoke:
-    name: Containers — build & smoke (${{ matrix.arch }})
+  build:
+    name: Containers — build (${{ matrix.image.service }}, ${{ matrix.platform.arch }})
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+        image:
+          - service: api
+            context: ./api
+            target: production
+          - service: pwa
+            context: ./pwa
+            target: production
+          - service: migration
+            context: ./api/database
+            target: ''
+          - service: dietitian-canadian-food-guide
+            context: ./agents/dietitian/canadian-food-guide
+            target: ''
+    env:
+      ARCH: ${{ matrix.platform.arch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Resolve candidate identity
+        id: identity
+        env:
+          REQUESTED_CHANNEL: ${{ inputs.channel }}
+          SOURCE_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          revision="$(git rev-parse HEAD)"
+          channel="$REQUESTED_CHANNEL"
+          if [ -z "$channel" ]; then
+            channel=beta
+            if [ "$SOURCE_BRANCH" = main ]; then channel=stable; fi
+          fi
+          case "$channel" in stable|beta) ;; *) exit 1 ;; esac
+          echo "REVISION=$revision" >> "$GITHUB_ENV"
+          echo "CHANNEL=$channel" >> "$GITHUB_ENV"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - name: Build ${{ matrix.image.service }} candidate
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.image.context }}
+          target: ${{ matrix.image.target }}
+          platforms: linux/${{ matrix.platform.arch }}
+          load: true
+          tags: wfs-ci-${{ matrix.image.service }}:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.platform.arch }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.identity.outputs.revision }}
+            io.whats-for-supper.channel=${{ steps.identity.outputs.channel }}
+          cache-from: type=gha,scope=${{ matrix.image.service }}-${{ matrix.platform.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image.service }}-${{ matrix.platform.arch }}
+          build-args: ${{ matrix.image.service == 'pwa' && format('WFS_RELEASE_CHANNEL={0}', steps.identity.outputs.channel) || '' }}
+      - name: Smoke dietitian-canadian-food-guide candidate
+        if: matrix.image.service == 'dietitian-canadian-food-guide'
+        run: |
+          IMAGE="wfs-ci-dietitian-canadian-food-guide:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.platform.arch }}"
+          docker run --rm "$IMAGE" hello
+          docker run --rm --entrypoint /app/.venv/bin/python "$IMAGE" -c "from canadian_food_guide.api.app import create_app, load_openapi_spec; assert '/healthz' in load_openapi_spec()['paths']; create_app()"
+      - name: Archive verified image and identity
+        run: python3 -B scripts/ci/image-candidate.py archive --services "${{ matrix.image.service }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          overwrite: true
+          name: container-candidate-v1-${{ steps.identity.outputs.channel }}-${{ matrix.platform.arch }}-${{ matrix.image.service }}
+          path: |
+            .task/container-candidate/${{ matrix.image.service }}.tar
+            .task/container-candidate/candidate-${{ matrix.image.service }}.json
+          compression-level: 0
+          include-hidden-files: true
+          retention-days: 7
+
+  smoke:
+    name: Containers — smoke (${{ matrix.arch }})
+    needs: build
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -53,81 +136,26 @@ jobs:
           echo "CHANNEL=$channel" >> "$GITHUB_ENV"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v4
-      - name: Build api candidate
-        uses: docker/build-push-action@v7
+      - uses: actions/download-artifact@v8
         with:
-          context: ./api
-          target: production
-          platforms: linux/${{ matrix.arch }}
-          load: true
-          tags: wfs-ci-api:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}
-          labels: |
-            org.opencontainers.image.revision=${{ steps.identity.outputs.revision }}
-            io.whats-for-supper.channel=${{ steps.identity.outputs.channel }}
-          cache-from: type=gha,scope=api-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=api-${{ matrix.arch }}
-      - name: Build pwa candidate
-        uses: docker/build-push-action@v7
+          name: container-candidate-v1-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}-api
+          path: .task/container-candidate
+      - uses: actions/download-artifact@v8
         with:
-          context: ./pwa
-          target: production
-          platforms: linux/${{ matrix.arch }}
-          load: true
-          tags: wfs-ci-pwa:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}
-          labels: |
-            org.opencontainers.image.revision=${{ steps.identity.outputs.revision }}
-            io.whats-for-supper.channel=${{ steps.identity.outputs.channel }}
-          cache-from: type=gha,scope=pwa-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=pwa-${{ matrix.arch }}
-          build-args: WFS_RELEASE_CHANNEL=${{ steps.identity.outputs.channel }}
-      - name: Build migration candidate
-        uses: docker/build-push-action@v7
+          name: container-candidate-v1-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}-pwa
+          path: .task/container-candidate
+      - uses: actions/download-artifact@v8
         with:
-          context: ./api/database
-          platforms: linux/${{ matrix.arch }}
-          load: true
-          tags: wfs-ci-migration:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}
-          labels: |
-            org.opencontainers.image.revision=${{ steps.identity.outputs.revision }}
-            io.whats-for-supper.channel=${{ steps.identity.outputs.channel }}
-          cache-from: type=gha,scope=migration-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=migration-${{ matrix.arch }}
-      - name: Build dietitian-canadian-food-guide candidate
-        uses: docker/build-push-action@v7
-        with:
-          context: ./agents/dietitian/canadian-food-guide
-          platforms: linux/${{ matrix.arch }}
-          load: true
-          tags: wfs-ci-dietitian-canadian-food-guide:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}
-          labels: |
-            org.opencontainers.image.revision=${{ steps.identity.outputs.revision }}
-            io.whats-for-supper.channel=${{ steps.identity.outputs.channel }}
-          cache-from: type=gha,scope=dietitian-canadian-food-guide-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=dietitian-canadian-food-guide-${{ matrix.arch }}
-      - name: Smoke dietitian-canadian-food-guide candidate
-        run: |
-          IMAGE="wfs-ci-dietitian-canadian-food-guide:${{ steps.identity.outputs.revision }}-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}"
-          docker run --rm "$IMAGE" hello
-          docker run --rm --entrypoint /app/.venv/bin/python "$IMAGE" -c "from canadian_food_guide.api.app import create_app, load_openapi_spec; assert '/healthz' in load_openapi_spec()['paths']; create_app()"
+          name: container-candidate-v1-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}-migration
+          path: .task/container-candidate
+      - name: Verify and load smoke candidate images
+        run: python3 -B scripts/ci/image-candidate.py load --services api,pwa,migration
       - name: Pin Compose to built image references
         run: python3 -B scripts/ci/image-candidate.py compose
       - name: Install smoke runner dependencies
         run: python3 -m pip install -r scripts/requirements.txt
       - name: Smoke exact candidate images without rebuilding
         run: python3 -B scripts/agent/docker_smoke.py
-      - name: Archive verified images and identity
-        run: python3 -B scripts/ci/image-candidate.py archive
-      - uses: actions/upload-artifact@v7
-        with:
-          overwrite: true
-          name: container-candidate-v1-${{ steps.identity.outputs.channel }}-${{ matrix.arch }}
-          path: |
-            .task/container-candidate/*.tar
-            .task/container-candidate/candidate.json
-          compression-level: 0
-          include-hidden-files: true
-          retention-days: 7
       - name: Fallback teardown after runner cancellation
         if: always()
         run: |

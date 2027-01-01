@@ -21,49 +21,40 @@ concurrency:
 
 jobs:
   warm:
-    name: Containers — warm cache (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    name: Containers — warm cache (${{ matrix.image.service }}, ${{ matrix.platform.arch }})
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
+        platform:
           - arch: amd64
             runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
+        image:
+          - service: api
+            context: ./api
+            target: production
+          - service: pwa
+            context: ./pwa
+            target: production
+          - service: migration
+            context: ./api/database
+            target: ''
+          - service: dietitian-canadian-food-guide
+            context: ./agents/dietitian/canadian-food-guide
+            target: ''
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       # Inputs and cache scopes must stay identical to container-candidate.yml.
-      - name: Warm api cache
+      - name: Warm ${{ matrix.image.service }} cache
         uses: docker/build-push-action@v7
         with:
-          context: ./api
-          target: production
-          platforms: linux/${{ matrix.arch }}
-          cache-from: type=gha,scope=api-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=api-${{ matrix.arch }}
-      - name: Warm pwa cache
-        uses: docker/build-push-action@v7
-        with:
-          context: ./pwa
-          target: production
-          platforms: linux/${{ matrix.arch }}
-          cache-from: type=gha,scope=pwa-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=pwa-${{ matrix.arch }}
-          build-args: WFS_RELEASE_CHANNEL=stable
-      - name: Warm migration cache
-        uses: docker/build-push-action@v7
-        with:
-          context: ./api/database
-          platforms: linux/${{ matrix.arch }}
-          cache-from: type=gha,scope=migration-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=migration-${{ matrix.arch }}
-      - name: Warm dietitian-canadian-food-guide cache
-        uses: docker/build-push-action@v7
-        with:
-          context: ./agents/dietitian/canadian-food-guide
-          platforms: linux/${{ matrix.arch }}
-          cache-from: type=gha,scope=dietitian-canadian-food-guide-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=dietitian-canadian-food-guide-${{ matrix.arch }}
+          context: ${{ matrix.image.context }}
+          target: ${{ matrix.image.target }}
+          platforms: linux/${{ matrix.platform.arch }}
+          cache-from: type=gha,scope=${{ matrix.image.service }}-${{ matrix.platform.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image.service }}-${{ matrix.platform.arch }}
+          build-args: ${{ matrix.image.service == 'pwa' && 'WFS_RELEASE_CHANNEL=stable' || '' }}
