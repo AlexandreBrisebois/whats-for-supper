@@ -433,3 +433,129 @@ it('shows persisted promotions after session updates withdraw their pending sugg
   expect(at(useWeekStore.getState().schedule, 0).recipe?.id).toBe(saved.id);
   expect(at(useWeekStore.getState().schedule, 0)._isPending).not.toBe(true);
 });
+
+describe('in-progress week past-date guards', () => {
+  const midWeekCalendar = {
+    timeZone: 'UTC',
+    today: '2025-01-08',
+    capturedAtUtc: '2025-01-08T12:00:00Z',
+    currentWeekStartDate: '2025-01-06',
+    referenceWeekStartDate: '2025-01-06',
+    nextDayAtUtc: '2025-01-09T00:00:00Z',
+  };
+
+  it('openVoting does not hydrate pending suggestions onto past dates', async () => {
+    const round = '00000000-0000-4000-8000-000000000003';
+    useWeekStore.setState({
+      calendar: midWeekCalendar,
+      weekStartDate: '2025-01-06',
+      weekOffset: 0,
+      status: 0,
+    });
+    vi.mocked(openVoting).mockResolvedValue(undefined);
+    vi.mocked(getSchedule).mockResolvedValue({
+      ...makeScheduleDays([
+        { date: '2025-01-06', day: 'Mon' },
+        { date: '2025-01-07', day: 'Tue' },
+        { date: '2025-01-08', day: 'Wed' },
+        { date: '2025-01-09', day: 'Thu' },
+      ]),
+      calendar: midWeekCalendar,
+      status: 1,
+      votingRoundId: round,
+    });
+    vi.mocked(getSmartDefaults).mockResolvedValue({
+      weekStartDate: '2025-01-06',
+      weekOffset: 0,
+      preSelectedRecipes: [
+        { dayIndex: 0, recipeId: 'past-recipe', name: 'Past Recipe' },
+        { dayIndex: 2, recipeId: 'today-recipe', name: 'Today Recipe' },
+      ],
+    } as any);
+
+    await useWeekStore.getState().openVoting();
+
+    const days = useWeekStore.getState().schedule;
+    expect(at(days, 0).recipe).toBeUndefined();
+    expect(at(days, 0)._isPending).not.toBe(true);
+    expect(at(days, 2).recipe?.id).toBe('today-recipe');
+    expect(at(days, 2)._isPending).toBe(true);
+  });
+
+  it('applySmartDefaultsUpdate skips past dates and clears stale pending markers on past days', () => {
+    useWeekStore.setState({
+      calendar: midWeekCalendar,
+      weekStartDate: '2025-01-06',
+      weekOffset: 0,
+      status: 1,
+      schedule: [
+        makeDay({
+          date: '2025-01-06',
+          day: 'Mon',
+          recipe: { id: 'stale-past', name: 'Stale Past', image: '' } as any,
+          _isPending: true,
+        }),
+        makeDay({ date: '2025-01-07', day: 'Tue' }),
+        makeDay({ date: '2025-01-08', day: 'Wed' }),
+      ],
+    });
+
+    useWeekStore.getState().applySmartDefaultsUpdate({
+      weekStartDate: '2025-01-06',
+      weekOffset: 0,
+      preSelectedRecipes: [
+        { dayIndex: 0, recipeId: 'past-recipe', name: 'Past Recipe' },
+        { dayIndex: 2, recipeId: 'today-recipe', name: 'Today Recipe' },
+      ],
+    } as any);
+
+    const days = useWeekStore.getState().schedule;
+    expect(at(days, 0).recipe).toBeUndefined();
+    expect(at(days, 0)._isPending).toBe(false);
+    expect(at(days, 1).recipe).toBeUndefined();
+    expect(at(days, 2).recipe?.id).toBe('today-recipe');
+    expect(at(days, 2)._isPending).toBe(true);
+  });
+
+  it('closeVoting mid-week persists all winning recipes placed on today and future dates', async () => {
+    const round = '00000000-0000-4000-8000-000000000004';
+    const wed = { id: 'wed-recipe', name: 'Wed Recipe', image: '' };
+    const thu = { id: 'thu-recipe', name: 'Thu Recipe', image: '' };
+    useWeekStore.setState({
+      calendar: midWeekCalendar,
+      weekStartDate: '2025-01-06',
+      weekOffset: 0,
+      status: 1,
+      votingRoundId: round,
+      schedule: [
+        makeDay({ date: '2025-01-06', day: 'Mon' }),
+        makeDay({ date: '2025-01-07', day: 'Tue' }),
+        makeDay({ date: '2025-01-08', day: 'Wed', recipe: wed as any, _isPending: true }),
+        makeDay({ date: '2025-01-09', day: 'Thu', recipe: thu as any, _isPending: true }),
+      ],
+    });
+    vi.mocked(lockSchedule).mockResolvedValue(undefined);
+    vi.mocked(getSchedule).mockResolvedValue({
+      ...makeScheduleDays([
+        { date: '2025-01-06', day: 'Mon' },
+        { date: '2025-01-07', day: 'Tue' },
+        { date: '2025-01-08', day: 'Wed', recipe: wed as any },
+        { date: '2025-01-09', day: 'Thu', recipe: thu as any },
+      ]),
+      calendar: midWeekCalendar,
+      status: 2,
+      votingRoundId: round,
+    });
+
+    await useWeekStore.getState().closeVoting();
+
+    expect(assignRecipeToDay).toHaveBeenCalledTimes(2);
+    expect(assignRecipeToDay).toHaveBeenNthCalledWith(1, 0, 2, wed, '2025-01-06', true);
+    expect(assignRecipeToDay).toHaveBeenNthCalledWith(2, 0, 3, thu, '2025-01-06', true);
+    expect(lockSchedule).toHaveBeenCalledWith(0, '2025-01-06', round);
+    const days = useWeekStore.getState().schedule;
+    expect(at(days, 2).recipe?.id).toBe(wed.id);
+    expect(at(days, 3).recipe?.id).toBe(thu.id);
+    expect(useWeekStore.getState().status).toBe(2);
+  });
+});

@@ -1,6 +1,7 @@
 import {
   absoluteMonday,
   calendarTime,
+  civilDate,
   readCalendar,
   weekOffsetFor,
 } from '@/lib/deployment-calendar';
@@ -179,11 +180,15 @@ export function createSseActions(
       const mergedDays = buildScheduleDays(schedule, undefined, get().schedule);
       const prev = get().schedule;
 
+      const today = civilDate(effectiveCal?.today);
       const preserved = mergedDays.map((day) => {
         const dayPlan = resolveDayPlan(day);
         if (dayPlan.kind !== 'empty') return day;
+        const dayDate = civilDate(day.date);
+        const isPast = Boolean(today && dayDate && dayDate < today);
         const prevDay = prev.find((p) => p.date === day.date);
         if (
+          !isPast &&
           prevDay?._isPending &&
           nextStatus !== 2 &&
           previousRound === (schedule.votingRoundId ?? null)
@@ -317,6 +322,7 @@ export function createSseActions(
         return;
 
       const prev = get().schedule;
+      const today = civilDate(get().calendar?.today);
       const defaultsByDayIndex = new Map(
         defaults.preSelectedRecipes?.map((r) => [r.dayIndex, r]) ?? []
       );
@@ -331,7 +337,9 @@ export function createSseActions(
         )
           return d;
 
-        const smartDefault = defaultsByDayIndex.get(index);
+        const dayDate = civilDate(d.date);
+        const isPast = Boolean(today && dayDate && dayDate < today);
+        const smartDefault = isPast ? undefined : defaultsByDayIndex.get(index);
         if (smartDefault) {
           const defaultRecipe: ScheduleRecipeDto = {
             id: smartDefault.recipeId ?? '',

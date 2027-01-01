@@ -65,12 +65,14 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
         var openSlots = new List<OpenSlotDto>();
         var dayIndex = 0;
 
+        bool IsEligibleDay(int index) => !occupiedDays.Contains(index) && monday.AddDays(index) >= context.Today;
+
         foreach (var voteGroup in filteredVotes)
         {
             if (preSelectedRecipes.Count >= 7)
                 break;
 
-            while (dayIndex < 7 && occupiedDays.Contains(dayIndex))
+            while (dayIndex < 7 && !IsEligibleDay(dayIndex))
                 dayIndex++;
 
             if (dayIndex >= 7)
@@ -96,7 +98,7 @@ internal sealed class SmartDefaultsReader(RecipeDbContext db)
 
         while (dayIndex < 7)
         {
-            if (!occupiedDays.Contains(dayIndex))
+            if (IsEligibleDay(dayIndex))
             {
                 openSlots.Add(new OpenSlotDto(dayIndex));
             }
