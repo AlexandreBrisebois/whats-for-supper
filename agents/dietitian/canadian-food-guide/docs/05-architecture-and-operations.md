@@ -94,7 +94,7 @@ All routes are **unversioned** (no `/v1` prefix). Every endpoint except `GET /he
 ## 5. Dual Security & Deployment Posture
 
 - **Local macOS development (Strands Box 0.4.1):** Copy `box/profile.toml` and `box/policy.dw` to a directory outside the writable workspace (required by Box 0.4.1's workspace-placement guard) and run `box profile show --full <path>/profile.toml`. Configures `[project] access = "read"`, `[filesystem] deny_write`, `[[agent.ingress]]` (`127.0.0.1:9105 -> 9106`), and egress credential injection for `generativelanguage.googleapis.com` and the HTTPS `/mcp` host.
-- **Synology NAS (`linux/amd64` & `linux/arm64`) / Production:** Runs the hardened multi-arch image `brisebois/whats-for-supper-dietitian-canadian-food-guide:${WFS_VERSION}` (`uid:10001`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `tmpfs: [/tmp]`) via `docker/compose/agents.yml` (`profiles: ["agents"]`) or `release-template/synology/compose.agents.yaml`. Only the 9 CNF CSVs and `openapi.yaml` are bundled; PDFs and `strands-agents-evals` are excluded.
+- **Synology NAS (`linux/amd64` & `linux/arm64`) / Production:** Runs the hardened multi-arch image `brisebois/whats-for-supper-diet-agent-canada:${WFS_VERSION}` (`uid:10001`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `tmpfs: [/tmp]`) via `docker/compose/agents.yml` (`profiles: ["agents"]`) or `release-template/synology/compose.agents.yaml`. Only the 9 CNF CSVs and `openapi.yaml` are bundled; PDFs and `strands-agents-evals` are excluded.
 
 ---
 

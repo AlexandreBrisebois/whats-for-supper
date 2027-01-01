@@ -222,7 +222,7 @@ class InstallBundleTests(unittest.TestCase):
         self.configure('compose.tunnel.yaml:compose.agents.yaml', token='test-token')
         config = self.config()
         agent = config['services']['dietitian-canadian-food-guide']
-        self.assertEqual(agent['image'], 'brisebois/whats-for-supper-dietitian-canadian-food-guide:1.2.3')
+        self.assertEqual(agent['image'], 'brisebois/whats-for-supper-diet-agent-canada:1.2.3')
         self.assertEqual(agent['user'], '10001:10001')
         self.assertTrue(agent['read_only'])
         self.assertEqual(agent['cap_drop'], ['ALL'])

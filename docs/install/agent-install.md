@@ -119,7 +119,7 @@ selected scenario, routes, verification results and any remaining manual steps.
 
 The release bundle ships an opt-in `compose.agents.yaml` overlay running the
 hardened multi-arch (`linux/amd64` & `linux/arm64`)
-`brisebois/whats-for-supper-dietitian-canadian-food-guide:${WFS_VERSION}`
+`brisebois/whats-for-supper-diet-agent-canada:${WFS_VERSION}`
 container (`uid:10001`, `read_only: true`, `cap_drop: [ALL]`,
 `no-new-privileges:true`).
 

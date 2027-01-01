@@ -375,7 +375,7 @@ class DockerHubWorkflowContractTests(unittest.TestCase):
             "brisebois/whats-for-supper-api",
             "brisebois/whats-for-supper-pwa",
             "brisebois/whats-for-supper-db-migration",
-            "brisebois/whats-for-supper-dietitian-canadian-food-guide",
+            "brisebois/whats-for-supper-diet-agent-canada",
         ):
             self.assertIn(image, self.workflow)
 

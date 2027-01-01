@@ -132,7 +132,7 @@ jobs:
             brisebois/whats-for-supper-api \
             brisebois/whats-for-supper-pwa \
             brisebois/whats-for-supper-db-migration \
-            brisebois/whats-for-supper-dietitian-canadian-food-guide; do
+            brisebois/whats-for-supper-diet-agent-canada; do
             status="$(curl --fail-with-body --silent --show-error --output /dev/null --write-out '%{http_code}' "https://hub.docker.com/v2/repositories/${image}/tags/${VERSION}/" || true)"
             case "$status" in
               404) ;;
@@ -236,7 +236,7 @@ jobs:
           VERSION: ${{ needs.validate-tag.outputs.version }}
         run: |
           set -euo pipefail
-          for image in api pwa db-migration dietitian-canadian-food-guide; do
+          for image in api pwa db-migration diet-agent-canada; do
             repository="brisebois/whats-for-supper-${image}"
             for attempt in 1 2 3 4 5; do
               status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "https://hub.docker.com/v2/repositories/${repository}/tags/${VERSION}/" || true)"
@@ -251,7 +251,7 @@ jobs:
           VERSION: ${{ needs.validate-tag.outputs.version }}
         run: |
           set -euo pipefail
-          for image in api pwa db-migration dietitian-canadian-food-guide; do
+          for image in api pwa db-migration diet-agent-canada; do
             ref="docker.io/brisebois/whats-for-supper-${image}:${VERSION}"
             docker buildx imagetools inspect "$ref" --raw > manifest.json
             python3 - "$ref" <<'PY'

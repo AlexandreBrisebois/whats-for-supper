@@ -11,7 +11,11 @@ import urllib.request
 
 SERVICES = ('api', 'pwa', 'migration', 'dietitian-canadian-food-guide')
 SMOKE_SERVICES = ('api', 'pwa', 'migration')
-REPOS = {s: f'docker.io/brisebois/whats-for-supper-{s if s != "migration" else "db-migration"}'
+REPO_NAMES = {
+    'migration': 'db-migration',
+    'dietitian-canadian-food-guide': 'diet-agent-canada',
+}
+REPOS = {s: f'docker.io/brisebois/whats-for-supper-{REPO_NAMES.get(s, s)}'
          for s in SERVICES}
 SCHEMA = 1
 
