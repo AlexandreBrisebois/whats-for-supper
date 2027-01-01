@@ -9,6 +9,8 @@ export interface HandoffLockSession {
   originMemberId: string;
   participantName: string;
   pendingTargetMemberId?: string;
+  previousParticipantName?: string;
+  returnToCheckIn?: boolean;
 }
 
 const listeners = new Set<() => void>();
@@ -100,6 +102,11 @@ export function getHandoffLock(): HandoffLockSession | null {
             parsed.pendingTargetMemberId.length > 0
               ? { pendingTargetMemberId: parsed.pendingTargetMemberId }
               : {}),
+            ...(typeof parsed.previousParticipantName === 'string' &&
+            parsed.previousParticipantName.length > 0
+              ? { previousParticipantName: parsed.previousParticipantName }
+              : {}),
+            ...(parsed.returnToCheckIn === true ? { returnToCheckIn: true } : {}),
           };
         } else {
           cachedLockValue = null;

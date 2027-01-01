@@ -21,15 +21,19 @@ flowchart LR
   Settings -->|"Tap How it works"| Flyout["Expand inline cream well (aria-expanded)"]
   Enabled --> Ready["Parent on Quick Votes check-in or Wrap-Up"]
   Ready -->|"Tap Pass the phone"| Picker["MemberPickerList (otherMembers only)"]
-  Picker -->|"Pick member"| PendingLock["setHandoffLock with pendingTargetMemberId"]
+  Picker -->|"Pick member"| PendingLock["setHandoffLock (pendingTargetMemberId, returnToCheckIn if from check-in)"]
   PendingLock --> Curtain["Full-screen portal curtain: Hand the phone to Name"]
-  Curtain -->|"Tap Cancel or Escape"| Clear["clearHandoffLock() -> restore trigger focus"]
+  Curtain -->|"Tap Cancel or Escape (unlocked origin)"| Clear["clearHandoffLock() -> restore trigger focus"]
+  Curtain -->|"Tap Cancel or Escape (chained kid turn)"| StayKid["Restore previousParticipantName lock on kid wrap-up"]
   Curtain -->|"Tap Let's go, Name!"| Settle["waitForPendingVotes() -> selectFamilyMember(target)"]
-  Settle -->|"Success"| ActiveLock["setHandoffLock without pendingTargetMemberId"]
+  Settle -->|"Success"| ActiveLock["setHandoffLock (preserve originMemberId & returnToCheckIn)"]
   Settle -->|"Failure"| SwitchErr["Alert: Couldn't switch + Try again"]
   SwitchErr --> Curtain
   ActiveLock --> LockedUI["Clean Discovery deck + NavigationHandoffDock"]
   LockedUI -->|"Quick Votes targetLikes hit or deck empty"| KidWrap["Nice picks, Name! (handoffTurnCompleted = true)"]
+  KidWrap -->|"3+ members: Tap Pass the phone below card"| KidPicker["MemberPickerList (otherMembers incl. origin)"]
+  KidPicker -->|"Pick another kid"| PendingLock
+  KidPicker -->|"Pick origin parent"| DirectReturn["Immediate return-to-origin (no curtain) + toast"]
   LockedUI -->|"session.phase == converged"| ConvergedLock["Menu's in! -> Back to Origin & see matches"]
 ```
 
@@ -105,7 +109,7 @@ stateDiagram-v2
 - **Focus & dialog hygiene:** Both `PassThePhone` and `HostingPassThePhone` portal their full-screen curtain (`z-[70]`, `role="dialog"`, `aria-modal="true"`) to `document.body`, move focus to the primary confirm button (or dietary input if empty on guest links), trap `Tab`/`Shift+Tab`, block `Escape` while switching, and return focus to the trigger on cancel.
 - **Per-device isolation & lock durability:** Opt-in state lives in `localStorage` (`wfs.passThePhone.enabled`, default `false`); the active handoff lock lives in `sessionStorage` (`wfs.passThePhone.lock`), synced across tabs via `useSyncExternalStore`, and stays locked if switching back fails.
 - **Touch targets & reduced motion:** Switch hit area is `min-h-12 min-w-14` around the `56×32` visual track; dock return button is `min-h-12 min-w-12`; curtain confirm is `min-h-14`; chevrons and switch thumb honor `motion-reduce:transition-none`.
-- **Clean voting view:** Pass-the-Phone trigger stays hidden during active swiping and appears only on the Quick Votes check-in or wrap-up state; no extra badges or voted cues appear inside the household `MemberPickerList`.
+- **Clean voting view:** Pass-the-Phone trigger stays hidden during active swiping and appears on the Quick Votes check-in, the unlocked wrap-up state, and below the locked kid wrap-up card in households with 3+ members (omitted in 2-member households where `← Back to {origin}` is already pinned in the dock). Picking another member from the kid wrap-up chains through the curtain while keeping the original `originMemberId`; cancelling restores the previous kid's locked wrap-up; picking the origin unlocks immediately with no curtain. Returning to the origin after leaving from Quick Votes check-in restores `"Your picks are in!"` while cards remain. No extra badges or voted cues appear inside the household `MemberPickerList`.
 - **Observed live-code drift (deferred to Wave 3 audit plan, not edited here):**
   - `pwa/src/components/common/NavigationHandoffDock.tsx:90` vs `pwa/src/components/hosting/HostingPassThePhone.tsx:726`: Household dock anchors `fixed bottom-0` with translucent `glass-nav`, whereas the guest borrowed-turn dock anchors at the top inside the header slot with solid `bg-white border-b border-chrome-line` (spatial/material asymmetry across sibling handoff flows).
   - `pwa/src/components/hosting/HostingPassThePhone.tsx:672`: Borrowed-turn exit modal backdrop uses `bg-charcoal/45 backdrop-blur-sm` without a High Contrast opaque scrim override, and its `HostingBorrowedTurnComplete` star (`line 791`) uses raw hex `fill="#E1AD01" stroke="#E1AD01"`.
