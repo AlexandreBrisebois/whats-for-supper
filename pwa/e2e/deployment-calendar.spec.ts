@@ -157,7 +157,10 @@ test('Sunday day chooser preserves deployment next Monday in Search', async ({ p
   await expect(page.getByTestId('action-add-to-day')).toContainText('October 11');
   await page.getByTestId('action-change-day').click();
   await page.getByTestId('planning-week-next').click();
+  await expect(page.getByTestId('planning-day-0')).toContainText('October 12');
   await page.getByTestId('planning-day-0').click();
+  await expect(page.getByTestId('action-add-to-day')).toContainText('October 12');
+  await expect(page.getByTestId('action-add-to-day')).toBeEnabled();
   const assignment = page.waitForRequest(
     (request) =>
       request.method() === 'POST' && new URL(request.url()).pathname === '/api/schedule/assign'

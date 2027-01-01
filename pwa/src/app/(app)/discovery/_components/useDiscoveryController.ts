@@ -60,13 +60,18 @@ export function useDiscoveryController() {
     return () => {
       active = false;
       useDiscoveryStore.getState().setHandoffTurnCompleted(false);
+      useDiscoveryStore.getState().setRestoreQuickVotesCheckIn(false);
     };
   }, []);
 
   const resetTurnState = useCallback(() => {
+    const shouldRestoreCheckIn = useDiscoveryStore.getState().restoreQuickVotesCheckIn;
+    if (shouldRestoreCheckIn) {
+      useDiscoveryStore.getState().setRestoreQuickVotesCheckIn(false);
+    }
     memberTurnRef.current += 1;
     likesThisTurnRef.current = 0;
-    setQuickVotesCheckInOpen(false);
+    setQuickVotesCheckInOpen(shouldRestoreCheckIn);
     setQuickVotesKidCompleted(false);
     useDiscoveryStore.getState().setHandoffTurnCompleted(false);
     setMatchCount(0);
@@ -98,6 +103,7 @@ export function useDiscoveryController() {
     pendingCurtainTarget,
     otherMembers,
     currentMember,
+    handoffReturnError,
     handleSelectHandoffTarget,
     handleCancelHandoffTarget,
     handleConfirmHandoff,
@@ -109,6 +115,8 @@ export function useDiscoveryController() {
     fetchGenerationRef,
     isMountedRef,
     prevMemberIdRef,
+    quickVotesCheckInOpen,
+    hasRecipes: recipes.length > 0,
     onCancelReset: handleCancelReset,
     onSameMemberReset: resetTurnState,
   });
@@ -218,6 +226,7 @@ export function useDiscoveryController() {
     pendingCurtainTarget,
     otherMembers,
     currentMember,
+    handoffReturnError,
     quickVotesCheckInOpen,
     quickVotesKidCompleted,
     showNudgeDialog,

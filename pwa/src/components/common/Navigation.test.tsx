@@ -565,6 +565,40 @@ describe('Navigation', () => {
     ).toBe(false);
   });
 
+  it('sets restoreQuickVotesCheckIn when returning from a handoff started at Quick Votes check-in', async () => {
+    const selectFamilyMember = vi.fn().mockResolvedValue(undefined);
+    useFamilyStore.setState({
+      selectedFamilyMemberId: 'member-jordan',
+      selectFamilyMember,
+    });
+    useDiscoveryStore.setState({
+      hasPendingCards: true,
+      discoveryStack: [{ id: 'recipe-1', name: 'Tacos' }] as any,
+      handoffTurnCompleted: true,
+      restoreQuickVotesCheckIn: false,
+    } as any);
+    setHandoffLock({
+      originMemberId: 'member-alex',
+      participantName: 'Jordan',
+      returnToCheckIn: true,
+    });
+    mocks.pathname = '/discovery';
+
+    render(
+      <LocaleProvider>
+        <Navigation />
+      </LocaleProvider>
+    );
+
+    fireEvent.click(screen.getByTestId('handoff-dock-return'));
+
+    await waitFor(() => {
+      expect(selectFamilyMember).toHaveBeenCalledExactlyOnceWith('member-alex');
+    });
+    expect(getHandoffLock()).toBeNull();
+    expect(useDiscoveryStore.getState().restoreQuickVotesCheckIn).toBe(true);
+  });
+
   it('sets prefetch={false} on all persistent navigation links', async () => {
     mocks.pathname = '/home';
     useDiscoveryStore.setState({ session: sessionFor('unowned'), sessionStatus: 'ready' });

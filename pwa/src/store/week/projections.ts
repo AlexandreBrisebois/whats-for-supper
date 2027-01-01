@@ -1,4 +1,4 @@
-import { absoluteMonday } from '@/lib/deployment-calendar';
+import { absoluteMonday, civilDate } from '@/lib/deployment-calendar';
 import { getSchedule, getSmartDefaults, type ScheduleDay } from '@/lib/api/planner';
 import {
   emptyPlan,
@@ -275,6 +275,7 @@ export function buildScheduleDays(
         ? session.smartDefaults
         : undefined;
 
+  const today = civilDate(scheduleData.calendar?.today);
   const defaultsByDayIndex = new Map(
     defaultsData?.preSelectedRecipes?.map((r) => [r.dayIndex, r]) ?? []
   );
@@ -298,7 +299,9 @@ export function buildScheduleDays(
       };
     }
 
-    const smartDefault = defaultsByDayIndex.get(index);
+    const dayDate = civilDate(day.date);
+    const isPast = Boolean(today && dayDate && dayDate < today);
+    const smartDefault = isPast ? undefined : defaultsByDayIndex.get(index);
     if (smartDefault) {
       const defaultRecipe: ScheduleRecipeDto = {
         id: smartDefault.recipeId ?? '',

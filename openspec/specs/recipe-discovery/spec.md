@@ -794,7 +794,7 @@ Activating **Keep voting** on the Quick Votes check-in card SHALL reset the curr
 
 ### Requirement: Complete locked Pass the phone turns on Quick Votes target with direct return
 
-When Quick Votes is enabled during a locked Pass the phone turn, reaching the configured number of likes while cards remain and the round has not converged SHALL transition immediately to the pure locked celebration card (`Nice picks, {name}!`) with no subtext or action buttons inside the card. While this celebration card is shown, activating **Back to {origin}** on the Handoff Dock SHALL return directly to the origin member without a mid-stack exit confirmation modal.
+When Quick Votes is enabled during a locked Pass the phone turn, reaching the target likes with cards remaining and no convergence SHALL show the button-free celebration card (`Nice picks, {name}!`). With 3+ household members, **Pass the phone** SHALL appear below the card to chain to another member or unlock directly to the origin; with 2 members, it SHALL be omitted. Activating **Back to {origin}** on the Handoff Dock SHALL return directly without a confirmation modal.
 
 #### Scenario: Child reaches Quick Votes target during Pass the phone
 
@@ -904,7 +904,20 @@ Confirming the curtain SHALL record the starting member as the local handoff ori
 
 - **WHEN** Maya confirms the curtain (or swipes their last card) and Maya's queue is empty while not converged
 - **THEN** Discovery shows joyful celebratory copy naming Maya (`Nice picks, Maya!`), with no subtext or buttons inside the celebration card
-- **AND** Planner, Capture, Nudge family, Refresh recipe suggestions, and any member chooser dropdown are not shown
+- **AND** Planner, Capture, Nudge family, and Refresh recipe suggestions are not shown
+- **AND** when at least three household members are loaded, **Pass the phone** is offered below the celebration card; in a two-member household, it is omitted
+
+#### Scenario: Chain directly from one locked wrap-up to another member
+
+- **WHEN** Maya is on the locked celebration card (`Nice picks, Maya!`) handed off from Alex in a household with Alex, Sam, and Maya, and selects Sam from **Pass the phone**
+- **THEN** the handoff curtain opens for Sam while preserving Alex as the handoff origin
+- **AND** cancelling the curtain keeps Maya locked on `Nice picks, Maya!` with Alex as the origin
+- **AND** confirming the curtain switches to Sam while the Handoff Dock continues offering **Back to Alex**
+
+#### Scenario: Return directly to the origin member from the locked wrap-up chooser
+
+- **WHEN** Maya is on the locked celebration card (`Nice picks, Maya!`) handed off from Alex and selects Alex from **Pass the phone**
+- **THEN** pending votes settle, selection switches back to Alex immediately without a curtain, the handoff lock clears, the 5-tab navigation dock is restored, and a non-blocking saved-votes confirmation is shown
 
 ### Requirement: Exit, converge, and recover safely from a locked turn
 
@@ -921,10 +934,11 @@ Activating **Back to {origin}** on the Handoff Dock SHALL require confirmation w
 - **WHEN** someone activates **Back to Alex** on the Handoff Dock after Maya's queue is empty (or confirms the mid-stack dialog)
 - **THEN** Alex becomes the selected member without an extra prompt when empty, any pending votes from Maya settle first, the 5-tab navigation dock is restored, and a non-blocking confirmation message greets Alex and confirms that Maya's votes are saved
 
-#### Scenario: Sibling turn happens cleanly via parent return
+#### Scenario: Sibling turn happens cleanly via direct handoff or Quick Votes check-in return
 
-- **WHEN** Alex returns from Maya's wrap-up and wants another child (Léo) to vote next
-- **THEN** Alex can immediately open Pass the phone from their own wrap-up screen and hand off to Léo
+- **WHEN** Alex hands off from their Quick Votes check-in (`"Your picks are in!"`) to Maya and later returns from Maya's turn with cards still remaining in Alex's queue
+- **THEN** Alex lands back on `"Your picks are in!"` with **Pass the phone** immediately available without voting another round
+- **AND** when Alex returns from Maya's wrap-up in an exhausted queue, Alex can likewise immediately open **Pass the phone** to hand off to Léo
 
 #### Scenario: Selection or return fails
 

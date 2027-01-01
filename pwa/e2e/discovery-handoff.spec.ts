@@ -495,5 +495,66 @@ test.describe('Pass the phone discovery handoff', () => {
     await expect(page.getByTestId('toast')).toContainText(
       "Welcome back, Alex — Jordan's votes are saved."
     );
+    await expect(page.getByTestId('discovery-quick-votes-checkin')).toBeVisible();
+    await expect(page.getByTestId('discovery-pass-the-phone')).toBeVisible();
+  });
+
+  test('chains directly from kid wrap-up to sibling and returns to origin immediately via dropdown', async ({
+    page,
+  }) => {
+    await setupPassThePhoneScenario(page, {
+      stacks: {
+        [MOCK_IDS.MEMBER_ALEX]: [],
+        [MOCK_IDS.MEMBER_JORDAN]: [
+          builders.recipe({ id: MOCK_IDS.RECIPE_TACOS, name: 'Crispy Baked Tacos' }),
+        ],
+        [MOCK_IDS.MEMBER_TEST]: [
+          builders.recipe({ id: MOCK_IDS.RECIPE_CARBONARA, name: 'Classic Carbonara' }),
+        ],
+      },
+    });
+
+    await page.goto('/profile');
+    await page.getByTestId('pass-the-phone-switch').click();
+
+    await page.goto('/discovery');
+    await expect(page.getByTestId('discovery-pass-the-phone')).toBeVisible();
+
+    await page.getByTestId('discovery-pass-the-phone').click();
+    await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_JORDAN}`).click();
+    await page.getByTestId('discovery-handoff-confirm').click();
+
+    await expect(page.getByTestId('handoff-dock-turn')).toHaveText("Jordan's turn");
+    await page.getByTestId('like-button').click();
+
+    const jordanWrapUp = page.getByTestId('discovery-kid-wrap-up');
+    await expect(jordanWrapUp).toContainText('Nice picks, Jordan!');
+    await expect(jordanWrapUp.locator('button')).toHaveCount(0);
+    await expect(page.getByTestId('discovery-pass-the-phone')).toBeVisible();
+
+    await page.getByTestId('discovery-pass-the-phone').click();
+    await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_TEST}`).click();
+    await expect(page.getByTestId('discovery-handoff-confirm')).toHaveText("Let's go, Sam!");
+    await page.getByTestId('discovery-handoff-cancel').click();
+    await expect(page.getByTestId('discovery-kid-wrap-up')).toContainText('Nice picks, Jordan!');
+    await expect(page.getByTestId('handoff-dock-return')).toHaveText('← Back to Alex');
+
+    await page.getByTestId('discovery-pass-the-phone').click();
+    await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_TEST}`).click();
+    await page.getByTestId('discovery-handoff-confirm').click();
+
+    await expect(page.getByTestId('handoff-dock-turn')).toHaveText("Sam's turn");
+    await expect(page.getByTestId('handoff-dock-return')).toHaveText('← Back to Alex');
+    await page.getByTestId('like-button').click();
+
+    await expect(page.getByTestId('discovery-kid-wrap-up')).toContainText('Nice picks, Sam!');
+    await page.getByTestId('discovery-pass-the-phone').click();
+    await page.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_ALEX}`).click();
+
+    await expect(page.getByTestId('discovery-handoff-curtain')).toHaveCount(0);
+    await expect(page.getByTestId('nav-item-home')).toBeVisible();
+    await expect(page.getByTestId('toast')).toContainText(
+      "Welcome back, Alex — Sam's votes are saved."
+    );
   });
 });

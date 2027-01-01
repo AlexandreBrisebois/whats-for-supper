@@ -634,4 +634,49 @@ public class VotingSessionTests : IAsyncLifetime, IDisposable
         Assert.Equal("collecting", snapshot.Phase);
         Assert.Empty(snapshot.PendingDiscoveryMemberIds);
     }
+
+    [Fact]
+    public async Task MidWeekVotingSession_ExcludesPastEmptyDaysFromRequiredSlotsAndConvergence()
+    {
+        var clock = (Integration.DeploymentCalendarIntegrationTests.CalendarClock)_app.Services.GetRequiredService<IClock>();
+        clock.UtcNow = new(2026, 10, 14, 12, 0, 0, TimeSpan.Zero);
+        var monday = new DateOnly(2026, 10, 12);
+        _db.CalendarEvents.Add(new CalendarEvent
+        {
+            Id = Guid.NewGuid(),
+            Date = monday.AddDays(4),
+            Status = CalendarEventStatus.Skipped,
+            NonCookingKind = "eating_out"
+        });
+        await _db.SaveChangesAsync();
+
+        await _voting.OpenVotingAsync(0);
+
+        var initial = await _session.ReadAsync();
+        Assert.Equal("collecting", initial.Phase);
+        Assert.Equal(4, initial.RequiredSlots);
+        Assert.Equal(0, initial.CoveredSlots);
+        Assert.Equal(new[] { 2, 3, 5, 6 }, initial.SmartDefaults!.OpenSlots.Select(x => x.DayIndex));
+        Assert.Empty(initial.SmartDefaults.PreSelectedRecipes);
+
+        var recipes = Enumerable.Range(0, 4).Select(i => new Recipe
+        { Id = Guid.NewGuid(), Name = $"Consensus {i}", LastCookedDate = DateTimeOffset.Parse("2026-10-01T00:00:00Z").AddDays(i) }).ToArray();
+        _db.Recipes.AddRange(recipes);
+        foreach (var recipe in recipes)
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _app.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
+        await _db.SaveChangesAsync();
+
+        var converged = await _session.ReadAsync();
+        Assert.Equal("converged", converged.Phase);
+        Assert.Equal(4, converged.RequiredSlots);
+        Assert.Equal(4, converged.CoveredSlots);
+        Assert.Equal(new[] { 2, 3, 5, 6 }, converged.SmartDefaults!.PreSelectedRecipes.Select(x => x.DayIndex));
+        Assert.Empty(converged.SmartDefaults.OpenSlots);
+        Assert.DoesNotContain(converged.SmartDefaults.PreSelectedRecipes, x => x.DayIndex < 2);
+    }
 }

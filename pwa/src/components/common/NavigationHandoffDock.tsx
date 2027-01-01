@@ -46,6 +46,9 @@ export function NavigationHandoffDock({
     setReturnError(false);
     try {
       await waitForPendingVotes();
+      if (handoffLock.returnToCheckIn) {
+        useDiscoveryStore.getState().setRestoreQuickVotesCheckIn(true);
+      }
       await selectFamilyMember(handoffLock.originMemberId);
       useDiscoveryStore.getState().setStack([]);
       useDiscoveryStore.getState().setHandoffTurnCompleted(false);
@@ -61,6 +64,7 @@ export function NavigationHandoffDock({
         ),
       });
     } catch {
+      useDiscoveryStore.getState().setRestoreQuickVotesCheckIn(false);
       setReturnError(true);
       setShowExitConfirm(true);
     } finally {

@@ -193,6 +193,35 @@ public class ScheduleServiceTests : ScheduleServiceTestBase
     }
 
     [Fact]
+    public async Task SmartDefaults_MidWeekSkipsPastDatesForPlacementsAndOpenSlots()
+    {
+        var clock = (RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock)_scope.ServiceProvider.GetRequiredService<IClock>();
+        clock.UtcNow = new(2026, 10, 14, 12, 0, 0, TimeSpan.Zero);
+        var monday = new DateOnly(2026, 10, 12);
+
+        var recipes = Enumerable.Range(0, 2).Select(i => new Recipe
+        { Id = Guid.NewGuid(), Name = $"Mid-week candidate {i}" }).ToArray();
+        _db.Recipes.AddRange(recipes);
+        foreach (var recipe in recipes)
+            _db.RecipeVotes.Add(new RecipeVote
+            {
+                RecipeId = recipe.Id,
+                FamilyMemberId = _factory.DefaultFamilyMemberId,
+                Vote = VoteType.Like
+            });
+        await _db.SaveChangesAsync();
+
+        var defaults = await _service.Read.GetSmartDefaultsAsync(0);
+
+        Assert.Equal(monday, defaults.WeekStartDate);
+        Assert.Equal(new[] { 2, 3 }, defaults.PreSelectedRecipes.Select(x => x.DayIndex));
+        Assert.Equal(new[] { 4, 5, 6 }, defaults.OpenSlots.Select(x => x.DayIndex));
+        Assert.Equal(5, defaults.PreSelectedRecipes.Count + defaults.OpenSlots.Count);
+        Assert.DoesNotContain(defaults.PreSelectedRecipes, x => x.DayIndex < 2);
+        Assert.DoesNotContain(defaults.OpenSlots, x => x.DayIndex < 2);
+    }
+
+    [Fact]
     public async Task ReopenedClose_PreservesCookedHistoryAndOldReplayPreservesNewVotes()
     {
         ((RecipeApi.Tests.Integration.DeploymentCalendarIntegrationTests.CalendarClock)_scope.ServiceProvider.GetRequiredService<IClock>()).UtcNow = new(2026, 10, 14, 12, 0, 0, TimeSpan.Zero);

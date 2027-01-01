@@ -422,10 +422,153 @@ describe('DiscoveryPage card order', () => {
     const wrapUp = await screen.findByTestId('discovery-kid-wrap-up');
     expect(wrapUp).toHaveTextContent('Nice picks, Jordan!');
     expect(wrapUp.querySelectorAll('button')).toHaveLength(0);
-    expect(screen.queryByTestId('discovery-pass-the-phone')).not.toBeInTheDocument();
+    expect(screen.getByTestId('discovery-pass-the-phone')).toBeVisible();
     expect(screen.queryByTestId('discovery-nudge-family')).not.toBeInTheDocument();
     expect(screen.queryByTestId('like-button')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dislike-button')).not.toBeInTheDocument();
+  });
+
+  it('hides Pass the phone on locked kid wrap-up in a 2-member household', async () => {
+    setPassThePhoneEnabled(true);
+    mocks.familyState.familyMembers = [
+      { id: MOCK_IDS.MEMBER_ALEX, name: 'Alex' },
+      { id: MOCK_IDS.MEMBER_JORDAN, name: 'Jordan' },
+    ];
+    mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_JORDAN;
+    setHandoffLock({ originMemberId: MOCK_IDS.MEMBER_ALEX, participantName: 'Jordan' });
+    mocks.getDiscoveryStack.mockResolvedValue([]);
+    mocks.getVotingSession.mockResolvedValue({
+      incarnationId: MOCK_IDS.MEMBER_TEST,
+      revision: 1,
+      roundId: MOCK_IDS.VOTING_ROUND,
+      weekStartDate: '2026-05-04',
+      phase: 'collecting',
+      requiredSlots: 3,
+      coveredSlots: 0,
+      candidateCount: 0,
+      smartDefaults: { weekStartDate: '2026-05-04', preSelectedRecipes: [] },
+    });
+
+    render(<DiscoveryPage />);
+    const wrapUp = await screen.findByTestId('discovery-kid-wrap-up');
+    expect(wrapUp).toHaveTextContent('Nice picks, Jordan!');
+    expect(screen.queryByTestId('discovery-pass-the-phone')).not.toBeInTheDocument();
+  });
+
+  it('chains directly from kid wrap-up to another sibling while preserving origin and keeping lock on cancel', async () => {
+    setPassThePhoneEnabled(true);
+    mocks.selectFamilyMember.mockImplementation(async (id: string) => {
+      mocks.familyState.selectedFamilyMemberId = id;
+    });
+    mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_JORDAN;
+    setHandoffLock({
+      originMemberId: MOCK_IDS.MEMBER_ALEX,
+      participantName: 'Jordan',
+      returnToCheckIn: true,
+    });
+    mocks.getDiscoveryStack.mockResolvedValue([]);
+    mocks.getVotingSession.mockResolvedValue({
+      incarnationId: MOCK_IDS.MEMBER_TEST,
+      revision: 1,
+      roundId: MOCK_IDS.VOTING_ROUND,
+      weekStartDate: '2026-05-04',
+      phase: 'collecting',
+      requiredSlots: 3,
+      coveredSlots: 0,
+      candidateCount: 0,
+      smartDefaults: { weekStartDate: '2026-05-04', preSelectedRecipes: [] },
+    });
+
+    const view = render(<DiscoveryPage />);
+    await screen.findByTestId('discovery-kid-wrap-up');
+
+    fireEvent.click(screen.getByTestId('discovery-pass-the-phone'));
+    fireEvent.click(screen.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_TEST}`));
+    expect(screen.getByTestId('discovery-handoff-curtain')).toBeVisible();
+
+    fireEvent.click(screen.getByTestId('discovery-handoff-cancel'));
+    expect(getHandoffLock()).toEqual({
+      originMemberId: MOCK_IDS.MEMBER_ALEX,
+      participantName: 'Jordan',
+      returnToCheckIn: true,
+    });
+    expect(screen.getByTestId('discovery-kid-wrap-up')).toHaveTextContent('Nice picks, Jordan!');
+
+    fireEvent.click(screen.getByTestId('discovery-pass-the-phone'));
+    fireEvent.click(screen.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_TEST}`));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('discovery-handoff-confirm'));
+    });
+
+    expect(mocks.selectFamilyMember).toHaveBeenLastCalledWith(MOCK_IDS.MEMBER_TEST);
+    expect(getHandoffLock()).toEqual({
+      originMemberId: MOCK_IDS.MEMBER_ALEX,
+      participantName: 'Sam',
+      returnToCheckIn: true,
+    });
+
+    view.rerender(<DiscoveryPage />);
+    expect(await screen.findByTestId('discovery-kid-wrap-up')).toHaveTextContent(
+      'Nice picks, Sam!'
+    );
+  });
+
+  it('unlocks immediately without curtain when picking origin parent from kid wrap-up dropdown', async () => {
+    setPassThePhoneEnabled(true);
+    mocks.selectFamilyMember.mockImplementation(async (id: string) => {
+      mocks.familyState.selectedFamilyMemberId = id;
+    });
+    mocks.familyState.selectedFamilyMemberId = MOCK_IDS.MEMBER_JORDAN;
+    setHandoffLock({
+      originMemberId: MOCK_IDS.MEMBER_ALEX,
+      participantName: 'Jordan',
+      returnToCheckIn: true,
+    });
+    mocks.getDiscoveryStack.mockResolvedValue([]);
+    mocks.getVotingSession.mockResolvedValue({
+      incarnationId: MOCK_IDS.MEMBER_TEST,
+      revision: 1,
+      roundId: MOCK_IDS.VOTING_ROUND,
+      weekStartDate: '2026-05-04',
+      phase: 'collecting',
+      requiredSlots: 3,
+      coveredSlots: 0,
+      candidateCount: 0,
+      smartDefaults: { weekStartDate: '2026-05-04', preSelectedRecipes: [] },
+    });
+
+    render(<DiscoveryPage />);
+    await screen.findByTestId('discovery-kid-wrap-up');
+
+    fireEvent.click(screen.getByTestId('discovery-pass-the-phone'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId(`pass-the-phone-option-${MOCK_IDS.MEMBER_ALEX}`));
+    });
+
+    expect(screen.queryByTestId('discovery-handoff-curtain')).not.toBeInTheDocument();
+    expect(mocks.selectFamilyMember).toHaveBeenCalledExactlyOnceWith(MOCK_IDS.MEMBER_ALEX);
+    expect(getHandoffLock()).toBeNull();
+    expect(useUiStore.getState().toasts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'success',
+          message: "Welcome back, Alex — Jordan's votes are saved.",
+        }),
+      ])
+    );
+
+    mocks.getDiscoveryStack.mockResolvedValue([
+      {
+        id: MOCK_IDS.RECIPE_LASAGNA,
+        name: 'Weeknight Lasagna',
+        description: '',
+        prepTimeMinutes: 30,
+        voteCount: 0,
+      },
+    ]);
+    const alexView = render(<DiscoveryPage />);
+    expect(await alexView.findByTestId('discovery-quick-votes-checkin')).toBeVisible();
+    expect(alexView.getByTestId('discovery-pass-the-phone')).toBeVisible();
   });
 
   it('supports passing to a second sibling (Sam) after returning from Jordan to Alex', async () => {

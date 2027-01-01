@@ -32,6 +32,7 @@ export default function DiscoveryPage() {
     pendingCurtainTarget,
     otherMembers,
     currentMember,
+    handoffReturnError,
     quickVotesCheckInOpen,
     quickVotesKidCompleted,
     showNudgeDialog,
@@ -63,9 +64,19 @@ export default function DiscoveryPage() {
   const showingKidWrapUp = isLockedTurn && (recipes.length === 0 || quickVotesKidCompleted);
   const showPassThePhone =
     (passThePhoneEnabled || isCurtainPending) && !converged && otherMembers.length > 0;
+  const hasAnotherHandoffRecipient =
+    !isLockedTurn ||
+    otherMembers.some(
+      (m) => m.id.toLowerCase() !== (handoffLock?.originMemberId ?? '').toLowerCase()
+    );
   const showPassThePhoneTrigger =
     showPassThePhone &&
-    (showingCheckIn || (!isLoading && recipes.length === 0 && !showingKidWrapUp));
+    (showingCheckIn ||
+      (!isLoading && recipes.length === 0 && !showingKidWrapUp) ||
+      (showingKidWrapUp && hasAnotherHandoffRecipient));
+  const originMember = handoffLock
+    ? familyMembers.find((m) => m.id.toLowerCase() === handoffLock.originMemberId.toLowerCase())
+    : undefined;
 
   return (
     <div
@@ -233,6 +244,30 @@ export default function DiscoveryPage() {
             showPassThePhoneTrigger ? 'mt-3 w-full max-w-sm min-w-0' : 'w-full max-w-sm min-w-0'
           }
         >
+          {handoffReturnError && showingKidWrapUp && handoffLock && (
+            <div
+              role="alert"
+              data-testid="discovery-handoff-return-error"
+              className="mb-3 w-full min-w-0 break-words rounded-2xl border border-hearth-line bg-terracotta-50 px-4 py-3 text-left text-sm text-hearth-ink"
+            >
+              <p className="font-bold">
+                {tWithVars(
+                  'discovery.passThePhone.switchError',
+                  "Couldn't switch to {{name}} just now.",
+                  { name: originMember?.name ?? '' },
+                  locale
+                )}
+              </p>
+              <p className="mt-0.5">
+                {tWithVars(
+                  'discovery.passThePhone.stillSelected',
+                  '{{name}} is still selected.',
+                  { name: handoffLock.participantName || currentMember.name },
+                  locale
+                )}
+              </p>
+            </div>
+          )}
           <PassThePhone
             currentMember={currentMember}
             otherMembers={otherMembers}

@@ -38,6 +38,8 @@ interface DiscoveryState {
 
   handoffTurnCompleted: boolean;
   setHandoffTurnCompleted: (completed: boolean) => void;
+  restoreQuickVotesCheckIn: boolean;
+  setRestoreQuickVotesCheckIn: (restore: boolean) => void;
 }
 
 export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
@@ -194,4 +196,6 @@ export const useDiscoveryStore = create<DiscoveryState>((set, get) => ({
 
   handoffTurnCompleted: false,
   setHandoffTurnCompleted: (completed) => set({ handoffTurnCompleted: completed }),
+  restoreQuickVotesCheckIn: false,
+  setRestoreQuickVotesCheckIn: (restore) => set({ restoreQuickVotesCheckIn: restore }),
 }));
