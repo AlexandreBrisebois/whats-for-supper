@@ -4,13 +4,12 @@
     "net11.0": {
       "Google.GenAI": {
         "type": "Direct",
-        "requested": "[2.5.0, )",
-        "resolved": "2.5.0",
-        "contentHash": "vKO5TCEZaiM/qZI4PIaZNlJCv6IBGpLc+wRqGdFKROvoaltaKmxxQi2JzU9pTvUBM4O6UNycBq07AidO6Jlljw==",
+        "requested": "[2.7.0, )",
+        "resolved": "2.7.0",
+        "contentHash": "55+bimb2fXvrv2HgknbVwWaauV1Q3gx6+b9O1AmNIA8DlgDsYcFZBaqsTAZvJp2rS1oDjxLgYq/6zIs2aE0nOA==",
         "dependencies": {
           "Google.Apis.Auth": "1.69.0",
-          "Microsoft.Extensions.AI.Abstractions": "10.6.0",
-          "MimeTypes": "2.5.2"
+          "Microsoft.Extensions.AI.Abstractions": "10.6.0"
         }
       },
       "Microsoft.Agents.AI": {
@@ -100,9 +99,9 @@
       },
       "System.ClientModel": {
         "type": "Direct",
-        "requested": "[1.17.0, )",
-        "resolved": "1.17.0",
-        "contentHash": "Qosgq/NjCWa8PgZpPfglyR0D/7NvznGWVrIkKV+bAni/dq/GqiRA2/n3+p5y7Mtk7VXb6SABsc7TEAiJIROr4w==",
+        "requested": "[1.18.0, )",
+        "resolved": "1.18.0",
+        "contentHash": "saRtKWlST2CDZ0FrUIrGm/4xTEtn5hWbgc54f/0T0lAblRjr9H7mIrUClCQ/BWIAZt4/UxuATx0YHEal9rRqag==",
         "dependencies": {
           "System.Memory.Data": "10.0.10"
         }
@@ -227,11 +226,6 @@
         "dependencies": {
           "Google.Protobuf": "3.30.2"
         }
-      },
-      "MimeTypes": {
-        "type": "Transitive",
-        "resolved": "2.5.2",
-        "contentHash": "vm4xrNt+i6OVRQ8vhfCcmDIUg3qvjyCTkSTNVTDFohsG6CXEpMaVFkidECL6yRYpHDnz4TqXhDoEQAcnHCu/tw=="
       },
       "ModelContextProtocol": {
         "type": "Transitive",

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useWeekStore, selectTodayState } from './weekStore';
 import type { UILocalScheduleDay } from './weekStore';

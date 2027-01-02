@@ -57,20 +57,18 @@ describe('install identity deployment configuration', () => {
     expect(packaging).toContain('runner: ubuntu-24.04');
     expect(packaging).toContain('arch: arm64');
     expect(packaging).toContain('runner: ubuntu-24.04-arm');
-    expect(packaging).toContain('platforms: linux/${{ matrix.arch }}');
+    expect(packaging).toContain('platforms: linux/${{ matrix.platform.arch }}');
     for (const service of ['api', 'pwa', 'migration']) {
-      const build = packaging.match(
-        new RegExp(`name: Build ${service} candidate[\\s\\S]*?(?=\\n      - )`)
-      )?.[0];
-      expect(build).toBeDefined();
-      if (service === 'pwa') {
-        expect(build).toContain(
-          'build-args: WFS_RELEASE_CHANNEL=${{ steps.identity.outputs.channel }}'
-        );
-      } else {
-        expect(build).not.toContain('WFS_RELEASE_CHANNEL');
-      }
+      expect(packaging).toContain(`service: ${service}`);
     }
+    const build = packaging.match(
+      /name: Build \$\{\{ matrix\.image\.service \}\} candidate[\s\S]*?(?=\n      - )/
+    )?.[0];
+    expect(build).toBeDefined();
+    expect(build).toContain(
+      "build-args: ${{ matrix.image.service == 'pwa' && format('WFS_RELEASE_CHANNEL={0}', steps.identity.outputs.channel) || '' }}"
+    );
+    expect(packaging.match(/WFS_RELEASE_CHANNEL/g)).toHaveLength(1);
     expect(workflow).toContain('needs.validate-tag.outputs.channel');
   });
 
