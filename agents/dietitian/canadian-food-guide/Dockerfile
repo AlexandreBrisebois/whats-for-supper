@@ -14,6 +14,7 @@ RUN uv sync --frozen --no-dev --no-editable \
     && chown -R agent:agent /data /app
 
 ENV PATH="/app/.venv/bin:${PATH}" \
+    PYTHONUNBUFFERED="1" \
     DIETITIAN_DB_PATH="/data/dietitian.duckdb" \
     DIETITIAN_CNF_DIR="/app/data/cnf_2026" \
     WFS_AGENT_ID="dietitian.canadian-food-guide" \

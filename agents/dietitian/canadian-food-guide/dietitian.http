@@ -1,0 +1,189 @@
+# Dietitian Canadian Food Guide — Management API (VS Code REST Client)
+# Contract: ./openapi.yaml
+
+# Sample IDs for parameterized routes (replace with real values from list endpoints)
+@nudgeId = replace-with-nudge-id
+@roundId = replace-with-round-id
+@recipeId = replace-with-recipe-id
+
+
+### Health & Docs
+
+# Unauthenticated liveness probe
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/healthz
+
+###
+
+# Swagger UI (HTML)
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/docs
+
+###
+
+# Operational snapshot (zero PII)
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/status
+Authorization: Bearer {{token}}
+
+
+### Runtime Settings
+
+# Enable live Discovery boosts (exit Shadow Mode)
+PATCH {{baseUrl}}/agents/dietitian/canadian-food-guide/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "apply_live": true,
+  "paused": false
+}
+
+###
+
+# Return to Shadow Mode (dry-run only) or pause heartbeat ticks
+PATCH {{baseUrl}}/agents/dietitian/canadian-food-guide/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "apply_live": false,
+  "paused": false
+}
+
+
+### Sync & Enrichment
+
+# Full WFS /mcp sync + recipe nutrition enrichment + attribution reconciliation
+# @name fullSync
+POST {{baseUrl}}/agents/dietitian/canadian-food-guide/sync
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "full": true,
+  "force_enrich": false,
+  "from_week_offset": -12,
+  "to_week_offset": 2
+}
+
+###
+
+# Incremental WFS /mcp sync
+POST {{baseUrl}}/agents/dietitian/canadian-food-guide/sync
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "full": false,
+  "force_enrich": false,
+  "from_week_offset": -12,
+  "to_week_offset": 2
+}
+
+
+### Runs (Preview & Trigger)
+
+# Zero-write Family Preview (optional what-if nudge)
+POST {{baseUrl}}/agents/dietitian/canadian-food-guide/runs/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "what_if_nudge": null,
+  "target_week_offset": 0,
+  "offline_deterministic": false
+}
+
+###
+
+# Trigger a T4 heartbeat tick
+POST {{baseUrl}}/agents/dietitian/canadian-food-guide/runs/trigger
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "mode": "tick",
+  "apply": null,
+  "override_voting_freeze": false,
+  "offline_deterministic": false
+}
+
+###
+
+# Force a full curation refresh (respects runtime apply_live unless apply is set)
+POST {{baseUrl}}/agents/dietitian/canadian-food-guide/runs/trigger
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "mode": "force_refresh",
+  "apply": null,
+  "override_voting_freeze": false,
+  "offline_deterministic": false
+}
+
+
+### Operator Nudges
+
+# List operator nudges (status: queued | consumed | cancelled | all)
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/nudges?status=all
+Authorization: Bearer {{token}}
+
+###
+
+# Queue a soft operator nudge (max_slots: 1..3, scope: next_round | until_date)
+# @name createNudge
+POST {{baseUrl}}/agents/dietitian/canadian-food-guide/nudges
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "note": "Quick sheet-pan fish or lentil meals this week",
+  "scope": "next_round",
+  "expires_at": null,
+  "max_slots": 3
+}
+
+###
+
+# Cancel a queued nudge
+DELETE {{baseUrl}}/agents/dietitian/canadian-food-guide/nudges/{{nudgeId}}
+Authorization: Bearer {{token}}
+
+
+### Suggestion Rounds
+
+# List suggestion rounds
+# @name listRounds
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/rounds?limit=20&offset=0&include_dry_runs=false
+Authorization: Bearer {{token}}
+
+###
+
+# Get single suggestion round detail
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/rounds/{{roundId}}
+Authorization: Bearer {{token}}
+
+
+### Analytics & Recipe Enrichment
+
+# Silent attribution and nutritional impact report (weeks: 1..52)
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/analytics/impact?weeks=12
+Authorization: Bearer {{token}}
+
+###
+
+# Recipe enrichment X-ray (CNF matching, plate shares, FOP checks, backoff)
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/recipes/{{recipeId}}/enrichment
+Authorization: Bearer {{token}}
+
+###
+
+# Reset unselected boost backoff for a recipe
+POST {{baseUrl}}/agents/dietitian/canadian-food-guide/recipes/{{recipeId}}/reset-backoff
+Authorization: Bearer {{token}}
+
+
+### Evaluations
+
+# Export zero-PII frozen evaluation snapshots (limit: 1..100)
+GET {{baseUrl}}/agents/dietitian/canadian-food-guide/evals/snapshots?limit=25
+Authorization: Bearer {{token}}

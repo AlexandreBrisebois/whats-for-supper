@@ -177,16 +177,23 @@ def list_recipe_manifest(
 
 
 def get_recipes_batched(
-    client: Any, recipe_ids: Sequence[str], *, batch_size: int = 50, secret: str = ""
+    client: Any, recipe_ids: Sequence[str], *, batch_size: int = 10, secret: str = ""
 ) -> list[dict[str, Any]]:
     if not (1 <= batch_size <= 50):
         raise ValueError("batch_size must be between 1 and 50.")
     ids = [str(rid) for rid in recipe_ids if rid]
+    queue = [ids[i : i + batch_size] for i in range(0, len(ids), batch_size)]
     recipes: list[dict[str, Any]] = []
-    for idx in range(0, len(ids), batch_size):
-        payload = call_mcp_json(
-            client, "get_recipes", {"recipeIds": ids[idx : idx + batch_size]}, secret=secret
-        )
+    while queue:
+        chunk = queue.pop(0)
+        try:
+            payload = call_mcp_json(client, "get_recipes", {"recipeIds": chunk}, secret=secret)
+        except McpProbeError as exc:
+            if exc.kind in {"unauthorized", "invalid_agent_id", "unreachable"} or len(chunk) <= 1:
+                raise
+            mid = len(chunk) // 2
+            queue = [chunk[:mid], chunk[mid:], *queue]
+            continue
         batch = payload if isinstance(payload, list) else (
             (payload.get("recipes") or payload.get("items") or [])
             if isinstance(payload, dict) else []

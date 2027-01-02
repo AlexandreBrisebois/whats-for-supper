@@ -12,9 +12,10 @@ from typing import Any
 import yaml
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from canadian_food_guide.config import DietitianConfig
+from canadian_food_guide.mcp_client import McpProbeError
 from canadian_food_guide.ops.scheduler import heartbeat_loop
 
 
@@ -99,6 +100,10 @@ def create_app(
         return copy.deepcopy(spec)
 
     app.openapi = _custom_openapi  # type: ignore[method-assign]
+
+    @app.exception_handler(McpProbeError)
+    async def _mcp_error_handler(_request: Request, exc: McpProbeError) -> JSONResponse:
+        return JSONResponse(status_code=502, content={"detail": str(exc)})
 
     @app.get("/docs", include_in_schema=False)
     async def swagger_ui(request: Request) -> HTMLResponse:

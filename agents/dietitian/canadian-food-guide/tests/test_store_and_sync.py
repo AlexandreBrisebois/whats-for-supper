@@ -148,6 +148,21 @@ def test_get_recipes_batched_chunks_at_50() -> None:
         get_recipes_batched(client, ids, batch_size=51)
 
 
+def test_get_recipes_batched_defaults_to_10_and_bisects_on_oversized_batch() -> None:
+    ids = [f"r-{i}" for i in range(12)]
+
+    def _handler(args: dict[str, Any]) -> dict[str, Any]:
+        if len(args["recipeIds"]) > 3:
+            return {"isError": True, "content": [{"text": "exceeded 1048576 byte limit"}]}
+        return {"recipes": [{"id": rid} for rid in args["recipeIds"]]}
+
+    client = _FakeWfsClient({"get_recipes": _handler})
+    out = get_recipes_batched(client, ids)
+    assert [r["id"] for r in out] == ids
+    assert client.calls[0][1]["recipeIds"] == ids[:10]
+    assert all(len(r) > 0 for r in out)
+
+
 def _sample_recipe(rid: str, updated_at: str) -> dict[str, Any]:
     return {
         "id": rid,

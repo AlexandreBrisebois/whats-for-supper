@@ -111,7 +111,7 @@ def sync_wfs_state(
             deleted_ids.extend(rid for rid in existing if rid not in set(active_ids))
         deleted_count = delete_recipes(store, sorted(set(deleted_ids)))
         fetched = (
-            get_recipes_batched(client, to_fetch, batch_size=50, secret=secret) if to_fetch else []
+            get_recipes_batched(client, to_fetch, batch_size=10, secret=secret) if to_fetch else []
         )
         for rec in fetched:
             upsert_recipe(store, rec, now)
